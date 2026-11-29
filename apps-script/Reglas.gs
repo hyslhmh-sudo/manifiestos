@@ -483,7 +483,7 @@ function activarReglas2911() {
       if (c) { o.ACTUALIZADO = hoy; delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); } });
     if (cam.length) pHistorial_(pBC_(), cam);
     const t = 'Reglas actualizadas: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
-  }) + (probarReglas(), ' · prueba de las reglas en el registro de ejecución');
+  }) + ' · ' + prepararDatosReglas2911();   // 29/11 (noche): también prepara las columnas nuevas y prueba las reglas
 }
 
 // 29/11/2026 (noche) · Una sola vez desde el editor: crea en BASE COMÚN › ESTABLECIMIENTOS las columnas RES_INSCRIPCION_GENERADOR, RES_INSCRIPCION_VENCE,
