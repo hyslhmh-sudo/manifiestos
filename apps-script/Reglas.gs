@@ -447,7 +447,7 @@ function activarReglas2911() {
       if (c) { o.ACTUALIZADO = hoy; delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); } });
     if (cam.length) pHistorial_(pBC_(), cam);
     const t = 'Reglas actualizadas: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
-  });
+  }) + (probarReglas(), ' · prueba de las reglas en el registro de ejecución');
 }
 
 // Prueba desde el editor: qué detectaría cada regla, sin escribir nada en el plan
