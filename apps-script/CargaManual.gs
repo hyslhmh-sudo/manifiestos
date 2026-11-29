@@ -1,13 +1,13 @@
 /**
  * SISTEMA HyS · CARGA MANUAL de manifiestos (14.62 · 14/10/2026)
  * Respaldo de la aplicación: si «Mi establecimiento» no funciona, la referente carga cada manifiesto en su libro,
- * hoja CARGA MANUAL (una fila por corriente, desde la fila 7). Cada hora el sistema revisa las filas:
+ * hoja CARGA MANUAL (una fila por corriente, desde la fila 7). Cada 6 horas el sistema revisa las filas (desde el 29/11/2026; antes cada hora):
  *   · si están completas, las registra igual que la aplicación (libro del establecimiento y libro general, origen «Carga manual»);
- *   · si falta algo, lo escribe en la columna Estado y la vuelve a revisar en la hora siguiente;
+ *   · si falta algo, lo escribe en la columna Estado y la vuelve a revisar en la revisión siguiente;
  *   · nunca registra dos veces la misma fila ni un manifiesto que ya estaba cargado (mismo número, sitio y corriente).
  * Columnas: A Sitio · B Fecha · C N.º · D Corriente · E Contenedor · F Recipientes · G Tamaño (dm³) · H Cantidad · I Unidad ·
  *           J ¿Firmó el transportista? · K ¿Original en el establecimiento? · L Foto (enlace) · M Quién carga · N Estado.
- * No envía correos. Instalación: ejecutar una vez instalarCargaManual (tarea de cada hora). Prueba: procesarCargaManual.
+ * No envía correos. Instalación: ejecutar una vez instalarCargaManual (tarea cada 6 horas). Para registrar en el momento: menú Sistema HyS › Aplicación de manifiestos › «Registrar ahora la hoja CARGA MANUAL de los libros».
  */
 const CM = { HOJA: 'CARGA MANUAL', FILA: 7, COLS: 14, PRESUPUESTO_MS: 280000 };
 
@@ -33,7 +33,7 @@ function cmProcesarLibro_(cod) {
     if (!sitio) falta.push('sitio'); if (!fecha) falta.push('fecha (dd/mm/aaaa)'); else if (fecha > hoy) falta.push('fecha (no puede ser posterior a hoy)');
     if (!nro) falta.push('N.º de manifiesto'); if (corr !== 'Y1' && corr !== 'Y3') falta.push('corriente (Y1 o Y3)');
     if (rec === '' && cant === '') falta.push('recipientes o cantidad retirada');
-    if (falta.length) { estados[i] = 'Falta: ' + falta.join(', ') + '. Se vuelve a revisar en la próxima hora.'; return; }
+    if (falta.length) { estados[i] = 'Falta: ' + falta.join(', ') + '. Se vuelve a revisar en la próxima revisión (cada 6 horas).'; return; }
     const k = sitio + '|' + fecha + '|' + nro;
     (grupos[k] = grupos[k] || { sitio: sitio, fecha: fecha, nro: nro, filas: [], res: [], r: r }).filas.push(i);
     grupos[k].res.push({ corriente: corr, cant: rec, tam: tam, vol: cant, uni: String(r[8]).trim() || 'dm³' });
@@ -48,14 +48,15 @@ function cmProcesarLibro_(cod) {
       idLocal: 'cm-' + cod + '-' + g.sitio + '-' + g.fecha + '-' + g.nro + '-' + corrs.sort().join('') };
     let res; try { res = conLock_(() => guardarManifiesto_(cod, m)); } catch (e) { res = { ok: false, mensaje: e.message }; }
     const txt = res.ok ? (res.repetido ? 'Ya estaba cargado (no se duplicó) · ' + ahora : 'Registrado ' + ahora)
-      : res.error === 'duplicado' ? 'Ya estaba cargado: ' + res.mensaje : 'No se pudo registrar: ' + (res.mensaje || 'error') + '. Se vuelve a intentar en la próxima hora.';
+      : res.error === 'duplicado' ? 'Ya estaba cargado: ' + res.mensaje : 'No se pudo registrar: ' + (res.mensaje || 'error') + '. Se vuelve a intentar en la próxima revisión (cada 6 horas).';
     g.filas.forEach(i => estados[i] = txt); if (res.ok && !res.repetido) registradas += g.filas.length;
   });
   sh.getRange(CM.FILA, 14, n, 1).setValues(estados.map(x => [x == null ? '' : x]));
   return { registradas: registradas, revisar: estados.filter(x => /^Falta|^Revisar|^No se pudo/.test(String(x))).length };
 }
 
-// Tarea de cada hora: revisa la hoja CARGA MANUAL de todos los libros. Si se corta por tiempo, sigue en la próxima hora desde donde quedó.
+// Tarea cada 6 horas (29/11/2026: antes cada hora, ocupaba unos 30 min por día del cupo de tareas programadas de la cuenta):
+// revisa la hoja CARGA MANUAL de todos los libros. Si se corta por tiempo, sigue en la próxima revisión desde donde quedó.
 function procesarCargaManual() {
   const t0 = Date.now(), P = PropertiesService.getScriptProperties(), cods = Object.keys(librosMapa_()).filter(k => k !== 'MAESTRA').sort();
   let i0 = Number(P.getProperty('CM_SIGUIENTE') || 0); if (i0 >= cods.length) i0 = 0;
@@ -72,11 +73,11 @@ function procesarCargaManual() {
   Logger.log(t); return t;
 }
 
-// Ejecutar una vez: crea la tarea de cada hora (borra la anterior si existía)
+// Ejecutar una vez: crea la tarea cada 6 horas (borra la anterior si existía)
 function instalarCargaManual() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManual').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('procesarCargaManual').timeBased().everyHours(1).create();
-  const t = 'Listo: la hoja CARGA MANUAL de cada libro se revisa cada hora.'; Logger.log(t); return t;
+  ScriptApp.newTrigger('procesarCargaManual').timeBased().everyHours(6).create();
+  const t = 'Listo: la hoja CARGA MANUAL de cada libro se revisa cada 6 horas.'; Logger.log(t); return t;
 }
 
 // Desde el menú Sistema HyS: revisar ahora

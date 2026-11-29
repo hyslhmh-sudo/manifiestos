@@ -713,21 +713,38 @@ function actualizarTableroDiagnostico() {
 // 14.51 · Precalentado: deja calculadas las pantallas pesadas del portal antes de que se abran (7 h y 13 h).
 // Quedan guardadas hasta 6 horas o hasta que alguien cargue algo (en ese caso se recalculan al abrirlas).
 // Establecimientos: propiedad del script PRECALENTAR_EST (códigos separados por coma); si no está, HMH, HZT y HSST.
-function precalentarPortal() {
-  const t0 = Date.now(), c = CacheService.getScriptCache(), g = pcGen_(), hechos = [];
+function precalentarPortal() { pcPrecalentar_(0); }
+// 29/11/2026 · Precalentado en tandas: cada tanda trabaja como mucho PC_TANDA_MS y, si falta algo, deja anotado por dónde
+// sigue (propiedad PC_SIGUE) y se vuelve a llamar sola al minuto (precalentarPortalSigue). Antes se cortaba a los 6 minutos de
+// Google (5 veces entre el 23 y el 28/11) y el portal arrancaba la mañana sin nada calculado.
+const PC_TANDA_MS = 150000;
+function precalentarPortalSigue() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'precalentarPortalSigue').forEach(t => ScriptApp.deleteTrigger(t));
+  pcPrecalentar_(Number(PropertiesService.getScriptProperties().getProperty('PC_SIGUE') || 0));
+}
+function pcPrecalentar_(desde) {
+  const t0 = Date.now(), c = CacheService.getScriptCache(), P = PropertiesService.getScriptProperties(), g = pcGen_(), hechos = [];
   c.put('pc_gen', g, 21600);   // que la generación dure lo mismo que lo precalculado
-  const ests = String(PropertiesService.getScriptProperties().getProperty('PRECALENTAR_EST') || 'HMH,HZT,HSST').split(',').map(x => x.trim()).filter(String);
+  const ests = String(P.getProperty('PRECALENTAR_EST') || 'HMH,HZT,HSST').split(',').map(x => x.trim()).filter(String);
   const lista = [['p_tablero', {}], ['p_ges_traer', {}], ['p_res_tablero', {}]];   // p_ges_traer: lo nuevo de los módulos entra al plan único (14.60)
   ests.forEach(e => { lista.push(['p_ficha', { cod: e }]); lista.push(['p_mi', { cod: e }]); });
   ests.forEach(e => { lista.push(['p_rad_detalle', { cod: e }]); lista.push(['p_inc_detalle', { cod: e }]); });
   lista.push(['p_rgrl_datos', {}], ['p_res_inf_opciones', {}], ['p_coc_tablero', {}]);
-  for (const [a, x] of lista) {
-    if (Date.now() - t0 > 270000) break;   // margen ante el límite de 6 minutos de Google
+  let i = Math.max(0, Math.min(Number(desde) || 0, lista.length));
+  for (; i < lista.length; i++) {
+    if (Date.now() - t0 > PC_TANDA_MS) break;   // margen ante el límite de 6 minutos de Google: sigue en otra tanda
+    const [a, x] = lista[i];
     try { const t = Date.now(), r = portalAccion_({ accion: a, datos: x });
       if (r && r.ok !== false && PC_LEER.indexOf(a) >= 0) cachePut_(pcClave_(a, x), r, 21600);
       hechos.push(a + (x.cod ? ' ' + x.cod : '') + ' ' + Math.round((Date.now() - t) / 100) / 10 + ' s'); } catch (e) { hechos.push(a + ' error: ' + e.message); }
   }
-  Logger.log('Precalentado (' + Math.round((Date.now() - t0) / 1000) + ' s): ' + hechos.join(' · '));
+  if (i < lista.length) {
+    P.setProperty('PC_SIGUE', String(i));
+    ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'precalentarPortalSigue').forEach(t => ScriptApp.deleteTrigger(t));
+    ScriptApp.newTrigger('precalentarPortalSigue').timeBased().after(60 * 1000).create();
+    hechos.push('sigue en 1 minuto desde el paso ' + (i + 1) + ' de ' + lista.length);
+  } else P.deleteProperty('PC_SIGUE');
+  Logger.log('Precalentado (' + Math.round((Date.now() - t0) / 1000) + ' s, desde el paso ' + ((Number(desde) || 0) + 1) + '): ' + hechos.join(' · '));
   return hechos;
 }
 function instalarPrecalentado() {
