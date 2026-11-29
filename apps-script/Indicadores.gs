@@ -8,6 +8,13 @@
  * Instalación: ejecutar una vez instalarIndicadores (tarea diaria a las 2 h). Prueba: calcularIndicadores.
  * Metas aprobadas por Belén el 29/11/2026 para Cocinas, Radiaciones e Infraestructura; las demás son propuesta (a validar).
  */
+// Ejecutar una vez: tarea diaria a las 2 h (borra la anterior si existía)
+function instalarIndicadores() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'calcularIndicadores').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('calcularIndicadores').timeBased().everyDays(1).atHour(2).create();
+  const t = 'Listo: los indicadores se calculan todos los días a las 2 h. ' + calcularIndicadores(); Logger.log(t); return t;
+}
+
 const IND = {
   HOJA: 'INDICADORES',
   H: ['FECHA', 'ESTABLECIMIENTO', 'EJE', 'CODIGO', 'INDICADOR', 'VALOR', 'UNIDAD', 'NUMERADOR', 'DENOMINADOR', 'META', 'SEMAFORO', 'DETALLE', 'FUENTE', 'CALCULADO'],
@@ -170,11 +177,4 @@ function calcularIndicadores() {
     const t = 'Indicadores ' + hoy + ': ' + filas.length + ' fila(s) en ' + Math.round((Date.now() - t0) / 1000) + ' s' + (errores.length ? ' · errores: ' + errores.join(' · ') : '') + '.';
     Logger.log(t); return t;
   });
-}
-
-// Ejecutar una vez: tarea diaria a las 2 h (borra la anterior si existía)
-function instalarIndicadores() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'calcularIndicadores').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('calcularIndicadores').timeBased().everyDays(1).atHour(2).create();
-  const t = 'Listo: los indicadores se calculan todos los días a las 2 h. ' + calcularIndicadores(); Logger.log(t); return t;
 }
