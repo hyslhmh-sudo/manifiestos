@@ -31,8 +31,8 @@ function gregSemilla_() { return [
   ['RES-03', M_(1), 'Retiros sin certificado de tratamiento o disposición final',
     'Meses de los últimos 12 con retiros y sin certificado cargado en el libro general, salvo el mes anterior (todavía en plazo). Un hallazgo por establecimiento.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir a la empresa los certificados de tratamiento faltantes y cargarlos', 'Ley 24.051 y Dto. 831/93 (certificado de tratamiento y disposición final); contrato con la empresa', '', 'Sí', 'Programada'],
-  ['RES-04', M_(1), 'Sin inscripción en el Registro Provincial de Generadores de residuos patogénicos', 'Falta el dato de inscripción por establecimiento.', 'Directo', 'Actuar ya', 30, 'Sí', 'Tramitar la inscripción', 'Código Ambiental de Chubut, Ley XI N.º 35, art. 126', '', 'No', 'Por programar'],
-  ['RES-05', M_(1), 'Declaración jurada anual de generador de residuos peligrosos no presentada', 'Falta el registro de presentación de la DDJJ.', 'Directo', 'Actuar ya', 30, 'Sí', 'Presentar la DDJJ', 'Ley XI N.º 35, art. 66; Dto. 1675/93, arts. 15 y 34', '', 'No', 'Por programar'],
+  ['RES-04', M_(1), 'Sin inscripción en el Registro Provincial de Generadores de residuos patogénicos', 'BASE COMÚN › ESTABLECIMIENTOS › RES_INSCRIPCION_GENERADOR en «No» o «En trámite», o RES_INSCRIPCION_VENCE pasada. «s/d (revisar)» o vacío no genera hallazgo. Solo establecimientos activos.', 'Directo', 'Actuar ya', 30, 'Sí', 'Tramitar la inscripción', 'Código Ambiental de Chubut, Ley XI N.º 35, art. 126', '', 'Sí', 'Programada'],
+  ['RES-05', M_(1), 'Declaración jurada anual de generador de residuos peligrosos no presentada', 'BASE COMÚN › ESTABLECIMIENTOS › RES_DDJJ_ULTIMA (fecha de la última presentación) de hace más de 12 meses, o «No». «s/d (revisar)» o vacío no genera hallazgo. Solo establecimientos activos.', 'Directo', 'Actuar ya', 30, 'Sí', 'Presentar la DDJJ', 'Ley XI N.º 35, art. 66; Dto. 1675/93, arts. 15 y 34', 'meses=12', 'Sí', 'Programada'],
   ['RES-06', M_(1), 'Retiro sin manifiesto o manifiesto incompleto', 'No se usa (29/11/2026, Belén): el manifiesto es el único registro del retiro, no hay otra fuente con qué cruzarlo.', 'Directo', 'Actuar ya', 30, 'No', 'Pedir el manifiesto o completarlo', 'Dto. 1675/93, arts. 12 y 13', '', 'No', 'No se usa'],
   ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'CAPS activo sin manifiesto cargado en más días que su frecuencia de retiro (SITIOS › FRECUENCIA_PACTADA) más la tolerancia; si la frecuencia es s/d, «sin_frecuencia» días. Un hallazgo por establecimiento, con la lista de CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes o, si no hubo retiro, reclamarlo', 'PROT-RES-003', 'tolerancia=7; sin_frecuencia=14; meses=12', 'Sí', 'Programada'],
   ['RES-08', M_(1), 'Auditoría: retiro interno menos de 2 veces por día, bolsas sin tarjeta o local de acopio inadecuado', 'No se usa (29/11/2026, Belén): ya entra al plan desde la auditoría; sería repetido.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir lo observado en la auditoría', 'Código Ambiental de Chubut, arts. 84, 86 y 87', '', 'No', 'No se usa'],
@@ -53,9 +53,9 @@ function gregSemilla_() { return [
   ['COC-01', M_(4), 'Carnet de manipulador de alimentos vencido o faltante', 'Personal de cocina activo (COCINA_PERSONAS) sin carnet o con el carnet vencido (vence a los 3 años de la emisión si falta la fecha). Un hallazgo por establecimiento y empresa, con la lista.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Tramitar o renovar el carnet de manipulador', 'CAA, art. 21 (Res. Conj. 12/2019): vigencia de 3 años', '', 'Sí', 'Programada'],
   ['COC-02', M_(4), 'Punto «No cumple» de Buenas Prácticas de Manufactura', 'Relevamiento de cocina. HACCP es oportunidad de mejora, no hallazgo.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir el punto observado', 'Res. GMC 80/96, incorporada al CAA (BPM obligatorias). HACCP: CAA, art. 18 bis, solo para los productos que indica', '', 'No', 'Por programar'],
   ['RAD-01', M_(5), 'Registro dosimétrico anormal', 'Dosis por encima de los límites.', 'Directo', 'Actuar ya', 30, 'Sí', 'Notificar a la autoridad sanitaria e investigar la exposición', 'Res. SS 273/86 (50 mSv por año y 30 mSv por trimestre); Dto. 6320/68, art. 20 (notificación inmediata)', '', 'Sí', 'Programada'],
-  ['RAD-02', M_(5), 'Sala o equipo de rayos X sin habilitación', 'Equipo sin habilitación vigente.', 'Sugerido', 'Planificar', 180, 'Sí', 'Tramitar la habilitación', 'Ley 17.557, art. 2; Dto. 6320/68, arts. 6 y 12', '', 'No', 'Por programar'],
+  ['RAD-02', M_(5), 'Sala o equipo de rayos X sin habilitación', 'Radiaciones › SALAS_EQUIPOS (no dados de baja): HABILITACION_VENCE pasada, o sin número ni fecha de habilitación. Un hallazgo por establecimiento, con la lista de equipos.', 'Sugerido', 'Planificar', 180, 'Sí', 'Tramitar la habilitación', 'Ley 17.557, art. 2; Dto. 6320/68, arts. 6 y 12', '', 'Sí', 'Programada'],
   ['RAD-03', M_(5), 'Informe dosimétrico del bimestre faltante', 'Falta el informe de dosis del bimestre (MKS informa por bimestre: ene–feb, mar–abr, may–jun, jul–ago, sep–oct, nov–dic).', 'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir el informe de dosis', 'Dto. 6320/68, arts. 21, 25 y 26 (informe en períodos que no excedan un trimestre)', 'demora=60', 'Sí', 'Programada'],
-  ['RAD-04', M_(5), 'Dosímetro extraviado', 'Dosímetro informado como extraviado.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Reponer el dosímetro', 'Protocolo propio (Dto. 6320/68, art. 25: un dosímetro por persona)', '', 'No', 'Por programar'],
+  ['RAD-04', M_(5), 'Dosímetro extraviado', 'Radiaciones › PERSONAL_EXPUESTO con ESTADO_DOSIMETRO «Extraviado». Un hallazgo por establecimiento, con la lista; se cierra al reponer el dosímetro (estado Activo).', 'Sugerido', 'Resolver rápido', 30, 'No', 'Reponer el dosímetro', 'Protocolo propio (Dto. 6320/68, art. 25: un dosímetro por persona)', '', 'Sí', 'Programada'],
   ['INF-01', M_(6), 'Medición vencida (puesta a tierra, iluminación, ruido y otras)', 'Medición vigente con la fecha de vencimiento pasada (8 › Mediciones). Un hallazgo por medición.',
     'Directo', 'Actuar ya', 30, 'No', 'Hacer la medición y cargarla con su protocolo', 'Res. SRT 900/15 (puesta a tierra), Res. SRT 84/12 (iluminación) y Res. SRT 85/12 (ruido), art. 2 de cada una: validez de 12 meses', '', 'Sí', 'Programada'],
   ['INF-02', M_(6), 'Medición con resultado «No cumple»', 'Medición vigente cuyo resultado es «No cumple». Un hallazgo por medición.',
@@ -68,10 +68,10 @@ function gregSemilla_() { return [
     'Sugerido', 'Resolver rápido', 30, 'No', 'Recargar o hacer la prueba hidráulica de los extintores vencidos', 'Dto. 351/79, arts. 176 y 184; frecuencia según IRAM 3517-2; en el HMH, plan de trabajo de SOMI', '', 'Sí', 'Programada'],
   ['INC-03', M_(7), '«No» en la recorrida de seguridad contra incendios', 'Novedad abierta que salió de una recorrida (cada «No» abre una). Un hallazgo por novedad.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Corregir lo marcado en la recorrida', 'Dto. 351/79, cap. 18 (protección contra incendios: medios de escape, señalización, extintores, detección y alarma)', '', 'Sí', 'Programada'],
-  ['INC-04', M_(7), 'Plan de evacuación sin simulacro en el año', 'Falta el registro de simulacros.', 'Sugerido', 'Planificar', 180, 'No', 'Programar el simulacro', 'Dto. 351/79, art. 187 (frecuencia: criterio técnico)', '', 'No', 'Por programar'],
+  ['INC-04', M_(7), 'Plan de evacuación sin simulacro en el año', 'BASE COMÚN › ESTABLECIMIENTOS › SIMULACRO_ULTIMO (fecha del último simulacro) de hace más de 12 meses, o «No». «s/d (revisar)» o vacío no genera hallazgo. Solo establecimientos activos.', 'Sugerido', 'Planificar', 180, 'No', 'Programar el simulacro', 'Dto. 351/79, art. 187 (frecuencia: criterio técnico)', 'meses=12', 'Sí', 'Programada'],
   ['PER-01', M_(8), 'Siniestro con baja o grave', 'Siniestro cargado con baja o como grave.', 'Directo', 'Actuar ya', 30, 'No', 'Investigar el siniestro (árbol de causas)', 'Res. SRT 905/15, Anexo II, punto 12', 'desde=2026-09-01', 'Sí', 'Programada'],
   ['PER-02', M_(8), 'Siniestro sin investigar a los 20 días', 'Siniestro sin investigación cargada.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Completar la investigación', 'Res. SRT 905/15, Anexo II, punto 12 (20 días: criterio propio)', 'desde=2026-09-01; dias=20', 'Sí', 'Programada'],
-  ['PER-03', M_(8), 'Trabajador expuesto sin nómina de expuestos (NTE)', 'Expuesto sin NTE en el período.', 'Sugerido', 'Planificar', 180, 'No', 'Completar la NTE', 'Res. SRT 37/10, art. 3 inc. 5; Res. SRT 905/15, Anexo I, punto 2.1 (periodicidad anual según el APPC)', '', 'No', 'Por programar'],
+  ['PER-03', M_(8), 'Trabajador expuesto sin nómina de expuestos (NTE)', 'Radiaciones › PERSONAL_EXPUESTO con dosímetro Activo y EN_NTE «No» (vacío no cuenta). Un hallazgo por establecimiento, con la lista.', 'Sugerido', 'Planificar', 180, 'No', 'Incluir a las personas en la NTE', 'Res. SRT 37/10, art. 3 inc. 5; Res. SRT 905/15, Anexo I, punto 2.1 (periodicidad anual según el APPC)', '', 'Sí', 'Programada'],
   ['CAP-01', M_(9), 'Capacitación obligatoria no cumplida en el plazo', 'Personal que no hizo una capacitación obligatoria del programa anual.', 'Sugerido', 'Planificar', 180, 'No', 'Programar la capacitación', 'Dto. 351/79, arts. 208 y 211 a 213; Ley 19.587, art. 9 inc. k); Res. SRT 905/15', '', 'No', 'Por programar'],
   ['DOC-01', M_(10), 'Documento vencido o sin revisar en su plazo', 'Documento propio «Vigente» (DOCUMENTOS_EST) con FECHA_VENCIMIENTO pasada. Un hallazgo por documento.', 'Sugerido', 'Planificar', 90, 'No', 'Revisar el documento', 'Procedimiento propio de control de documentos', '', 'Sí', 'Programada']
 ]; }
@@ -410,6 +410,39 @@ function gregDetectar_(RG, fresco) {
       push({ regla: 'DOC-01', cod: limpio_(o.ESTABLECIMIENTO), sitio: '', clave: 'REG|DOC-01|' + o.ID, desc: (limpio_(o.CODIGO) || o.ID) + ' · ' + limpio_(o.TITULO) + ' (versión ' + (o.VERSION || 's/d') + '): revisión vencida el ' + txt(v) + '.',
         ref: o.ID, origen: 'Regla automática', recurso: 'Gestión' }); });
   });
+
+  // ---------------------------------------------------------------- 29/11/2026 (noche) · Reglas con dato propio
+  // RES-04, RES-05 e INC-04: columnas nuevas de BASE COMÚN › ESTABLECIMIENTOS (las crea prepararDatosReglas2911). «s/d» o vacío = no se sabe: no genera hallazgo.
+  corre(['RES-04', 'RES-05', 'INC-04'], 'Establecimientos (inscripción, DDJJ y simulacro)', () => {
+    const sh = pBC_().getSheetByName('ESTABLECIMIENTOS'), EH = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String), col = c => EH.indexOf(c);
+    const sd = v => { const t = limpio_(v); return !t || /^s\/d/i.test(t); }, hace = (f, m) => { const d = new Date(); d.setMonth(d.getMonth() - m); return f < Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+    const m5 = ((RG['RES-05'] || {}).p || {}).meses || 12, m4 = ((RG['INC-04'] || {}).p || {}).meses || 12;
+    pTabla_(sh, EH.length).forEach(r => {
+      const v = c => col(c) >= 0 ? r.v[col(c)] : '', cod = limpio_(r.v[0]); if (!cod || !/^activa/i.test(limpio_(v('ESTADO_EN_SISTEMA')))) return;
+      const ins = v('RES_INSCRIPCION_GENERADOR'), insV = resFecha_(v('RES_INSCRIPCION_VENCE'));
+      if (!sd(ins) && /^(no|en tr)/i.test(limpio_(ins))) push({ regla: 'RES-04', cod: cod, sitio: '', clave: 'REG|RES-04|' + cod, desc: cod + ': inscripción como generador de residuos patogénicos «' + limpio_(ins) + '».', ref: 'ESTABLECIMIENTOS › RES_INSCRIPCION_GENERADOR', origen: 'Regla automática' });
+      else if (insV && insV < hoy) push({ regla: 'RES-04', cod: cod, sitio: '', clave: 'REG|RES-04|' + cod, desc: cod + ': inscripción como generador vencida el ' + txt(insV) + '.', ref: 'ESTABLECIMIENTOS › RES_INSCRIPCION_VENCE', origen: 'Regla automática' });
+      const dj = v('RES_DDJJ_ULTIMA'), djF = resFecha_(dj);
+      if (!sd(dj) && (/^no/i.test(limpio_(dj)) || (djF && hace(djF, m5)))) push({ regla: 'RES-05', cod: cod, sitio: '', clave: 'REG|RES-05|' + cod, desc: cod + ': ' + (djF ? 'última DDJJ de residuos peligrosos presentada el ' + txt(djF) + ' (más de ' + m5 + ' meses)' : 'DDJJ de residuos peligrosos no presentada') + '.', ref: 'ESTABLECIMIENTOS › RES_DDJJ_ULTIMA', origen: 'Regla automática' });
+      const si = v('SIMULACRO_ULTIMO'), siF = resFecha_(si);
+      if (!sd(si) && (/^no/i.test(limpio_(si)) || (siF && hace(siF, m4)))) push({ regla: 'INC-04', cod: cod, sitio: '', clave: 'REG|INC-04|' + cod, desc: cod + ': ' + (siF ? 'último simulacro de evacuación el ' + txt(siF) + ' (más de ' + m4 + ' meses)' : 'sin simulacro de evacuación registrado') + '.', ref: 'ESTABLECIMIENTOS › SIMULACRO_ULTIMO', origen: 'Regla automática' });
+    });
+  });
+
+  // RAD-02 (habilitación), RAD-04 (dosímetro extraviado) y PER-03 (expuesto fuera de la NTE): libro de Radiaciones. Un hallazgo por establecimiento con la lista.
+  corre(['RAD-02', 'RAD-04', 'PER-03'], 'Radiaciones (salas, extravíos y NTE)', () => {
+    const G = {}, add = (id, cod, t) => { const k = id + '|' + cod; (G[k] = G[k] || { id: id, cod: cod, L: [] }).L.push(t); };
+    radLeer_('SALAS_EQUIPOS', RAD.H_SAL).forEach(s => { const cod = limpio_(s.ESTABLECIMIENTO); if (!cod || /baja|fuera/i.test(limpio_(s.ESTADO))) return;
+      const ve = resFecha_(s.HABILITACION_VENCE), eq = [s.SALA, s.TIPO_EQUIPO, s.MARCA].map(limpio_).filter(String).join(' · ') || s.ID;
+      if (ve && ve < hoy) add('RAD-02', cod, eq + ' (habilitación vencida el ' + txt(ve) + ')');
+      else if (!ve && !limpio_(s.HABILITACION_NRO)) add('RAD-02', cod, eq + ' (sin habilitación cargada)'); });
+    radLeer_('PERSONAL_EXPUESTO', RAD.H_PER).forEach(p => { const cod = limpio_(p.ESTABLECIMIENTO); if (!cod) return; const n = limpio_(p.APELLIDO_Y_NOMBRE) || p.ID;
+      if (p.ESTADO_DOSIMETRO === 'Extraviado') add('RAD-04', cod, n + (p.DOSIMETRO_NRO ? ' (dosímetro ' + p.DOSIMETRO_NRO + ')' : ''));
+      if (p.ESTADO_DOSIMETRO === 'Activo' && /^no/i.test(limpio_(p.EN_NTE))) add('PER-03', cod, n); });
+    const txtR = { 'RAD-02': 'equipo(s) de rayos X sin habilitación vigente', 'RAD-04': 'dosímetro(s) extraviado(s) sin reponer', 'PER-03': 'persona(s) con dosímetro activo que no figuran en la NTE' };
+    Object.keys(G).forEach(k => { const g = G[k];
+      push({ regla: g.id, cod: g.cod, sitio: '', clave: 'REG|' + g.id + '|' + g.cod, desc: g.cod + ': ' + g.L.length + ' ' + txtR[g.id] + '. ' + g.L.join(' · ') + '.', ref: 'Libro de Radiaciones', origen: 'Regla automática' }); });
+  });
   return out;
 }
 
@@ -451,6 +484,34 @@ function activarReglas2911() {
     if (cam.length) pHistorial_(pBC_(), cam);
     const t = 'Reglas actualizadas: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
   }) + (probarReglas(), ' · prueba de las reglas en el registro de ejecución');
+}
+
+// 29/11/2026 (noche) · Una sola vez desde el editor: crea en BASE COMÚN › ESTABLECIMIENTOS las columnas RES_INSCRIPCION_GENERADOR, RES_INSCRIPCION_VENCE,
+// RES_DDJJ_ULTIMA y SIMULACRO_ULTIMO (con nota) y pone «s/d (revisar)» en los establecimientos activos; activa RES-04, RES-05, INC-04, RAD-02, RAD-04 y PER-03
+// con los textos de la semilla (HISTORIAL) y al final corre probarReglas. Se puede volver a correr: no repite ni pisa lo cargado.
+function prepararDatosReglas2911() {
+  const r1 = conLock_(() => {
+    const sh = pBC_().getSheetByName('ESTABLECIMIENTOS'); let EH = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const nuevas = [['RES_INSCRIPCION_GENERADOR', 'Inscripción en el Registro Provincial de Generadores de residuos patogénicos (Ley XI N.º 35, art. 126): número, «En trámite» o «No». s/d (revisar) si no se sabe. Regla RES-04.'],
+      ['RES_INSCRIPCION_VENCE', 'Vencimiento de la inscripción como generador (dd/mm/aaaa), si tiene. Regla RES-04.'],
+      ['RES_DDJJ_ULTIMA', 'Fecha de la última DDJJ anual de residuos peligrosos presentada (dd/mm/aaaa) o «No». Regla RES-05 (aviso a los 12 meses).'],
+      ['SIMULACRO_ULTIMO', 'Fecha del último simulacro de evacuación (dd/mm/aaaa) o «No». Regla INC-04 (aviso a los 12 meses).']];
+    const cam = [];
+    nuevas.forEach(([h, nota]) => { if (EH.indexOf(h) >= 0) return; const c = sh.getLastColumn() + 1; if (sh.getMaxColumns() < c) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
+      sh.getRange(5, c).setValue(h).setNote(nota).setFontWeight('bold'); EH.push(h); cam.push([new Date(), 'ESTABLECIMIENTOS', '(columna)', h, '', 'nueva', 'Claude · reorganización 29/11/2026']); });
+    const filas = pTabla_(sh, EH.length);
+    filas.forEach(r => { if (!/^activa/i.test(limpio_(r.v[EH.indexOf('ESTADO_EN_SISTEMA')]))) return;
+      nuevas.forEach(([h]) => { const j = EH.indexOf(h); if (limpio_(r.v[j])) return; sh.getRange(r.fila, j + 1).setValue('s/d (revisar)'); cam.push([new Date(), 'ESTABLECIMIENTOS', limpio_(r.v[0]), h, '', 's/d (revisar)', 'Claude · reorganización 29/11/2026']); }); });
+    // Reglas
+    const gs = gregHoja_(), L = gesLeer_(gs, GREG.H), hoy = gesHoy_(), S = {}; gregSemilla_().forEach(x => S[x[0]] = x);
+    ['RES-04', 'RES-05', 'INC-04', 'RAD-02', 'RAD-04', 'PER-03'].forEach(id => { const o = L.find(x => x.ID === id); if (!o) return; let c = 0;
+      const d = { ACTIVA: 'Sí', MOTOR: 'Programada', COMO_SE_DETECTA: S[id][3], ACCION: S[id][8], PARAMETROS: S[id][10] };
+      Object.keys(d).forEach(k => { if (String(o[k]) !== String(d[k])) { cam.push([new Date(), GREG.HOJA, id, k, o[k], d[k], 'Claude · reorganización 29/11/2026']); o[k] = d[k]; c++; } });
+      if (c) { o.ACTUALIZADO = hoy; delete o.p; gesEscribir_(gs, GREG.H, o.fila, o); } });
+    if (cam.length) pHistorial_(pBC_(), cam);
+    const t = 'Preparado: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
+  });
+  probarReglas(); return r1;
 }
 
 // Prueba desde el editor: qué detectaría cada regla, sin escribir nada en el plan
