@@ -34,7 +34,7 @@ function gregSemilla_() { return [
   ['RES-04', M_(1), 'Sin inscripción en el Registro Provincial de Generadores de residuos patogénicos', 'Falta el dato de inscripción por establecimiento.', 'Directo', 'Actuar ya', 30, 'Sí', 'Tramitar la inscripción', 'Código Ambiental de Chubut, Ley XI N.º 35, art. 126', '', 'No', 'Por programar'],
   ['RES-05', M_(1), 'Declaración jurada anual de generador de residuos peligrosos no presentada', 'Falta el registro de presentación de la DDJJ.', 'Directo', 'Actuar ya', 30, 'Sí', 'Presentar la DDJJ', 'Ley XI N.º 35, art. 66; Dto. 1675/93, arts. 15 y 34', '', 'No', 'Por programar'],
   ['RES-06', M_(1), 'Retiro sin manifiesto o manifiesto incompleto', 'No se usa (29/11/2026, Belén): el manifiesto es el único registro del retiro, no hay otra fuente con qué cruzarlo.', 'Directo', 'Actuar ya', 30, 'No', 'Pedir el manifiesto o completarlo', 'Dto. 1675/93, arts. 12 y 13', '', 'No', 'No se usa'],
-  ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'CAPS activo sin manifiesto cargado en más días que su frecuencia de retiro (SITIOS › FRECUENCIA_PACTADA) más la tolerancia; si la frecuencia es s/d, «sin_frecuencia» días. Un hallazgo por CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes o, si no hubo retiro, reclamarlo', 'PROT-RES-003', 'tolerancia=7; sin_frecuencia=14; meses=12', 'Sí', 'Programada'],
+  ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'CAPS activo sin manifiesto cargado en más días que su frecuencia de retiro (SITIOS › FRECUENCIA_PACTADA) más la tolerancia; si la frecuencia es s/d, «sin_frecuencia» días. Un hallazgo por establecimiento, con la lista de CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes o, si no hubo retiro, reclamarlo', 'PROT-RES-003', 'tolerancia=7; sin_frecuencia=14; meses=12', 'Sí', 'Programada'],
   ['RES-08', M_(1), 'Auditoría: retiro interno menos de 2 veces por día, bolsas sin tarjeta o local de acopio inadecuado', 'No se usa (29/11/2026, Belén): ya entra al plan desde la auditoría; sería repetido.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir lo observado en la auditoría', 'Código Ambiental de Chubut, arts. 84, 86 y 87', '', 'No', 'No se usa'],
   ['AGU-01', M_(2), 'Agua NO APTA', 'Análisis con resultado NO APTA y acción abierta en el módulo de agua (incluye el plazo de 15 días hábiles del módulo).',
     'Directo', 'Actuar ya', 21, 'No', 'Limpiar y desinfectar, y repetir el análisis', 'Dto. 351/79, Anexo I, arts. 57 y 58; Código Alimentario Argentino (CAA), art. 982', '', 'Sí', 'Programada'],
@@ -342,14 +342,17 @@ function gregDetectar_(RG, fresco) {
     const ult = {}, gm = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5;
     if (n > 0) gm.getRange(6, 1, n, 4).getValues().forEach(r => { const cod = porNombre[sinTildes_(r[0])]; if (!cod) return;
       const f = resFecha_(r[3]); if (!f || f > hoy) return; const k = cod + '|' + sinTildes_(r[1]); if (!ult[k] || f > ult[k]) ult[k] = f; });
+    // Un hallazgo por establecimiento con la lista de CAPS atrasados (del más atrasado al menos), para no llenar la bandeja (29/11/2026)
+    const G = {};
     caps.forEach(c => {
       const iv = intervalo(c.fr), lim = (iv == null ? Number(p.sin_frecuencia) : iv + Number(p.tolerancia)), u = ult[c.cod + '|' + sinTildes_(c.sitio)];
       const d = u ? dias(u, hoy) : null; if (u && d <= lim) return;
-      const fTxt = iv == null ? 'frecuencia de retiro s/d (se toman ' + p.sin_frecuencia + ' días)' : 'retiro pactado «' + c.fr + '» (hasta ' + iv + ' días entre retiros, más ' + p.tolerancia + ' de tolerancia)';
-      push({ regla: 'RES-07', cod: c.cod, sitio: c.sitio, clave: 'REG|RES-07|' + c.cod + '|' + c.sitio,
-        desc: c.sitio + ': ' + (u ? 'último manifiesto cargado del ' + txt(u) + ' (hace ' + d + ' días)' : 'sin manifiestos cargados desde el ' + txt(desde)) + '; ' + fTxt + '. Puede ser un manifiesto sin cargar o un retiro que no se hizo.',
-        ref: 'Libro general › MANIFIESTOS', origen: 'Regla automática' });
+      (G[c.cod] = G[c.cod] || []).push({ d: u ? d : 99999, t: c.sitio + ' (' + (u ? 'último del ' + txt(u) + ', hace ' + d + ' días' : 'sin manifiestos desde el ' + txt(desde)) + (iv == null ? '; frecuencia s/d' : '') + ')' });
     });
+    Object.keys(G).forEach(cod => { const L = G[cod].sort((a, b) => b.d - a.d);
+      push({ regla: 'RES-07', cod: cod, sitio: 'CAPS', clave: 'REG|RES-07|' + cod,
+        desc: L.length + ' CAPS sin manifiesto cargado dentro de su frecuencia de retiro (más ' + p.tolerancia + ' días de tolerancia): ' + L.map(x => x.t).join(' · ') + '. Puede ser un manifiesto sin cargar o un retiro que no se hizo.',
+        ref: 'Libro general › MANIFIESTOS', origen: 'Regla automática' }); });
   });
 
   // 4 · Cocinas (COC-01): personal de cocina activo sin carnet de manipulador o con el carnet vencido (BASE COMÚN › COCINA_PERSONAS).
