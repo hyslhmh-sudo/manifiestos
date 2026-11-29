@@ -14,7 +14,7 @@
 const GREG = {
   HOJA: 'GES_REGLAS',
   H: ['ID', 'MODULO', 'REGLA', 'COMO_SE_DETECTA', 'ENTRA', 'PRIORIDAD', 'PLAZO_DIAS', 'REQUIERE_DIRECCION', 'ACCION', 'FUENTE', 'PARAMETROS', 'ACTIVA', 'MOTOR', 'ULTIMA_REVISION', 'DETECTADOS', 'ACTUALIZADO'],
-  ENTRA: ['Directo', 'Sugerido'], MOTOR: ['Programada', 'Por programar']
+  ENTRA: ['Directo', 'Sugerido'], MOTOR: ['Programada', 'Por programar', 'No se usa']
 };
 function M_(i) { return GES.MODULOS[i - 1]; }   // se arma al usarse (Gestion.gs puede cargarse después)
 // [ID, módulo, regla, cómo se detecta, entra, prioridad, plazo, ¿Dirección?, acción, fuente, parámetros, activa, motor]
@@ -33,9 +33,9 @@ function gregSemilla_() { return [
     'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir a la empresa los certificados de tratamiento faltantes y cargarlos', 'Ley 24.051 y Dto. 831/93 (certificado de tratamiento y disposición final); contrato con la empresa', '', 'Sí', 'Programada'],
   ['RES-04', M_(1), 'Sin inscripción en el Registro Provincial de Generadores de residuos patogénicos', 'Falta el dato de inscripción por establecimiento.', 'Directo', 'Actuar ya', 30, 'Sí', 'Tramitar la inscripción', 'Código Ambiental de Chubut, Ley XI N.º 35, art. 126', '', 'No', 'Por programar'],
   ['RES-05', M_(1), 'Declaración jurada anual de generador de residuos peligrosos no presentada', 'Falta el registro de presentación de la DDJJ.', 'Directo', 'Actuar ya', 30, 'Sí', 'Presentar la DDJJ', 'Ley XI N.º 35, art. 66; Dto. 1675/93, arts. 15 y 34', '', 'No', 'Por programar'],
-  ['RES-06', M_(1), 'Retiro sin manifiesto o manifiesto incompleto', 'Falta cruzar los retiros informados con los manifiestos.', 'Directo', 'Actuar ya', 30, 'No', 'Pedir el manifiesto o completarlo', 'Dto. 1675/93, arts. 12 y 13', '', 'No', 'Por programar'],
-  ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'Falta el control de carga por CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes', 'PROT-RES-003', '', 'No', 'Por programar'],
-  ['RES-08', M_(1), 'Auditoría: retiro interno menos de 2 veces por día, bolsas sin tarjeta o local de acopio inadecuado', 'Hoy entra por el plan de acción de la auditoría.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir lo observado en la auditoría', 'Código Ambiental de Chubut, arts. 84, 86 y 87', '', 'No', 'Por programar'],
+  ['RES-06', M_(1), 'Retiro sin manifiesto o manifiesto incompleto', 'No se usa (29/11/2026, Belén): el manifiesto es el único registro del retiro, no hay otra fuente con qué cruzarlo.', 'Directo', 'Actuar ya', 30, 'No', 'Pedir el manifiesto o completarlo', 'Dto. 1675/93, arts. 12 y 13', '', 'No', 'No se usa'],
+  ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'CAPS activo sin manifiesto cargado en más días que su frecuencia de retiro (SITIOS › FRECUENCIA_PACTADA) más la tolerancia; si la frecuencia es s/d, «sin_frecuencia» días. Un hallazgo por CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes o, si no hubo retiro, reclamarlo', 'PROT-RES-003', 'tolerancia=7; sin_frecuencia=14; meses=12', 'Sí', 'Programada'],
+  ['RES-08', M_(1), 'Auditoría: retiro interno menos de 2 veces por día, bolsas sin tarjeta o local de acopio inadecuado', 'No se usa (29/11/2026, Belén): ya entra al plan desde la auditoría; sería repetido.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir lo observado en la auditoría', 'Código Ambiental de Chubut, arts. 84, 86 y 87', '', 'No', 'No se usa'],
   ['AGU-01', M_(2), 'Agua NO APTA', 'Análisis con resultado NO APTA y acción abierta en el módulo de agua (incluye el plazo de 15 días hábiles del módulo).',
     'Directo', 'Actuar ya', 21, 'No', 'Limpiar y desinfectar, y repetir el análisis', 'Dto. 351/79, Anexo I, arts. 57 y 58; Código Alimentario Argentino (CAA), art. 982', '', 'Sí', 'Programada'],
   ['AGU-02', M_(2), 'Análisis de agua vencido hace más de 30 días',
@@ -50,11 +50,11 @@ function gregSemilla_() { return [
   ['PLA-01', M_(3), 'Revisión de plagas atrasada', 'Caso abierto o pedido de otra visita (registro MIPyV) con la fecha de revisión pasada. Lo abierto en plazo es una alerta del módulo, no un hallazgo.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Hacer la revisión atrasada y cerrar el caso', 'Ley 19.587, art. 9 inc. e) (desinfecciones periódicas); en cocinas, CAA art. 18 y Res. GMC 80/96, punto 5.7.1. Plazo: programa MIPyV o contrato', '', 'Sí', 'Programada'],
   ['PLA-02', M_(3), 'Hallazgo crítico en la visita', 'Falta marcar en la visita qué hallazgo es crítico.', 'Sugerido', 'Actuar ya', 30, 'No', 'Resolver el hallazgo crítico', 'Ley 19.587, art. 9 inc. e)', '', 'No', 'Por programar'],
-  ['COC-01', M_(4), 'Carnet de manipulador de alimentos vencido', 'Personal de cocina con el carnet vencido.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Renovar el carnet', 'CAA, art. 21 (Res. Conj. 12/2019): vigencia de 3 años', '', 'No', 'Por programar'],
+  ['COC-01', M_(4), 'Carnet de manipulador de alimentos vencido o faltante', 'Personal de cocina activo (COCINA_PERSONAS) sin carnet o con el carnet vencido (vence a los 3 años de la emisión si falta la fecha). Un hallazgo por establecimiento y empresa, con la lista.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Tramitar o renovar el carnet de manipulador', 'CAA, art. 21 (Res. Conj. 12/2019): vigencia de 3 años', '', 'Sí', 'Programada'],
   ['COC-02', M_(4), 'Punto «No cumple» de Buenas Prácticas de Manufactura', 'Relevamiento de cocina. HACCP es oportunidad de mejora, no hallazgo.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir el punto observado', 'Res. GMC 80/96, incorporada al CAA (BPM obligatorias). HACCP: CAA, art. 18 bis, solo para los productos que indica', '', 'No', 'Por programar'],
   ['RAD-01', M_(5), 'Registro dosimétrico anormal', 'Dosis por encima de los límites.', 'Directo', 'Actuar ya', 30, 'Sí', 'Notificar a la autoridad sanitaria e investigar la exposición', 'Res. SS 273/86 (50 mSv por año y 30 mSv por trimestre); Dto. 6320/68, art. 20 (notificación inmediata)', '', 'Sí', 'Programada'],
   ['RAD-02', M_(5), 'Sala o equipo de rayos X sin habilitación', 'Equipo sin habilitación vigente.', 'Sugerido', 'Planificar', 180, 'Sí', 'Tramitar la habilitación', 'Ley 17.557, art. 2; Dto. 6320/68, arts. 6 y 12', '', 'No', 'Por programar'],
-  ['RAD-03', M_(5), 'Informe dosimétrico del bimestre faltante', 'Falta el informe de dosis del bimestre (MKS informa por bimestre: ene–feb, mar–abr, may–jun, jul–ago, sep–oct, nov–dic).', 'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir el informe de dosis', 'Dto. 6320/68, arts. 21, 25 y 26 (informe en períodos que no excedan un trimestre)', '', 'No', 'Por programar'],
+  ['RAD-03', M_(5), 'Informe dosimétrico del bimestre faltante', 'Falta el informe de dosis del bimestre (MKS informa por bimestre: ene–feb, mar–abr, may–jun, jul–ago, sep–oct, nov–dic).', 'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir el informe de dosis', 'Dto. 6320/68, arts. 21, 25 y 26 (informe en períodos que no excedan un trimestre)', 'demora=60', 'Sí', 'Programada'],
   ['RAD-04', M_(5), 'Dosímetro extraviado', 'Dosímetro informado como extraviado.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Reponer el dosímetro', 'Protocolo propio (Dto. 6320/68, art. 25: un dosímetro por persona)', '', 'No', 'Por programar'],
   ['INF-01', M_(6), 'Medición vencida (puesta a tierra, iluminación, ruido y otras)', 'Medición vigente con la fecha de vencimiento pasada (8 › Mediciones). Un hallazgo por medición.',
     'Directo', 'Actuar ya', 30, 'No', 'Hacer la medición y cargarla con su protocolo', 'Res. SRT 900/15 (puesta a tierra), Res. SRT 84/12 (iluminación) y Res. SRT 85/12 (ruido), art. 2 de cada una: validez de 12 meses', '', 'Sí', 'Programada'],
@@ -73,7 +73,7 @@ function gregSemilla_() { return [
   ['PER-02', M_(8), 'Siniestro sin investigar a los 20 días', 'Siniestro sin investigación cargada.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Completar la investigación', 'Res. SRT 905/15, Anexo II, punto 12 (20 días: criterio propio)', 'desde=2026-09-01; dias=20', 'Sí', 'Programada'],
   ['PER-03', M_(8), 'Trabajador expuesto sin nómina de expuestos (NTE)', 'Expuesto sin NTE en el período.', 'Sugerido', 'Planificar', 180, 'No', 'Completar la NTE', 'Res. SRT 37/10, art. 3 inc. 5; Res. SRT 905/15, Anexo I, punto 2.1 (periodicidad anual según el APPC)', '', 'No', 'Por programar'],
   ['CAP-01', M_(9), 'Capacitación obligatoria no cumplida en el plazo', 'Personal que no hizo una capacitación obligatoria del programa anual.', 'Sugerido', 'Planificar', 180, 'No', 'Programar la capacitación', 'Dto. 351/79, arts. 208 y 211 a 213; Ley 19.587, art. 9 inc. k); Res. SRT 905/15', '', 'No', 'Por programar'],
-  ['DOC-01', M_(10), 'Documento vencido o sin revisar en su plazo', 'Documento vigente con la próxima revisión pasada.', 'Sugerido', 'Planificar', 90, 'No', 'Revisar el documento', 'Procedimiento propio de control de documentos', '', 'No', 'Por programar']
+  ['DOC-01', M_(10), 'Documento vencido o sin revisar en su plazo', 'Documento propio «Vigente» (DOCUMENTOS_EST) con FECHA_VENCIMIENTO pasada. Un hallazgo por documento.', 'Sugerido', 'Planificar', 90, 'No', 'Revisar el documento', 'Procedimiento propio de control de documentos', '', 'Sí', 'Programada']
 ]; }
 
 // ------------------------------------------------------------------ Hoja
@@ -326,6 +326,87 @@ function gregDetectar_(RG, fresco) {
         ' (período ' + (d.DOSIS_MSV === '' ? 's/d' : d.DOSIS_MSV) + ' mSv; anual ' + (d.ANUAL_C === '' ? 's/d' : d.ANUAL_C) + ' / ' + (d.ANUAL_12 === '' ? 's/d' : d.ANUAL_12) + ' mSv).', ref: d.ID, origen: 'Relevamiento', fuente: 'Res. SS 273/86; Dto. 6320/68, art. 20' });
     });
   });
+
+  // ---------------------------------------------------------------- 29/11/2026 · Reglas que estaban «Por programar» y ya tienen datos
+  // 1 · Residuos (RES-07): CAPS sin manifiesto cargado en más días que su frecuencia de retiro + la tolerancia.
+  // Frecuencia: BASE COMÚN › SITIOS › FRECUENCIA_PACTADA; si es s/d, se toma «sin_frecuencia» días. Solo CAPS activos de los establecimientos activos.
+  // PARAMETROS: tolerancia=7 · sin_frecuencia=14 · meses=12
+  corre(['RES-07'], 'Residuos (manifiestos de los CAPS)', () => {
+    const p = Object.assign({ tolerancia: 7, sin_frecuencia: 14, meses: 12 }, (RG['RES-07'] || {}).p || {});
+    const activos = {}; pEstablecimientos_().filas.forEach(f => { if (/^activa/i.test(limpio_(f.v[14]))) activos[limpio_(f.v[0])] = 1; });
+    const porNombre = {}; pEstablecimientos_().filas.forEach(f => { const c = limpio_(f.v[0]); if (c) { porNombre[sinTildes_(f.v[1])] = c; porNombre[sinTildes_(c)] = c; } });
+    const intervalo = fr => { const t = sinTildes_(fr); return !t || /^s\/d/.test(t) ? null : /diari/.test(t) ? (/sab/.test(t) ? 2 : 3) : /3 dias/.test(t) ? 3 : /2 dias/.test(t) ? 4 : /seman/.test(t) ? 7 : /quinc/.test(t) ? 15 : /mensu/.test(t) ? 30 : null; };
+    const caps = []; pTabla_(pBC_().getSheetByName('SITIOS'), 11).forEach(r => { const v = r.v, cod = limpio_(v[0]);
+      if (activos[cod] && /^caps$/i.test(limpio_(v[4])) && !/^baja/i.test(limpio_(v[10]))) caps.push({ cod: cod, sitio: limpio_(v[1]), fr: limpio_(v[6]) }); });
+    const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })();
+    const ult = {}, gm = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5;
+    if (n > 0) gm.getRange(6, 1, n, 4).getValues().forEach(r => { const cod = porNombre[sinTildes_(r[0])]; if (!cod) return;
+      const f = resFecha_(r[3]); if (!f || f > hoy) return; const k = cod + '|' + sinTildes_(r[1]); if (!ult[k] || f > ult[k]) ult[k] = f; });
+    caps.forEach(c => {
+      const iv = intervalo(c.fr), lim = (iv == null ? Number(p.sin_frecuencia) : iv + Number(p.tolerancia)), u = ult[c.cod + '|' + sinTildes_(c.sitio)];
+      const d = u ? dias(u, hoy) : null; if (u && d <= lim) return;
+      const fTxt = iv == null ? 'frecuencia de retiro s/d (se toman ' + p.sin_frecuencia + ' días)' : 'retiro pactado «' + c.fr + '» (hasta ' + iv + ' días entre retiros, más ' + p.tolerancia + ' de tolerancia)';
+      push({ regla: 'RES-07', cod: c.cod, sitio: c.sitio, clave: 'REG|RES-07|' + c.cod + '|' + c.sitio,
+        desc: c.sitio + ': ' + (u ? 'último manifiesto cargado del ' + txt(u) + ' (hace ' + d + ' días)' : 'sin manifiestos cargados desde el ' + txt(desde)) + '; ' + fTxt + '. Puede ser un manifiesto sin cargar o un retiro que no se hizo.',
+        ref: 'Libro general › MANIFIESTOS', origen: 'Regla automática' });
+    });
+  });
+
+  // 4 · Cocinas (COC-01): personal de cocina activo sin carnet de manipulador o con el carnet vencido (BASE COMÚN › COCINA_PERSONAS).
+  // Vencimiento: CARNET_VENCE; si falta, emisión + 3 años; si no hay fechas y OBSERVACIONES dice «vencido», cuenta como vencido.
+  // Un hallazgo por establecimiento y empresa (o planta), con la lista de personas; se cierra solo cuando la lista queda vacía.
+  corre(['COC-01'], 'Cocinas (carnet de manipulador)', () => {
+    const sh = pBC_().getSheetByName('COCINA_PERSONAS'); if (!sh) return;
+    const H = ['ID', 'ESTABLECIMIENTO', 'ORIGEN', 'DNI', 'APELLIDO_Y_NOMBRE', 'EMPRESA', 'FUNCION_COCINA', 'CARNET_TIENE', 'CARNET_EMISOR', 'CARNET_EMISION', 'CARNET_VENCE', 'CARNET_FOTO',
+      'LIBRETA_TIENE', 'LIBRETA_EMISOR', 'LIBRETA_EMISION', 'LIBRETA_VENCE', 'LIBRETA_FOTO', 'CAPACITACION_BPM', 'ACTIVO', 'OBSERVACIONES'];
+    const G = {};
+    gesLeer_(sh, H).forEach(o => {
+      if (/^no/i.test(limpio_(o.ACTIVO)) || !limpio_(o.APELLIDO_Y_NOMBRE)) return;
+      const cod = limpio_(o.ESTABLECIMIENTO), grupo = limpio_(o.EMPRESA) || limpio_(o.ORIGEN) || 'Planta', k = cod + '|' + grupo;
+      let que = '';
+      if (/^no/i.test(limpio_(o.CARNET_TIENE))) que = 'sin carnet';
+      else { let v = resFecha_(o.CARNET_VENCE); if (!v) { const e = resFecha_(o.CARNET_EMISION); if (e) v = (Number(e.slice(0, 4)) + 3) + e.slice(4); }
+        if (v && v < hoy) que = 'carnet vencido el ' + txt(v); else if (!v && /vencid/i.test(limpio_(o.OBSERVACIONES))) que = 'carnet vencido (sin fecha cargada)'; }
+      if (!que) return;
+      (G[k] = G[k] || { cod: cod, grupo: grupo, L: [] }).L.push(o.APELLIDO_Y_NOMBRE + ' (' + que + ')');
+    });
+    Object.keys(G).forEach(k => { const g = G[k];
+      push({ regla: 'COC-01', cod: g.cod, sitio: 'Cocina', clave: 'REG|COC-01|' + k, desc: 'Cocina ' + g.cod + ' · ' + g.grupo + ': ' + g.L.length + ' persona(s) sin carnet de manipulador vigente. ' + g.L.join(' · ') + '.',
+        ref: 'BASE COMÚN › COCINA_PERSONAS', origen: 'Regla automática', recurso: 'Gestión' }); });
+  });
+
+  // 5 · Radiaciones (RAD-03): informe de dosimetría faltante. MKS informa por bimestre (ene–feb, mar–abr, …). Desde el primer período cargado de cada
+  // establecimiento, un bimestre terminado hace más de «demora» días sin ninguna fila de DOSIS (no anulada) que lo cubra. Un hallazgo por establecimiento.
+  // PARAMETROS: demora=60
+  corre(['RAD-03'], 'Radiaciones (informes faltantes)', () => {
+    const p = Object.assign({ demora: 60 }, (RG['RAD-03'] || {}).p || {}), cub = {}, primero = {};
+    const mes = v => { const t = String(accIso_(v) || v || '').trim(); const m = /^(\d{4})-(\d{2})/.exec(t); return m ? m[1] + '-' + m[2] : ''; };
+    const sig = m => { let a = Number(m.slice(0, 4)), b = Number(m.slice(5, 7)) + 1; if (b > 12) { b = 1; a++; } return a + '-' + ('0' + b).slice(-2); };
+    radDosisLeer_().filter(d => d.ID && !/^anulad/i.test(d.ESTADO || '')).forEach(d => {
+      const cod = d.ESTABLECIMIENTO, a = mes(d.PERIODO_DESDE), b = mes(d.PERIODO_HASTA) || a; if (!cod || !a) return;
+      cub[cod] = cub[cod] || {}; let m = a, i = 0; while (m <= b && i++ < 24) { cub[cod][m] = 1; m = sig(m); }
+      if (!primero[cod] || a < primero[cod]) primero[cod] = a; });
+    const nom = ['ene–feb', 'mar–abr', 'may–jun', 'jul–ago', 'sep–oct', 'nov–dic'];
+    Object.keys(cub).forEach(cod => {
+      const falt = []; let y = Number(primero[cod].slice(0, 4)), b = Math.floor((Number(primero[cod].slice(5, 7)) - 1) / 2);
+      for (let i = 0; i < 60; i++) {
+        const m1 = y + '-' + ('0' + (b * 2 + 1)).slice(-2), m2 = y + '-' + ('0' + (b * 2 + 2)).slice(-2);
+        const fin = Utilities.formatDate(new Date(y, b * 2 + 2, 0), TZ, 'yyyy-MM-dd'); if (dias(fin, hoy) < Number(p.demora)) break;
+        if (!cub[cod][m1] && !cub[cod][m2]) falt.push(nom[b] + ' ' + y);
+        if (++b > 5) { b = 0; y++; }
+      }
+      if (falt.length) push({ regla: 'RAD-03', cod: cod, sitio: '', clave: 'REG|RAD-03|' + cod, desc: 'Sin informe de dosimetría cargado para: ' + falt.join(', ') + '.', ref: 'Radiaciones › DOSIS', origen: 'Regla automática' });
+    });
+  });
+
+  // 10 · Documentos (DOC-01): documento propio del establecimiento «Vigente» con la fecha de vencimiento (próxima revisión) pasada (BASE COMÚN › DOCUMENTOS_EST).
+  corre(['DOC-01'], 'Documentos (revisión vencida)', () => {
+    const sh = pBC_().getSheetByName('DOCUMENTOS_EST'); if (!sh) return;
+    const H = ['ID', 'ESTABLECIMIENTO', 'TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'ARCHIVO', 'CARGO', 'CARGADO', 'ESTADO', 'OBSERVACIONES', 'FECHA_VENCIMIENTO'];
+    gesLeer_(sh, H).forEach(o => { const v = resFecha_(o.FECHA_VENCIMIENTO); if (!/^vigente/i.test(limpio_(o.ESTADO)) || !v || v >= hoy) return;
+      push({ regla: 'DOC-01', cod: limpio_(o.ESTABLECIMIENTO), sitio: '', clave: 'REG|DOC-01|' + o.ID, desc: (limpio_(o.CODIGO) || o.ID) + ' · ' + limpio_(o.TITULO) + ' (versión ' + (o.VERSION || 's/d') + '): revisión vencida el ' + txt(v) + '.',
+        ref: o.ID, origen: 'Regla automática', recurso: 'Gestión' }); });
+  });
   return out;
 }
 
@@ -348,6 +429,25 @@ function gregDatos_() {
   H.forEach(h => { const id = Object.keys(RG.R).find(k => gregPrefijos_(k).some(p => String(h.CLAVE).indexOf(p) === 0)); if (!id) return;
     const o = ab[id] = ab[id] || { abiertos: 0, sugeridos: 0 }; if (h.ESTADO === 'Sugerido') o.sugeridos++; else if (abiertaA[h.ID]) o.abiertos++; });
   return { ok: true, reglas: RG.lista.map(r => { delete r.p; return Object.assign(r, ab[r.ID] || { abiertos: 0, sugeridos: 0 }); }), listas: { modulos: GES.MODULOS, entra: GREG.ENTRA, prioridades: GES.PRIORIDADES } };
+}
+
+// 29/11/2026 · Una sola vez desde el editor: activa RES-07, COC-01, RAD-03 y DOC-01 (programadas) y marca RES-06 y RES-08 como «No se usa»
+// (decisión de Belén). Escribe solo las columnas que cambian y deja el cambio en HISTORIAL. Se puede volver a correr: no repite.
+function activarReglas2911() {
+  return conLock_(() => {
+    const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), hoy = gesHoy_(), cam = [], S = {}; gregSemilla_().forEach(r => S[r[0]] = r);
+    const pon = { 'RES-07': { ACTIVA: 'Sí', MOTOR: 'Programada', COMO_SE_DETECTA: S['RES-07'][3], ACCION: S['RES-07'][8], PARAMETROS: S['RES-07'][10] },
+      'COC-01': { ACTIVA: 'Sí', MOTOR: 'Programada', REGLA: S['COC-01'][2], COMO_SE_DETECTA: S['COC-01'][3], ACCION: S['COC-01'][8] },
+      'RAD-03': { ACTIVA: 'Sí', MOTOR: 'Programada', REGLA: S['RAD-03'][2], COMO_SE_DETECTA: S['RAD-03'][3], PARAMETROS: 'demora=60' },
+      'DOC-01': { ACTIVA: 'Sí', MOTOR: 'Programada', COMO_SE_DETECTA: S['DOC-01'][3] },
+      'RES-06': { ACTIVA: 'No', MOTOR: 'No se usa', COMO_SE_DETECTA: S['RES-06'][3] },
+      'RES-08': { ACTIVA: 'No', MOTOR: 'No se usa', COMO_SE_DETECTA: S['RES-08'][3] } };
+    L.forEach(o => { const d = pon[o.ID]; if (!d) return; let c = 0;
+      Object.keys(d).forEach(k => { if (String(o[k]) !== String(d[k])) { cam.push([new Date(), GREG.HOJA, o.ID, k, o[k], d[k], 'Claude · reorganización 29/11/2026']); o[k] = d[k]; c++; } });
+      if (c) { o.ACTUALIZADO = hoy; delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); } });
+    if (cam.length) pHistorial_(pBC_(), cam);
+    const t = 'Reglas actualizadas: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
+  });
 }
 
 // Prueba desde el editor: qué detectaría cada regla, sin escribir nada en el plan
