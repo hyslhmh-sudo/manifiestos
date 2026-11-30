@@ -196,7 +196,13 @@ function indPortal_(accion, x) {
   const hist = {};
   L.forEach(r => { const d = f(r); if (ult30.indexOf(d) < 0) return; const k = r.ESTABLECIMIENTO + '|' + r.CODIGO; (hist[k] = hist[k] || []).push([d, r.VALOR === '' ? 's/d' : r.VALOR]); });
   Object.keys(hist).forEach(k => hist[k].sort((a, b) => a[0] < b[0] ? -1 : 1));
-  return { ok: true, fecha: ult, filas: filas, hist: hist };
+  // 30/11/2026: CAPS según BASE COMÚN › SITIOS (TIPO «CAPS», sin «Baja»), con sus otros nombres (nombre oficial y REFES),
+  // para que el tablero ponga cada lugar en la columna de CAPS aunque no tenga extintores cargados.
+  let caps = [];
+  try { const ss = pBC_().getSheetByName('SITIOS'), SH = ss.getRange(5, 1, 1, ss.getLastColumn()).getValues()[0].map(String), j = h => SH.indexOf(h);
+    caps = pTabla_(ss, SH.length).filter(r => /^caps$/i.test(limpio_(r.v[j('TIPO')])) && !/^baja/i.test(limpio_(r.v[j('ESTADO')])))
+      .map(r => ({ cod: limpio_(r.v[j('CODIGO')]), nombres: ['SITIO', 'NOMBRE_OFICIAL', 'NOMBRE_REFES'].map(h => j(h) >= 0 ? limpio_(r.v[j(h)]) : '').filter(Boolean) })); } catch (e) {}
+  return { ok: true, fecha: ult, filas: filas, hist: hist, caps: caps };
 }
 
 // Prueba desde el editor (no escribe nada)

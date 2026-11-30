@@ -47,10 +47,16 @@ function tciHtml(cols) {
 }
 const tcEsCaps = t => /(^|[^a-z])caps([^a-z]|$)/i.test(String(t || ''));
 // 08/11/2026: en la red Trelew los CAPS se llaman sin «CAPS» (Amaya, Corradi…): se reconocen por el TIPO_SITIO «CAPS» de los lugares de incendio (BASE COMÚN)
-const tcNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\bcaps\b/g, '').replace(/\s+/g, ' ').trim();
+const tcNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\bcaps\b/g, '').replace(/\bcentro de salud\b/g, '').replace(/\b(dr|dra|ing|ingeniero)\b\.?/g, '').replace(/\s+/g, ' ').trim();   // 30/11/2026: también sin «Centro de Salud», «Dr.» ni «Ing.»
 let TC_CAPSSET = null;
+// 30/11/2026: la fuente principal es BASE COMÚN › SITIOS (TIPO «CAPS», con nombre oficial y REFES), que llega con los indicadores (p_ind_tabla › caps);
+// los lugares de incendio con TIPO_SITIO «CAPS» se suman. Así un CAPS sin extintores cargados igual va a la columna de CAPS.
 function tcCapsSet() {
-  if (INCT && INCT.lugares) { const L = INCT.lugares.filter(l => /^caps$/i.test(String(l.tipo || ''))).map(l => l.cod + '|' + tcNorm(l.sitio)); TC_CAPSSET = new Set(L); LS.set('tcCaps', L); }
+  const L = [];
+  const I = (typeof TCI !== 'undefined' && TCI.d && TCI.d.caps) ? TCI.d.caps : null;
+  if (I) I.forEach(c => c.nombres.forEach(n => L.push(c.cod + '|' + tcNorm(n))));
+  if (INCT && INCT.lugares) INCT.lugares.filter(l => /^caps$/i.test(String(l.tipo || ''))).forEach(l => L.push(l.cod + '|' + tcNorm(l.sitio)));
+  if (L.length) { TC_CAPSSET = new Set(L); LS.set('tcCaps', L); }
   else if (!TC_CAPSSET) TC_CAPSSET = new Set(LS.get('tcCaps', []) || []);
   return TC_CAPSSET;
 }
