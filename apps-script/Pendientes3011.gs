@@ -1,4 +1,39 @@
 /**
+ * 30/11/2026 · Una sola vez (Belén: «son trámites largos y voy a tardar»).
+ * La inscripción como generador (RES-04) y la DDJJ de residuos (RES-05) pasan de 30 a 180 días (plazo «Planificar»):
+ *   - en GES_REGLAS (para lo que entre de ahora en más) y
+ *   - en las acciones abiertas que ya entraron (AC-0042 a AC-0047): PLAZO_DIAS 180 y FECHA_LIMITE = FECHA_ALTA + 180 días.
+ * Se cambian solo esas celdas, con nota en HISTORIAL de la acción y en BASE COMÚN › HISTORIAL. No envía correos.
+ */
+function plazoTramites3011() {
+  const DIAS = 180, QUIEN = 'Claude · pedido de Belén 30/11/2026 (trámites largos)';
+  const t = conLock_(() => {
+    const bc = pBC_(), cam = [];
+    // 1) Reglas
+    const gs = bc.getSheetByName('GES_REGLAS'), GH = gs.getRange(5, 1, 1, gs.getLastColumn()).getValues()[0].map(String), jP = GH.indexOf('PLAZO_DIAS');
+    pTabla_(gs, GH.length).forEach(r => { const id = limpio_(r.v[0]); if (['RES-04', 'RES-05'].indexOf(id) < 0 || jP < 0) return;
+      if (Number(r.v[jP]) === DIAS) return; gs.getRange(r.fila, jP + 1).setValue(DIAS); cam.push([new Date(), 'GES_REGLAS', id, 'PLAZO_DIAS', r.v[jP], DIAS, QUIEN]); });
+    // 2) Acciones abiertas de RES-04 y RES-05
+    const as = bc.getSheetByName('GES_ACCIONES'), AH = as.getRange(5, 1, 1, as.getLastColumn()).getValues()[0].map(String), c = h => AH.indexOf(h);
+    const hs = bc.getSheetByName('GES_HALLAZGOS'), HH = hs.getRange(5, 1, 1, hs.getLastColumn()).getValues()[0].map(String);
+    const halReg = {}; pTabla_(hs, HH.length).forEach(r => { const cl = String(r.v[HH.indexOf('CLAVE')] || ''); if (/^REG\|RES-0[45]\|/.test(cl)) halReg[limpio_(r.v[0])] = cl; });
+    pTabla_(as, AH.length).forEach(r => {
+      const hal = limpio_(r.v[c('HALLAZGO')]), est = limpio_(r.v[c('ESTADO')]); if (!halReg[hal] || /hecha|eficaz|no se realiza/i.test(est)) return;
+      const alta = r.v[c('FECHA_ALTA')] instanceof Date ? r.v[c('FECHA_ALTA')] : new Date(String(r.v[c('FECHA_ALTA')]).slice(0, 10) + 'T12:00:00');
+      const lim = new Date(alta.getTime()); lim.setDate(lim.getDate() + DIAS); const limT = Utilities.formatDate(lim, TZ, 'yyyy-MM-dd');
+      const antesP = r.v[c('PLAZO_DIAS')], antesL = r.v[c('FECHA_LIMITE')] instanceof Date ? Utilities.formatDate(r.v[c('FECHA_LIMITE')], TZ, 'yyyy-MM-dd') : String(r.v[c('FECHA_LIMITE')]);
+      as.getRange(r.fila, c('PLAZO_DIAS') + 1).setValue(DIAS); as.getRange(r.fila, c('FECHA_LIMITE') + 1).setValue(limT);
+      if (c('HISTORIAL') >= 0) { const h0 = String(r.v[c('HISTORIAL')] || ''); as.getRange(r.fila, c('HISTORIAL') + 1).setValue((h0 ? h0 + '\n' : '') + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ': plazo ' + antesP + ' → ' + DIAS + ' días (trámite largo), límite ' + antesL + ' → ' + limT + '.'); }
+      if (c('ACTUALIZADO') >= 0) as.getRange(r.fila, c('ACTUALIZADO') + 1).setValue(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+      cam.push([new Date(), 'GES_ACCIONES', limpio_(r.v[0]), 'PLAZO_DIAS / FECHA_LIMITE', antesP + ' / ' + antesL, DIAS + ' / ' + limT, QUIEN]);
+    });
+    if (cam.length) pHistorial_(bc, cam);
+    return 'Plazos cambiados: ' + cam.length + ' (' + cam.map(x => x[2]).join(', ') + ').';
+  });
+  Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez desde el editor (pedido de Belén: «son todos pendientes»).
  * En BASE COMÚN › ESTABLECIMIENTOS, para los establecimientos activos (HZT, HMH y HSST):
  *   RES_INSCRIPCION_GENERADOR = «No (pendiente)», RES_INSCRIPCION_VENCE = «No corresponde (sin inscripción)»,
