@@ -283,7 +283,7 @@ function gregDetectar_(RG, fresco) {
       push({ regla: 'INC-02', cod: g.cod, sitio: g.sitio, clave: 'REG|INC-02|' + k, desc: g.sitio + ': ' + g.l.length + ' extintor(es) vencido(s). ' + g.l.slice(0, 15).join(' · ') + (g.l.length > 15 ? ' · y ' + (g.l.length - 15) + ' más' : '') + '.', ref: 'Inventario de extintores', origen: 'Relevamiento' }); });
   });
   corre(['INC-03'], 'Incendio (recorridas)', () => {
-    incLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(x => x.ID && !/^resuel/i.test(x.ESTADO || '') && (/recorrida/i.test(x.ORIGEN || '') || x.ID_RECORRIDA)).forEach(x => {
+    incLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(x => x.ID && !/^(resuel|anulad)/i.test(x.ESTADO || '') && (/recorrida/i.test(x.ORIGEN || '') || x.ID_RECORRIDA)).forEach(x => {
       push({ regla: 'INC-03', cod: limpio_(x.ESTABLECIMIENTO), sitio: x.SECTOR, clave: 'REG|INC-03|' + x.ID, desc: (x.SECTOR ? x.SECTOR + ': ' : '') + (x.TIPO || 'Novedad') + (x.DETALLE ? ' — ' + x.DETALLE : '') + ' (recorrida del ' + txt(incISO_(x.FECHA)) + ').', ref: x.ID, origen: 'Recorrida' }); });
   });
 

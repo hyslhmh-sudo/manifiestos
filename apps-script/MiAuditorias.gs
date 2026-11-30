@@ -164,7 +164,7 @@ function maudRgrl_(cod) {
 // 7 · Recorridas de seguridad y control mensual de extintores (Anexo II, ítems 2.2 y 3.2)
 function maudIncendio_(cod) {
   if (!maudProp_(INC.P_LIBRO)) return null;
-  const out = incSrvLeer_('RECORRIDAS', INC_SRV.H_REC).filter(r => limpio_(r.ESTABLECIMIENTO) === cod).map(r => {
+  const out = incSrvLeer_('RECORRIDAS', INC_SRV.H_REC).filter(r => limpio_(r.ESTABLECIMIENTO) === cod && !/^ANULADO/.test(String(r.OBSERVACIONES || ''))).map(r => {
     const con = /con novedad/i.test(r.RESULTADO);
     return maudItem_({ id: limpio_(r.ID), tipo: 'Recorrida de seguridad', fecha: maudF_(r.FECHA), estado: limpio_(r.RESULTADO) || 's/d', res: { t: con ? 'Con novedades' : 'Sin novedades', n: con ? 'wa' : 'ok' },
       lugar: limpio_(r.SECTOR), quien: limpio_(r.QUIEN), obs: limpio_(r.OBSERVACIONES), extra: [['Puntos en «No»', limpio_(r.PUNTOS_NO)]] });

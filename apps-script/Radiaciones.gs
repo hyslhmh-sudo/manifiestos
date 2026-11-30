@@ -658,7 +658,7 @@ function radRed_(d) {
   switch (d.accion) {
     case 'r_datos': {
       const D = radDatos_(), de = l => l.filter(o => o.ESTABLECIMIENTO === cod);
-      return { ok: true, personal: radConBase_(de(D.per)), eventos: de(D.eve).reverse().slice(0, 60), sitios: radSitiosEst_(cod, D.sit).filter(s => s.RAYOS_X !== 'No').map(s => s.SITIO),
+      return { ok: true, personal: radConBase_(de(D.per)), eventos: de(D.eve).filter(e => e.ESTADO !== 'Anulado').reverse().slice(0, 60), sitios: radSitiosEst_(cod, D.sit).filter(s => s.RAYOS_X !== 'No').map(s => s.SITIO),
         sugeridas: radSugeridas_(cod), listas: { sectores: RAD.SECTORES, tiposDosi: RAD.TIPOS_DOSI, tiposEve: RAD.TIPOS_EVE },
         // «Formularios del dosímetro» (25/10/2026): el personal de Radiología rota entre el HZT y el HMH y se carga en el HZT, así que desde cualquiera de los dos se elige entre ambos
         personalUnidad: (cod === 'HZT' || cod === 'HMH') ? radConBase_(D.per.filter(o => o.ESTABLECIMIENTO === 'HZT' || o.ESTABLECIMIENTO === 'HMH')) : null };
@@ -670,7 +670,10 @@ function radRed_(d) {
       x.ESTABLECIMIENTO = cod; return conLock_(() => radPersonaGuardar_(x, quien));
     }
     case 'r_evento_guardar': {
-      if (x.ID) { const e = radLeer_('EVENTOS', RAD.H_EVE).find(o => o.ID === x.ID); if (!e || limpio_(e.ESTABLECIMIENTO) !== cod) return { ok: false, mensaje: 'Ese evento no es de este establecimiento.' }; }
+      if (x.ID) { const e = radLeer_('EVENTOS', RAD.H_EVE).find(o => o.ID === x.ID); if (!e || limpio_(e.ESTABLECIMIENTO) !== cod) return { ok: false, mensaje: 'Ese evento no es de este establecimiento.' };
+        // 30/11/2026: lo corrige quien lo cargó, hasta REG_DIAS días (Registros.gs); Higiene y Seguridad, siempre
+        if (e.ESTADO === 'Anulado') return { ok: false, mensaje: 'Ese evento está anulado.' };
+        if (!(d._yo && d._yo.maestra) && typeof regMio_ === 'function') { if (!regMio_(e.CARGADO_POR, d._yo)) return { ok: false, mensaje: REG_AJENO }; if (!regPuede_(false, String(e.FECHA || '').slice(0, 10))) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días: pedile a Higiene y Seguridad que lo corrija.' }; } }
       x.ESTABLECIMIENTO = cod; return conLock_(() => radEventoGuardar_(x, quien));
     }
   }

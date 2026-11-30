@@ -106,7 +106,7 @@ function capsRelRed_(d, acc) {
   const x = d.datos || {}, quien = String(x.quien || acc.nombre || '').trim() || 's/d';
   switch (d.accion) {
     case 'm_caps_abrir': return Object.assign({ ok: true, codigo: CAPS_REL.CODIGO, version: CAPS_REL.VERSION }, capsListas_(), { ultimos: capsUltimos_() });
-    case 'm_caps_guardar': return conLock_(() => capsGuardar_(x, quien));
+    case 'm_caps_guardar': return conLock_(() => x.reemplaza ? regCorregir_('HZT', 'caps', String(x.reemplaza), !!acc.maestra, quien, () => capsGuardar_(x, quien), '', d._yo) : capsGuardar_(x, quien));   // «Corregir» desde «Mis registros» (30/11/2026)
     case 'm_caps_ver': return capsVer_(x.id);
   }
   return { ok: false, error: 'Acción desconocida.' };
@@ -164,6 +164,10 @@ function capsGuardar_(x, quien) {
   rel.HORARIO = rel.HORARIO || 's/d'; rel.COORDINADOR = rel.COORDINADOR || 's/d'; rel.COORD_TEL = rel.COORD_TEL || 's/d';
   rel.FOTO_ENTRADA = foto(x.fotoEntrada, 'Entrada'); rel.FOTO_LIBRO = foto(x.fotoLibro, 'Libro de actas'); rel.FOTO_DEPOSITO = foto(x.fotoDeposito, 'Depósito de residuos');
   rel.FOTO_PUERTA = foto(x.fotoPuerta, 'Puerta de salida de residuos'); rel.FOTO_CONSTANCIA = foto(x.fotoConstancia, 'Constancia caldera');
+  // Corrección (30/11/2026): las fotos que no se vuelven a sacar quedan las del relevamiento que se corrige
+  const prev = x.reemplaza ? capsLeer_('RELEVAMIENTOS').find(r => r.ID === String(x.reemplaza)) : null, prevLoc = {};
+  if (prev) { ['FOTO_ENTRADA', 'FOTO_LIBRO', 'FOTO_DEPOSITO', 'FOTO_PUERTA', 'FOTO_CONSTANCIA'].forEach(k => { if (!rel[k] && prev[k]) rel[k] = prev[k]; });
+    capsLeer_('LOCALES').filter(l => l.ID_RELEV === prev.ID).forEach(l => { prevLoc[l.N] = l.FOTOS; }); }
 
   const filasLoc = locales.map((l, i) => {
     const t = Array.isArray(l.tachos) ? l.tachos : [], s = k => String(l[k] == null ? '' : l[k]).trim();
@@ -173,7 +177,7 @@ function capsGuardar_(x, quien) {
       CERRADURA_ROTA: s('CERRADURA_ROTA') || 's/d', CERRADURA_CUAL: s('CERRADURA_CUAL'), VIDRIO_ROTO: s('VIDRIO_ROTO') || 's/d', VIDRIO_CUAL: s('VIDRIO_CUAL'),
       ESTADO_GENERAL: s('ESTADO_GENERAL') || 's/d', OBSERVACIONES: s('OBSERVACIONES'),
       BANO_PARA: s('BANO_PARA'), BANO_INODORO: s('BANO_INODORO'), BANO_LAVATORIO: s('BANO_LAVATORIO'), BANO_JABON: s('BANO_JABON'), BANO_TOALLAS: s('BANO_TOALLAS'), BANO_BARRAS: s('BANO_BARRAS'),
-      NO_PUDO_VER: s('NO_PUDO_VER'), FOTOS: foto(l.foto, 'Local ' + (i + 1) + ' ' + (s('NOMBRE') || s('FUNCION'))), ESTADO: 'Vigente' };
+      NO_PUDO_VER: s('NO_PUDO_VER'), FOTOS: foto(l.foto, 'Local ' + (i + 1) + ' ' + (s('NOMBRE') || s('FUNCION'))) || (l._n && prevLoc[l._n]) || '', ESTADO: 'Vigente' };
   });
   Object.assign(rel, capsResumen_(locales));
 

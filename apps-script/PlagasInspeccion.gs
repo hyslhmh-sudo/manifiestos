@@ -96,7 +96,7 @@ function plgInspRed_(d, acc) {
   if (!acc || !acc.maestra) return { ok: false, error: 'permiso', mensaje: 'La inspección de plagas la carga Higiene y Seguridad.' };
   const cod = limpio_(d.est), x = d.datos || {};
   if (d.accion === 'm_plg_insp_datos') return plgInspDatos_(cod);
-  if (d.accion === 'm_plg_insp_guardar') return conLock_(() => plgInspGuardar_(cod, x, limpio_(x.quien) || 'Higiene y Seguridad'));
+  if (d.accion === 'm_plg_insp_guardar') return conLock_(() => x.reemplaza ? regCorregir_(cod, 'plaga', limpio_(x.reemplaza), true, limpio_(x.quien) || 'Higiene y Seguridad', () => plgInspGuardar_(cod, x, limpio_(x.quien) || 'Higiene y Seguridad'), '', d._yo) : plgInspGuardar_(cod, x, limpio_(x.quien) || 'Higiene y Seguridad'));   // «Corregir» desde «Mis registros» (30/11/2026)
   return { ok: false, error: 'Acción desconocida.' };
 }
 

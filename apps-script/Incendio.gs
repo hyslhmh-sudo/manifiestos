@@ -827,7 +827,7 @@ function incRed_(d, acc) {
   switch (d.accion) {
     case 'i_datos': { const r = incDetalle_(cod); r.controles = r.controles.slice(0, 40); r.puedeResolver = incSrvPuedeResolver_(acc); r.permisos = P; r.puedeAgregar = !!P.alta; return r; }
     case 'i_fotos': return typeof incFotos_ === 'function' ? incFotos_(x, cod) : { ok: false, mensaje: 'No se pudieron leer las fotos.' };   // fotos guardadas del equipo, para verlas al controlar (25/11/2026)
-    case 'i_control': return conLock_(() => incControlGuardar_(x, quien, cod));
+    case 'i_control': return conLock_(() => x.reemplaza ? regCorregir_(cod, 'control', limpio_(x.reemplaza), !!(acc && acc.maestra), quien, () => incControlGuardar_(x, quien, cod), '', d._yo) : incControlGuardar_(x, quien, cod));   // «Corregir» desde «Mis registros» (30/11/2026)
     case 'i_resolver': if (!incSrvPuedeResolver_(acc)) return { ok: false, mensaje: 'Marcar como resuelto lo hacen SOMI, Melani o Higiene y Seguridad.' };
       return conLock_(() => incResolverFalla_(x, quien, cod));
     case 'i_ext_editar': return conLock_(() => incExtGuardar_(Object.assign({}, x, { ESTABLECIMIENTO: cod }), quien, cod));

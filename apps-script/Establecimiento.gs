@@ -94,7 +94,7 @@ function miArchivo_(cod, tema, sub, a) {
 // ------------------------------------------------------------------ Entrada (acciones «m_…», ya con la clave validada)
 function miRed_(d) {
   const cod = limpio_(d.est), x = d.datos || {}, quien = String(x.quien || '').trim(), maestra = esMaestra_(d.clave);
-  const corr = (tipo, fn) => x.reemplaza ? regCorregir_(cod, tipo, x.reemplaza, maestra, quien, fn) : fn();   // corrección desde «Mis registros» (Registros.gs)
+  const yo = d._yo || null, corr = (tipo, fn) => x.reemplaza ? regCorregir_(cod, tipo, x.reemplaza, maestra, quien, fn, '', yo) : fn();   // corrección desde «Mis registros» (Registros.gs)
   if (/^m_desv_/.test(String(d.accion))) return typeof dacMiRed_ === 'function' ? dacMiRed_(d) : { ok: false, mensaje: 'Falta instalar DesviosAcciones.gs.' };   // 1 · Residuos › supervisión de desvíos (Star Union, 22/10/2026)
   if (/^m_res_nov/.test(String(d.accion))) return typeof resNovRed_ === 'function' ? resNovRed_(d) : { ok: false, mensaje: 'Falta instalar ResiduosNovedades.gs.' };   // 1 · Residuos › novedades de residuos (ResiduosNovedades.gs, 22/10/2026)
   switch (d.accion) {
@@ -107,15 +107,16 @@ function miRed_(d) {
     case 'm_inspeccion': return conLock_(() => miInspeccion_(cod, x, quien));   // relevamiento de estado cada 6 meses (29/10/2026)
     case 'm_relev_dep': return conLock_(() => miRelevDep_(cod, x, quien));   // hoja de relevamiento de una dependencia completa (29/10/2026)
     case 'm_form2': return conLock_(() => miForm2_(cod, x, quien));   // Formulario 2 firmado: personal designado y capacitado (29/10/2026)
-    case 'm_plaga_aviso': return conLock_(() => x.CASO_EDITAR ? regEditar_(cod, 'PLAGAS_CASOS', 'CASO', x.CASO_EDITAR, maestra, x, quien) : miPlagaAviso_(cod, x, quien));
+    case 'm_plaga_aviso': return conLock_(() => x.CASO_EDITAR ? regEditar_(cod, 'PLAGAS_CASOS', 'CASO', x.CASO_EDITAR, maestra, x, quien, yo) : miPlagaAviso_(cod, x, quien));
     case 'm_plaga_registro': return conLock_(() => corr('plaga', () => miPlagaRegistro_(cod, x, quien)));
     case 'm_accidente': return conLock_(() => { const res = typeof accGuardar_ === 'function' ? accGuardar_(cod, x, quien) : { ok: false, mensaje: 'El módulo de accidentes no está instalado.' };   // Modulo4.gs
       if (res && res.ok && x.op === 'corregir' && x._thCerrar) { try { thCerrar_(cod, { id: x._thCerrar, resultado: 'Lo corrigió' }, quien); } catch (e) {} }   // tarea de HyS que pedía revisar el siniestro (24/11/2026)
       return res; });
-    case 'm_documento': if (typeof docSoloPdf_ === 'function') { const ep = docSoloPdf_(x.archivo); if (ep) return { ok: false, mensaje: ep }; } return conLock_(() => x.ID_EDITAR ? regEditar_(cod, 'DOCUMENTOS_EST', 'ID', x.ID_EDITAR, maestra, x, quien) : miDocumento_(cod, x, quien));
-    case 'm_registros': return regListar_(cod, maestra, Math.min(12, Math.max(1, Number(x.meses) || 1)));
+    case 'm_documento': if (typeof docSoloPdf_ === 'function') { const ep = docSoloPdf_(x.archivo); if (ep) return { ok: false, mensaje: ep }; } return conLock_(() => x.ID_EDITAR ? regEditar_(cod, 'DOCUMENTOS_EST', 'ID', x.ID_EDITAR, maestra, x, quien, yo) : miDocumento_(cod, x, quien));
+    case 'm_registros': return regListar_(cod, maestra, Math.min(12, Math.max(1, Number(x.meses) || 1)), yo);
     case 'm_foto_man': return conLock_(() => regFotoMan_(cod, String(x.id || ''), x.archivo, quien));
-    case 'm_anular': return conLock_(() => regAnular_(cod, x, maestra));
+    case 'm_anular': return conLock_(() => regAnular_(cod, x, maestra, yo));
+    case 'm_reabrir': return conLock_(() => regReabrir_(cod, x, maestra, yo));   // relevamiento de cocina enviado: vuelve a borrador para corregirlo (30/11/2026)
     case 'm_th_hecha': return conLock_(() => thCerrar_(cod, x, quien));   // tarea de HyS: «Está correcto como se cargó» o «Ya lo corregí» (24/11/2026)
   }
   return { ok: false, error: 'Acción desconocida.' };

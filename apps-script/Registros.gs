@@ -10,6 +10,13 @@
  *   24/11/2026 (Belén): en los manifiestos el plazo se cuenta desde el día en que se CARGÓ (sale del identificador «app:…»), no desde la
  *   fecha del manifiesto: así quien cargó una fecha equivocada la puede arreglar. El listado muestra también lo cargado en el período
  *   aunque la fecha del manifiesto sea anterior. Al corregir, se cierra sola la tarea de HyS que pedía revisar ese registro (TAREAS_HYS › REGISTRO).
+ * 30/11/2026 (Belén: «quienes cargan en Mi establecimiento deben poder modificar inmediatamente si se dieron cuenta de un error»):
+ *   - Cada uno corrige o anula SOLO lo que cargó él (se compara el nombre de quien ingresó con su clave personal con el de quien cargó).
+ *     Con la clave común del establecimiento (transición) no se sabe quién es: puede corregir como antes. Las empresas de servicio
+ *     (SOMI, MAREM) entran con una clave de la empresa: corrigen lo que cargó la empresa. Higiene y Seguridad, todo.
+ *   - Se suman: 7 · Incendio (controles de equipos, recorridas de seguridad y novedades), 5 · Radiaciones (eventos),
+ *     4 · Cocinas (relevamientos), relevamiento de CAPS y la inspección de plagas (ya estaba como registro de plagas).
+ *   - Anular un control vuelve el equipo a su control anterior (fecha, resultado, fotos y vencimientos) y cierra el aviso que había abierto.
  * Cada anulación queda en BASE COMÚN › HISTORIAL. Nunca se borra información.
  */
 const REG_DIAS = 30;
@@ -21,6 +28,16 @@ function regPuede_(maestra, fecha) {
   return d <= REG_DIAS;
 }
 const regMarca_ = (quien, motivo, previo) => 'ANULADO ' + regHoy_() + ' · ' + (quien || 's/d') + ' · ' + motivo + (previo ? ' · ' + previo : '');
+// ¿Lo cargó la misma persona? yo = { nombre, maestra } (Código.gs › doPost0_ lo arma con el acceso de quien ingresó)
+const regNorm_ = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function regMio_(cargo, yo) {
+  if (!yo || yo.maestra) return true;   // Higiene y Seguridad
+  if (yo.servicio) { const a = regNorm_(cargo), sv = regNorm_(yo.servicio); return !!sv && (a === sv || a.slice(-sv.length - 1) === ' ' + sv); }   // empresa (SOMI, MAREM): «Apellido, Nombre · DNI … · SOMI»
+  if (!yo.nombre) return true;   // clave común del establecimiento (transición): no se sabe quién es
+  const a = regNorm_(cargo), b = regNorm_(yo.nombre); if (!a || !b) return false;
+  return a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0;   // «Pérez, Ana» vs «Pérez, Ana (SOMI)»
+}
+const REG_AJENO = 'Lo cargó otra persona: lo corrige quien lo cargó o Higiene y Seguridad.';
 const regLog_ = (cod, hoja, id, motivo, quien) => pHistorial_(pBC_(), [[new Date(), hoja, cod, 'ANULADO · ' + id, '', motivo, (quien || 's/d')]]);
 
 // ------------------------------------------------------------------ Manifiestos y certificados (libros)
@@ -143,12 +160,13 @@ function regRecalcCaso_(caso) {
 }
 
 // ------------------------------------------------------------------ Anular (una acción para todos los tipos)
-function regAnular_(cod, x, maestra) {
+function regAnular_(cod, x, maestra, yo) {
   const tipo = x.tipo, id = limpio_(x.id), motivo = limpio_(x.motivo), quien = limpio_(x.quien) || (maestra ? 'Higiene y Seguridad' : 's/d');
   if (!motivo) return { ok: false, mensaje: 'Falta el motivo.' };
-  const lista = regListar_(cod, maestra, 24).registros, r = lista.find(o => o.tipo === tipo && o.id === id);
+  const lista = regListar_(cod, maestra, 24, yo).registros, r = lista.find(o => o.tipo === tipo && o.id === id);
   if (!r) return { ok: false, mensaje: 'No encontré ese registro.' };
   if (r.anulado) return { ok: true, aviso: 'Ya estaba anulado.' };
+  if (r.ajeno) return { ok: false, mensaje: REG_AJENO };
   if (!r.editable) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días desde la carga: pedile a Higiene y Seguridad que lo corrija.' };
   return regAnularSin_(cod, tipo, id, quien, motivo, '');
 }
@@ -161,6 +179,7 @@ function regAnularSin_(cod, tipo, id, quien, motivo, excluir) {
     miLeer_('PLAGAS_REGISTROS').filter(r => r.CASO === id && regVivo_(r)).forEach(r => miCambiar_('PLAGAS_REGISTROS', r.fila, { OBSERVACIONES: regMarca_(quien, 'Caso ' + id + ' anulado', r.OBSERVACIONES) })); }
   else if (tipo === 'plaga') { const f = regMarcar_('PLAGAS_REGISTROS', 'ID', id, cod, quien, motivo); if (!f) return { ok: false, mensaje: 'No encontré ese registro.' }; if (f.CASO) regRecalcCaso_(f.CASO); }
   else if (tipo === 'documento') { if (!regMarcar_('DOCUMENTOS_EST', 'ID', id, cod, quien, motivo)) return { ok: false, mensaje: 'No encontré ese documento.' }; }
+  else if (/^(control|recorrida|novedad|evento|cocina|caps)$/.test(tipo)) { const r = regAnularOtro_(cod, tipo, id, quien, motivo, excluir); if (!r.ok) return r; }
   else return { ok: false, mensaje: 'Tipo de registro desconocido.' };
   CacheService.getScriptCache().remove('p_tablero');
   return { ok: true };
@@ -168,24 +187,26 @@ function regAnularSin_(cod, tipo, id, quien, motivo, excluir) {
 
 // ------------------------------------------------------------------ Corregir: guarda la versión nueva y anula la anterior
 // guardar: función que guarda la versión nueva y devuelve {ok,...}. Se usa desde Código.gs (manifiesto, certificado) y Establecimiento.gs.
-function regCorregir_(cod, tipo, id, maestra, quien, guardar, idNuevo) {
-  const r = regListar_(cod, maestra, 24).registros.find(o => o.tipo === tipo && o.id === id);
+function regCorregir_(cod, tipo, id, maestra, quien, guardar, idNuevo, yo) {
+  const r = regListar_(cod, maestra, 24, yo).registros.find(o => o.tipo === tipo && o.id === id);
   if (!r) {   // reintento desde el teléfono: la corrección ya se había guardado (la versión anterior ya está anulada)
     const res = guardar(); if (res && res.ok && res.repetido) return res;
     return res && res.ok ? Object.assign({}, res, { aviso: 'El registro original ya no estaba: se guardó como carga nueva.' }) : { ok: false, mensaje: 'No encontré el registro que querés corregir.' };
   }
   if (r.anulado) return { ok: false, mensaje: 'Ese registro ya estaba anulado.' };
+  if (r.ajeno) return { ok: false, mensaje: REG_AJENO };
   if (!r.editable) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días desde la carga: pedile a Higiene y Seguridad que lo corrija.' };
   const res = guardar(); if (!res || !res.ok || res.repetido) return res;
-  regAnularSin_(cod, tipo, id, quien || 's/d', 'Corregido: reemplazado por una carga nueva', idNuevo || '');
+  regAnularSin_(cod, tipo, id, quien || 's/d', 'Corregido: reemplazado por una carga nueva', idNuevo || res.id || '');
   try { if (typeof thCerrarPorRegistro_ === 'function') thCerrarPorRegistro_(cod, r, quien, 'Lo corrigió'); } catch (e) {}   // tarea de HyS que pedía revisarlo (Establecimiento.gs)
   if (tipo === 'limpieza' && r.datos.CODIGO_TANQUE) regRecalcTanque_(r.datos.CODIGO_TANQUE);
   if (tipo === 'analisis' && r.datos.CODIGO_PUNTO) regRecalcPunto_(r.datos.CODIGO_PUNTO);
   return Object.assign({}, res, { corregido: true });
 }
 // Aviso de plagas (caso) y documento propio: se corrigen en el mismo lugar (otros registros apuntan a su código)
-function regEditar_(cod, hoja, campo, id, maestra, x, quien) {
+function regEditar_(cod, hoja, campo, id, maestra, x, quien, yo) {
   const f = miLeer_(hoja).find(r => r[campo] === id && r.ESTABLECIMIENTO === cod); if (!f) return { ok: false, mensaje: 'No encontré el registro.' };
+  if (!maestra && !regMio_(f.CARGO || f.AVISO_DE, yo)) return { ok: false, mensaje: REG_AJENO };
   if (!maestra && !regPuede_(false, f.CARGADO || f.FECHA || f.ACTUALIZADO)) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días desde la carga: pedile a Higiene y Seguridad que lo corrija.' };
   const campos = hoja === 'PLAGAS_CASOS' ? ['SITIO', 'SECTOR', 'FECHA', 'PLAGA', 'EVIDENCIA', 'CANTIDAD', 'OBSERVACIONES'] : ['TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'FECHA_VENCIMIENTO', 'OBSERVACIONES'];
   const o = {}, log = [];
@@ -200,7 +221,7 @@ function regEditar_(cod, hoja, campo, id, maestra, x, quien) {
 }
 
 // ------------------------------------------------------------------ Listado (últimos meses), con lo que se puede corregir
-function regListar_(cod, maestra, meses) {
+function regListar_(cod, maestra, meses, yo) {
   const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - (meses || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })();
   const out = [], pon = o => out.push(o);
   // Residuos
@@ -214,15 +235,140 @@ function regListar_(cod, maestra, meses) {
   } catch (e) {}
   const mios = hoja => miLeer_(hoja).filter(r => r.ESTABLECIMIENTO === cod);
   const base = (r, carga) => ({ cargo: r.CARGO || r.AVISO_DE || '', url: r.ARCHIVO || '', anulado: !regVivo_(r), motivo: regVivo_(r) ? '' : String(r.OBSERVACIONES).split(' · ').slice(0, 3).join(' · '), editable: regVivo_(r) && regPuede_(maestra, carga) });
+  try { regListarOtros_(cod, maestra, desde, pon); } catch (e) {}   // incendio, radiaciones, cocinas y CAPS (30/11/2026)
   mios('AGUA_LIMPIEZAS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Agua', tipo: 'limpieza', id: r.ID, fecha: r.FECHA, titulo: (regEsCloracion_(r) ? 'Cloración de ' : 'Limpieza de ') + r.CODIGO_TANQUE, detalle: [r.PROCEDIMIENTO, r.CLORO_PPM ? 'cloro ' + r.CLORO_PPM + ' ppm' : ''].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO || r.FECHA))));
   mios('AGUA_ANALISIS').filter(r => r.FECHA_TOMA >= desde).forEach(r => pon(Object.assign({ tema: 'Agua', tipo: 'analisis', id: r.ID, fecha: r.FECHA_TOMA, titulo: 'Análisis ' + r.TIPO.toLowerCase() + ' · ' + r.CODIGO_PUNTO, detalle: r.RESULTADO + (r.LABORATORIO ? ' · ' + r.LABORATORIO : ''), datos: r }, base(r, r.CARGADO || r.FECHA_TOMA))));
   mios('PLAGAS_CASOS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Plagas', tipo: 'caso', id: r.CASO, fecha: r.FECHA, titulo: 'Aviso · ' + r.PLAGA + ' (' + r.CASO + ')', detalle: [r.SITIO, r.SECTOR, r.ESTADO].filter(Boolean).join(' · '), datos: r }, base(r, r.FECHA))));
   mios('PLAGAS_REGISTROS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Plagas', tipo: 'plaga', id: r.ID, fecha: r.FECHA, titulo: r.TIPO + (r.CASO ? ' · ' + r.CASO : ' · ' + r.SECTOR), detalle: [r.RESULTADO, r.DECISION, r.QUIMICO === 'Sí' ? 'químico: ' + r.PRODUCTO : ''].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO || r.FECHA))));
   mios('DOCUMENTOS_EST').filter(r => (r.CARGADO || '') >= desde).forEach(r => pon(Object.assign({ tema: 'Documentos', tipo: 'documento', id: r.ID, fecha: r.CARGADO, titulo: (r.CODIGO ? r.CODIGO + ' · ' : '') + r.TITULO, detalle: [r.TIPO, r.VERSION ? 'versión ' + r.VERSION : '', r.ESTADO].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO))));
-  out.forEach(o => { if (o.anulado == null) o.anulado = false; delete (o.datos || {}).fila; });
+  out.forEach(o => { if (o.anulado == null) o.anulado = false; delete (o.datos || {}).fila; delete (o.datos || {})._fila;
+    if (!maestra && !o.anulado && !regMio_(o.cargo, yo)) { o.ajeno = true; o.editable = false; } });
   out.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   // Anulados de residuos (hoja ANULADOS del libro), solo para mostrar
   let anulados = [];
   try { const sh = regLibro_(cod).ss.getSheetByName('ANULADOS'); if (sh && sh.getLastRow() > 1) anulados = sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().slice(-40).reverse().map(r => ({ fecha: regFecha_(r[0]), quien: r[1], motivo: r[2], hoja: r[3], texto: r[3] === 'MANIFIESTOS' ? 'Manifiesto ' + r[9] + ' · ' + r[5] + ' · ' + r[10] : 'Certificado ' + r[7] })); } catch (e) {}
   return { ok: true, dias: REG_DIAS, maestra: !!maestra, registros: out, anuladosResiduos: anulados };
+}
+
+// ------------------------------------------------------------------ Otros módulos (30/11/2026): incendio, radiaciones, cocinas y CAPS
+// Anulado = ESTADO «Anulado»/«Anulada» o «ANULADO …» en OBSERVACIONES (las recorridas no tienen ESTADO).
+function regListarOtros_(cod, maestra, desde, pon) {
+  const ok = (carga, vivo) => vivo && regPuede_(maestra, carga);
+  // 7 · Incendio
+  if (typeof incLeer_ === 'function' && PropertiesService.getScriptProperties().getProperty(INC.P_LIBRO)) {
+    const E = {}; incLeer_('EXTINTORES', INC.H_EXT).forEach(e => E[e.ID] = e);
+    incLeer_('CONTROLES', INC.H_CON).filter(c => c.ID && limpio_(c.ESTABLECIMIENTO) === cod && incISO_(c.FECHA) >= desde).forEach(c => {
+      const e = E[c.ID_EXTINTOR] || {}, vivo = c.ESTADO !== 'Anulado', carga = incISO_(c.CARGADO) || incISO_(c.FECHA);
+      pon({ tema: 'Incendio', tipo: 'control', id: c.ID, fecha: incISO_(c.FECHA), cargado: carga, lugar: c.SITIO, titulo: 'Control · ' + (e.NRO_EXTINTOR ? 'puesto ' + e.NRO_EXTINTOR + ' · ' : '') + c.ID_EXTINTOR,
+        detalle: [c.SITIO, c.RESULTADO, c.PROBLEMAS].filter(Boolean).join(' · '), cargo: c.QUIEN || '', url: c.FOTO_PANORAMICA || '', anulado: !vivo,
+        motivo: vivo ? '' : String(c.OBSERVACIONES || 'Anulado'), editable: ok(carga, vivo), datos: { ID_EXTINTOR: c.ID_EXTINTOR } });
+    });
+    try {
+      incSrvLeer_('RECORRIDAS', INC_SRV.H_REC).filter(r => r.ID && limpio_(r.ESTABLECIMIENTO) === cod && incISO_(r.FECHA) >= desde).forEach(r => {
+        const vivo = regVivo_(r), carga = incISO_(r.CARGADO) || incISO_(r.FECHA);
+        pon({ tema: 'Incendio', tipo: 'recorrida', id: r.ID, fecha: incISO_(r.FECHA), cargado: carga, titulo: 'Recorrida de seguridad · ' + r.SECTOR, detalle: [r.RESULTADO, r.PUNTOS_NO].filter(Boolean).join(' · '),
+          cargo: r.QUIEN || '', anulado: !vivo, motivo: vivo ? '' : String(r.OBSERVACIONES).split(' · ').slice(0, 3).join(' · '), editable: ok(carga, vivo), datos: { SECTOR: r.SECTOR, OBSERVACIONES: r.OBSERVACIONES } });
+      });
+      incSrvLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(n => n.ID && n.ORIGEN === 'Novedad' && limpio_(n.ESTABLECIMIENTO) === cod && incISO_(n.FECHA) >= desde).forEach(n => {
+        const vivo = !/^anulad/i.test(n.ESTADO || ''), carga = incISO_(n.FECHA);
+        pon({ tema: 'Incendio', tipo: 'novedad', id: n.ID, fecha: incISO_(n.FECHA), cargado: carga, titulo: 'Novedad · ' + n.TIPO, detalle: [n.SECTOR, n.DETALLE, n.ESTADO].filter(Boolean).join(' · '),
+          cargo: n.QUIEN || '', url: n.FOTO || '', anulado: !vivo, motivo: vivo ? '' : String(n.RESOLUCION || 'Anulada'),
+          editable: ok(carga, vivo) && !/^resuel/i.test(n.ESTADO || ''), datos: { TIPO: n.TIPO, SECTOR: n.SECTOR, DETALLE: n.DETALLE, extintores: String(n.ID_EXTINTOR || '').split(', ').filter(Boolean) } });
+      });
+    } catch (e) {}
+  }
+  // 5 · Radiaciones: eventos
+  try { if (typeof radLeer_ === 'function') radLeer_('EVENTOS', RAD.H_EVE).filter(e => e.ID && limpio_(e.ESTABLECIMIENTO) === cod && String(e.FECHA || '').slice(0, 10) >= desde).forEach(e => {
+    const vivo = e.ESTADO !== 'Anulado', f = String(e.FECHA || '').slice(0, 10);
+    pon({ tema: 'Radiaciones', tipo: 'evento', id: e.ID, fecha: f, titulo: 'Evento · ' + e.TIPO + (e.APELLIDO_Y_NOMBRE ? ' · ' + e.APELLIDO_Y_NOMBRE : ''), detalle: [e.PERIODO, e.DOSIS_MSV ? e.DOSIS_MSV + ' mSv' : '', e.ESTADO].filter(Boolean).join(' · '),
+      cargo: e.CARGADO_POR || '', url: e.ARCHIVO || '', anulado: !vivo, motivo: vivo ? '' : 'Anulado', editable: ok(f, vivo), datos: {} });
+  }); } catch (e) {}
+  // 4 · Cocinas: relevamientos (los cerrados por Higiene y Seguridad ya no se corrigen desde acá)
+  try { if (typeof cocDiagLeer_ === 'function') cocDiagLeer_().filter(o => o.ID_DIAG && o.CODIGO === cod && String(o.FECHA || '') >= desde).forEach(o => {
+    const vivo = o.ESTADO !== 'Anulado', f = String(o.FECHA || '').slice(0, 10);
+    pon({ tema: 'Cocinas', tipo: 'cocina', id: o.ID_DIAG, fecha: f, titulo: 'Relevamiento de cocina · ' + o.ESTADO, detalle: [o.PORCENTAJE !== '' && o.PORCENTAJE != null ? o.PORCENTAJE + ' % de cumplimiento' : '', o.MODALIDAD].filter(Boolean).join(' · '),
+      cargo: o.RELEVADO_POR || '', anulado: !vivo, motivo: vivo ? '' : 'Anulado', editable: ok(f, vivo) && o.ESTADO !== 'Cerrado', datos: {} });
+  }); } catch (e) {}
+  // Relevamiento de CAPS (red Trelew: lo carga la secretaría desde «Mi establecimiento» del HZT)
+  try { if (cod === 'HZT' && typeof capsLeer_ === 'function') capsLeer_('RELEVAMIENTOS').filter(r => r.ID && String(r.FECHA || '') >= desde).forEach(r => {
+    const vivo = r.ESTADO !== 'Anulado', carga = String(r.CARGADO_EL || r.FECHA).slice(0, 10);
+    pon({ tema: 'CAPS', tipo: 'caps', id: r.ID, fecha: r.FECHA, cargado: carga, lugar: r.CAPS, titulo: 'Relevamiento · ' + r.CAPS, detalle: [r.N_LOCALES ? r.N_LOCALES + ' locales' : '', r.ESTADO].filter(Boolean).join(' · '),
+      cargo: r.CARGADO_POR || r.RELEVO || '', url: r.FOTO_ENTRADA || '', anulado: !vivo, motivo: vivo ? '' : 'Anulado', editable: ok(carga, vivo), datos: {} });
+  }); } catch (e) {}
+}
+function regAnularOtro_(cod, tipo, id, quien, motivo, excluir) {
+  const marca = regMarca_(quien, motivo, '');
+  if (tipo === 'control') {
+    const c = incLeer_('CONTROLES', INC.H_CON).find(o => o.ID === id && limpio_(o.ESTABLECIMIENTO) === cod); if (!c) return { ok: false, mensaje: 'No encontré ese control.' };
+    const o = Object.assign({}, c); delete o.fila; o.ESTADO = 'Anulado'; o.OBSERVACIONES = marca + (c.OBSERVACIONES ? ' · ' + c.OBSERVACIONES : '');
+    ['FECHA', 'VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE'].forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(String(o[k] || ''))) o[k] = incFecha_(o[k]); });
+    incEscribir_('CONTROLES', INC.H_CON, c.fila, o);
+    regRecalcEquipo_(c.ID_EXTINTOR);
+    try { incFallasAbiertas_().filter(f => f.ID_CONTROL === id).forEach(f => { const g = Object.assign({}, f); delete g.fila;
+      Object.assign(g, { ESTADO: 'Resuelta (control anulado)', RESUELTO: incHoy_(), RESUELTO_POR: quien, RESOLUCION: 'El control que lo había abierto se anuló: ' + motivo });
+      incEscribir_('FALLAS', INC.H_FAL, f.fila, incFechasFalla_(g)); }); } catch (e) {}
+    CacheService.getScriptCache().remove('inc_tablero');
+  } else if (tipo === 'recorrida' || tipo === 'novedad') {
+    const N = incSrvLeer_('NOVEDADES_INC', INC_SRV.H_NOV);
+    if (tipo === 'recorrida') {
+      const r = incSrvLeer_('RECORRIDAS', INC_SRV.H_REC).find(o => o.ID === id && limpio_(o.ESTABLECIMIENTO) === cod); if (!r) return { ok: false, mensaje: 'No encontré esa recorrida.' };
+      const o = Object.assign({}, r); delete o.fila; o.FECHA = incFecha_(incISO_(r.FECHA)); o.OBSERVACIONES = marca + (r.OBSERVACIONES ? ' · ' + r.OBSERVACIONES : '');
+      incEscribir_('RECORRIDAS', INC_SRV.H_REC, r.fila, o);
+    }
+    N.filter(n => (tipo === 'novedad' ? n.ID === id : n.ID_RECORRIDA === id) && limpio_(n.ESTABLECIMIENTO) === cod && !/^anulad/i.test(n.ESTADO || '')).forEach(n => {
+      const o = Object.assign({}, n); delete o.fila; Object.assign(o, { ESTADO: 'Anulada', RESOLUCION: marca, FECHA: incFecha_(incISO_(n.FECHA)) }); incEscribir_('NOVEDADES_INC', INC_SRV.H_NOV, n.fila, o); });
+    if (tipo === 'novedad' && !N.some(n => n.ID === id)) return { ok: false, mensaje: 'No encontré esa novedad.' };
+    CacheService.getScriptCache().remove('inc_tablero');
+  } else if (tipo === 'evento') {
+    const e = radLeer_('EVENTOS', RAD.H_EVE).find(o => o.ID === id && limpio_(o.ESTABLECIMIENTO) === cod); if (!e) return { ok: false, mensaje: 'No encontré ese evento.' };
+    const sh = pRad_().getSheetByName('EVENTOS'), jE = RAD.H_EVE.indexOf('ESTADO'); sh.getRange(e.fila, jE + 1).setValue('Anulado');
+    const jD = RAD.H_EVE.indexOf('DESCRIPCION'); if (jD >= 0) sh.getRange(e.fila, jD + 1).setValue(marca + (e.DESCRIPCION ? ' · ' + e.DESCRIPCION : ''));
+    CacheService.getScriptCache().remove('rad_tablero');
+  } else if (tipo === 'cocina') {
+    const o = cocDiagLeer_().find(r => r.ID_DIAG === id && r.CODIGO === cod); if (!o) return { ok: false, mensaje: 'No encontré ese relevamiento.' };
+    const sh = pDC_().getSheetByName('DIAGNOSTICOS'); sh.getRange(o.fila, DIAG_H_DIAG.indexOf('ESTADO') + 1).setValue('Anulado');
+    sh.getRange(o.fila, DIAG_H_DIAG.indexOf('OBSERVACIONES') + 1).setValue(marca + (o.OBSERVACIONES ? ' · ' + o.OBSERVACIONES : ''));
+    CacheService.getScriptCache().removeAll(['coc_tablero', 'p_resumen']);
+  } else if (tipo === 'caps') {
+    const L = capsLeer_('RELEVAMIENTOS'), r = L.find(o => o.ID === id); if (!r) return { ok: false, mensaje: 'No encontré ese relevamiento.' };
+    const sh = capsLibro_().getSheetByName('RELEVAMIENTOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(capsTxt_), jE = H.indexOf('ESTADO'), jO = H.indexOf('OBSERVACIONES');
+    const eraVigente = r.ESTADO === 'Vigente'; sh.getRange(r._fila, jE + 1).setValue('Anulado'); if (jO >= 0) sh.getRange(r._fila, jO + 1).setValue(marca + (r.OBSERVACIONES ? ' · ' + r.OBSERVACIONES : ''));
+    const sl = capsLibro_().getSheetByName('LOCALES'), HL = sl.getRange(5, 1, 1, sl.getLastColumn()).getValues()[0].map(capsTxt_), jL = HL.indexOf('ESTADO');
+    if (jL >= 0) capsLeer_('LOCALES').filter(l => l.ID_RELEV === id).forEach(l => sl.getRange(l._fila, jL + 1).setValue('Anulado'));
+    // Si era el vigente y no hay otro nuevo que lo reemplace, vuelve a quedar vigente el anterior de ese CAPS
+    const nuevo = excluir ? L.find(o => o.ID === excluir) : null;
+    if (eraVigente && nuevo && /^Anterior/.test(nuevo.ESTADO)) sh.getRange(nuevo._fila, jE + 1).setValue('Vigente');   // la corrección tiene fecha anterior: igual queda la vigente
+    if (eraVigente && !nuevo) { const prev = L.filter(o => o.CAPS === r.CAPS && o.ID !== id && o.ESTADO === 'Reemplazado').sort((a, b) => b.FECHA.localeCompare(a.FECHA))[0];
+      if (prev) sh.getRange(prev._fila, jE + 1).setValue('Vigente'); }
+    if (typeof pcBump_ === 'function') pcBump_();
+  }
+  pHistorial_(pBC_(), [[new Date(), tipo.toUpperCase(), cod, 'ANULADO · ' + id, '', motivo, quien || 's/d']]);
+  return { ok: true };
+}
+// Equipo de incendio: vuelve a su último control vigente (fecha, resultado, fotos y vencimientos)
+function regRecalcEquipo_(idExt) {
+  const e = incLeer_('EXTINTORES', INC.H_EXT).find(o => o.ID === idExt); if (!e) return;
+  const C = incLeer_('CONTROLES', INC.H_CON).filter(c => c.ID_EXTINTOR === idExt && c.ESTADO !== 'Anulado').sort((a, b) => (incISO_(a.FECHA) + String(a.CARGADO || '')).localeCompare(incISO_(b.FECHA) + String(b.CARGADO || '')));
+  const u = C[C.length - 1], o = Object.assign({}, e); delete o.fila;
+  const esExt = incEq_(e) === 'Extintor', FOT = esExt ? INC.FOTOS : INC_EQ.FOTO;
+  if (u) { o.ULTIMO_CONTROL = incFecha_(incISO_(u.FECHA)); o.RESULTADO_CONTROL = u.RESULTADO + (u.OBSERVACIONES ? ': ' + u.OBSERVACIONES : ''); FOT.forEach(f => { if (u[f[0]]) o[f[0]] = u[f[0]]; });
+    if (esExt) { const v = incISO_(u.VTO_CARGA), p = incISO_(u.PRUEBA_HIDRAULICA_VENCE); if (/^\d{4}-/.test(v)) o.VTO_CARGA = v; if (/^\d{4}-/.test(p)) o.PRUEBA_HIDRAULICA_VENCE = p; } }
+  else { o.ULTIMO_CONTROL = ''; o.RESULTADO_CONTROL = ''; }
+  ['VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE'].forEach(k => { if (o[k] && /^\d{4}-/.test(o[k])) o[k] = incFecha_(o[k]); });
+  o.ACTUALIZADO = new Date(); incEscribir_('EXTINTORES', INC.H_EXT, e.fila, o);
+}
+
+// Relevamiento de cocina enviado: «Corregir» lo vuelve a borrador para que quien lo cargó lo arregle y lo vuelva a enviar (la página de
+// relevamientos no deja modificar uno enviado). Mismas reglas: solo quien lo cargó, hasta REG_DIAS días; los cerrados, solo Higiene y Seguridad.
+function regReabrir_(cod, x, maestra, yo) {
+  const id = limpio_(x.id), r = regListar_(cod, maestra, 24, yo).registros.find(o => o.tipo === 'cocina' && o.id === id);
+  if (!r) return { ok: false, mensaje: 'No encontré ese relevamiento.' };
+  if (r.anulado) return { ok: false, mensaje: 'Ese relevamiento está anulado.' };
+  if (r.ajeno) return { ok: false, mensaje: REG_AJENO };
+  if (!r.editable) return { ok: false, mensaje: 'Ya no se puede corregir desde acá: pedile a Higiene y Seguridad que lo corrija.' };
+  const o = cocDiagLeer_().find(z => z.ID_DIAG === id && z.CODIGO === cod);
+  if (o && o.ESTADO === 'Enviado') { pDC_().getSheetByName('DIAGNOSTICOS').getRange(o.fila, DIAG_H_DIAG.indexOf('ESTADO') + 1).setValue('Borrador');
+    pHistorial_(pBC_(), [[new Date(), 'COCINA', cod, 'ESTADO · ' + id, 'Enviado', 'Borrador', 'Reabierto para corregir · ' + (limpio_(x.quien) || 's/d')]]);
+    CacheService.getScriptCache().removeAll(['coc_tablero', 'p_resumen']); }
+  return { ok: true };
 }

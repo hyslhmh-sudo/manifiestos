@@ -181,13 +181,13 @@ function incSrvResolverNov_(x, quien, cod) {
 function incSrvListar_(cod) {
   const N = incSrvLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(n => !cod || limpio_(n.ESTABLECIMIENTO) === cod).reverse();
   const R = incSrvLeer_('RECORRIDAS', INC_SRV.H_REC).filter(r => !cod || limpio_(r.ESTABLECIMIENTO) === cod).reverse().slice(0, 60);
-  return { ok: true, abiertas: N.filter(n => !/^resuel/i.test(n.ESTADO)), resueltas: N.filter(n => /^resuel/i.test(n.ESTADO)).slice(0, 60), recorridas: R,
+  return { ok: true, abiertas: N.filter(n => !/^(resuel|anulad)/i.test(n.ESTADO)), resueltas: N.filter(n => /^resuel/i.test(n.ESTADO)).slice(0, 60), recorridas: R.filter(r => !/^ANULADO/.test(String(r.OBSERVACIONES || ''))),
     puntos: INC_SRV.PUNTOS, tipos: INC_SRV.TIPOS_NOV, libro: pInc_().getUrl() };
 }
 // Avisos para el tablero (novedades abiertas por establecimiento)
 function incSrvAvisos_() {
   try {
-    const por = {}; incLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(n => n.ID && !/^resuel/i.test(n.ESTADO)).forEach(n => { const c = limpio_(n.ESTABLECIMIENTO); (por[c] = por[c] || []).push(n); });
+    const por = {}; incLeer_('NOVEDADES_INC', INC_SRV.H_NOV).filter(n => n.ID && !/^(resuel|anulad)/i.test(n.ESTADO)).forEach(n => { const c = limpio_(n.ESTABLECIMIENTO); (por[c] = por[c] || []).push(n); });
     return Object.keys(por).map(c => { const l = por[c], inc = l.some(n => /principio|alarma|humo/i.test(n.TIPO));
       return { nivel: inc ? 'er' : 'wa', cod: c, sitio: 'Novedades', h: '#incnov', texto: l.length + (l.length > 1 ? ' novedades abiertas' : ' novedad abierta') + ' de protección contra incendios (recorrida de seguridad o aviso): ' + l.slice(0, 3).map(n => n.TIPO + ' · ' + n.SECTOR).join('; ') + (l.length > 3 ? '…' : '') }; });
   } catch (e) { return []; }
@@ -197,8 +197,8 @@ function incSrvAvisos_() {
 function incSrvRed_(d, acc, cod, x, quien) {
   switch (d.accion) {
     case 'i_persona': return incSrvBuscar_(x.dni, cod);
-    case 'i_recorrida': return conLock_(() => incSrvRecorrida_(x, quien, cod));
-    case 'i_novedad': return conLock_(() => incSrvNovedad_(x, quien, cod));
+    case 'i_recorrida': return conLock_(() => x.reemplaza ? regCorregir_(cod, 'recorrida', limpio_(x.reemplaza), !!(acc && acc.maestra), quien, () => incSrvRecorrida_(x, quien, cod), '', d._yo) : incSrvRecorrida_(x, quien, cod));
+    case 'i_novedad': return conLock_(() => x.reemplaza ? regCorregir_(cod, 'novedad', limpio_(x.reemplaza), !!(acc && acc.maestra), quien, () => incSrvNovedad_(x, quien, cod), '', d._yo) : incSrvNovedad_(x, quien, cod));   // «Corregir» desde «Mis registros» (30/11/2026)
     case 'i_novedades': { const r = incSrvListar_(cod); r.puedeResolver = incSrvPuedeResolver_(acc); r.resueltas = r.resueltas.slice(0, 20); r.recorridas = r.recorridas.slice(0, 20); return r; }
     case 'i_nov_resolver': if (!incSrvPuedeResolver_(acc)) return { ok: false, mensaje: 'Marcar como resuelto lo hacen SOMI, Melani o Higiene y Seguridad.' };
       return conLock_(() => incSrvResolverNov_(x, quien, cod));
