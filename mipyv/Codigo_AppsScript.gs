@@ -120,12 +120,20 @@ function onOpen() {
     .addItem("Comprobar desde qué correo se envía", "comprobarRemitente")
     .addItem("Rearmar TODO LO CARGADO (todo lo que cargaron en la app)", "completarTodoLoCargado")
     .addSeparator()
+    .addItem("Registrar ahora la CARGA MANUAL", "procesarCargaManualMip")   // 30/11/2026 (CargaManual_MIPyV.gs)
+    .addItem("Actualizar las listas de la CARGA MANUAL", "actualizarListasCargaManualMip")
+    .addItem("Ordenar el libro (EMPEZÁ ACÁ)", "ordenarLibroMip")
+    .addSeparator()
     .addItem("Ayuda", "mostrarAyuda")
     .addToUi();
 }
 
 function mostrarAyuda() {
   const texto = [
+    "Por dónde empezar: la hoja EMPEZÁ ACÁ explica qué es cada hoja y si se toca o no. Celeste = para leer; amarillo = listas que completás vos; verde = CARGA MANUAL; las grises las llena la app y están ocultas.",
+    "",
+    "CARGA MANUAL (si la app no anda): una fila por visita, saneamiento, tarea de HyS o aviso de plaga, eligiendo de las listas y con la fecha como 30/11/2026. Se registra sola cada 6 horas o en el momento con «Registrar ahora la CARGA MANUAL». En ESTADO aparece «Registrado» o qué falta. Si sumás un lugar, una plaga o un producto, usá «Actualizar las listas de la CARGA MANUAL».",
+    "",
     "Listas de la app (operarios, establecimientos, sectores, plagas, productos, dosis_frecuencia): se editan en su hoja. Para que algo no aparezca en la app, poner NO en la columna activo (o Inactivo en estado, en productos). La app toma los cambios la próxima vez que se abre con señal.",
     "",
     "Preparar planilla: crea las hojas que falten y agrega al final las columnas que falten. No borra datos. Usarla después de cada actualización del sistema.",
