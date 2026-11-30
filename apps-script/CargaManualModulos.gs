@@ -89,7 +89,57 @@ const CMM_FORMS = [
       { h: '¿REQUIERE DIRECCIÓN?', k: 'REQUIERE_DIRECCION', tipo: 'lista', lista: cmmSiNo },
       { h: 'SITIO (si aplica)', k: 'SITIO', tipo: 'texto' },
       { h: 'FUENTE (norma)', k: 'FUENTE', tipo: 'texto' }],
-    fijo: { ORIGEN: 'Carga manual' }, envolver: 1 }
+    fijo: { ORIGEN: 'Carga manual' }, envolver: 1 },
+  { id: 'res_novedad', modulo: '1 · Residuos', libro: () => SpreadsheetApp.openById(CFG.GENERAL), hoja: 'CARGA MANUAL · Novedades de residuos', accion: 'm_res_novedad',
+    ayuda: 'Una novedad por fila: qué se vio, qué residuo, dónde y un detalle. Es lo mismo que «Novedades de residuos» de «Mi establecimiento».',
+    est: x => String(x._est || '').trim(),
+    fn: (est, x) => { if (!est_(est)) return { ok: false, mensaje: 'Establecimiento desconocido.' }; x.TIPOS = [x.TIPO]; return conLock_(() => rnovGuardar_(est, x, CMM_QUIEN)); },
+    campos: [{ h: 'ESTABLECIMIENTO', k: '_est', tipo: 'lista', lista: cmmEst_, req: 1 },
+      { h: 'QUÉ SE VIO', k: 'TIPO', tipo: 'lista', lista: () => { try { return rnovCatalogo_().map(c => c.tipo); } catch (e) { return RNOV.TIPOS; } }, req: 1 },
+      { h: 'QUÉ RESIDUO', k: 'CORRIENTE', tipo: 'lista', lista: () => RNOV.CORRIENTES.map(c => c[0]), req: 1 },
+      { h: 'SITIO (si no es el hospital)', k: 'SITIO', tipo: 'texto' },
+      { h: 'SECTOR (dónde)', k: 'SECTOR', tipo: 'texto', req: 1 },
+      { h: 'DETALLE', k: 'DETALLE', tipo: 'texto', req: 1 },
+      { h: 'FOTO (enlace de Drive)', k: 'foto', tipo: 'foto' }] },
+  { id: 'plaga_aviso', modulo: '3 · Plagas', libro: () => SpreadsheetApp.openById('1athawKVeS0ADX4NiAtUNRqHL1Dcm5GerPhAl6oSqUj0'), hoja: 'CARGA MANUAL · Aviso de plagas', accion: 'm_plaga_aviso',
+    ayuda: 'Un aviso por fila: dónde se vio la plaga. Abre un caso de plagas.',
+    est: x => String(x.ESTABLECIMIENTO || '').trim(),
+    campos: [{ h: 'ESTABLECIMIENTO', k: 'ESTABLECIMIENTO', tipo: 'lista', lista: cmmEst_, req: 1 },
+      { h: 'FECHA', k: 'FECHA', tipo: 'fecha', req: 1 },
+      { h: 'SITIO (si no es el hospital)', k: 'SITIO', tipo: 'texto' },
+      { h: 'SECTOR', k: 'SECTOR', tipo: 'texto', req: 1 },
+      { h: 'PLAGA', k: 'PLAGA', tipo: 'texto' },
+      { h: 'QUÉ SE VIO (evidencia)', k: 'EVIDENCIA', tipo: 'texto' },
+      { h: 'CANTIDAD', k: 'CANTIDAD', tipo: 'texto' },
+      { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  { id: 'plaga_registro', modulo: '3 · Plagas', libro: () => SpreadsheetApp.openById('1athawKVeS0ADX4NiAtUNRqHL1Dcm5GerPhAl6oSqUj0'), hoja: 'CARGA MANUAL · Intervenciones de plagas', accion: 'm_plaga_registro',
+    ayuda: 'Una intervención, seguimiento o recorrida por fila. Para un caso nuevo elegí «NUEVO» y completá sector y plaga. Va el enlace a la foto del formulario firmado.',
+    est: x => { const c = cmmCodigo_(x.CASO); if (c && c !== 'NUEVO') { const k = miLeer_('PLAGAS_CASOS').find(z => z.CASO === c); if (k) return k.ESTABLECIMIENTO; } return String(x.ESTABLECIMIENTO || '').trim(); },
+    campos: [{ h: 'TIPO', k: 'TIPO', tipo: 'lista', lista: ['Intervención', 'Seguimiento', 'Recorrida'], req: 1 },
+      { h: 'CASO (o NUEVO)', k: 'CASO', tipo: 'lista', lista: () => ['NUEVO'].concat(miLeer_('PLAGAS_CASOS').filter(c => !/cerrad/i.test(c.ESTADO)).map(c => c.CASO + ' · ' + c.ESTABLECIMIENTO + ' · ' + [c.PLAGA, c.SECTOR].filter(Boolean).join(', '))), codigo: 1 },
+      { h: 'ESTABLECIMIENTO', k: 'ESTABLECIMIENTO', tipo: 'lista', lista: cmmEst_, req: 1 },
+      { h: 'FECHA', k: 'FECHA', tipo: 'fecha', req: 1 },
+      { h: 'SITIO (si no es el hospital)', k: 'SITIO', tipo: 'texto' }, { h: 'SECTOR', k: 'SECTOR', tipo: 'texto' }, { h: 'PLAGA (caso nuevo)', k: 'PLAGA', tipo: 'texto' },
+      { h: 'QUÉ SE HIZO', k: 'ACCIONES', tipo: 'texto' },
+      { h: '¿SE USÓ QUÍMICO?', k: 'QUIMICO', tipo: 'lista', lista: cmmSiNo }, { h: 'PRODUCTO', k: 'PRODUCTO', tipo: 'texto' },
+      { h: 'RESULTADO', k: 'RESULTADO', tipo: 'texto' },
+      { h: 'DECISIÓN', k: 'DECISION', tipo: 'lista', lista: ['Cerrar el caso', 'Continuar el seguimiento', 'Nueva intervención'] },
+      { h: 'PRÓXIMA REVISIÓN', k: 'PROXIMA_REVISION', tipo: 'fecha' },
+      { h: 'ENLACE A LA FOTO DEL FORMULARIO (Drive)', k: 'fotoUrl', tipo: 'enlace', req: 1 },
+      { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  { id: 'siniestro', modulo: '8 · Personal y RAR', libro: () => accLibro_(), hoja: 'CARGA MANUAL · Denuncia de siniestro', accion: 'm_accidente',
+    ayuda: 'Una denuncia por fila, con los datos de la denuncia al Autoseguro. El N.º de siniestro empieza con CH. Va el enlace al PDF o la foto de la denuncia.',
+    est: x => String(x.ESTABLECIMIENTO || '').trim(),
+    campos: [{ h: 'N.º DE SINIESTRO (CH…)', k: 'NRO_SINIESTRO', tipo: 'texto', req: 1 },
+      { h: 'VIENE DE (si es reingreso)', k: 'VIENE_DE', tipo: 'texto' },
+      { h: 'TIPO', k: 'TIPO', tipo: 'lista', lista: () => ACC_TIPOS, req: 1 },
+      { h: 'FECHA DEL ACCIDENTE', k: 'FECHA_ACCIDENTE', tipo: 'fecha', req: 1 }, { h: 'HORA', k: 'HORA', tipo: 'hora' },
+      { h: 'ESTABLECIMIENTO', k: 'ESTABLECIMIENTO', tipo: 'lista', lista: cmmEst_, req: 1 }, { h: 'SITIO (si no es el hospital)', k: 'SITIO', tipo: 'texto' },
+      { h: 'DNI DEL TRABAJADOR', k: 'DNI', tipo: 'texto', req: 1 }, { h: 'APELLIDO Y NOMBRE (si no está en la base)', k: 'APELLIDO_Y_NOMBRE', tipo: 'texto' },
+      { h: 'FECHA EN QUE EL HOSPITAL SE ENTERÓ', k: 'FECHA_CONOCIMIENTO', tipo: 'fecha', req: 1 },
+      { h: 'FECHA DE LA DENUNCIA', k: 'FECHA_DENUNCIA', tipo: 'fecha', req: 1 },
+      { h: '¿SE ENTREGÓ COPIA AL TRABAJADOR?', k: 'COPIA_ENTREGADA', tipo: 'lista', lista: cmmSiNo, req: 1 },
+      { h: 'ENLACE A LA DENUNCIA (Drive)', k: 'fotoUrl', tipo: 'enlace', req: 1 }] }
 ];
 
 // ------------------------------------------------------------------ Hojas
@@ -187,9 +237,9 @@ function procesarCargaManualModulos() {
           });
           if (falta.length) { set('Falta: ' + falta.join(', ')); mal++; return; }
           const est = F.est ? F.est(x) : x.ESTABLECIMIENTO; delete x._est;
-          const res = cmmLlamar_(F.accion, est, F.envolver ? { datos: x, quien: CMM_QUIEN } : x) || {};
+          const res = (F.fn ? F.fn(est, x) : cmmLlamar_(F.accion, est, F.envolver ? { datos: x, quien: CMM_QUIEN } : x)) || {};
           if (res.ok === false) { set('No se registró: ' + (res.mensaje || res.error || 'error')); mal++; return; }
-          set('Registrado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + (res.aviso ? ' · ' + res.aviso : ''), String(res.id || res.ID || (res.accion && res.accion.ID) || ''));
+          set('Registrado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + (res.aviso ? ' · ' + res.aviso : ''), String(res.id || res.ID || res.caso || (res.accion && res.accion.ID) || ''));
           ok++;
         } catch (e) { set('No se pudo registrar: ' + e.message); mal++; }
       });
