@@ -62,6 +62,7 @@ function portalAccion_(d) {
   const x = d.datos || {};
   if (/^p_resnov_/.test(d.accion)) return typeof rnovPortal_ === 'function' ? (rnovPortal_(d.accion, x, x.quien) || { ok: false, error: 'Acción desconocida.' }) : { ok: false, mensaje: 'Falta instalar ResiduosNovedades.gs.' };   // 1 · Residuos › novedades de residuos (22/10/2026)
   if (/^p_desv_/.test(d.accion)) return typeof dacPortal_ === 'function' ? (dacPortal_(d.accion, x, x.quien) || { ok: false, error: 'Acción desconocida.' }) : { ok: false, mensaje: 'Falta instalar DesviosAcciones.gs.' };   // 1 · Residuos › desvíos: acciones y seguimiento (22/10/2026)
+  if (/^p_cart_/.test(d.accion)) return typeof cartPortal_ === 'function' ? cartPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Carteles.gs.' };   // mensajes de seguridad · carteles de los lunes (30/11/2026)
   if (/^p_lib_/.test(d.accion)) return typeof libPortal_ === 'function' ? libPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Libros.gs.' };   // libros y carpetas por módulo (30/11/2026)
   if (/^p_ind_/.test(d.accion)) return typeof indPortal_ === 'function' ? indPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Indicadores.gs.' };   // indicadores de gestión (30/11/2026)
   if (/^p_ges_/.test(d.accion)) return typeof gesPortal_ === 'function' ? gesPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Gestion.gs.' };   // 11 · Gestión (14.60)

@@ -414,6 +414,7 @@ function marco(activo, contenido) {
     grp('erg', 'accessibility_new', '12 · Ergonomía', pes('Estado') + it('#ergo', '', 'Tablero', 1) + it('#ergomed', '', 'Medidas y seguimiento', 1) + pes('Datos') + ext('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla del módulo 12') + ext('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)')) +   // 07/11/2026 (modulos/ergonomia.js, Ergonomia.gs)
     '<div class="titu mod">Más</div>' +
     it('#imprimir', 'print', 'Hojas para imprimir') +
+    it('#carteles', 'campaign', 'Carteles de los lunes') +   // mensajes de seguridad (modulos/carteles.js, 30/11/2026)
     it('#libros', 'folder_shared', 'Libros y carpetas') +   // planillas y carpetas de Drive de cada módulo (modulos/libros.js, 30/11/2026)   // en blanco y completadas (modulos/imprimir.js, 23/10/2026)
     '<button class="it" id="btnAyudaNav" type="button"><span class="ms" aria-hidden="true">help</span>Ayuda y buscador de ayuda</button>' +
     grp('herr', 'build', 'Herramientas', ext(en.general, 'Libro general de residuos') + ext(en.baseComun, 'Base común') + ext(en.baseTrabajadores, 'Base de trabajadores') + ext(APP_URL, 'Mi establecimiento') + ext('https://hyslhmh-sudo.github.io/manifiestos/desvios/', 'Desvíos · carga de los operarios de Star Union (HMH)') +   // 30/10/2026, pedido de Belén
@@ -505,7 +506,8 @@ let TB = null, BIB = null, BIBF = { tipo: '', revisar: false, q: '' };
 const MANUAL_URL = 'https://docs.google.com/document/d/1IWO_DYeOJTqGnFcPQdOlSd9SeRp5aETA7psYlhjHBig/edit';   // Manual del Portal HyS v1 (14.61)
 const MANUAL_RESP_URL = 'https://docs.google.com/document/d/1erpAA8aofpX73ZBOg0BDPMwYUz-y-TXA4Ov4wMDIc60/edit';   // Manual de respaldo (sin GitHub)
 const AYUDA = {
-  '#libros': ['Libros y carpetas', ['Las planillas (Sheets) y las carpetas de Drive de cada módulo. También se llega desde cada módulo del menú: «Libros y carpetas», al final.', '«Abrir planilla» abre el libro del módulo. Lo amarillo es lo que falta completar (celdas vacías de una fila ya empezada); cuando lo completás, el color se va solo. Lo que escribe el sistema (título, encabezados, columnas que se calculan y hojas de resumen) está protegido: solo vos lo podés editar.', '«Abrir carpeta para subir» abre la carpeta de Drive del módulo: ahí se suben contratos, notas, protocolos, certificados y otros documentos.', 'La lista está en BASE COMÚN › LIBROS y se corrige a mano (módulo, nombre, para qué sirve). Cómo se marca cada hoja está en BASE COMÚN › LIBROS_HOJAS: «Carga», «Sistema» o «Sin marcar», y las columnas a completar. Después de cambiar algo, en el editor de Apps Script se corre marcarLibros (Libros.gs).', 'Las planillas de la app MIP, de Desvíos y de Capacitaciones solo se pintan (no se bloquean), porque esas aplicaciones tienen su propio código.', 'En 1 · Residuos, arriba quedan los libros generales y los de HZT, HMH y HSST; los de los demás hospitales y puestos sanitarios de la red están juntos en «Otros establecimientos de la red»: tocalo para verlos.']],
+  '#carteles': ['Carteles de los lunes', ['Cada lunes sale un cartel de HyS como mensaje de seguridad. Los carteles están en Drive › CARTELES HyS · Mensajes de seguridad, en una subcarpeta por tema; los que subís aparecen solos acá (la subcarpeta «00 · Paquetes» no se lista).', 'En cada cartel completás el título (va en el asunto), la fecha de envío, la lista y el estado. «Guardar» lo deja en la planilla de listas › hoja CARTELES.', '«Preparar el envío del lunes» arma un BORRADOR en Gmail con el cartel de ese lunes (o el próximo pendiente): sale de belenpellegrini.hys, va para vos con la lista en CCO y el cartel dentro del correo. Nada se envía solo: lo abrís en Gmail › Borradores, lo revisás y lo enviás. Después tocás «Ya lo envié».', 'Si un cartel no tiene lista, se usa la del tema: incendio → Extintores, residuos → Residuos, evacuación → Evacuación. Las listas y sus correos están en la hoja LISTAS de la misma planilla.', 'Sin GitHub: todo se ve y se corrige en la planilla (hojas CARTELES y LISTAS).']],
+  '#libros': ['Libros y carpetas', ['Las planillas (Sheets) y las carpetas de Drive de cada módulo. También se llega desde cada módulo del menú: «Libros y carpetas», al final.', 'Arriba hay un botón por módulo (también «Núcleo del sistema» y «Mensajes de seguridad», con los carteles y las listas de distribución) y «↻ Actualizar la lista» para ver enseguida lo que se sumó en BASE COMÚN › LIBROS. Cada libro tiene como primera hoja «EMPEZÁ ACÁ».', '«Abrir planilla» abre el libro del módulo. Lo amarillo es lo que falta completar (celdas vacías de una fila ya empezada); cuando lo completás, el color se va solo. Lo que escribe el sistema (título, encabezados, columnas que se calculan y hojas de resumen) está protegido: solo vos lo podés editar.', '«Abrir carpeta para subir» abre la carpeta de Drive del módulo: ahí se suben contratos, notas, protocolos, certificados y otros documentos.', 'La lista está en BASE COMÚN › LIBROS y se corrige a mano (módulo, nombre, para qué sirve). Cómo se marca cada hoja está en BASE COMÚN › LIBROS_HOJAS: «Carga», «Sistema» o «Sin marcar», y las columnas a completar. Después de cambiar algo, en el editor de Apps Script se corre marcarLibros (Libros.gs).', 'Las planillas de la app MIP, de Desvíos y de Capacitaciones solo se pintan (no se bloquean), porque esas aplicaciones tienen su propio código.', 'En 1 · Residuos, arriba quedan los libros generales y los de HZT, HMH y HSST; los de los demás hospitales y puestos sanitarios de la red están juntos en «Otros establecimientos de la red»: tocalo para verlos.']],
   '#imprimir': ['Hojas para imprimir', ['Elegí el establecimiento: aparecen todos los temas (residuos, agua, plagas, cocinas, infraestructura, RGRL, extintores y recorridas).', '«Imprimir en blanco»: elegí el tipo, el lugar o el servicio; la hoja se arma con los puntos que corresponden a ese establecimiento (categoría, módulos, lugares, servicios o extintores), con la ayuda y la referencia normativa de cada punto y los recuadros de firma.', '«Imprimir» en una completada: la misma hoja con las respuestas, el resultado y los hallazgos. Se ve en pantalla; desde ahí se imprime o se guarda como PDF (no crea archivos en Drive).', 'Lo completado en papel se carga en la pantalla de cada módulo y después, acá, «Adjuntar» la hoja firmada (hasta 5 fotos o un PDF). Queda en BASE COMÚN › HOJAS_FIRMADAS y en la carpeta del establecimiento › Hojas firmadas; si se adjunta otra, la anterior queda reemplazada.', 'Lo mismo está en «Mi establecimiento» › Hojas para imprimir: cada persona ve los temas de sus módulos en Accesos; infraestructura y RGRL, solo Higiene y Seguridad.']],
   '#m8': ['6 · Servicios e infraestructura', ['Estado de cada edificio y servicio según su último relevamiento: cumplimiento ponderado, críticos en «no cumple» y semáforo (rojo si hay un crítico en NC, aunque el porcentaje sea alto).', 'Tocá una fila para abrir el relevamiento, o para empezar uno si el servicio todavía no se relevó.', '«Requiere atención» muestra los hallazgos vencidos y los de 30 días.', 'Los datos viven en la planilla del módulo 6 (M8); si falta GitHub, todo se hace desde esa planilla (menú Módulo 8).']],
   '#m8rel': ['Relevamiento', ['Elegí el edificio (capa A, requisitos del RGRL) o el servicio (capa B, requisitos de su directriz): la lista de verificación se arma sola.', 'Tocá C, P, NC o NA en cada punto; tocá de nuevo para borrar la respuesta. ★ = crítico: si no cumple, pegá el enlace de la foto.', '«Guardar» escribe en la planilla. Después, «Generar hallazgos» pasa los P y NC al plan de acción con su prioridad y plazo.', '«Generar informe a la Dirección» arma un borrador en Google Docs (carpeta del módulo › INFORMES) con portada, índice, métodos, notas al pie, plan de acción y anexos. Lo que hay que revisar queda en celeste e itálica.', 'Para auditorías, elegí el tipo «Auditoría» y usá un ID nuevo (por ejemplo, con la fecha).']],
@@ -8716,10 +8718,13 @@ let LIBD = null, LIBT = 0;
 const LIB_ICO = { '1': 'recycling', '2': 'water_drop', '3': 'pest_control', '4': 'soup_kitchen', '5': 'radiology', '6': 'domain', '7': 'fire_extinguisher', '8': 'badge', '9': 'school', '10': 'folder_open', '11': 'insights', '12': 'accessibility_new' };
 const LIB_EST = /^[^·]+ · (Hospital|Puesto Sanitario)\b/, LIB_ACTIVOS = /^(HZT|HMH|HSST) · /;
 const libNum = m => (String(m || '').match(/^(\d+)\s*·/) || [])[1] || '';
+// 30/11/2026 (Belén: «es incómodo el panel de esta manera»): cada módulo ocupa todo el ancho; los grupos sin número (Núcleo, Mensajes de seguridad) también tienen botón
+const libClave = m => libNum(m) || String(m || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function librosPantalla(filtro) {
+  if (filtro === 'actualizar') { LIBD = null; location.hash = '#libros'; return; }   // botón «Actualizar la lista»
   const activo = '#libros' + (filtro ? '/' + filtro : '');
-  if (!LIBD || Date.now() - LIBT > 300000) {
+  if (!LIBD || Date.now() - LIBT > 120000) {
     if (!LIBD) cargando(activo, 'Buscando los libros y carpetas…');
     try { const r = await api('p_lib_lista', {}, 60000); if (r && r.ok) { LIBD = r; LIBT = Date.now(); } else if (!LIBD) LIBD = { items: [], error: (r && (r.mensaje || r.error)) || 'No se pudo leer la lista.' }; }
     catch (e) { if (!LIBD) LIBD = { items: [], error: 'No se pudo conectar. Probá de nuevo en un rato.' }; }
@@ -8728,19 +8733,21 @@ async function librosPantalla(filtro) {
   const items = LIBD.items || [], mods = [];
   items.forEach(x => { if (mods.indexOf(x.modulo) < 0) mods.push(x.modulo); });
   mods.sort((a, b) => (Number(libNum(a)) || 99) - (Number(libNum(b)) || 99));
-  const ver = filtro ? mods.filter(m => libNum(m) === String(filtro)) : mods;
+  const ver = filtro ? mods.filter(m => libClave(m) === String(filtro)) : mods;
   const chips = '<div class="tcCols" role="group" aria-label="Elegir módulo" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">' +
     '<a class="btn ' + (filtro ? 'sec' : 'pri') + '" href="#libros">Todos</a>' +
-    mods.filter(m => libNum(m)).map(m => '<a class="btn ' + (libNum(m) === String(filtro) ? 'pri' : 'sec') + '" href="#libros/' + libNum(m) + '">' + esc(m) + '</a>').join('') + '</div>';
+    mods.map(m => '<a class="btn ' + (libClave(m) === String(filtro) ? 'pri' : 'sec') + '" href="#libros/' + libClave(m) + '">' + esc(m) + '</a>').join('') +
+    '<a class="btn sec" href="#libros/actualizar" title="Volver a leer BASE COMÚN › LIBROS">↻ Actualizar la lista</a></div>';
   const tarjeta = m => {
     const L = items.filter(x => x.modulo === m), libros = L.filter(x => x.tipo === 'Libro'), carpetas = L.filter(x => x.tipo === 'Carpeta');
     // 30/11/2026: los libros de establecimientos que no están activos (todos salvo HZT, HMH y HSST) van juntos y plegados, para que la lista sea corta
     const deRed = x => LIB_EST.test(x.nombre || '') && !LIB_ACTIVOS.test(x.nombre || '');
     const principales = libros.filter(x => !deRed(x)), otros = libros.filter(deRed);
-    const fila = (x, ico, boton) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #EEF2F4">' +
-      '<span class="ms" aria-hidden="true" style="color:var(--pa);font-size:22px">' + ico + '</span>' +
-      '<div style="flex:1;min-width:0"><b style="display:block;color:var(--az)">' + esc(x.nombre || 's/d') + '</b>' + (x.que ? '<span class="mu peq">' + esc(x.que) + '</span>' : '') + '</div>' +
-      (x.url ? '<a class="btn ' + (x.tipo === 'Carpeta' ? 'pri' : 'sec') + '" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="white-space:nowrap">' + boton + ' ↗</a>' : '<span class="mu peq">sin enlace (s/d)</span>') + '</div>';
+    // Fila: ícono + nombre y explicación (ancho libre) + botón a la derecha; en pantallas angostas el botón pasa abajo, sin tapar el texto
+    const fila = (x, ico, boton) => '<div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid #EEF2F4">' +
+      '<span class="ms" aria-hidden="true" style="color:var(--pa);font-size:22px;flex:none">' + ico + '</span>' +
+      '<div style="flex:1 1 260px;min-width:220px"><b style="display:block;color:var(--az)">' + esc(x.nombre || 's/d') + '</b>' + (x.que ? '<span class="mu peq">' + esc(x.que) + '</span>' : '') + '</div>' +
+      (x.url ? '<a class="btn ' + (x.tipo === 'Carpeta' ? 'pri' : 'sec') + '" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="white-space:nowrap;flex:none;margin-left:auto">' + boton + ' ↗</a>' : '<span class="mu peq">sin enlace (s/d)</span>') + '</div>';
     return '<section class="card" style="display:flex;flex-direction:column;gap:4px">' +
       '<h2 style="font-size:17px;margin:0 0 4px;display:flex;gap:8px;align-items:center"><span class="ms" aria-hidden="true">' + (LIB_ICO[libNum(m)] || 'folder') + '</span>' + esc(m) + '</h2>' +
       (libros.length ? principales.map(x => fila(x, 'table_view', 'Abrir planilla')).join('') : '<div class="mu peq" style="padding:6px 0">Este módulo no tiene planilla propia: sus datos están en BASE COMÚN.</div>') +
@@ -8751,9 +8758,82 @@ async function librosPantalla(filtro) {
   marco(activo, '<div class="cab"><div><span class="mu peq">Más</span><h1>Libros y carpetas</h1>' +
     '<span class="mu peq">Las planillas y las carpetas de Drive de cada módulo. En las planillas, <b style="background:#FFF4C2;padding:0 4px">lo amarillo</b> es lo que falta completar; lo que escribe el sistema (títulos, encabezados, columnas que se calculan y hojas de resumen) está protegido: solo vos lo podés editar. En cada carpeta podés subir contratos, notas, protocolos y otros documentos.</span></div></div>' +
     (LIBD.error ? '<section class="card"><b>No se pudo cargar la lista.</b><div class="mu peq">' + esc(LIBD.error) + ' Mientras tanto, la lista está en BASE COMÚN › LIBROS.</div></section>' : '') +
-    chips + '<div class="tb3" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">' + ver.map(tarjeta).join('') + '</div>' +
+    chips + '<div style="display:flex;flex-direction:column;gap:12px">' + ver.map(tarjeta).join('') + '</div>' +
     (LIBD.hoja ? '<p class="mu peq" style="margin-top:14px">¿Falta un libro o una carpeta, o está en otro módulo? Corregilo en <a href="' + esc(LIBD.hoja) + '" target="_blank" rel="noopener">BASE COMÚN › LIBROS ↗</a>.</p>' : '') +
     '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+}
+</script>
+<script>
+// ------------------------------------------------------------------ Mensajes de seguridad · carteles de los lunes (versión 0 · 30/11/2026, pedido de Belén)
+// Lista de carteles (de la carpeta «CARTELES HyS · Mensajes de seguridad») con miniatura, tema, fecha de envío, lista y estado.
+// «Preparar el envío del lunes» arma un BORRADOR en Gmail (nunca envía): de belenpellegrini.hys, con la lista en CCO y el cartel dentro.
+// Datos: planilla LISTAS DE DISTRIBUCIÓN › hojas CARTELES y LISTAS (Carteles.gs › p_cart_…). Sin GitHub, todo se ve en esa planilla.
+
+let CARTD = null;
+const CART_EST = { 'Pendiente': ['#EEF1F3', '#55606A'], 'Borrador listo': ['#FFF1D6', '#8A5A00'], 'Enviado': ['#E3F4E8', '#1E6B3A'], 'No se usa': ['#EEF1F3', '#55606A'] };
+const cartChip = e => { const c = CART_EST[e] || CART_EST['Pendiente']; return '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(e) + '</span>'; };
+const cartFecha = s => s ? s.split('-').reverse().join('/') : 's/d';
+const cartMini = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w320';
+
+async function cartelesPantalla(fresco) {
+  if (!CARTD || fresco) {
+    cargando('#carteles', 'Buscando los carteles…');
+    try { const r = await api('p_cart_lista', {}, 90000); CARTD = r && r.ok ? r : { carteles: [], listas: [], error: (r && (r.mensaje || r.error)) || 'No se pudo leer la lista.' }; }
+    catch (e) { CARTD = { carteles: [], listas: [], error: 'No se pudo conectar. Probá de nuevo en un rato.' }; }
+    if (location.hash.replace(/^#/, '').split('/')[0] !== 'carteles') return;
+  }
+  const D = CARTD, C = D.carteles || [], L = D.listas || [];
+  const prox = C.find(c => c.fecha === D.lunes && c.estado !== 'Enviado' && c.estado !== 'No se usa') || C.filter(c => c.estado === 'Pendiente').sort((a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999'))[0];
+  const cuenta = e => C.filter(c => c.estado === e).length;
+  const optsLista = sel => '<option value="">(según el tema)</option>' + L.filter(l => l.activa).map(l => '<option' + (l.lista === sel ? ' selected' : '') + '>' + esc(l.lista) + '</option>').join('');
+  const optsEst = sel => ['Pendiente', 'Borrador listo', 'Enviado', 'No se usa'].map(e => '<option' + (e === sel ? ' selected' : '') + '>' + e + '</option>').join('');
+  const tarjeta = c => '<div class="card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start" data-cid="' + esc(c.id) + '">' +
+    '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="flex:none"><img src="' + cartMini(c.id) + '" alt="Cartel: ' + esc(c.titulo) + '" loading="lazy" style="width:120px;height:170px;object-fit:cover;border-radius:8px;border:1px solid #DCE3E7;background:#F3F6F8" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'ms\',textContent:\'image\',style:\'font-size:64px;color:#9AA9B2;width:120px;text-align:center\'}))"></a>' +
+    '<div style="flex:1 1 240px;min-width:220px;display:flex;flex-direction:column;gap:6px">' +
+      '<label class="peq mu">Título (va en el asunto)<input class="c" data-k="TITULO" value="' + esc(c.titulo) + '"></label>' +
+      '<div class="peq mu">' + esc(c.tema) + ' · <span class="chip ' + (CART_EST[c.estado] || 'nd') + '">' + esc(c.estado) + '</span>' + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<label class="peq mu" style="flex:1 1 140px">Fecha de envío<input class="c" type="date" data-k="FECHA_ENVIO" value="' + esc(c.fecha) + '"></label>' +
+        '<label class="peq mu" style="flex:1 1 140px">Lista<select class="c" data-k="LISTA">' + optsLista(c.lista) + '</select></label>' +
+        '<label class="peq mu" style="flex:1 1 140px">Estado<select class="c" data-k="ESTADO">' + optsEst(c.estado) + '</select></label></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn sec" type="button" data-cg="' + esc(c.id) + '">Guardar</button>' +
+        (c.estado !== 'Enviado' && c.estado !== 'No se usa' ? '<button class="btn sec" type="button" data-cb="' + esc(c.id) + '">Armar el borrador con este</button>' : '') +
+        (c.estado === 'Borrador listo' ? '<button class="btn pri" type="button" data-ce="' + esc(c.id) + '">Ya lo envié</button>' : '') + '</div></div></div>';
+  // Orden: primero los que tienen fecha (más cercana arriba), después los pendientes sin fecha, al final los enviados y los que no se usan
+  const peso = c => c.estado === 'Enviado' ? 3 : c.estado === 'No se usa' ? 4 : c.fecha ? 1 : 2;
+  const orden = C.slice().sort((a, b) => peso(a) - peso(b) || (a.fecha || '').localeCompare(b.fecha || '') || a.tema.localeCompare(b.tema));
+  marco('#carteles', '<div class="cab"><div><span class="mu peq">Más · Mensajes de seguridad</span><h1>Carteles de los lunes</h1>' +
+    '<span class="mu peq">Cada lunes sale un cartel como mensaje de seguridad. «Preparar el envío del lunes» arma el borrador en Gmail (de belenpellegrini.hys, con la lista en CCO y el cartel dentro del correo). Nada se envía solo: lo revisás y lo enviás vos desde Gmail.</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" type="button" id="cartAct">↻ Actualizar</button></div></div>' +
+    (D.error ? '<section class="card"><b>No se pudo cargar.</b><div class="mu peq">' + esc(D.error) + ' Mientras tanto, todo está en la planilla de listas › hoja CARTELES.</div></section>' : '') +
+    '<section class="card" style="border-left:4px solid var(--pa)"><h2 style="font-size:17px;margin:0 0 6px">Lunes ' + cartFecha(D.lunes) + '</h2>' +
+      (prox ? '<div class="peq">Va <b>' + esc(prox.titulo) + '</b> (' + esc(prox.tema) + ')' + (prox.lista ? ' a la lista <b>' + esc(prox.lista) + '</b>' : '') + '. ' + (prox.estado === 'Borrador listo' ? 'El borrador ya está en Gmail.' : '') + '</div>' : '<div class="peq">No quedan carteles pendientes: subí uno nuevo a la carpeta.</div>') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" type="button" id="cartLunes"' + (prox ? '' : ' disabled') + '>Preparar el envío del lunes</button>' +
+      '<a class="btn sec" href="' + esc(D.gmail || 'https://mail.google.com/mail/u/0/#drafts') + '" target="_blank" rel="noopener">Abrir borradores de Gmail ↗</a></div>' +
+      '<div class="mu peq" style="margin-top:8px">Pendientes ' + cuenta('Pendiente') + ' · borrador listo ' + cuenta('Borrador listo') + ' · enviados ' + cuenta('Enviado') + (D.nuevos ? ' · ' + D.nuevos + ' cartel(es) nuevo(s) sumado(s) de la carpeta' : '') + '</div></section>' +
+    '<section class="card"><h2 style="font-size:16px;margin:0 0 6px">Listas de distribución</h2><div class="peq">' + (L.length ? L.map(l => '<b>' + esc(l.lista) + '</b> ' + l.cuantos + ' correos' + (l.activa ? '' : ' (inactiva)') + (l.para ? ' <span class="mu">· ' + esc(l.para) + '</span>' : '')).join('<br>') : 's/d') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + (D.hoja ? '<a class="btn sec" href="' + esc(D.hoja) + '" target="_blank" rel="noopener">Planilla (CARTELES y LISTAS) ↗</a>' : '') +
+      (D.carpeta ? '<a class="btn sec" href="' + esc(D.carpeta) + '" target="_blank" rel="noopener">Carpeta de carteles (subir uno nuevo) ↗</a>' : '') + '</div></section>' +
+    '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">' + (orden.length ? orden.map(tarjeta).join('') : '<section class="card mu">Todavía no hay carteles en la carpeta.</section>') + '</div>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+  $('cartAct').onclick = () => cartelesPantalla(true);
+  if ($('cartLunes')) $('cartLunes').onclick = () => cartBorrador('');
+  document.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => cartBorrador(b.dataset.cb));
+  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
+  document.querySelectorAll('[data-cg]').forEach(b => b.onclick = async () => {
+    const card = b.closest('[data-cid]'), d = { id: b.dataset.cg }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
+    b.disabled = true; const r = await api('p_cart_guardar', d); b.disabled = false;
+    if (r && r.ok) { toast('Guardado.'); cartelesPantalla(true); } else toast((r && r.mensaje) || 'No se pudo guardar.');
+  });
+}
+async function cartBorrador(id) {
+  if (!confirm(id ? '¿Armo el borrador en Gmail con este cartel? No se envía: lo revisás y lo enviás vos.' : '¿Armo el borrador del lunes en Gmail? No se envía: lo revisás y lo enviás vos.')) return;
+  toast('Armando el borrador…');
+  const r = await api('p_cart_lunes', { id: id }, 90000);
+  if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo armar el borrador.');
+  alert('Borrador listo en Gmail: «Mensaje de seguridad · ' + r.titulo + '», lista ' + r.lista + ' (' + r.cuantos + ' correos en CCO), lunes ' + cartFecha(r.fecha) + '.' + (r.aviso ? '\n\n' + r.aviso : '') + '\n\nAbrilo en Gmail › Borradores, revisalo y envialo. Después tocá «Ya lo envié».');
+  cartelesPantalla(true);
 }
 </script>
 <script>
@@ -8824,6 +8904,7 @@ function routerPantalla() {
   if (ruta === 'radform') { location.hash = '#radest/' + encodeURIComponent(RADF.cod || 'HZT') + '/form'; return; }   // formularios F-RAD-01 a 03 (modulos/radiaciones.js, 25/10/2026)
   if (ruta === 'radest') return radEst(location.hash.replace(/^#radest\/?/, ''));
   if (ruta === 'imprimir') return impPortalPantalla(a);   // hojas para imprimir: en blanco y completadas (modulos/imprimir.js, 23/10/2026)
+  if (ruta === 'carteles') return cartelesPantalla();   // mensajes de seguridad · carteles de los lunes (modulos/carteles.js, 30/11/2026)
   if (ruta === 'libros') return librosPantalla(location.hash.replace(/^#libros\/?/, ''));   // libros y carpetas por módulo (modulos/libros.js, 30/11/2026)
   if (ruta === 'ayuda') return ayuda();
   if (ruta === 'ficha') return ficha(a);
