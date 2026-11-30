@@ -67,7 +67,7 @@ const LIB_EXTRA = [
   ['1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI', '9 · Capacitaciones', 'CAPACITACIONES · Sistema HyS', 'Solo color']
 ];
 // Hojas que escribe el sistema (se protegen enteras)
-const LIB_HOJA_SISTEMA = /^(_|inicio$|tablero|resumen|indicadores|historial|cumplimiento|matriz|tc_historial|tiempos|papelera|informe|diag_|reporte|avisos|log$|calculo|c[aá]lculo|estad[ií]stic)/i;
+const LIB_HOJA_SISTEMA = /^(_|inicio$|tablero|resumen|indicadores|historial|cumplimiento|matriz|tc_historial|tiempos|papelera|informe|diag_|reporte|avisos|log$|calculo|c[aá]lculo|estad[ií]stic|ayuda$|leeme$|din[aá]micas$)|\(para leer\)/i;   // 30/11/2026: + AYUDA, LEEME, Dinamicas y «(para leer)»
 
 function libModulo_(nombre) { const n = String(nombre || ''); for (const r of LIB_REGLAS) if (r[1].test(n)) return r[0]; return 'Núcleo del sistema'; }
 function libHoja_(nombre, H, titulo, desc) {
