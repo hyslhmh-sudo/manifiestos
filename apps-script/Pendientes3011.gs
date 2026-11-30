@@ -1,4 +1,25 @@
 /**
+ * 30/11/2026 · Una sola vez (Belén: «Macarena puede corregir todo lo de HZT/HMH»).
+ * Agrega la columna CORRIGE a BASE COMÚN › ACCESOS (si falta) y pone «Todo» en la fila activa de Macarena Schischke (se busca por apellido).
+ * Con «Todo», en «Mi establecimiento» › «Mis registros» corrige y anula lo que cargó cualquiera en sus establecimientos (Registros.gs › regMio_).
+ * Queda en BASE COMÚN › HISTORIAL. No envía correos. Se puede volver a correr: no duplica.
+ */
+function corrigeMacarena3011() {
+  const t = conLock_(() => {
+    const sh = pBC_().getSheetByName('ACCESOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+    let j = H.indexOf('CORRIGE');
+    if (j < 0) { j = H.length; while (j > 0 && !H[j - 1]) j--; sh.getRange(5, j + 1).setValue('CORRIGE'); }
+    const jN = H.indexOf('APELLIDO_Y_NOMBRE'), jE = H.indexOf('ESTADO'), V = sh.getRange(6, 1, Math.max(1, sh.getLastRow() - 5), Math.max(H.length, j + 1)).getValues();
+    const i = V.findIndex(r => /schischke/i.test(String(r[jN])) && /^activ/i.test(String(r[jE]))); if (i < 0) return 'No encontré a Macarena Schischke activa en ACCESOS.';
+    const antes = V[i][j] || ''; sh.getRange(6 + i, j + 1).setValue('Todo');
+    pHistorial_(pBC_(), [[new Date(), 'ACCESOS', 'HZT, HMH', 'CORRIGE · Macarena Schischke', antes, 'Todo', 'Claude · pedido de Belén 30/11/2026']]);
+    CacheService.getScriptCache().removeAll(['accesos', 'acc_hab', 'acc_hab_est']);
+    return 'ACCESOS › CORRIGE (columna ' + (j + 1) + ') = «Todo» para Macarena (fila ' + (6 + i) + ').';
+  });
+  Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez (Belén: «son trámites largos y voy a tardar»).
  * La inscripción como generador (RES-04) y la DDJJ de residuos (RES-05) pasan de 30 a 180 días (plazo «Planificar»):
  *   - en GES_REGLAS (para lo que entre de ahora en más) y

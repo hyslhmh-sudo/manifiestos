@@ -52,7 +52,7 @@ function accesosLeer_() {
       const ests = /toda|todos/i.test(o.ESTABLECIMIENTOS) ? ['*'] : o.ESTABLECIMIENTOS.split(/[,;·]+/).map(accTxt_).filter(Boolean);   // separados por coma (lista desplegable con varias selecciones); hay códigos con espacios: «Gan Gan»
       const mods = /(^|[,;·])\s*todos\s*($|[,;·])/i.test(o.MODULOS) ? ACC_MODULOS.slice() : accModulosDe_(o.MODULOS);
       // Columna opcional INCENDIO (26/11/2026, pedido de Belén): qué puede hacer en «7 · Incendio» (accIncPermisos_)
-      return { fila: o.fila, dni: accDni_(o.DNI), nombre: o.APELLIDO_Y_NOMBRE, rol: o.ROL, ests: ests, modulos: mods, clave: o.CLAVE, activo: /^activ/i.test(o.ESTADO), incTxt: o.INCENDIO || '' };
+      return { fila: o.fila, dni: accDni_(o.DNI), nombre: o.APELLIDO_Y_NOMBRE, rol: o.ROL, ests: ests, modulos: mods, clave: o.CLAVE, activo: /^activ/i.test(o.ESTADO), incTxt: o.INCENDIO || '', corrigeTodo: /^todo/i.test(String(o.CORRIGE || '').trim()) };   // CORRIGE «Todo» (30/11/2026): corrige lo que cargó cualquiera en sus establecimientos
     });
   cjPut_('accesos', L, 300);
   return L;
@@ -134,7 +134,7 @@ function acceso_(est, clave, dni) {
     if (!p.modulos.length) return { ok: false, error: 'clave', mensaje: 'Todavía no tenés módulos asignados. Consultá con Higiene y Seguridad.' };
     const mp = accFiltrarEst_(est, p.modulos);
     if (!mp.length) return { ok: false, error: 'clave', mensaje: 'Todavía no están habilitados para este establecimiento los módulos de tu acceso. Consultá con Higiene y Seguridad.' };
-    return { ok: true, modulos: mp, nombre: p.nombre, rol: p.rol, dni: p.dni, inc: accIncPermisos_(p.rol, false, p.incTxt) };
+    return { ok: true, modulos: mp, nombre: p.nombre, rol: p.rol, dni: p.dni, inc: accIncPermisos_(p.rol, false, p.incTxt), corrigeTodo: !!p.corrigeTodo };
   }
   // Clave por SERVICIO (empresas: SOMI, MAREM): fila de ACCESOS con ROL = Servicio, sin DNI. Se entra sin DNI y cada registro pide
   // quién lo hace (DNI, nombre y correo, cruzados con la base de personal: IncendioServicios.gs). 14/10/2026.

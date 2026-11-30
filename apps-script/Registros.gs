@@ -14,6 +14,7 @@
  *   - Cada uno corrige o anula SOLO lo que cargó él (se compara el nombre de quien ingresó con su clave personal con el de quien cargó).
  *     Con la clave común del establecimiento (transición) no se sabe quién es: puede corregir como antes. Las empresas de servicio
  *     (SOMI, MAREM) entran con una clave de la empresa: corrigen lo que cargó la empresa. Higiene y Seguridad, todo.
+ *     BASE COMÚN › ACCESOS › CORRIGE = «Todo»: esa persona corrige lo que cargó cualquiera en sus establecimientos (Macarena, HZT y HMH).
  *   - Se suman: 7 · Incendio (controles de equipos, recorridas de seguridad y novedades), 5 · Radiaciones (eventos),
  *     4 · Cocinas (relevamientos), relevamiento de CAPS y la inspección de plagas (ya estaba como registro de plagas).
  *   - Anular un control vuelve el equipo a su control anterior (fecha, resultado, fotos y vencimientos) y cierra el aviso que había abierto.
@@ -31,7 +32,7 @@ const regMarca_ = (quien, motivo, previo) => 'ANULADO ' + regHoy_() + ' · ' + (
 // ¿Lo cargó la misma persona? yo = { nombre, maestra } (Código.gs › doPost0_ lo arma con el acceso de quien ingresó)
 const regNorm_ = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function regMio_(cargo, yo) {
-  if (!yo || yo.maestra) return true;   // Higiene y Seguridad
+  if (!yo || yo.maestra || yo.todo) return true;   // Higiene y Seguridad, o quien tiene «Todo» en ACCESOS › CORRIGE (p. ej. Macarena, 30/11/2026)
   if (yo.servicio) { const a = regNorm_(cargo), sv = regNorm_(yo.servicio); return !!sv && (a === sv || a.slice(-sv.length - 1) === ' ' + sv); }   // empresa (SOMI, MAREM): «Apellido, Nombre · DNI … · SOMI»
   if (!yo.nombre) return true;   // clave común del establecimiento (transición): no se sabe quién es
   const a = regNorm_(cargo), b = regNorm_(yo.nombre); if (!a || !b) return false;
