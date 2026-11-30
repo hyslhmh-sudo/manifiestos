@@ -5,6 +5,7 @@
 
 let LIBD = null, LIBT = 0;
 const LIB_ICO = { '1': 'recycling', '2': 'water_drop', '3': 'pest_control', '4': 'soup_kitchen', '5': 'radiology', '6': 'domain', '7': 'fire_extinguisher', '8': 'badge', '9': 'school', '10': 'folder_open', '11': 'insights', '12': 'accessibility_new' };
+const LIB_EST = /^[^·]+ · (Hospital|Puesto Sanitario)\b/, LIB_ACTIVOS = /^(HZT|HMH|HSST) · /;
 const libNum = m => (String(m || '').match(/^(\d+)\s*·/) || [])[1] || '';
 
 async function librosPantalla(filtro) {
@@ -24,13 +25,18 @@ async function librosPantalla(filtro) {
     mods.filter(m => libNum(m)).map(m => '<a class="btn ' + (libNum(m) === String(filtro) ? 'pri' : 'sec') + '" href="#libros/' + libNum(m) + '">' + esc(m) + '</a>').join('') + '</div>';
   const tarjeta = m => {
     const L = items.filter(x => x.modulo === m), libros = L.filter(x => x.tipo === 'Libro'), carpetas = L.filter(x => x.tipo === 'Carpeta');
+    // 30/11/2026: los libros de establecimientos que no están activos (todos salvo HZT, HMH y HSST) van juntos y plegados, para que la lista sea corta
+    const deRed = x => LIB_EST.test(x.nombre || '') && !LIB_ACTIVOS.test(x.nombre || '');
+    const principales = libros.filter(x => !deRed(x)), otros = libros.filter(deRed);
     const fila = (x, ico, boton) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #EEF2F4">' +
       '<span class="ms" aria-hidden="true" style="color:var(--pa);font-size:22px">' + ico + '</span>' +
       '<div style="flex:1;min-width:0"><b style="display:block;color:var(--az)">' + esc(x.nombre || 's/d') + '</b>' + (x.que ? '<span class="mu peq">' + esc(x.que) + '</span>' : '') + '</div>' +
       (x.url ? '<a class="btn ' + (x.tipo === 'Carpeta' ? 'pri' : 'sec') + '" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="white-space:nowrap">' + boton + ' ↗</a>' : '<span class="mu peq">sin enlace (s/d)</span>') + '</div>';
     return '<section class="card" style="display:flex;flex-direction:column;gap:4px">' +
       '<h2 style="font-size:17px;margin:0 0 4px;display:flex;gap:8px;align-items:center"><span class="ms" aria-hidden="true">' + (LIB_ICO[libNum(m)] || 'folder') + '</span>' + esc(m) + '</h2>' +
-      (libros.length ? libros.map(x => fila(x, 'table_view', 'Abrir planilla')).join('') : '<div class="mu peq" style="padding:6px 0">Este módulo no tiene planilla propia: sus datos están en BASE COMÚN.</div>') +
+      (libros.length ? principales.map(x => fila(x, 'table_view', 'Abrir planilla')).join('') : '<div class="mu peq" style="padding:6px 0">Este módulo no tiene planilla propia: sus datos están en BASE COMÚN.</div>') +
+      (otros.length ? '<details style="border-top:1px solid #EEF2F4;padding-top:8px"><summary style="cursor:pointer;color:var(--az);font-weight:600">Otros establecimientos de la red (' + otros.length + ')</summary>' +
+        '<div class="mu peq" style="padding:4px 0">Libros de los establecimientos que todavía no están activos en el sistema.</div>' + otros.map(x => fila(x, 'table_view', 'Abrir planilla')).join('') + '</details>' : '') +
       carpetas.map(x => fila(x, 'drive_folder_upload', 'Abrir carpeta para subir')).join('') + '</section>';
   };
   marco(activo, '<div class="cab"><div><span class="mu peq">Más</span><h1>Libros y carpetas</h1>' +
