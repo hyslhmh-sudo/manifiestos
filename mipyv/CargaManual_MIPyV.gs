@@ -61,7 +61,7 @@ const MIP_GRUPOS = [
 
 function ordenarLibroMip_(ss) {
   let ini = ss.getSheetByName(MIP_INICIO); if (!ini) ini = ss.insertSheet(MIP_INICIO, 0);
-  const orden = [MIP_INICIO], filas = [], gid = n => { const s = ss.getSheetByName(n); return s ? s.getSheetId() : null; };
+  const orden = [MIP_INICIO], filas = [], links = [], gid = n => { const s = ss.getSheetByName(n); return s ? s.getSheetId() : null; };
   MIP_GRUPOS.forEach(g => g.hojas.forEach(h => { if (ss.getSheetByName(h[0])) orden.push(h[0]); }));
   ss.getSheets().forEach(s => { if (orden.indexOf(s.getName()) < 0) orden.push(s.getName()); });   // las que no estén en la lista quedan al final, sin tocar
   orden.forEach((n, i) => { const s = ss.getSheetByName(n); ss.setActiveSheet(s); ss.moveActiveSheet(i + 1); });
@@ -79,12 +79,13 @@ function ordenarLibroMip_(ss) {
     filas.push([g.titulo, '', '']); colores.push([filas.length, g.color, true]);
     filas.push(['Hoja', 'Qué es', 'Ir']); colores.push([filas.length, '#F3F3F3', false]);
     g.hojas.forEach(h => { const id = gid(h[0]); if (id == null) return;
-      filas.push([h[0], h[1], g.oculta ? '(oculta)' : '=HYPERLINK("' + url + '#gid=' + id + '","Abrir")']); });
+      filas.push([h[0], h[1], g.oculta ? '(oculta)' : 'Abrir']); if (!g.oculta) links.push([filas.length, url + '#gid=' + id]); });
     filas.push(['', '', '']);
   });
   filas.push(['Menú MIPyV › «Registrar ahora la CARGA MANUAL» pasa en el momento lo que cargaste a mano. Si no, se pasa solo cada 6 horas.', '', '']);
   filas.push(['Hospitales más seguros para las personas · Servicio de Higiene y Seguridad Laboral', '', '']);
   ini.getRange(1, 1, filas.length, 3).setValues(filas);
+  links.forEach(l => ini.getRange(l[0], 3).setRichTextValue(SpreadsheetApp.newRichTextValue().setText('Abrir').setLinkUrl(l[1]).build()));
   ini.getRange(1, 1).setFontSize(16).setFontWeight('bold').setFontColor('#254F6B');
   ini.getRange(2, 1, 1, 3).merge().setWrap(true).setVerticalAlignment('top'); ini.setRowHeight(2, 60);
   colores.forEach(c => { const r = ini.getRange(c[0], 1, 1, 3).setBackground(c[1]).setFontWeight('bold'); if (c[2]) r.setFontSize(12); });
