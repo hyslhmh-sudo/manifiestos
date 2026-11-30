@@ -149,8 +149,24 @@ function calcularIndicadores() {
     pct(IND.EJES[7], 'SIN-I3', 'Siniestros con investigación cerrada (más de 30 días, desde el 01/09/2026)', fin(inv), 100, 'Libro de siniestros › INVESTIGACIONES');
   });
 
-  // 9 · Capacitaciones: s/d hasta conectar el libro de capacitaciones (fase 3)
-  sd(IND.EJES[8], 'CAP-I1', 'Trabajadores capacitados sobre el total', '%', 'Se conecta con el libro de capacitaciones en la fase 3.');
+  // 9 · Capacitaciones (30/11/2026): libro «CAPACITACIONES · Sistema HyS» › CUMPLIMIENTO_PERSONAS (lo recalcula el sistema de capacitaciones;
+  // obligatorias de cada persona según su servicio y función, HZT y HMH). Lo que no está en esa hoja (HSST) queda s/d.
+  intento('Capacitaciones', () => {
+    const libro = (typeof CG !== 'undefined' && CG.LIBRO) || '1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI';
+    const sh = SpreadsheetApp.openById(libro).getSheetByName('CUMPLIMIENTO_PERSONAS');
+    const pers = {}, obl = {};
+    if (sh && sh.getLastRow() > 5) {
+      const v = sh.getRange(5, 1, sh.getLastRow() - 4, sh.getLastColumn()).getValues(), H = v[0].map(String), c = h => H.indexOf(h);
+      v.slice(1).forEach(r => { const e = limpio_(r[c('ESTABLECIMIENTO')]); if (!e || !String(r[c('DNI')]).trim()) return;
+        const o = Number(r[c('OBLIGATORIAS')]) || 0, k = Number(r[c('CUMPLIDAS')]) || 0; if (!o) return;
+        const p = pers[e] = pers[e] || [0, 0, '']; p[1]++; if (k >= o) p[0]++;
+        const q = obl[e] = obl[e] || [0, 0, '']; q[0] += Math.min(k, o); q[1] += o; });
+      Object.keys(pers).forEach(e => { pers[e][2] = pers[e][0] + ' de ' + pers[e][1] + ' personas con todas sus capacitaciones obligatorias al día (meta de la red: 31/03/2027).'; });
+      Object.keys(obl).forEach(e => { obl[e][2] = obl[e][0] + ' de ' + obl[e][1] + ' capacitaciones obligatorias cumplidas (suma de todas las personas).'; });
+    }
+    pct(IND.EJES[8], 'CAP-I1', 'Trabajadores con todas sus capacitaciones obligatorias al día', pers, 100, 'CAPACITACIONES · Sistema HyS › CUMPLIMIENTO_PERSONAS');
+    pct(IND.EJES[8], 'CAP-I2', 'Capacitaciones obligatorias cumplidas', obl, 100, 'CAPACITACIONES · Sistema HyS › CUMPLIMIENTO_PERSONAS');
+  });
 
   // 10 · Documentos: documentos propios vigentes con la revisión al día
   intento('Documentos', () => {
