@@ -34,7 +34,7 @@ function datAbrir_(id) { if (!id) throw new Error('Falta el libro.'); return Spr
 // ------------------------------------------------------------------ Lista de libros (6 h en caché; «Actualizar» la rehace)
 function datLibros_(fresco) {
   const c = CacheService.getScriptCache();
-  if (!fresco) { const v = c.get('dat_libros'); if (v) return JSON.parse(v); }
+  if (!fresco) { const v = cjGet_('dat_libros'); if (v) return v; }
   const cand = [], visto = {}, add = (id, nombre, grupo) => { id = datIdDe_(id); if (id && !visto[id]) { visto[id] = 1; cand.push({ id: id, nombre: nombre || '', grupo: grupo }); } };
   const P = PropertiesService.getScriptProperties();
   add(CFG.GENERAL, 'Libro general de residuos', 'Bases del sistema');
@@ -49,7 +49,7 @@ function datLibros_(fresco) {
   const out = [];
   cand.forEach(x => { try { const f = DriveApp.getFileById(x.id); if (f.getMimeType() !== MimeType.GOOGLE_SHEETS || f.isTrashed()) return; x.nombre = x.nombre && x.grupo !== 'Módulos' ? x.nombre : f.getName(); x.url = f.getUrl(); out.push(x); } catch (e) {} });
   const r = { ok: true, libros: out, hecho: new Date().toISOString() };
-  try { c.put('dat_libros', JSON.stringify(r), 21600); } catch (e) {}
+  cjPut_('dat_libros', r, 21600);
   return r;
 }
 

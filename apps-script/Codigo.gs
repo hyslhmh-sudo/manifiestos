@@ -66,9 +66,22 @@ function doGet(e) {
   if (accion === 'lista') return json_({ ok: true, lista: listaActivos_() });
   return json_({ ok: true, servicio: 'Manifiestos · residuos peligrosos', hora: new Date().toISOString() });
 }
+// 30/11/2026 (chequeo de salud): lo que tarda más de 4 s en «Mi establecimiento», las aplicaciones y los referentes también queda en
+// libro general › TIEMPOS_PORTAL (como el portal). Solo se anota la acción y el establecimiento: nunca los datos cargados (pueden tener DNI o fotos).
+let DP_ = {};
 function doPost(e) {
+  const t0 = Date.now(); DP_ = {};
+  const out = doPost0_(e), ms = Date.now() - t0;
+  if (ms > 4000 && DP_.accion && String(DP_.accion).indexOf('p_') !== 0) try {
+    const sh = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('TIEMPOS_PORTAL');
+    if (sh) sh.appendRow([new Date(), 'mi · ' + DP_.accion, Math.round(ms / 100) / 10, JSON.stringify({ est: DP_.est || '' })]);
+  } catch (err) {}
+  return out;
+}
+function doPost0_(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Pedido mal formado.' }); }
+  DP_ = { accion: String(d.accion || ''), est: String(d.est || '') };
   // Portal de gestión (solo con la clave maestra)
   if (String(d.accion || '').indexOf('p_') === 0) {
     try { return json_(portal_(d)); } catch (err) { registrarError_(d, err); return json_({ ok: false, error: 'interno', mensaje: 'No se pudo completar. Probá de nuevo.' }); }

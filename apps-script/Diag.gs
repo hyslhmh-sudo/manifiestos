@@ -404,14 +404,14 @@ function pFechaISO_(f) {
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
 }
 function pDiagCapResiduos_() {   // DNI → fecha de la última capacitación de residuos (en caché 6 h)
-  const c = CacheService.getScriptCache(), k = c.get('caps_res'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('caps_res'); if (k) return k;
   const m = {};
   pCapsLeer_().forEach(x => {
     if (!x.dni || !DIAG_TEMA_RES.test(x.tema)) return;
     if (/^no$/i.test(x.aprobo)) return;   // evaluaciones desaprobadas no cuentan
     const f = pFechaISO_(x.fecha); if (!m[x.dni] || f > m[x.dni]) m[x.dni] = f || '0000-00-00';
   });
-  try { c.put('caps_res', JSON.stringify(m), 21600); } catch (e) {}
+  cjPut_('caps_res', m, 21600);
   return m;
 }
 // Capacitación del personal del establecimiento: se guarda 3 horas (14.22); cambia con el cruce nocturno de capacitaciones

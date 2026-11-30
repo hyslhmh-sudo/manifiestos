@@ -13,6 +13,9 @@ function cachePut_(k, v, seg) {
   try { const c = CacheService.getScriptCache(), z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(v), 'application/json')).getBytes()), T = 90000, n = Math.ceil(z.length / T), o = {};
     if (n > 9) return; for (let i = 0; i < n; i++) o[k + '#' + i] = z.slice(i * T, (i + 1) * T); o[k] = String(n); c.putAll(o, seg || 900); } catch (e) {}
 }
+// 30/11/2026: memoria para cualquier dato. Si es corto se guarda como siempre; si pasa el límite de Google (100 KB por dato), comprimido y en partes.
+function cjPut_(k, v, seg) { try { const s = JSON.stringify(v); if (s.length < 60000) { CacheService.getScriptCache().put(k, s, seg || 600); return; } } catch (e) {} cachePut_(k, v, seg); }
+function cjGet_(k) { try { const g = CacheService.getScriptCache().get(k); if (g == null || g === '') return null; if (/^\d{1,2}$/.test(g)) return cacheGet_(k); return JSON.parse(g); } catch (e) { return null; } }
 function cacheGet_(k) {
   try { const c = CacheService.getScriptCache(), n = Number(c.get(k)); if (!n) return null; const ks = []; for (let i = 0; i < n; i++) ks.push(k + '#' + i);
     const g = c.getAll(ks), z = ks.map(x => g[x]); if (z.some(x => !x)) return null;
@@ -207,7 +210,7 @@ function sysLeer_(nombre) {
 // momento: tarda pocos segundos y queda al día después de cada manifiesto (antes, al borrarse la memoria, volvía la copia de la noche).
 function pResumen_(fresco) {
   const cache = CacheService.getScriptCache();
-  if (!fresco) { const c = cache.get('p_resumen'); if (c) return JSON.parse(c); }
+  if (!fresco) { const c = cjGet_('p_resumen'); if (c) return c; }
   const E = pEstablecimientos_(), claves = clavesEstados_();
   const T = pResumenTrab_(fresco === 'todo'), trab = T.trab;
   let diag = {}; try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) diag = pDiagLista_(); } catch (e) {}
@@ -230,7 +233,7 @@ function pResumen_(fresco) {
   });
   const out = { ok: true, filas: filas, nc: trab['NC'] || { total: 0 }, sinAsignar: (trab['SIN_ASIGNAR'] || { total: 0 }).total, actualizado: new Date().toISOString(),
     personalAl: T.calculado, enlaces: { baseComun: pBC_().getUrl(), baseTrabajadores: T.url, general: g.getUrl() } };
-  try { cache.put('p_resumen', JSON.stringify(out), 21600); } catch (e) {}
+  cjPut_('p_resumen', out, 21600);
   if (fresco === 'todo') sysGuardar_('resumen', out);
   return out;
 }
@@ -239,9 +242,9 @@ function pResumen_(fresco) {
 function pResumenTrab_(forzar) {
   const cache = CacheService.getScriptCache();
   if (!forzar) {
-    let o = null; try { o = JSON.parse(cache.get('p_resumen_trab') || 'null'); } catch (e) {}
+    let o = cjGet_('p_resumen_trab');
     if (o && o.trab) return o;
-    o = sysLeer_('resumen_trab'); if (o && o.trab) { try { cache.put('p_resumen_trab', JSON.stringify(o), 21600); } catch (e) {} return o; }
+    o = sysLeer_('resumen_trab'); if (o && o.trab) { cjPut_('p_resumen_trab', o, 21600); return o; }
   }
   const capDni = pCapsDnis_(), bt = pBT_(), trab = {};
   bt.getSheets().forEach(sh => {
@@ -251,7 +254,7 @@ function pResumenTrab_(forzar) {
     trab[cod] = { total: v.filter(r => r[0] !== '').length, activos: act.length, capacitados: act.filter(r => capDni[pDni_(r[0])]).length };
   });
   const o = { trab: trab, calculado: new Date().toISOString(), url: bt.getUrl() };
-  try { cache.put('p_resumen_trab', JSON.stringify(o), 21600); } catch (e) {}
+  cjPut_('p_resumen_trab', o, 21600);
   sysGuardar_('resumen_trab', o);
   return o;
 }
@@ -264,9 +267,9 @@ function clavesEstados_() {
 function pInvalidar_(cod) { try { const c = CacheService.getScriptCache(); if (cod) c.remove('p_ficha_' + cod); } catch (e) {} }
 function pFicha_(cod) {
   cod = limpio_(cod);
-  const cf = CacheService.getScriptCache(), ck = cf.get('p_ficha_' + cod); if (ck) return JSON.parse(ck);
+  const cf = CacheService.getScriptCache(), ck = cjGet_('p_ficha_' + cod); if (ck) return ck;
   const out = pFichaCalc_(cod);
-  if (out.ok) try { cf.put('p_ficha_' + cod, JSON.stringify(out), 1800); } catch (e) {}
+  if (out.ok) cjPut_('p_ficha_' + cod, out, 1800);
   return out;
 }
 function pFichaCalc_(cod) {
@@ -680,17 +683,17 @@ function pCapsLeer_() {
   return out;
 }
 function pCapsDnis_() {
-  const c = CacheService.getScriptCache(), k = c.get('caps_dnis'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('caps_dnis'); if (k) return k;
   const m = {}; pCapsLeer_().forEach(x => { if (x.dni) m[x.dni] = (m[x.dni] || 0) + 1; });
-  try { c.put('caps_dnis', JSON.stringify(m), 21600); } catch (e) {}
+  cjPut_('caps_dnis', m, 21600);
   return m;
 }
 function pCapsDe_(dni) {
   const d = pDni_(dni); if (!d) return [];
   if (!pCapsDnis_()[d]) return [];   // sin registros: respuesta inmediata
-  const c = CacheService.getScriptCache(), k = c.get('caps_' + d); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('caps_' + d); if (k) return k;
   const out = pCapsLeer_().filter(x => x.dni === d).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  try { c.put('caps_' + d, JSON.stringify(out), 1800); } catch (e) {}
+  cjPut_('caps_' + d, out, 1800);
   return out;
 }
 

@@ -350,7 +350,7 @@ function dacClasificar_(x) {
 
 // ------------------------------------------------------------------ AVISOS PARA «LO QUE REQUIERE ATENCIÓN»
 function dacAvisos_() {
-  const ca = CacheService.getScriptCache(), c = ca.get('dac_avisos'); if (c) return JSON.parse(c);
+  const ca = CacheService.getScriptCache(), c = cjGet_('dac_avisos'); if (c) return c;
   const out = [];
   try {
     const L = dacDatos_().L, venc = L.filter(d => d.vencido), conf = L.filter(d => d.ESTADO === DAC.ESTADOS.OPER), esc = L.filter(d => d.escalar);
@@ -359,7 +359,7 @@ function dacAvisos_() {
     if (conf.length) out.push({ nivel: 'wa', cod: DAC.EST, h: '#desvacc', texto: conf.length + ' desvío(s) que los operarios informan corregidos: confirmar' });
     if (esc.length) out.push({ nivel: 'wa', cod: DAC.EST, h: '#desvacc', texto: esc.length + ' desvío(s) para evaluar escalar a la jefatura (se repiten o persisten)' });
   } catch (e) {}
-  try { ca.put('dac_avisos', JSON.stringify(out), 600); } catch (e) {}
+  cjPut_('dac_avisos', out, 600);
   return out;
 }
 

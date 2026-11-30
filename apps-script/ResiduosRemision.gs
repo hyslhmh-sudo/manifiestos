@@ -53,7 +53,7 @@ function remObsLeer_() {
 function remRed_(fresco) {
   const cache = CacheService.getScriptCache(), g = SpreadsheetApp.openById(CFG.GENERAL), gm = g.getSheetByName('MANIFIESTOS'), so = g.getSheetByName(REM.HOJA);
   const hoy = remHoy_(), huella = hoy + '|' + gm.getLastRow() + '|' + (so ? so.getLastRow() : 0);
-  if (!fresco) { try { const c = JSON.parse(cache.get('rem_red') || 'null'); if (c && c.huella === huella) return c; } catch (e) {} }
+  if (!fresco) { { const c = cjGet_('rem_red'); if (c && c.huella === huella) return c; } }
   const porNombre = {}, nombreDe = {};
   pEstablecimientos_().filas.forEach(f => { const cod = limpio_(f.v[0]); if (!cod) return; porNombre[sinTildes_(f.v[1])] = cod; nombreDe[cod] = limpio_(f.v[1]); });
   const frec = {}; try { pTabla_(pBC_().getSheetByName('SITIOS'), 7).forEach(r => frec[limpio_(r.v[0]) + '|' + sinTildes_(r.v[1])] = limpio_(r.v[6])); } catch (e) {}
@@ -82,7 +82,7 @@ function remRed_(fresco) {
     veces: obs.filter(y => y.cod === x.cod && sinTildes_(y.sitio) === sinTildes_(x.sitio) && y.fecha >= mes && y.fecha <= x.fecha).length }));
   const out = { ok: true, huella: huella, hoy: hoy, inicio: REM.INICIO, activa: hoy >= REM.INICIO, plazo: REM.PLAZO, recordar: REM.RECORDAR,
     avisos: avisos, observaciones: ult.reverse() };
-  try { cache.put('rem_red', JSON.stringify(out), 600); } catch (e) {}
+  cjPut_('rem_red', out, 600);
   return out;
 }
 // Para la aplicación (CFG.remision): solo los sitios de este establecimiento que todavía no se callaron

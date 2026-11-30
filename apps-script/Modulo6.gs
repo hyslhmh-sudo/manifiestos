@@ -256,7 +256,7 @@ function cocPersonaGuardar_(x, quien, codFijo) {
 
 // ------------------------------------------------------------------ TABLERO DEL MÓDULO
 function cocTablero_(fresco) {
-  const c = CacheService.getScriptCache(); if (!fresco) { const k = c.get('coc_tablero'); if (k) return JSON.parse(k); }
+  const c = CacheService.getScriptCache(); if (!fresco) { const k = cjGet_('coc_tablero'); if (k) return k; }
   const E = pEstablecimientos_(), ult = cocLista_(), per = cocPersonas_('*'), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const est = E.filas.map(f => {
     const cod = limpio_(f.v[0]), tipo = limpio_(f.v[3]), d = ult[cod], L = per.filter(p => p.ESTABLECIMIENTO === cod);
@@ -273,7 +273,7 @@ function cocTablero_(fresco) {
       personas: activos.length, manipuladores: activos.filter(p => !p.profesional).length, profesionales: activos.filter(p => p.profesional).length,
       carnetVigente: activos.filter(p => !p.profesional && (p.carnet === 'vigente' || p.carnet === 'porvencer')).length, libretaVigente: activos.filter(p => !p.profesional && (p.libreta === 'vigente' || p.libreta === 'porvencer')).length,
       vencidos: activos.filter(p => p.estado === 'vencido' || p.estado === 'no').length, porVencer: activos.filter(p => p.estado === 'porvencer').length, sinDato: activos.filter(p => p.estado === 'sd').length } };
-  try { c.put('coc_tablero', JSON.stringify(out), 600); } catch (e) {}
+  cjPut_('coc_tablero', out, 600);
   return out;
 }
 

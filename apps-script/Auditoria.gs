@@ -88,8 +88,8 @@ function audTablaBC_(nombre) {
 // Caché (14.22): perfiles y lugares cambian poco y calcularlos abre varias hojas. Se renuevan al cerrar un perfil (diagPerfilABase_) o a los 30 minutos.
 function audCache_(clave, fn, seg) {
   const c = CacheService.getScriptCache(), k = clave + '_' + (c.get('aud_gen') || '0');
-  try { const v = c.get(k); if (v) return JSON.parse(v); } catch (e) {}
-  const o = fn(); try { c.put(k, JSON.stringify(o), seg || 1800); } catch (e) {} return o;
+  { const v = cjGet_(k); if (v) return v; }
+  const o = fn(); cjPut_(k, o, seg || 1800); return o;
 }
 function audCacheRenovar_() { CacheService.getScriptCache().put('aud_gen', String(Date.now()), 21600); }
 function audPerfiles_(cod) { return audCache_('aud_perf_' + limpio_(cod), () => audPerfilesCalc_(cod)); }

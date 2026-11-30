@@ -43,7 +43,7 @@ function accClaveGuardar_(sh, fila, jC, dni, nombre, clave) { PropertiesService.
 
 // Filas de ACCESOS (se guardan 5 minutos en memoria: un cambio en la planilla tarda hasta 5 minutos en verse)
 function accesosLeer_() {
-  const c = CacheService.getScriptCache(), k = c.get('accesos'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('accesos'); if (k) return k;
   const sh = pBC_().getSheetByName('ACCESOS'); if (!sh || sh.getLastRow() < 6) return [];
   const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(accTxt_);
   const P = PropertiesService.getScriptProperties().getProperties();
@@ -54,7 +54,7 @@ function accesosLeer_() {
       // Columna opcional INCENDIO (26/11/2026, pedido de Belén): qué puede hacer en «7 · Incendio» (accIncPermisos_)
       return { fila: o.fila, dni: accDni_(o.DNI), nombre: o.APELLIDO_Y_NOMBRE, rol: o.ROL, ests: ests, modulos: mods, clave: o.CLAVE, activo: /^activ/i.test(o.ESTADO), incTxt: o.INCENDIO || '' };
     });
-  try { c.put('accesos', JSON.stringify(L), 300); } catch (e) {}
+  cjPut_('accesos', L, 300);
   return L;
 }
 const accDueno_ = est => (typeof miGrupo_ === 'function' ? (miGrupo_(est) || {}).dueno : '') || '';
@@ -78,7 +78,7 @@ function accUsaPersonales_(est) { const m = accModulosPersonales_(est); return A
 // La clave común del establecimiento ve un módulo solo desde su fecha (vacía o futura = todavía no). Lo marcado por persona
 // en ACCESOS › MODULOS se respeta siempre (excepciones). Sin la hoja, todo queda habilitado como antes. Caché de 5 minutos.
 function accHabilitacion_() {
-  const c = CacheService.getScriptCache(), k = c.get('acc_hab'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('acc_hab'); if (k) return k;
   const sh = pBC_().getSheetByName('HABILITACION'); let L = null;
   if (sh && sh.getLastRow() >= 6) {
     L = sh.getRange(6, 1, sh.getLastRow() - 5, 3).getValues().filter(r => accTxt_(r[0])).map(r => {
@@ -86,7 +86,7 @@ function accHabilitacion_() {
       return { modulo: accModulosDe_(r[0])[0] || accTxt_(r[0]), desde: d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '', obs: accTxt_(r[2]) };
     });
   }
-  try { c.put('acc_hab', JSON.stringify(L), 300); } catch (e) {}
+  cjPut_('acc_hab', L, 300);
   return L;
 }
 // Módulos que la clave común ya puede ver hoy (sin la hoja: todos)
@@ -105,7 +105,7 @@ function probarHabilitacion() { CacheService.getScriptCache().remove('acc_hab');
 // Sin la hoja, sin la fila del establecimiento o con la celda vacía o «s/d»: no se restringe. Caché de 5 minutos.
 // El interruptor general del establecimiento sigue siendo ESTABLECIMIENTOS › ESTADO_EN_SISTEMA (lista desplegable).
 function accHabEst_() {
-  const c = CacheService.getScriptCache(), k = c.get('acc_hab_est'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cjGet_('acc_hab_est'); if (k) return k;
   let H = null;
   try {
     const sh = pBC_().getSheetByName('HABILITACION_EST');
@@ -115,7 +115,7 @@ function accHabEst_() {
       v.forEach(r => { const cod = accTxt_(r[0]); if (!cod) return; H[cod] = {}; enc.forEach((m, j) => { if (j > 1 && ACC_MODULOS.indexOf(m) >= 0) H[cod][m] = !/^no/i.test(accTxt_(r[j])); }); });
     }
   } catch (e) { H = null; }
-  try { c.put('acc_hab_est', JSON.stringify(H), 300); } catch (e) {}
+  cjPut_('acc_hab_est', H, 300);
   return H;
 }
 function accFiltrarEst_(est, mods) { const H = accHabEst_(); return H && H[est] ? mods.filter(m => H[est][m] !== false) : mods; }

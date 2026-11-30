@@ -221,7 +221,7 @@ function resNovRed_(d) {
 // ------------------------------------------------------------------ PARA EL PORTAL (se conecta en Portal.gs más adelante)
 // Avisos para «Requiere atención»: novedades abiertas por establecimiento activo. Rojo si alguna es de residuos peligrosos.
 function rnovAvisos_() {
-  const ca = CacheService.getScriptCache(), c = ca.get('rnov_avisos'); if (c) return JSON.parse(c);
+  const ca = CacheService.getScriptCache(), c = cjGet_('rnov_avisos'); if (c) return c;
   const out = [];
   (listaActivos_() || []).forEach(e => {
     try {
@@ -232,7 +232,7 @@ function rnovAvisos_() {
           ab.slice(0, 3).map(n => n.TIPO + ' · ' + n.SECTOR).join('; ') + (ab.length > 3 ? '…' : '') });
     } catch (err) { /* establecimiento sin libro: se saltea */ }
   });
-  try { ca.put('rnov_avisos', JSON.stringify(out), 600); } catch (e) {}
+  cjPut_('rnov_avisos', out, 600);
   return out;
 }
 function rnovPortal_(accion, x, quien) {
