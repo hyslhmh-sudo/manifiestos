@@ -16,7 +16,7 @@ var PAUSA_CORREOS = true;
 // Correos: solo los de la agenda (Agenda.gs), desde belenpellegrini.hys@gmail.com. Ningún otro sale solo.
 // Si el portal falla, el mismo tablero queda en la hoja TABLERO.
 // =====================================================================
-const VERSION_CAP = '2026-11-23 · 5.28';
+const VERSION_CAP = '2026-11-30 · 5.29';
 const PORTAL_API = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // portal HyS: valida la clave
 const ZONA = 'America/Argentina/Buenos_Aires';
 const ID = {
@@ -68,7 +68,7 @@ function menuAyuda() {
   const html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1B2A31">' +
     '<h3 style="color:#0D313F;margin:0 0 8px">Capacitaciones HyS · ayuda</h3>' +
     '<p><b>Actualizar tablero ahora</b>: recalcula el tablero y lo escribe en la hoja TABLERO. El portal lo guarda ' + MIN_CACHE + ' minutos.</p>' +
-    '<p><b>Procesar CARGA_MANUAL</b>: pasa a REGISTROS lo anotado a mano cuando el portal no funcionó.</p>' +
+    '<p><b>Procesar CARGA_MANUAL</b>: pasa a REGISTROS lo anotado a mano cuando el portal no funcionó. También se registra sola cada 6 horas.</p>' +
     '<p><b>Completar filas cargadas a mano</b>: si el portal no anda, cargá la capacitación en CATALOGO, las preguntas en PREGUNTAS o el dictado en DICTADOS (código, fecha dd/mm/aaaa, hora, modalidad, lugar; en LINK_INSCRIPCION escribí Sí si lleva inscripción). Esta opción les pone código, links, QR, ventana de 48 h y cupo.</p>' +
     '<p><b>Dictados y sus links</b>: lista los dictados recientes y próximos con el link y el QR del certificado y, si lleva, el link y el QR de inscripción.</p>' +
     '<p><b>Anular una inscripción desde el libro</b>: en INSCRIPCIONES poné ESTADO = Anulada, escribí el MOTIVO y en ANULADA_POR «HyS».</p>' +
@@ -888,6 +888,17 @@ function migrar_() {
 
 // ------------------------------------------------------------------ CARGA_MANUAL → REGISTROS (respaldo si el portal falla)
 function menuProcesarCarga() {
+  const r = procesarCargaManualCap_();
+  SpreadsheetApp.getUi().alert('CARGA_MANUAL', r.texto, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+// Activador cada 6 horas (30/11/2026, igual que las CARGA MANUAL del resto del sistema): registra solo, sin ventanas
+function procesarCargaManualCap() { const r = procesarCargaManualCap_(); Logger.log(r.texto); return r.texto; }
+function instalarCargaManualCap() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManualCap').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('procesarCargaManualCap').timeBased().everyHours(6).create();
+  Logger.log('CARGA_MANUAL de Capacitaciones: se registra sola cada 6 horas.');
+}
+function procesarCargaManualCap_() {
   const C = tabla_('CARGA_MANUAL'), i = C.i, P = tabla_('PERSONAS'), R = tabla_('REGISTROS');
   const nuevosP = [], nuevosR = [], hoy = ahoraTxt_(); let n = 0, err = 0;
   C.filas.forEach((r, k) => {
@@ -898,11 +909,11 @@ function menuProcesarCarga() {
     if (!P.filas.some(x => x[P.i('DNI')] === dni) && !nuevosP.some(x => x.DNI === dni))
       nuevosP.push({ DNI: dni, PAIS_DOCUMENTO: 'Argentina', APELLIDOS: sd_(r[i('APELLIDOS')]), NOMBRES: sd_(r[i('NOMBRES')]), CORREO: sd_(r[i('CORREO')]), PUBLICO: sd_(r[i('PUBLICO')]), ORIGEN_DE_DATOS: 'Carga manual', ULTIMA_ACTUALIZACION: hoy, REVISAR: 'Completar datos (carga manual)' });
     const nota = r[i('NOTA')];
-    nuevosR.push({ ID_REGISTRO: 'MAN-' + Utilities.formatDate(new Date(), ZONA, 'yyyyMMdd-HHmmss') + '-' + (k + 6), FECHA: dma_(f), DNI: dni, CODIGO: cod, VERSION: '1', ID_DICTADO: sd_(r[i('ID_DICTADO')]), TIPO: nota !== '' ? 'Evaluación' : 'Asistencia', NOTA: nota, APROBADO: '', CICLO: cicloDe_(f), VENCE: dma_(masDoce_(f)), ORIGEN: 'Carga manual', CARGADO_POR: Session.getActiveUser().getEmail() || 'Sheets', ESTADO: 'Válido', MOTIVO_ANULACION: '' });
+    nuevosR.push({ ID_REGISTRO: 'MAN-' + Utilities.formatDate(new Date(), ZONA, 'yyyyMMdd-HHmmss') + '-' + (k + 6), FECHA: dma_(f), DNI: dni, CODIGO: cod, VERSION: '1', ID_DICTADO: sd_(r[i('ID_DICTADO')]), TIPO: nota !== '' ? 'Evaluación' : 'Asistencia', NOTA: nota, APROBADO: '', CICLO: cicloDe_(f), VENCE: dma_(masDoce_(f)), ORIGEN: 'Carga manual', CARGADO_POR: (function () { try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; } })() || 'Carga manual (automática)', ESTADO: 'Válido', MOTIVO_ANULACION: '' });
     C.sh.getRange(k + 6, i('PROCESADO') + 1).setValue('Procesado ' + hoy); n++;
   });
   agregar_(P, nuevosP); agregar_(R, nuevosR);
-  SpreadsheetApp.getUi().alert('CARGA_MANUAL', n + ' fila(s) pasadas a REGISTROS' + (nuevosP.length ? ' · ' + nuevosP.length + ' persona(s) nueva(s) para completar en PERSONAS' : '') + (err ? ' · ' + err + ' con error (ver PROCESADO)' : '') + '.', SpreadsheetApp.getUi().ButtonSet.OK);
+  return { n: n, texto: n + ' fila(s) pasadas a REGISTROS' + (nuevosP.length ? ' · ' + nuevosP.length + ' persona(s) nueva(s) para completar en PERSONAS' : '') + (err ? ' · ' + err + ' con error (ver PROCESADO)' : '') + '.' };
 }
 
 // ------------------------------------------------------------------ Links de prueba del registro nuevo
