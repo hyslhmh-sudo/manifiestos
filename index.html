@@ -656,7 +656,7 @@ function listo(msg, tipo) {
   vista('form');
   $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>' + esc(msg) + '</b><br>' + (navigator.onLine ? 'Se está enviando al sistema.' : 'Quedó guardado en este equipo: se envía solo cuando vuelva la señal.') + '</div>' +
     '<div class="menu">' + (tipo === 'certificado' ? '<button class="big main" data-act="nuevoCertificado"><b>Cargar otro certificado</b></button>' : ((ultimoMan().sitio && sitiosCfg().length > 1 ? '<button class="big main" data-act="otroMismoLugar"><b>Cargar otro manifiesto de ' + esc(ultimoMan().sitio) + '</b><span>Mismo lugar; la fecha se escribe de nuevo</span></button>' : '') + '<button class="big' + (ultimoMan().sitio && sitiosCfg().length > 1 ? '' : ' main') + '" data-act="nuevoManifiesto"><b>Cargar otro manifiesto</b><span>Seguí con el próximo</span></button>')) +
-    '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>';
+    corrAhoraBtn(CORR_TEMA[tipo]) + '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>';
   bar(null); pintarRed();
 }
 
@@ -934,7 +934,7 @@ function inicio() {
     (MI && MI.accidentes && puede('Accidentes') ? '<h2>8 · Siniestros</h2><div class="menu">' + tile('siniestros', 'Siniestros y novedades', 'Abiertos, avisos, altas, reingresos', true) + tile('accidente', 'Cargar un siniestro nuevo', 'Con los datos y el PDF de la denuncia') + '</div>' : '') +
     (SES.modulos && SES.modulos.indexOf('Capacitaciones') >= 0 ? '<h2>9 · Capacitaciones</h2><div class="menu">' + tile('qPers', 'Personas', 'Correo, teléfono y cambios de servicio o función', true) + tile('qAlta', 'Agregar persona nueva', 'Ingresos, residentes, tercerizados') + tile('qJef', 'Jefaturas y servicios', 'Responsable, correos e interno de cada servicio') + tile('qMails', 'Cargar lista de mails', 'Pegar una lista y revisar antes de cargar') + '</div>' : '') +
     (SES.modulos && SES.modulos.indexOf('Notas') >= 0 ? '<h2>10 · Notas</h2><div class="menu">' + tile('notaRec', 'Registrar una nota recibida', 'Notas que llegan de otros servicios, con su escaneo', true) + tile('notaSeg', 'Envío y respuesta', 'Cuándo se envió una nota del servicio y qué respondieron') + '</div>' : '') +
-    '<h2>' + (puede('Documentos') ? '10 · Documentos y cargas' : 'Mis cargas') + '</h2><div class="menu">' + (puede('Documentos') ? tile('formularios', 'Formularios para imprimir', 'Limpieza de tanques (' + aguaF1() + '), F-PLG-02 a 04 y procesos de referencia') + tile('contratos', 'Contratos y documentación', 'Contrato de residuos y otros documentos compartidos') + tile('docs', 'Manuales, guías, POE, protocolos y PTS', 'Los del establecimiento, para ver o cargar') : '') + tile('consulta', 'Mis cargas', (pend ? pend + ' por enviar · ' : '') + 'Lo que falta enviar') + (SES.servicio ? '' : tile('registros', 'Mis registros', 'Ver, corregir o anular lo cargado')) + '</div>' +
+    '<h2>' + (puede('Documentos') ? '10 · Documentos y cargas' : 'Mis cargas') + '</h2><div class="menu">' + (puede('Documentos') ? tile('formularios', 'Formularios para imprimir', 'Limpieza de tanques (' + aguaF1() + '), F-PLG-02 a 04 y procesos de referencia') + tile('contratos', 'Contratos y documentación', 'Contrato de residuos y otros documentos compartidos') + tile('docs', 'Manuales, guías, POE, protocolos y PTS', 'Los del establecimiento, para ver o cargar') : '') + tile('consulta', 'Mis cargas', (pend ? pend + ' por enviar · ' : '') + 'Lo que falta enviar') + tile('registros', 'Mis registros', 'Ver, corregir o anular lo cargado') + '</div>' +
     '<p class="mu" style="font-size:13px">Datos del sistema al ' + (MI ? fechaTxt(MI.hoy) : '—') + (miViejo() ? (miCargar.en ? ' · <b>actualizando…</b>' : ' · <b>son de otro día: tocá «Actualizar»</b>') : '') + ' · <button class="link" data-act="actualizar">Actualizar</button></p>';
   bar(null); window.scrollTo(0, 0);
 }
@@ -1066,7 +1066,7 @@ function plInspGuardar() {
   const sinNota = D.items.filter(i => F['R_' + i.codigo] === 'No' && !String(F['N_' + i.codigo] || '').trim());
   if (sinNota.length) return miErr('Cada «No» necesita una nota: falta en «' + sinNota[0].punto + '».');
   const v = (D.visitas || []).find(x => x.id === F.VISITA);
-  const d = { FECHA: F.FECHA, SITIO: F.SITIO, SECTOR: F.SECTOR, OPERARIO: F.OPERARIO, PRODUCTO: F.PRODUCTO, VISITA: F.VISITA, CASO: v && v.protocolo || '', OBSERVACIONES: F.OBSERVACIONES,
+  const d = { reemplaza: F.reemplaza || '', FECHA: F.FECHA, SITIO: F.SITIO, SECTOR: F.SECTOR, OPERARIO: F.OPERARIO, PRODUCTO: F.PRODUCTO, VISITA: F.VISITA, CASO: v && v.protocolo || '', OBSERVACIONES: F.OBSERVACIONES,
     respuestas: D.items.map(i => ({ codigo: i.codigo, respuesta: F['R_' + i.codigo], nota: F['N_' + i.codigo] || '' })), archivo: miArch(F, 'foto') };
   PINSD = null; MAUD = null;
   encolarMi('m_plg_insp_guardar', d, 'Inspección de plagas');
@@ -1222,7 +1222,7 @@ function encolarMi(tipo, datos, texto) {
   if (!guardarCola()) { COLA.pop(); if (navigator.onLine) return enviarDirecto(tipo, datos, texto); alertaEspacio(); return; }
   F = null; vista('form');
   $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>' + esc(texto) + ' guardado.</b><br>' + (navigator.onLine ? 'Se está enviando al sistema.' : 'Quedó guardado en este equipo: se envía solo cuando vuelva la señal.') + '</div>' +
-    '<div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button></div>';
+    '<div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button>' + corrAhoraBtn(CORR_TEMA[tipo]) + '</div>';
   bar(null); sincronizar();
 }
 // Cargas pesadas (varios PDF) que no entran en la memoria del equipo: se envían en el momento, esperando la respuesta
@@ -1232,7 +1232,7 @@ async function enviarDirecto(tipo, datos, texto) {
   ESPERA_MS = 180000;
   try { const r = await api(tipo, datos); ESPERA_MS = antes;
     if (!r.ok) throw new Error(r.mensaje || r.error || 'No se pudo guardar.');
-    F = null; SIN = null; $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>' + esc(texto) + ' guardado.</b><br>Ya está registrado en el sistema.</div><div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button></div>';
+    F = null; SIN = null; $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>' + esc(texto) + ' guardado.</b><br>Ya está registrado en el sistema.</div><div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button>' + corrAhoraBtn(CORR_TEMA[tipo]) + '</div>';
   } catch (e) { ESPERA_MS = antes; if (volver) volver(); miErr((e.message === 'tiempo' ? 'El envío tardó demasiado.' : e.message) + ' Probá de nuevo o con menos archivos.'); }
 }
 function miErr(m) { const e = $('miErr'); if (e) { e.textContent = m; e.hidden = !m; e.scrollIntoView({ block: 'center' }); } }
@@ -1969,6 +1969,16 @@ async function avisoLeido(id) {
 Object.assign(ACT, { avisoLeido: b => avisoLeido(b.dataset.arg) });
 Object.assign(ACT, { thIr: b => thIr(b.dataset.arg), thListo: b => thListo(b.dataset.arg), thListoOk: b => thListoOk(b.dataset.arg) });
 
+// «¿Te equivocaste? Corregilo ahora» (30/11/2026, pedido de Belén: quien carga tiene que poder corregir enseguida un error)
+// Espera a que la carga se termine de enviar y abre «Mis registros» en ese tema, con lo recién cargado arriba.
+const CORR_TEMA = { manifiesto: 'Residuos', certificado: 'Residuos', m_limpieza: 'Agua', m_analisis: 'Agua', m_plaga_aviso: 'Plagas', m_plaga_registro: 'Plagas', m_plg_insp_guardar: 'Plagas', m_documento: 'Documentos', m_caps_guardar: 'CAPS' };
+const corrAhoraBtn = tema => tema ? '<button class="big" data-act="corrAhora" data-arg="' + tema + '"><b>¿Te equivocaste? Corregilo ahora</b><span>Abre «Mis registros» con lo que acabás de cargar: ahí está «Corregir» y «Anular»</span></button>' : '';
+async function corrAhora(tema) {
+  F = null; vista('form'); $('app').innerHTML = miTit('Corregir lo que cargaste') + '<p class="mu">Terminando de enviar la carga…</p>'; bar(null);
+  sincronizar(); for (let i = 0; i < 40 && (ENVIANDO || COLA.some(c => c.estado === 'pendiente')) && navigator.onLine; i++) await new Promise(r => setTimeout(r, 1000));
+  if (COLA.some(c => c.estado === 'pendiente')) { $('app').innerHTML = miTit('Corregir lo que cargaste') + '<div class="notice">Todavía no se envió (falta señal). Cuando se envíe, lo corregís desde Inicio › «Mis registros». Si es urgente, en «Mis cargas» podés ver lo que espera envío.</div>'; return miVolver(); }
+  REGF = tema || 'Todos'; REGM = 1; REGL = ''; REG = null; registros(true);
+}
 // ------------------------------------------------------------------ Mis registros: ver, corregir y anular lo cargado (Registros.gs)
 let REG = null, REGF = 'Todos', REGM = 1, REGL = '';
 const regPeriodo = () => REGM === 1 ? 'el último mes' : 'los últimos ' + REGM + ' meses';
@@ -1981,7 +1991,8 @@ async function registros(fresco) {
   // Registros que Higiene y Seguridad pidió revisar (TAREAS_HYS › REGISTRO): van primero y marcados
   const TH = thParaRevisar(); let thVistas = 0;
   REG.registros.forEach(r => { r.th = r.anulado ? null : (TH.find(t => (!t.est || t.est === SES.est) && thApunta(t.registro, r)) || null); });
-  const porTema = REG.registros.map((r, i) => Object.assign({ i: i }, r)).filter(r => REGF === 'Todos' || r.tema === REGF).sort((a, b) => (b.th ? 1 : 0) - (a.th ? 1 : 0));
+  // Empresas de servicio (SOMI, MAREM): solo ven lo que cargó su empresa (30/11/2026)
+  const porTema = REG.registros.map((r, i) => Object.assign({ i: i }, r)).filter(r => !(SES.servicio && r.ajeno)).filter(r => REGF === 'Todos' || r.tema === REGF).sort((a, b) => (b.th ? 1 : 0) - (a.th ? 1 : 0));
   thVistas = REG.registros.filter(r => r.th).length;
   const thFaltan = TH.filter(t => !REG.registros.some(r => r.th === t)).length;
   const lugares = {}; porTema.forEach(r => { if (r.lugar) lugares[r.lugar] = (lugares[r.lugar] || 0) + 1; });
@@ -1990,15 +2001,15 @@ async function registros(fresco) {
   const selPer = '<select data-chg="regM" style="max-width:220px">' + [[1, 'Último mes'], [3, 'Últimos 3 meses'], [6, 'Últimos 6 meses'], [12, 'Últimos 12 meses']].map(([v, t]) => '<option value="' + v + '"' + (v === REGM ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   const selLug = Object.keys(lugares).length > 1 ? '<select data-chg="regL" style="max-width:320px"><option value="">Todos los lugares (' + porTema.filter(r => r.lugar).length + ')</option>' + Object.keys(lugares).sort((a, b) => a.localeCompare(b, 'es')).map(l => '<option value="' + esc(l) + '"' + (l === REGL ? ' selected' : '') + '>' + esc(l) + ' (' + lugares[l] + ')</option>').join('') + '</select>' : '';
   const chip = t => '<button class="btn ' + (REGF === t ? 'pri' : 'sec') + '" style="padding:8px 14px;font-size:14px" data-act="regF" data-arg="' + t + '">' + t + '</button>';
-  $('app').innerHTML = miTit('Mis registros', 'Lo cargado en ' + regPeriodo() + '. ' + (REG.maestra ? 'Con la clave de Higiene y Seguridad se puede corregir o anular cualquier registro.' : 'Se puede corregir o anular hasta ' + REG.dias + ' días después de la carga; después lo corrige Higiene y Seguridad.') + ' Anular no borra: el registro queda guardado como anulado, con el motivo.') +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px">' + ['Todos', 'Residuos', 'Agua', 'Plagas', 'Documentos'].map(chip).join('') + '</div>' +
+  $('app').innerHTML = miTit('Mis registros', 'Lo cargado en ' + regPeriodo() + '. ' + (REG.maestra ? 'Con la clave de Higiene y Seguridad se puede corregir o anular cualquier registro.' : 'Cada uno corrige o anula lo que cargó, hasta ' + REG.dias + ' días después de la carga; después, o si lo cargó otra persona, lo corrige Higiene y Seguridad.') + ' Anular no borra: el registro queda guardado como anulado, con el motivo.') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px">' + ['Todos'].concat(['Residuos', 'Agua', 'Plagas', 'Documentos', 'Incendio', 'Radiaciones', 'Cocinas', 'CAPS'].filter(t => t === REGF || REG.registros.some(r => r.tema === t && !(SES.servicio && r.ajeno)))).map(chip).join('') + '</div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px">' + selPer + selLug + '</div>' +
     (thVistas ? '<div class="notice" style="background:var(--erbg);color:var(--er)"><b>⚠️ Higiene y Seguridad te pidió revisar ' + (thVistas === 1 ? 'un registro' : thVistas + ' registros') + '.</b> Está' + (thVistas === 1 ? '' : 'n') + ' arriba de todo: mirá la foto y tocá «Corregir» si algo está mal, o «Está correcto como se cargó» si está bien.</div>' : '') +
     (thFaltan ? '<div class="notice">Hay ' + thFaltan + ' registro(s) para revisar que no están en este período. Elegí un período más largo.</div>' : '') +
     (sinFoto ? '<div class="notice"><b>' + sinFoto + ' manifiesto(s) sin foto.</b> Tocá «Subir fotos» en cada uno, o enviá el lote .zip del mes. Hay tiempo hasta el día ' + ((CFG && CFG.diaLimite) || 10) + ' del mes siguiente.</div>' : '') +
     (L.length ? '<div class="lista">' + L.map(r => '<div class="item" style="flex-direction:column;align-items:stretch;gap:8px' + (r.anulado ? ';opacity:.6' : '') + (r.th ? ';border:2px solid var(--er)' : '') + '"><div><b>' + esc(r.titulo) + '</b><small>' + esc([fechaTxt(r.fecha), r.detalle, r.cargo ? 'cargó ' + r.cargo : '', r.cargado && r.cargado !== r.fecha ? 'cargado el ' + fechaTxt(r.cargado) : ''].filter(Boolean).join(' · ')) + '</small>' +
       (r.th ? '<div class="notice" style="margin:8px 0 0;background:var(--erbg);color:var(--er)"><b>⚠️ Para revisar: ' + esc(r.th.tarea) + '</b>' + (r.th.info ? '<br>' + esc(r.th.info) : '') + '</div>' : '') +
-      (r.anulado ? '<small style="color:var(--er)">' + esc(r.motivo || 'Anulado') + '</small>' : !r.editable ? '<small>Ya no se puede corregir desde acá (más de ' + REG.dias + ' días).</small>' : '') + '</div>' +
+      (r.anulado ? '<small style="color:var(--er)">' + esc(r.motivo || 'Anulado') + '</small>' : r.ajeno ? '<small>Lo cargó otra persona: lo corrige quien lo cargó o Higiene y Seguridad.</small>' : !r.editable ? '<small>Ya no se puede corregir desde acá (más de ' + REG.dias + ' días o ya revisado por Higiene y Seguridad).</small>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (r.url ? '<a class="btn sec" style="padding:8px 12px;text-decoration:none" href="' + esc(r.url) + '" target="_blank" rel="noopener">Ver</a>' : '') +
       (r.sinFoto && !r.anulado ? '<label class="btn ' + (r.historico ? 'sec' : 'pri') + '" style="padding:8px 12px;cursor:pointer;flex:0 0 auto">Subir fotos<input type="file" accept="image/*,application/pdf" multiple hidden data-chg="regFoto" data-i="' + r.i + '"></label>' : '') +
       (r.editable && !r.anulado ? '<button class="btn ' + (r.th ? 'pri' : 'sec') + '" style="padding:8px 12px" data-act="regCorregir" data-arg="' + r.i + '">Corregir</button><button class="btn sec" style="padding:8px 12px" data-act="regAnular" data-arg="' + r.i + '">Anular</button>' : '') +
@@ -2036,6 +2047,43 @@ function regCorregir(i) {
   if (r.tipo === 'plaga') { F = Object.assign({ _f: d.TIPO }, toma(['TIPO', 'CASO', 'FECHA', 'ESTABLECIMIENTO', 'SITIO', 'SECTOR', 'ACCIONES', 'QUIMICO', 'PRODUCTO', 'RESULTADO', 'DECISION', 'PROXIMA_REVISION', 'OBSERVACIONES']), base); return plagaReg(d.TIPO); }
   if (r.tipo === 'caso') { F = Object.assign({ _f: 'avi' }, toma(['ESTABLECIMIENTO', 'SITIO', 'SECTOR', 'FECHA', 'PLAGA', 'EVIDENCIA', 'CANTIDAD', 'OBSERVACIONES']), { _corr: true, fotoUrl: r.url || '', CASO_EDITAR: r.id }); return plagaAviso(); }
   if (r.tipo === 'documento') { F = Object.assign({ _f: 'doc' }, toma(['TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'FECHA_VENCIMIENTO', 'OBSERVACIONES']), { _corr: true, fotoUrl: r.url || '', ID_EDITAR: r.id }); return docNuevo(); }
+  return regCorregirOtro(r);
+}
+// Corregir lo de los otros módulos (30/11/2026): se abre el formulario de siempre; al guardar, la carga nueva reemplaza a la anterior (que queda anulada)
+async function regCorregirOtro(r) {
+  const d = r.datos || {}, aviso = t => { const n = document.createElement('div'); n.className = 'notice'; n.innerHTML = '<b>Corrigiendo:</b> ' + esc(t) + '. Al guardar, reemplaza a lo que habías cargado (queda anulado, no se borra).'; const a = $('app'); if (a && a.firstChild) a.insertBefore(n, a.children[1] || null); };
+  const sinRed = () => { alert('Para corregir hace falta señal.'); };
+  if (r.tipo === 'plaga' && d.TIPO === 'Inspección HyS') {
+    F = { _f: 'pins', FECHA: String(d.FECHA || '').slice(0, 10), SITIO: d.SITIO || '', SECTOR: d.SECTOR || '', OPERARIO: (String(d.ACCIONES || '').match(/Control del trabajo de ([^·]+)/) || [])[1] || '', PRODUCTO: d.PRODUCTO || '', VISITA: '', OBSERVACIONES: String(d.OBSERVACIONES || '').split(' · No cumple')[0], reemplaza: r.id };
+    await plInsp(); return aviso(r.titulo);
+  }
+  if (r.tipo === 'control') {
+    if (!navigator.onLine) return sinRed();
+    if (!INCX) { try { const x = await api('i_datos', {}); if (!x.ok) throw new Error(); INCX = x; } catch (e) { return alert('No se pudo abrir la lista de equipos. Probá de nuevo.'); } }
+    if (!INCX.extintores.some(e => e.ID === d.ID_EXTINTOR)) return alert('Ese equipo ya no está en la lista: pedile a Higiene y Seguridad que lo corrija.');
+    incCtl(d.ID_EXTINTOR); F.reemplaza = r.id; return aviso(r.titulo);
+  }
+  if (r.tipo === 'recorrida') { incRec(); F.SECTOR = d.SECTOR || ''; F.reemplaza = r.id; formIncRec(); return aviso(r.titulo); }
+  if (r.tipo === 'novedad') { await incNov(); Object.assign(F, { TIPO: d.TIPO || '', SECTOR: d.SECTOR || '', DETALLE: d.DETALLE || '', reemplaza: r.id }); formIncNov(); return aviso(r.titulo + ' (si se usó un extintor, volvé a elegirlo)'); }
+  if (r.tipo === 'evento') { if (!navigator.onLine) return sinRed(); await rxEve(true); if (!RX || !(RX.eventos || []).some(e => e.ID === r.id)) return alert('No se encontró ese evento: actualizá la lista.'); rxEveEditar(r.id); return; }
+  if (r.tipo === 'cocina') {
+    return preguntar('El relevamiento vuelve a quedar como borrador para que lo corrijas. Después tocá «Enviar» de nuevo.', 'Abrir para corregir', async () => {
+      try { const x = await api('m_reabrir', { tipo: 'cocina', id: r.id, quien: SES.persona.nombre }); if (!x.ok) throw new Error(x.mensaje || 'No se pudo abrir.'); REG = null; irCocina(); }
+      catch (e) { alert(e.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : e.message); } });
+  }
+  if (r.tipo === 'caps') {
+    if (!navigator.onLine) return sinRed();
+    let v; try { v = await api('m_caps_ver', { id: r.id }); if (!v.ok) throw new Error(v.mensaje || 'No se pudo abrir.'); } catch (e) { return alert(e.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : e.message); }
+    const rel = v.rel, nv = {}; String(rel.NO_PUDO_VER || '').split(' | ').forEach(t => { const m = /^([^:]+):\s*(.*)$/.exec(t); if (m) nv[m[1].trim()] = m[2]; });
+    F = { _f: 'caps', PASO: 0, reemplaza: r.id };
+    Object.keys(rel).forEach(k => { if (!/^(ID|ESTADO|RELEVO|CARGADO_POR|CARGADO_EL|REVISADO_HYS|ID_LOCAL|N_|FOTO_|TACHOS_|LOCALES_|BANOS_|CERRADURAS_|VIDRIOS_)/.test(k)) F[k] = rel[k]; });
+    [['ESCALONES', 'Escalones'], ['RAMPA', 'Rampa'], ['RAMPA_BARANDA', 'Baranda de la rampa'], ['DEPOSITO_LLAVE', 'Llave del depósito']].forEach(([k, n]) => { if (nv[n] != null) { F[k] = CAPS_NPV; F[k + '_MOT'] = nv[n]; } });
+    const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+    F.locales = (v.locales || []).filter(l => l.ESTADO !== 'Anulado').map(l => { const o = { _n: l.N }; ['NOMBRE', 'FUNCION', 'FUNCION_OTRA', 'CERRADURA_ROTA', 'CERRADURA_CUAL', 'VIDRIO_ROTO', 'VIDRIO_CUAL', 'ESTADO_GENERAL', 'OBSERVACIONES', 'BANO_PARA', 'BANO_INODORO', 'BANO_LAVATORIO', 'BANO_JABON', 'BANO_TOALLAS', 'BANO_BARRAS', 'NO_PUDO_VER'].forEach(k => { if (l[k] != null && l[k] !== 's/d') o[k] = l[k]; });
+      o.tachos = String(l.TACHOS_DETALLE || '').split(' | ').map(t => /bolsa ([^,]+), (.+)$/.exec(t)).filter(Boolean).map(m => ({ BOLSA: cap(m[1].trim()), TAPA: cap(m[2].trim()) })); return o; });
+    if (!CAPSD) { try { await capsListas(); } catch (e) {} }
+    MIV = { f: () => capsPantalla() }; capsPantalla(); return aviso(r.titulo + ' (las fotos que no vuelvas a sacar quedan las de antes)');
+  }
 }
 // Subir la foto o el PDF de un manifiesto que se cargó sin ella
 async function regFoto(input) {
@@ -2605,10 +2653,10 @@ async function incTodoOk() {
   const e = F._e, b = document.querySelector('[data-act="incTodoOk"]'); if (b) { b.disabled = true; b.querySelector('b').textContent = 'Guardando…'; }
   try {
     if (e.falla) { const r0 = await api('i_resolver', { ID_EXTINTOR: e.ID, RESOLUCION: 'Todo OK en el control', quien: SES.persona.nombre, identidad: F._ident || null }); if (!r0.ok) throw new Error(r0.mensaje || 'No se pudo marcar resuelto.'); }
-    const r = await api('i_control', { identidad: F._ident || null, ID_EXTINTOR: e.ID, FECHA: F.FECHA, todoOk: true, quien: SES.persona.nombre }); if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
+    const r = await api('i_control', { identidad: F._ident || null, ID_EXTINTOR: e.ID, FECHA: F.FECHA, todoOk: true, quien: SES.persona.nombre, reemplaza: F.reemplaza || '' }); if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Todo OK guardado.</b><br>Quedó registrado el control del mes.</div>' +
-      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente extintor</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
+      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente extintor</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button>' + corrAhoraBtn('Incendio') + '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
   } catch (x) { if (b) { b.disabled = false; b.querySelector('b').textContent = '✅ Todo OK'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : x.message); }
 }
 async function incGuardar() {
@@ -2618,14 +2666,14 @@ async function incGuardar() {
   if (!F.VTO_CARGA && F.VTO_NOSE !== 'No se lee') return miErr('Falta el vencimiento de la carga (está en la tarjeta). Si no se lee, tocá «No se lee».');
   if (!navigator.onLine) return miErr('Para guardar hace falta señal.');
   if (SES.servicio && !F._ident) return pedirIdentidad(incGuardar);
-  const d = { identidad: F._ident || null, ID_EXTINTOR: F.ID_EXTINTOR, FECHA: F.FECHA, VTO_CARGA: F.VTO_NOSE === 'No se lee' ? 's/d (no se lee)' : F.VTO_CARGA, PRUEBA_HIDRAULICA_VENCE: F.PRUEBA_HIDRAULICA_VENCE || '', OBSERVACIONES: F.OBSERVACIONES || '', PROBLEMAS: String(F.PROBLEMAS || '').split(' · ').filter(Boolean), quien: SES.persona.nombre, fotos: {} };
+  const d = { reemplaza: F.reemplaza || '', identidad: F._ident || null, ID_EXTINTOR: F.ID_EXTINTOR, FECHA: F.FECHA, VTO_CARGA: F.VTO_NOSE === 'No se lee' ? 's/d (no se lee)' : F.VTO_CARGA, PRUEBA_HIDRAULICA_VENCE: F.PRUEBA_HIDRAULICA_VENCE || '', OBSERVACIONES: F.OBSERVACIONES || '', PROBLEMAS: String(F.PROBLEMAS || '').split(' · ').filter(Boolean), quien: SES.persona.nombre, fotos: {} };
   INC_CHQ.forEach(c => d[c[0]] = F[c[0]]); INC_FOT.forEach(f => d.fotos[f[0]] = F[f[0]]);
   const b = document.querySelector('[data-act="incGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; ESPERA_MS = 180000;
   try { const r = await api('i_control', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Control guardado: ' + esc(r.resultado) + '.</b><br>Ya está registrado en el sistema con sus 3 fotos.</div>' + (r.resultado !== 'Conforme' ? '<div class="notice">Quedó con observaciones: Higiene y Seguridad lo ve en el portal.</div>' : '') + (r.aviso ? '<div class="notice">' + (/^Enviado/.test(r.aviso) ? 'Se avisó por correo del problema: ' : 'Aviso por correo: ') + esc(r.aviso) + '</div>' : '') +
-      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente extintor</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
+      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente extintor</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button>' + corrAhoraBtn('Incendio') + '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
   } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
 }
 async function incGuardarEq() {
@@ -2634,14 +2682,14 @@ async function incGuardarEq() {
   const fot = incFotosDe('FOTO_PANORAMICA').filter(x => /^data:image\//.test(x)); if (!fot.length) return miErr('Sacá al menos una foto (si está todo bien, usá «Todo OK», que no lleva fotos).');
   if (!navigator.onLine) return miErr('Para guardar hace falta señal.');
   if (SES.servicio && !F._ident) return pedirIdentidad(incGuardar);
-  const d = { identidad: F._ident || null, ID_EXTINTOR: F.ID_EXTINTOR, FECHA: F.FECHA, OBSERVACIONES: F.OBSERVACIONES || '', PROBLEMAS: String(F.PROBLEMAS || '').split(' · ').filter(Boolean), quien: SES.persona.nombre, fotos: { FOTO_PANORAMICA: fot } };
+  const d = { reemplaza: F.reemplaza || '', identidad: F._ident || null, ID_EXTINTOR: F.ID_EXTINTOR, FECHA: F.FECHA, OBSERVACIONES: F.OBSERVACIONES || '', PROBLEMAS: String(F.PROBLEMAS || '').split(' · ').filter(Boolean), quien: SES.persona.nombre, fotos: { FOTO_PANORAMICA: fot } };
   C.chequeos.forEach(c => d[c[0]] = F[c[0]]);
   const b = document.querySelector('[data-act="incGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; ESPERA_MS = 180000;
   try { const r = await api('i_control', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Control guardado: ' + esc(r.resultado) + '.</b><br>Ya está registrado en el sistema.</div>' + (r.resultado !== 'Conforme' ? '<div class="notice">Quedó con observaciones: Higiene y Seguridad lo ve en el portal.</div>' : '') +
-      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente equipo</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
+      '<div class="menu"><button class="big main" data-act="incLista"><b>Siguiente equipo</b><span>Volver a la lista de ' + esc(INCSIT) + '</span></button>' + corrAhoraBtn('Incendio') + '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
   } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
 }
 // ------------------------------------------------------------------ Empresas de servicio (SOMI, MAREM): quién hace cada registro (IncendioServicios.gs)
@@ -2705,7 +2753,7 @@ async function incRecGuardar() {
   const sinF = INC_PUNTOS.filter(p => F['P_' + p[0]] === 'No' && !/^data:image\//.test(F['F_' + p[0]] || '')).map(p => p[1]); if (sinF.length) return miErr('Cada punto en «No» necesita una foto (no PDF). Falta: ' + sinF.join(', ') + '.');
   if (!navigator.onLine) return miErr('Para guardar hace falta señal.');
   if (SES.servicio && !F._ident) return pedirIdentidad(incRecGuardar);
-  const d = { SECTOR: F.SECTOR.trim(), OBSERVACIONES: F.OBSERVACIONES || '', puntos: {}, detalles: {}, fotos: {}, quien: SES.persona.nombre, identidad: F._ident || null };
+  const d = { reemplaza: F.reemplaza || '', SECTOR: F.SECTOR.trim(), OBSERVACIONES: F.OBSERVACIONES || '', puntos: {}, detalles: {}, fotos: {}, quien: SES.persona.nombre, identidad: F._ident || null };
   INC_PUNTOS.forEach(p => { d.puntos[p[0]] = F['P_' + p[0]]; if (F['P_' + p[0]] === 'No') { d.fotos[p[0]] = fotoVal(F, 'F_' + p[0]); d.detalles[p[0]] = F['D_' + p[0]] || ''; } });
   await incSrvEnviar('i_recorrida', d, r => '<div class="notice ok" style="margin-top:24px"><b>Recorrida guardada.</b><br>' + (r.novedades ? r.novedades + (r.novedades > 1 ? ' puntos quedaron como novedades' : ' punto quedó como novedad') + ': Higiene y Seguridad ya está avisada.' : 'Sin novedades: todo en orden.') + '</div>');
 }
@@ -2731,14 +2779,14 @@ async function incNovGuardar() {
   if (F.TIPO === 'Se usó un extintor' && L.length && !sel.length) return miErr('Elegí el extintor que se usó.');
   if (!navigator.onLine) return miErr('Para guardar hace falta señal.');
   if (SES.servicio && !F._ident) return pedirIdentidad(incNovGuardar);
-  const d = { TIPO: F.TIPO, SECTOR: F.SECTOR.trim(), DETALLE: F.DETALLE.trim(), foto: /^data:image\//.test(F.FOTO || '') ? fotoVal(F, 'FOTO') : '', extintores: sel, quien: SES.persona.nombre, identidad: F._ident || null };
+  const d = { reemplaza: F.reemplaza || '', TIPO: F.TIPO, SECTOR: F.SECTOR.trim(), DETALLE: F.DETALLE.trim(), foto: /^data:image\//.test(F.FOTO || '') ? fotoVal(F, 'FOTO') : '', extintores: sel, quien: SES.persona.nombre, identidad: F._ident || null };
   await incSrvEnviar('i_novedad', d, r => '<div class="notice ok" style="margin-top:24px"><b>Novedad informada.</b><br>Higiene y Seguridad ya está avisada.' + (sel.length ? ' El extintor queda como «Se usó» hasta que se recargue.' : '') + '</div>');
 }
 async function incSrvEnviar(accion, d, ok) {
   const b = document.querySelector('#bar .btn.pri'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; ESPERA_MS = 180000;
   try { const r = await api(accion, d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
-    F = null; INCN = null; vista('form'); $('app').innerHTML = ok(r) + '<div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
+    F = null; INCN = null; vista('form'); $('app').innerHTML = ok(r) + '<div class="menu"><button class="big main" data-act="inicio"><b>Volver al inicio</b></button>' + corrAhoraBtn('Incendio') + '</div>'; bar(null);
   } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
 }
 // ------------------------------------------------------------------ Novedades abiertas y resueltas
@@ -3021,7 +3069,7 @@ Object.assign(ACT, { incLista: () => { F = null; incLista(); }, incAct: () => in
 
 function rxListo(aviso, volver) {
   vista('form'); $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Guardado.</b><br>Ya está registrado en el sistema.</div>' + (aviso ? '<div class="notice">' + esc(aviso) + ' Avisale a Higiene y Seguridad.</div>' : '') +
-    '<div class="menu"><button class="big main" data-act="' + (volver || 'rxPers') + '"><b>Volver a la lista</b></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>';
+    '<div class="menu"><button class="big main" data-act="' + (volver || 'rxPers') + '"><b>Volver a la lista</b></button>' + (volver === 'rxEve' ? corrAhoraBtn('Radiaciones') : '') + '<button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>';
   bar(null);
 }
 async function rxDni() {
@@ -3086,7 +3134,7 @@ const AYG = [
   { m: '', t: 'Cambiar de establecimiento', p: ['Cada carga queda en el establecimiento con el que entraste: mirá siempre el nombre de arriba.', 'En el inicio tocá «Cambiar de establecimiento» y volvé a ingresar eligiendo el otro.'] },
   { m: '', t: 'Lo que tenés pendiente', p: ['En el inicio está la lista de tareas que detecta el sistema: fotos que faltan, limpiezas o análisis vencidos, documentos vencidos y más.', 'Las que empiezan con ⚠️ son tareas que te asignó Higiene y Seguridad, con su plazo (y, si hay, un segundo plazo). En las de extintores dice cuántos hay cargados. Tocala para ir directo a cargar. Desaparece cuando Higiene y Seguridad la da por hecha.', 'Rojo (Urgente): vencido; amarillo (Pronto): vence en estos días; verde (Aviso): para tener en cuenta.', 'Tocá una tarea para ir directo a la pantalla donde se resuelve. Revisala todos los días.', 'Abajo de todo dice «Datos del sistema al…». Si los datos guardados en el equipo son de otro día, el inicio se actualiza solo apenas hay señal (dice «actualizando…»). Si no hay señal, dice «son de otro día: tocá «Actualizar»». Así no te perdés un aviso o una tarea nueva.'] },
   { m: '', t: 'Sin señal y cargas por enviar', p: ['Lo que guardás queda primero en el equipo y se envía solo cuando hay señal (se reintenta cada minuto).', 'Arriba se ve «En línea», «Sin señal», «N por enviar» o «N con error». Tocalo para enviar ahora.', 'En «Mis cargas»: «Por enviar» espera señal; «No registrada» fue rechazada y dice por qué: corregila o descartala.', 'No borres los datos del navegador ni cierres la sesión mientras haya cargas por enviar.', 'Necesitan señal: el primer ingreso, tanques y canillas, el lote .zip, «Mis registros», la lista de siniestros y anular.'] },
-  { m: '', t: 'Corregir, anular o subir una foto que falta', p: ['Inicio › «Mis registros»: ahí está lo cargado (último mes; se puede ver hasta 12 meses).', '«Ver» abre la foto o el PDF; «Subir fotos» agrega la que falta; «Corregir» abre el formulario con los datos: al guardar, reemplaza al anterior, que queda anulado.', '«Anular» pide un motivo. Nada se borra: queda guardado como anulado.', 'Se puede corregir o anular hasta 30 días después de la carga; después lo corrige Higiene y Seguridad.', 'Los siniestros se corrigen desde su propia pantalla.', '«Subir fotos» acepta hasta 5 fotos del mismo manifiesto (sacadas en el momento o elegidas del teléfono) o un PDF; con varias, queda una carpeta con todas.'] },
+  { m: '', t: 'Corregir, anular o subir una foto que falta', p: ['Si te diste cuenta de un error apenas guardaste: tocá «¿Te equivocaste? Corregilo ahora» en la pantalla de «Guardado». Abre «Mis registros» con lo que acabás de cargar.', 'Inicio › «Mis registros»: ahí está lo cargado (último mes; se puede ver hasta 12 meses): residuos, agua, plagas, documentos, incendio (controles, recorridas y novedades), radiaciones, cocinas y relevamiento de CAPS.', '«Ver» abre la foto o el PDF; «Subir fotos» agrega la que falta; «Corregir» abre el formulario con los datos: al guardar, reemplaza al anterior, que queda anulado. En un relevamiento de cocina enviado, «Corregir» lo vuelve a borrador: corregilo y envialo de nuevo.', '«Anular» pide un motivo. Nada se borra: queda guardado como anulado. Si anulás un control de un extintor, el equipo vuelve a su control anterior.', 'Cada uno corrige o anula lo que cargó, hasta 30 días después de la carga. Lo que cargó otra persona, o después de 30 días, lo corrige Higiene y Seguridad. Las empresas de servicio (SOMI, MAREM) corrigen lo que cargó su empresa.', 'Los siniestros se corrigen desde su propia pantalla.', '«Subir fotos» acepta hasta 5 fotos del mismo manifiesto (sacadas en el momento o elegidas del teléfono) o un PDF; con varias, queda una carpeta con todas.'] },
   { m: '', t: 'Fotos y PDF que se lean', p: ['Documento completo, con los cuatro bordes, derecho y de frente, apoyado sobre una mesa.', 'Buena luz, sin sombras, reflejos ni dedos encima.', 'Que se lean el número, la fecha, las cantidades y las firmas al agrandar.', 'Varias hojas: escanealas como un solo PDF (Google Drive › + › Escanear). Hasta 6 MB.', 'Después de guardar, abrilo con «Ver» desde «Mis registros» para comprobarlo.', 'Cada lugar de fotos admite hasta 5 (sacadas en el momento o elegidas del teléfono) o un PDF; en desvíos y novedades van solo fotos. Si una foto no se puede leer (por ejemplo, formato HEIC), el sistema avisa: sacala de nuevo con «Sacar foto».'] },
   { m: 'Residuos', t: 'Cargar un manifiesto', p: ['Inicio › Residuos › «Cargar un manifiesto». Son 4 pasos: Retiro, Residuos, Control del papel y Revisión.', 'Número tal como está impreso (solo números) y fecha de recolección.', 'Completá solo las corrientes que figuran (Y1 bolsa roja, Y3 medicamentos): contenedor, cantidad y tamaño; los dm³ se calculan solos.', 'Revisá el resumen, corregí lo que haga falta y tocá «Guardar manifiesto».'] },
   { m: '', est: 'HSST', t: 'Referente del HSST: qué ves', p: ['Entrás con tu DNI y tu clave personal (te la da Higiene y Seguridad).', '1 · Residuos: manifiestos, certificados y desvíos. 2 · Agua: «Tanques y cisternas» (relevamiento cada 6 meses y lista de tanques), limpiezas, Formulario 2, análisis e informes del laboratorio. 7 · Incendio: «Control de extintores».', 'Las auditorías, los diagnósticos y las hojas para imprimir de las evaluaciones los maneja Higiene y Seguridad: no aparecen en tu pantalla.'] },
@@ -3143,7 +3191,7 @@ Object.assign(ACT, { irCocina: () => irCocina(), cocPers: () => { F = null; cocP
   kEditar: b => kEditar(b.dataset.arg), kGuardar: () => kGuardar(),
   kSug: b => { const s = KP.sugeridas[Number(b.dataset.arg)]; kEditar('', { DNI: s.dni, APELLIDO_Y_NOMBRE: s.nombre, ORIGEN: s.empresa ? 'Empresa' : 'Planta', EMPRESA: s.empresa, OBSERVACIONES: [s.funcion, s.servicio].filter(Boolean).join(' · ') }); } });
 
-Object.assign(ACT, { registros: () => { F = null; registros(true); }, registrosRes: () => { F = null; REGF = 'Residuos'; registros(true); }, otroMismoLugar: () => nuevoManifiesto(null, ultimoMan().sitio), regF: b => { REGF = b.dataset.arg; registros(); }, regAnular: b => regAnular(Number(b.dataset.arg)), regAnularOk: b => regAnularOk(Number(b.dataset.arg)), regCorregir: b => regCorregir(Number(b.dataset.arg)), thOk: b => thOk(Number(b.dataset.arg)), thOkSi: b => thOkSi(Number(b.dataset.arg)) });
+Object.assign(ACT, { corrAhora: b => corrAhora(b.dataset.arg), registros: () => { F = null; registros(true); }, registrosRes: () => { F = null; REGF = 'Residuos'; registros(true); }, otroMismoLugar: () => nuevoManifiesto(null, ultimoMan().sitio), regF: b => { REGF = b.dataset.arg; registros(); }, regAnular: b => regAnular(Number(b.dataset.arg)), regAnularOk: b => regAnularOk(Number(b.dataset.arg)), regCorregir: b => regCorregir(Number(b.dataset.arg)), thOk: b => thOk(Number(b.dataset.arg)), thOkSi: b => thOkSi(Number(b.dataset.arg)) });
 
 // ------------------------------------------------------------------ 9 · Capacitaciones · carga de la secretaría (CapCarga.gs, 14.72)
 // Reemplaza al panel de carga viejo. Solo con DNI y clave personal y el módulo «Capacitaciones» marcado en Accesos.
@@ -3538,7 +3586,7 @@ function capsGuardar() {
   const fal = capsFaltan(); if (fal.length) { F.PASO = 4; capsPantalla(); return miErr('Falta completar: ' + fal.map(x => x[1]).join(', ') + '.'); }
   const v = k => String(F[k] || '').trim(), nv = [];
   [['ESCALONES', 'Escalones'], ['RAMPA', 'Rampa'], ['RAMPA_BARANDA', 'Baranda de la rampa'], ['DEPOSITO_LLAVE', 'Llave del depósito']].forEach(([k, n]) => { if (v(k) === CAPS_NPV) nv.push(n + ': ' + v(k + '_MOT')); });
-  const d = { NO_PUDO_VER: nv.join(' | '), fotoEntrada: miArch(F, 'fotoEntrada'), fotoLibro: v('LIBRO_ACTAS') === 'Sí' ? miArch(F, 'fotoLibro') : null, fotoDeposito: v('DEPOSITO') === 'Sí' ? miArch(F, 'fotoDeposito') : null,
+  const d = { reemplaza: F.reemplaza || '', NO_PUDO_VER: nv.join(' | '), fotoEntrada: miArch(F, 'fotoEntrada'), fotoLibro: v('LIBRO_ACTAS') === 'Sí' ? miArch(F, 'fotoLibro') : null, fotoDeposito: v('DEPOSITO') === 'Sí' ? miArch(F, 'fotoDeposito') : null,
     fotoPuerta: miArch(F, 'fotoPuerta'), fotoConstancia: v('CALDERA_CONSTANCIA') === 'Sí' ? miArch(F, 'fotoConstancia') : null };
   ['CAPS', 'FECHA', 'ACOMPANO', 'COORDINADOR', 'COORD_TEL', 'HORARIO', 'ESCALONES', 'RAMPA', 'RAMPA_BARANDA', 'BOLSA_ROJA', 'BOLSA_AMARILLA', 'LIBRO_ACTAS', 'DEPOSITO', 'DEPOSITO_COMPARTE', 'DEPOSITO_COMPARTE_CUAL',
     'DEPOSITO_DONDE', 'DEPOSITO_LLAVE', 'CARRO', 'CARRO_ESTADO', 'RETIRO', 'RETIRO_PUERTA', 'RETIRO_PUERTA_CUAL', 'COORD_HABLO', 'COORD_MOTIVO', 'CALORAMAS', 'CALORAMAS_QUIEN', 'CALORAMAS_ULTIMA',
