@@ -1,4 +1,28 @@
 /**
+ * 30/11/2026 · Una sola vez. Decisiones de Belén en la hoja «Pendientes de Belén · Plan de acción y Bandeja» (Claude Sheets, 30/11):
+ * - Responsable «Belén Pellegrini» en AC-0042 a AC-0047 (inscripción como generador y DDJJ de residuos de HZT, HMH y HSST).
+ * - Bandeja: confirma 10 hallazgos (pasan al Plan de acción, responsable Belén Pellegrini, con la acción que propone su regla).
+ *   Quedan en la Bandeja («Ver después») los 4 siniestros: HZ-0075 a HZ-0078. No se descarta ninguno. No envía correos.
+ */
+function aplicarDecisionesBandeja3011() {
+  const RESP = 'Belén Pellegrini', out = [];
+  ['AC-0042', 'AC-0043', 'AC-0044', 'AC-0045', 'AC-0046', 'AC-0047'].forEach(id => {
+    const r = gesAccionGuardar_({ id: id, datos: { RESPONSABLE: RESP } }); out.push(id + ': ' + (r.ok ? (r.cambios ? 'responsable cargado' : 'ya estaba') : r.mensaje)); });
+  let R = {}; try { R = gregLeer_().R; } catch (e) {}
+  const HL = gesLeer_(gesHal_(), GES.H_HAL);
+  ['HZ-0079', 'HZ-0098', 'HZ-0101', 'HZ-0104', 'HZ-0080', 'HZ-0091', 'HZ-0092', 'HZ-0093', 'HZ-0094', 'HZ-0095'].forEach(id => {
+    const h = HL.find(o => o.ID === id); if (!h) { out.push(id + ': no está'); return; }
+    const m = String(h.CLAVE || '').match(/^REG\|([A-Z]+-\d+)\|/), rg = m && R[m[1]], acc = { RESPONSABLE: RESP };
+    if (rg && rg.ACCION) acc.ACCION = rg.ACCION + ' (' + h.ESTABLECIMIENTO + ')';
+    if (rg && rg.REQUIERE_DIRECCION) acc.REQUIERE_DIRECCION = rg.REQUIERE_DIRECCION;
+    if (rg && Number(rg.PLAZO_DIAS)) acc.PLAZO_DIAS = Number(rg.PLAZO_DIAS);
+    const r = gesBandeja_({ id: id, decision: 'confirmar', accion: acc });
+    out.push(id + ': ' + (r.ok ? 'confirmado' + (r.accion ? ' → ' + r.accion : '') : r.mensaje));
+  });
+  const t = out.join(' · '); Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez (Belén: «¿qué queda para el 5? ¿podés adelantar?»). Programa la regla CAP-01 (capacitación obligatoria no cumplida
  * en el plazo): BASE COMÚN › GES_REGLAS › CAP-01 queda ACTIVA «Sí», MOTOR «Programada», PARAMETROS «plazo=2027-03-31» (meta de la red).
  * Hasta esa fecha no genera hallazgos; después, uno por establecimiento a la Bandeja (Sugerido). Queda en HISTORIAL. No envía correos.
