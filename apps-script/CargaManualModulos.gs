@@ -179,6 +179,25 @@ const CMM_FORMS = [
       { h: 'CÓDIGO', k: 'CODIGO', tipo: 'texto' }, { h: 'TÍTULO', k: 'TITULO', tipo: 'texto', req: 1 }, { h: 'VERSIÓN', k: 'VERSION', tipo: 'texto' },
       { h: 'VIGENTE DESDE', k: 'FECHA_VIGENCIA', tipo: 'fecha' }, { h: 'VENCE (si vence)', k: 'FECHA_VENCIMIENTO', tipo: 'fecha' },
       { h: 'ENLACE AL PDF (Drive)', k: 'url', tipo: 'enlace', req: 1 }, { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  // 5 · Informes de dosis (Radiaciones.gs › radDosisGuardar_): dos hojas unidas por el N.º DE CARGA. Primero las personas, después el informe.
+  { id: 'dos_per', modulo: '5 · Radiaciones', libro: () => pRad_(), hoja: 'CARGA MANUAL · Dosis por persona', soloDatos: 1,
+    ayuda: 'Una persona por fila, copiando el informe del servicio de dosimetría. El N.º DE CARGA es el mismo que ponés en la hoja «CARGA MANUAL · Informes de dosis». Períodos como 2026-08 (año-mes). Si no hay dosis informada, dejá DOSIS vacío y poné la observación (<LIM, <NR, 2…). Estas filas se registran junto con el informe.',
+    campos: [{ h: 'N.º DE CARGA', k: 'CARGA', tipo: 'texto', req: 1 },
+      { h: 'DNI', k: 'DNI', tipo: 'texto' }, { h: 'APELLIDO Y NOMBRE', k: 'APELLIDO_Y_NOMBRE', tipo: 'texto', req: 1 },
+      { h: 'N.º DE DOSÍMETRO', k: 'DOSIMETRO', tipo: 'texto' }, { h: 'TIPO (CE = cuerpo entero)', k: 'TIPO', tipo: 'texto' },
+      { h: 'PERÍODO DESDE (aaaa-mm)', k: 'PERIODO_DESDE', tipo: 'mes', req: 1 }, { h: 'PERÍODO HASTA (aaaa-mm)', k: 'PERIODO_HASTA', tipo: 'mes', req: 1 },
+      { h: 'DOSIS (mSv)', k: 'DOSIS_MSV', tipo: 'numero' }, { h: 'OBSERVACIÓN DEL INFORME', k: 'OBSERVACION', tipo: 'texto' },
+      { h: 'ANUAL CALENDARIO (mSv)', k: 'ANUAL_C', tipo: 'numero' }, { h: 'ÚLTIMOS 12 MESES (mSv)', k: 'ANUAL_12', tipo: 'numero' }] },
+  { id: 'dos_inf', modulo: '5 · Radiaciones', libro: () => pRad_(), hoja: 'CARGA MANUAL · Informes de dosis', accion: 'p_rad_dosis_guardar',
+    ayuda: 'Un informe del servicio de dosimetría por fila. Primero cargá las personas en «CARGA MANUAL · Dosis por persona» con el mismo N.º DE CARGA. Va el enlace al PDF del informe (Drive). Si una dosis supera los límites, el sistema carga el evento «Registro anormal», igual que el portal.',
+    est: x => String(x.ESTABLECIMIENTO || '').trim(), fn: (est, x) => cmmDosisGuardar_(x),
+    campos: [{ h: 'N.º DE CARGA', k: 'CARGA', tipo: 'texto', req: 1 },
+      { h: 'ESTABLECIMIENTO', k: 'ESTABLECIMIENTO', tipo: 'lista', lista: cmmEst_, req: 1 }, { h: 'SITIO (si no es el hospital)', k: 'SITIO', tipo: 'texto' },
+      { h: 'PROVEEDOR', k: 'PROVEEDOR', tipo: 'texto', req: 1 }, { h: 'N.º DE REPORTE', k: 'REPORTE_NRO', tipo: 'texto', req: 1 },
+      { h: 'ID DE ENVÍO', k: 'ID_ENVIO', tipo: 'texto' }, { h: 'SERVICIO (como figura en el informe)', k: 'SERVICIO_PROVEEDOR', tipo: 'texto' },
+      { h: 'FECHA DE EMISIÓN', k: 'FECHA_EMISION', tipo: 'fecha', req: 1 },
+      { h: 'ENLACE AL PDF DEL INFORME (Drive)', k: 'ARCHIVO', tipo: 'enlace', req: 1 },
+      { h: '¿SUMAR AL PERSONAL EXPUESTO A QUIEN NO ESTÉ?', k: 'sumarPersonal', tipo: 'lista', lista: cmmSiNo }] },
   // 6 · Relevamiento de CAPS (RelevCaps.gs): dos hojas que se unen por el N.º DE CARGA. Primero los locales, después el relevamiento.
   { id: 'caps_loc', modulo: '6 · Relevamiento de CAPS', libro: () => capsLibro_(), hoja: 'CARGA MANUAL · Locales de CAPS', soloDatos: 1,
     ayuda: 'Un local por fila (consultorio, baño, depósito…). El N.º DE CARGA es el mismo que ponés en la hoja «CARGA MANUAL · Relevamiento de CAPS» (1, 2, 3…). Los tachos se anotan por color de bolsa; los que no digas «sin tapa» o «sin pedal» quedan «con tapa a pedal». Las preguntas de baño solo van si el local es un baño. Estas filas se registran junto con el relevamiento.',
@@ -226,13 +245,35 @@ const CMM_FORMS = [
 ];
 
 // Relevamiento de CAPS: junta los locales con el mismo N.º DE CARGA, arma los tachos y guarda con capsGuardar_ (lo mismo que «Mi establecimiento»)
+// Hoja «hija» (personas de un informe, locales de un relevamiento): filas con el mismo N.º DE CARGA que todavía no se registraron
+function cmmHijos_(idForm, carga) {
+  const FL = CMM_FORMS.find(f => f.id === idForm), sh = FL.libro().getSheetByName(FL.hoja), n = FL.campos.length, out = { FL: FL, sh: sh, n: n, filas: [], V: [] };
+  if (!sh || sh.getLastRow() < CMM_FILA) return out;
+  sh.getRange(CMM_FILA, 1, sh.getLastRow() - CMM_FILA + 1, n + 2).getValues().forEach((r, i) => {
+    if (String(r[0]).trim() !== String(carga).trim() || /^registrad/i.test(String(r[n]))) return;
+    out.filas.push(CMM_FILA + i); out.V.push(r);
+  });
+  return out;
+}
+const cmmHijosMarcar_ = (H, texto, id) => H.filas.forEach(f => H.sh.getRange(f, H.n + 1, 1, 2).setValues([[texto, String(id || '')]]));
+
+// Informe de dosis: junta las personas con el mismo N.º DE CARGA y guarda con radDosisGuardar_ (lo mismo que el portal)
+function cmmDosisGuardar_(x) {
+  const H = cmmHijos_('dos_per', x.CARGA), filas = [], errores = [];
+  H.V.forEach((r, i) => { const p = cmmParse_(H.FL, r); if (p.falta.length) errores.push('persona de la fila ' + H.filas[i] + ': falta ' + p.falta.join(', ')); else { delete p.x.CARGA; delete p.x.quien; filas.push(p.x); } });
+  if (errores.length) return { ok: false, mensaje: errores.join(' · ') };
+  if (!filas.length) return { ok: false, mensaje: 'No hay personas con el N.º DE CARGA ' + x.CARGA + ' en la hoja «' + H.FL.hoja + '».' };
+  const quien = CMM_QUIEN, d = Object.assign({}, x, { filas: filas, sumarPersonal: x.sumarPersonal === 'Sí' }); delete d.CARGA; delete d.quien;
+  const res = conLock_(() => radDosisGuardar_(d, quien));
+  if (res && res.ok !== false) { cmmHijosMarcar_(H, 'Registrado con el informe ' + (x.REPORTE_NRO || ''), res.control); res.id = res.control; res.aviso = [res.filas + ' persona(s)', res.aviso].filter(Boolean).join(' · '); }
+  return res;
+}
+
 function cmmCapsGuardar_(x) {
-  const FL = CMM_FORMS.find(f => f.id === 'caps_loc'), sh = capsLibro_().getSheetByName(FL.hoja);
-  if (!sh || sh.getLastRow() < CMM_FILA) return { ok: false, mensaje: 'No hay locales en la hoja «' + FL.hoja + '».' };
-  const n = FL.campos.length, V = sh.getRange(CMM_FILA, 1, sh.getLastRow() - CMM_FILA + 1, n + 2).getValues(), carga = String(x.CARGA).trim();
+  const H = cmmHijos_('caps_loc', x.CARGA), FL = H.FL, carga = String(x.CARGA).trim();
   const filas = [], locales = [], errores = [];
-  V.forEach((r, i) => {
-    if (String(r[0]).trim() !== carga || /^registrad/i.test(String(r[n]))) return;
+  H.V.forEach((r, k) => {
+    const i = H.filas[k] - CMM_FILA;
     const p = cmmParse_(FL, r); filas.push(CMM_FILA + i);
     if (p.falta.length) { errores.push('local de la fila ' + (CMM_FILA + i) + ': falta ' + p.falta.join(', ')); return; }
     const l = p.x, num = k => Math.max(0, Math.round(Number(l[k]) || 0)), tachos = [];
@@ -254,7 +295,7 @@ function cmmCapsGuardar_(x) {
   const d = Object.assign({}, x, { locales: locales }); delete d.CARGA; delete d.quien;
   ['fotoEntrada', 'fotoLibro', 'fotoDeposito', 'fotoPuerta', 'fotoConstancia'].forEach(k => { if (d[k]) d[k] = { dataUrl: d[k] }; });
   const res = conLock_(() => capsGuardar_(d, quien));
-  if (res && res.ok !== false) filas.forEach(f => sh.getRange(f, n + 1, 1, 2).setValues([['Registrado con el relevamiento ' + (res.id || ''), String(res.id || '')]]));
+  if (res && res.ok !== false) cmmHijosMarcar_(H, 'Registrado con el relevamiento ' + (res.id || ''), res.id);
   return res;
 }
 
@@ -275,7 +316,7 @@ function cmmHoja_(F, ss) {
     sh.getRange(CMM_FILA, 1, CMM_FILAS, F.campos.length).setBackground('#FFF8D6');
     sh.getRange(CMM_FILA, H.length - 1, CMM_FILAS, 2).setBackground('#EEEEEE').setFontColor('#555555').setWrap(true);
     F.campos.forEach((c, i) => { const r = sh.getRange(CMM_FILA, i + 1, CMM_FILAS, 1);
-      if (c.tipo === 'fecha') r.setNumberFormat('dd/mm/yyyy'); else if (c.tipo === 'hora') r.setNumberFormat('@'); else if (c.tipo === 'texto') r.setWrap(true); });
+      if (c.tipo === 'fecha') r.setNumberFormat('dd/mm/yyyy'); else if (c.tipo === 'hora' || c.tipo === 'mes') r.setNumberFormat('@'); else if (c.tipo === 'texto') r.setWrap(true); });
     try { sh.getRange(CMM_FILA, H.length - 1, CMM_FILAS, 2).protect().setDescription('ESTADO y REGISTRO: los escribe el sistema').setWarningOnly(true); } catch (e) {}
     sh.setTabColor(CMM_VERDE);
   }
@@ -301,6 +342,7 @@ function actualizarListasCargaManualModulos() { const r = cmmPrepararTodo_(); tr
 
 // ------------------------------------------------------------------ Registro
 function cmmFecha_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : (String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ? String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (m, d, mm, y) => y + '-' + ('0' + mm).slice(-2) + '-' + ('0' + d).slice(-2)) : ''); }
+function cmmMes_(v) { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM'); const t = String(v || '').trim(); let m = t.match(/^(\d{4})[-\/](\d{1,2})$/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-\/](\d{4})$/); return m ? m[2] + '-' + ('0' + m[1]).slice(-2) : ''; }
 function cmmHora_(v) { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'HH:mm'); const m = String(v || '').trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); return m && +m[1] < 24 ? ('0' + m[1]).slice(-2) + ':' + (m[2] || '00') : ''; }
 // Foto de un enlace de Drive → «data:…;base64,…» (lo que espera la pantalla)
 function cmmFotoDrive_(url) {
@@ -331,6 +373,7 @@ function cmmParse_(F, r) {
     if (vacio) { if (c.req) falta.push(c.h.toLowerCase()); return; }
     if (c.tipo === 'fecha') { v = cmmFecha_(v); if (!v) { falta.push(c.h.toLowerCase() + ' (fecha como 30/11/2026)'); return; } }
     else if (c.tipo === 'hora') v = cmmHora_(v);
+    else if (c.tipo === 'mes') { v = cmmMes_(v); if (!v) { falta.push(c.h.toLowerCase() + ' (como 2026-08)'); return; } }
     else if (c.tipo === 'numero') v = String(v).replace(',', '.');
     else if (c.tipo === 'foto') v = cmmFotoDrive_(v);
     else v = String(v).trim();
