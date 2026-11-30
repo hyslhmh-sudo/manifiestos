@@ -43,6 +43,7 @@ function onOpen() {
     .addSubMenu(ui.createMenu('Bases y libros')
       .addItem('Pasar a los libros los datos de la BASE COMÚN', 'actualizarLibrosDesdeBaseComun')
       .addItem('Agregar a los libros los sitios nuevos', 'sincronizarSitiosLibros')
+      .addItem('Armar las hojas EMPEZÁ ACÁ de los libros', 'armarEmpezaAca')   // 30/11/2026 · EmpezaAca.gs
       .addItem('Actualizar ahora el portal y el tablero de control', 'actualizarAhoraPortalYTablero')
       .addItem('Actualizar ahora el tablero del diagnóstico', 'actualizarAhoraDiagnostico')
       .addItem('Vincular comités y contactos con la base de personal', 'vincularComitesYContactos')
@@ -92,6 +93,7 @@ const AYUDA_USO = [
   ['Números de documento', 'Para notas o actas hechas fuera del sistema: Documental › Registro de documentos HYSL › <b>Pedir número</b>. Un número mal pedido no se borra: se anula con motivo.']
 ];
 const AYUDA_ADMIN = [
+  ['EMPEZÁ ACÁ (30/11/2026)', 'Cada libro tiene como primera hoja «EMPEZÁ ACÁ»: todas sus hojas con qué es cada una y un enlace. Verde = CARGA MANUAL; amarillo = para completar; gris = lo escribe el sistema. Se rearma con <b>Sistema HyS › Bases y libros › Armar las hojas EMPEZÁ ACÁ de los libros</b> (por ejemplo, después de sumar hojas).'],
   ['CARGA MANUAL de respaldo (30/11/2026)', 'Si el portal, «Mi establecimiento» o GitHub no andan: en el libro de cada módulo hay hojas verdes «CARGA MANUAL · …» (análisis de agua y limpieza de tanques en DIAGNÓSTICO DE AGUA; control de extintores y novedades en PROTECCIÓN CONTRA INCENDIOS; Plan de acción en BASE COMÚN; residuos en cada libro; MIP en su libro). Una fila por cosa, eligiendo de las listas. Se registra sola cada 6 horas o con <b>Sistema HyS › CARGA MANUAL de los módulos › Registrar ahora</b>, con las mismas reglas que el portal. En ESTADO queda «Registrado» o lo que falta. Fotos y PDF: enlace de Drive.'],
   ['Datos de establecimientos y sitios', 'BASE COMÚN › ESTABLECIMIENTOS y SITIOS (con el código REFES). Después de cambiar algo: <b>Sistema HyS › Bases y libros › Pasar a los libros los datos de la BASE COMÚN</b>.'],
   ['Contactos y correos', 'BASE COMÚN › CONTACTOS.'],
