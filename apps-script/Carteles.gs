@@ -74,13 +74,14 @@ function cartSincronizar_() {
 function cartListas_() {
   const sh = SpreadsheetApp.openById(CART.LIBRO).getSheetByName('LISTAS'); if (!sh || sh.getLastRow() < 6) return [];
   const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(cartTxt_), j = k => H.indexOf(k);
-  return sh.getRange(6, 1, sh.getLastRow() - 5, H.length).getValues().filter(r => cartTxt_(r[j('LISTA')])).map(r => {
+  return sh.getRange(6, 1, sh.getLastRow() - 5, H.length).getValues().filter(r => cartTxt_(r[j('LISTA')]) && cartTxt_(r[j('ACTIVA')])).map(r => {   // sin ACTIVA no es una lista (el pie de la hoja)
     const correos = cartTxt_(r[j('CORREOS PARA COPIAR EN CCO')]).split(/[,;\s]+/).map(s => s.trim().toLowerCase()).filter(s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
     return { lista: cartTxt_(r[j('LISTA')]), para: cartTxt_(r[j('PARA QUÉ MENSAJES')]), activa: !/^no/i.test(cartTxt_(r[j('ACTIVA')])), correos: correos.filter((c, i) => correos.indexOf(c) === i) };
   });
 }
 // Lunes que viene (si hoy es lunes, hoy)
-function cartLunes_() { const d = new Date(); d.setHours(12, 0, 0, 0); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return d; }
+// Próximo lunes; si hoy es lunes, hoy hasta las 12 y después el de la semana siguiente
+function cartLunes_() { const d = new Date(), h = Number(Utilities.formatDate(d, TZ, 'H')); d.setHours(12, 0, 0, 0); if (d.getDay() === 1 && h >= 12) d.setDate(d.getDate() + 7); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return d; }
 const cartIso_ = d => d instanceof Date ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : (String(d || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
 
 // ------------------------------------------------------------------ Portal
