@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------ Tablero de control (inicio) · versión 2 (06/11/2026)
 // Pedido de Belén: «no me permite saber de manera rápida qué está pasando, cómo está todo; es difícil de ver; no integra todos los ejes».
-// Una sola fuente: cada aviso de los 12 ejes (12 · Ergonomía desde el 09/11/2026) se arma acá como un «hallazgo del tablero» {eje, col, n, t, h, dep, fecha}.
+// Una sola fuente: cada aviso de los 11 ejes (12 · Ergonomía estuvo del 09/11 al 30/11/2026; en pausa) se arma acá como un «hallazgo del tablero» {eje, col, n, t, h, dep, fecha}.
 // De esa lista salen la frase del día, los números, el mapa ejes × establecimientos, «Hoy, primero esto» y los próximos 30 días.
 // Solo lee lo que ya traen p_tablero, p_res_tablero, p_rad_tablero, p_inc_tablero, p_sin_est y el tablero de capacitaciones (c_tablero).
 // No cambia el Apps Script. Lo que el dato no trae por sitio (tanques, canillas, siniestros, radiaciones…) queda en la columna del hospital.
@@ -10,7 +10,9 @@ const TC_EJES = [
   ['1', 'Residuos', 'recycling', '#res'], ['2', 'Agua', 'water_drop', '#agua'], ['3', 'Plagas', 'pest_control', '#plagas'],
   ['4', 'Cocinas', 'soup_kitchen', '#coc'], ['5', 'Radiaciones', 'radiology', '#rad'], ['6', 'Infraestructura', 'domain', '#m8'],
   ['7', 'Incendio', 'fire_extinguisher', '#inc'], ['8', 'Personal y RAR', 'personal_injury', '#sin'], ['9', 'Capacitaciones', 'school', '#cap'],
-  ['10', 'Documentos', 'folder_open', '#docest'], ['11', 'Plan de acción', 'task_alt', '#ges'], ['12', 'Ergonomía', 'accessibility_new', '#ergo']];
+  ['10', 'Documentos', 'folder_open', '#docest'], ['11', 'Plan de acción', 'task_alt', '#ges']];   // 30/11/2026: 12 · Ergonomía en pausa (decisión de Belén): sale del mapa; el módulo y sus datos siguen en el menú
+// 30/11/2026: ejes en construcción sin datos: «En armado: falta X» (celeste, no gris)
+const TC_ARMADO = { '4': 'En armado: falta el relevamiento BPM', '5': 'En armado: faltan salas y habilitaciones', '6': 'En armado: falta el RGRL' };
 const TC = { ver: '', dep: '', todos: false, sin: null, sinPidio: false, inc: false, cap: false, rad: false, hist: null, histPidio: false, guardado: '', t0: Date.now() };
 const TC_NIV = { er: 0, wa: 1, av: 2 };
 // 30/11/2026 · Indicadores de gestión: los calcula el Apps Script todas las madrugadas (Indicadores.gs › BASE COMÚN › INDICADORES); acá solo se leen (p_ind_tabla)
@@ -97,7 +99,8 @@ function tcPedirExtras() {
     api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
   if (!TC.ges && typeof GESD !== 'undefined' && (!GESD || typeof GES_T === 'undefined' || Date.now() - GES_T > 300000)) { TC.ges = true;   // 11 · Plan de acción (09/11/2026)
     api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; if (typeof GES_T !== 'undefined') GES_T = Date.now(); otra(); } }).catch(() => {}); }
-  if (!TC.ergo && typeof ergCargar === 'function') { TC.ergo = true; ergCargar().then(() => otra()).catch(() => {}); }   // 12 · Ergonomía (09/11/2026)
+  if (false && !TC.ergo && typeof ergCargar === 'function') {   // 30/11/2026: Ergonomía en pausa, no se pide
+   TC.ergo = true; ergCargar().then(() => otra()).catch(() => {}); }   // 12 · Ergonomía (09/11/2026)
   if (!TCI.pidio || Date.now() - TCI.pidio > 300000) { TCI.pidio = Date.now(); api('p_ind_tabla', {}, 60000).then(r => { if (r && r.ok) { TCI.d = r; TCI.falta = false; LS.set('tcInd', r); } else TCI.falta = true; otra(); }).catch(() => {}); }   // indicadores (30/11/2026)
   if (vence('histPidio')) { TC.histPidio = Date.now(); api('p_tc_hist', {}, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; else { TC.hist = []; TC.histFalta = true; } otra(); }).catch(() => { TC.hist = []; TC.histFalta = true; }); }
   if (!TC.cap && typeof capApi === 'function') { TC.cap = true; if (!CAPT) CAPT = LS.get('capt', null);
@@ -216,7 +219,7 @@ function tcHallazgos(ctx) {
   if (tcGesListo()) cols.forEach(c => { if (!(has['11'] && has['11'][c.k])) hay('11', c.k, 'Sin acciones abiertas'); });   // sin el Plan de acción todavía: «Cargando…»
 
   // 12 · Ergonomía (09/11/2026): puestos y medidas del Protocolo de Ergonomía (Res. SRT 886/15), con los datos de modulos/ergonomia.js (ERG)
-  if (typeof ERG !== 'undefined' && ERG && typeof ergResumen === 'function') {
+  if (TC_EJES.some(e => e[0] === '12') && typeof ERG !== 'undefined' && ERG && typeof ergResumen === 'function') {   // 30/11/2026: solo si el eje 12 vuelve al mapa
     const hoyE = ergHoy(), por = {};
     (ERG.puestos || []).filter(p => !/^baja/i.test(p.ESTADO || '')).forEach(p => { const k = tcCol(p.ESTABLECIMIENTO, p.SITIO), r = ergResumen(p), x = por[k] = por[k] || { p: 0, sinI: 0, falta: 0, n3: 0, reh: 0 };
       x.p++; if (!r.I.length) x.sinI++; else if (r.estado === 'Falta completar') x.falta++;
@@ -252,7 +255,7 @@ function tcCelda(eje, c, X) {
   else if (eje === '5' && c.cod === 'HMH' && RADT && RADT.ok && !(X.has['5'] && X.has['5'][c.k])) { n = 'gr'; t = 'Incluido en HZT'; }   // 24/11/2026: Radiología HZT/HMH es una sola unidad (dosímetros y habilitaciones se cargan en HZT)
   else if (eje === '4' && c.caps) { n = 'gr'; t = 'No corresponde'; }
   else if (X.has[eje] && X.has[eje][c.k]) { n = 'ok'; t = (X.okT[eje] || {})[c.k] || 'Al día'; }
-  else { n = 'gr'; t = eje === '5' && !RADT ? 'Cargando…' : eje === '7' && !INCT ? 'Sin avisos' : eje === '8' && !TC.sin ? 'Cargando…' : eje === '9' && !CAPT ? 'Cargando…' : eje === '12' && !(typeof ERG !== 'undefined' && ERG) ? 'Cargando…' : eje === '11' && !tcGesListo() ? 'Cargando…' : 's/d'; }
+  else { n = 'gr'; t = eje === '5' && !RADT ? 'Cargando…' : eje === '7' && !INCT ? 'Sin avisos' : eje === '8' && !TC.sin ? 'Cargando…' : eje === '9' && !CAPT ? 'Cargando…' : eje === '12' && !(typeof ERG !== 'undefined' && ERG) ? 'Cargando…' : eje === '11' && !tcGesListo() ? 'Cargando…' : TC_ARMADO[eje] || 's/d'; if (TC_ARMADO[eje] && t === TC_ARMADO[eje]) n = 'av'; }
   if (!L.length && !c.caps) h = ({ '1': '#ficha/' + encodeURIComponent(c.cod), '2': '#ficha/' + encodeURIComponent(c.cod) + '/agua', '4': '#cocper/' + encodeURIComponent(c.cod), '5': '#radest/' + encodeURIComponent(t === 'Incluido en HZT' ? 'HZT' : c.cod), '7': '#incest/' + encodeURIComponent(c.cod), '10': '#docest/' + encodeURIComponent(c.cod) })[eje] || h;
   return '<td' + (TC.ver && TC.ver !== c.k ? ' class="dim"' : '') + '><a class="tcCel ' + n + '" href="' + h + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="ms" aria-hidden="true">' + icon[n] + '</span><span>' + esc(t) + '</span></a></td>';
 }
@@ -260,7 +263,7 @@ function tcCelda(eje, c, X) {
 // Historial (TableroHistorial.gs › TC_HISTORIAL): una foto por día de toda la red, cuando ya llegaron todos los datos
 function tcGuardarDia(TB, conNivel) {
   const hoy = new Date().toISOString().slice(0, 10); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
-  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof ERG === 'undefined' || ERG) && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
+  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
   TC.guardado = hoy; const ejes = {}; TC_EJES.forEach(e => ejes[e[0]] = conNivel.filter(x => x.eje === e[0] && (x.n === 'er' || x.n === 'wa')).length);
   const foto = { fecha: hoy, er: conNivel.filter(x => x.n === 'er').length, wa: conNivel.filter(x => x.n === 'wa').length, av: conNivel.filter(x => x.n === 'av').length, ejes: ejes };
   api('p_tc_hist', { guardar: foto }, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; }).catch(() => { TC.guardado = ''; });
@@ -336,7 +339,7 @@ function tcPintar(ctx) {
       if (!TC.hist) return '<div class="mu peq">Cargando…</div>'; if (TC.histFalta) return '<div class="mu peq">Falta publicar la versión nueva del Apps Script «Sistema HyS» (Tablero.gs con el historial). Mientras tanto no se guarda.</div>'; if (!H.length) return '<div class="mu peq">Empieza a guardarse hoy: cada día que abras el portal queda una foto de toda la red.</div>';
       return tcBarras(m6.map(m => ult[m] ? (ult[m].er || 0) + (ult[m].wa || 0) : null), mE, '#B4361F', 'Urgente y pronto por mes'); })(),
       'Toda la red · el último día guardado de cada mes (TC_HISTORIAL, desde el 08/11/2026). «s/d»: ese mes no hay foto.', '#tcMapa') +
-    tarj('Urgente y próximo, por eje (hoy)', tcBarras(porEje, TC_EJES.map(e => e[0]), '#B4361F', 'Temas urgentes y próximos por eje'), 'Número de eje (1 Residuos … 11 Plan de acción, 12 Ergonomía): dónde se concentra lo pendiente hoy.', '#tcMapa') +
+    tarj('Urgente y próximo, por eje (hoy)', tcBarras(porEje, TC_EJES.map(e => e[0]), '#B4361F', 'Temas urgentes y próximos por eje'), 'Número de eje (1 Residuos … 11 Plan de acción): dónde se concentra lo pendiente hoy.', '#tcMapa') +
     tarj('Retiros de residuos (manifiestos Y1 + Y3)', m6.length ? tcBarras(ret, mE, '#0D313F', 'Retiros por mes: ' + ret.join(', ')) : '<div class="mu peq">Cargando…</div>', 'Toda la red, por mes. Que baje puede ser falta de carga, no de retiro.', '#res') +
     tarj('Siniestros laborales', TC.sin ? tcBarras(m6.map(m => sinM[m] || 0), mE, '#0D313F', 'Siniestros por mes') : '<div class="mu peq">Cargando…</div>', 'Casos del período (sin rechazados ni inculpables) · los carga el Servicio de Personal.', '#sinest') +
     tarj('Registros de capacitación', CAPT ? tcBarras(m6.map(m => capM[m] || 0), mE, '#5894A7', 'Registros de capacitación por mes') : '<div class="mu peq">Cargando…</div>', 'Asistencias y evaluaciones registradas en el mes.', '#cap') + '</div>';
