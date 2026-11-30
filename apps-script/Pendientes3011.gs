@@ -1,4 +1,20 @@
 /**
+ * 30/11/2026 · Una sola vez (Belén: «¿qué queda para el 5? ¿podés adelantar?»). Programa la regla CAP-01 (capacitación obligatoria no cumplida
+ * en el plazo): BASE COMÚN › GES_REGLAS › CAP-01 queda ACTIVA «Sí», MOTOR «Programada», PARAMETROS «plazo=2027-03-31» (meta de la red).
+ * Hasta esa fecha no genera hallazgos; después, uno por establecimiento a la Bandeja (Sugerido). Queda en HISTORIAL. No envía correos.
+ */
+function activarCap013011() {
+  const t = conLock_(() => {
+    const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), o = L.find(r => r.ID === 'CAP-01'); if (!o) return 'No encontré CAP-01 en GES_REGLAS.';
+    const d = { ACTIVA: 'Sí', MOTOR: 'Programada', PARAMETROS: 'plazo=2027-03-31', COMO_SE_DETECTA: 'Personal de HZT y HMH con capacitaciones obligatorias pendientes (CAPACITACIONES › CUMPLIMIENTO_PERSONAS), vencido el plazo de la red. Un hallazgo por establecimiento.' }, cam = [];
+    Object.keys(d).forEach(k => { if (String(o[k]) !== String(d[k])) { cam.push([new Date(), GREG.HOJA, 'CAP-01', k, o[k], d[k], 'Claude · pedido de Belén 30/11/2026']); o[k] = d[k]; } });
+    if (cam.length) { o.ACTUALIZADO = gesHoy_(); delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); pHistorial_(pBC_(), cam); }
+    return 'CAP-01: ' + cam.length + ' cambio(s). Hasta el 31/03/2027 no genera hallazgos.';
+  });
+  Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez (Belén: «Macarena puede corregir todo lo de HZT/HMH»).
  * Agrega la columna CORRIGE a BASE COMÚN › ACCESOS (si falta) y pone «Todo» en la fila activa de Macarena Schischke (se busca por apellido).
  * Con «Todo», en «Mi establecimiento» › «Mis registros» corrige y anula lo que cargó cualquiera en sus establecimientos (Registros.gs › regMio_).

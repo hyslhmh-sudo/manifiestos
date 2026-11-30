@@ -378,6 +378,23 @@ function gregDetectar_(RG, fresco) {
         ref: 'BASE COMÚN › COCINA_PERSONAS', origen: 'Regla automática', recurso: 'Gestión' }); });
   });
 
+  // 9 · Capacitaciones (CAP-01, 30/11/2026): personal con capacitaciones obligatorias pendientes, vencido el plazo de la red.
+  // Fuente: libro «CAPACITACIONES · Sistema HyS» › CUMPLIMIENTO_PERSONAS (OBLIGATORIAS y CUMPLIDAS de cada persona, HZT y HMH).
+  // Antes del plazo no genera nada. Un hallazgo por establecimiento, con la cantidad de personas; se cierra solo cuando no queda ninguna.
+  // PARAMETROS: plazo=2027-03-31 (meta de la red)
+  corre(['CAP-01'], 'Capacitaciones (obligatorias)', () => {
+    const p = Object.assign({ plazo: '2027-03-31' }, (RG['CAP-01'] || {}).p || {}); if (hoy <= String(p.plazo)) return;
+    const libro = (typeof CG !== 'undefined' && CG.LIBRO) || '1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI';
+    const sh = SpreadsheetApp.openById(libro).getSheetByName('CUMPLIMIENTO_PERSONAS'); if (!sh || sh.getLastRow() < 6) return;
+    const v = sh.getRange(5, 1, sh.getLastRow() - 4, sh.getLastColumn()).getValues(), H = v[0].map(String), c = h => H.indexOf(h), G = {};
+    v.slice(1).forEach(r => { const e = String(r[c('ESTABLECIMIENTO')] || '').trim(); if (!e || !String(r[c('DNI')]).trim()) return;
+      const o = Number(r[c('OBLIGATORIAS')]) || 0, k = Number(r[c('CUMPLIDAS')]) || 0; if (!o) return;
+      const g = G[e] = G[e] || { tot: 0, pend: 0, falta: 0 }; g.tot++; if (k < o) { g.pend++; g.falta += o - k; } });
+    Object.keys(G).forEach(e => { const g = G[e]; if (!g.pend) return;
+      push({ regla: 'CAP-01', cod: e, sitio: 'Capacitaciones', clave: 'REG|CAP-01|' + e, desc: e + ': ' + g.pend + ' de ' + g.tot + ' trabajadores no completaron sus capacitaciones obligatorias en el plazo de la red (' + txt(String(p.plazo)) + '); faltan ' + g.falta + ' capacitaciones en total. Detalle por persona: CAPACITACIONES › CUMPLIMIENTO_PERSONAS.',
+        ref: 'CAPACITACIONES · Sistema HyS › CUMPLIMIENTO_PERSONAS', origen: 'Regla automática', recurso: 'Gestión' }); });
+  });
+
   // 5 · Radiaciones (RAD-03): informe de dosimetría faltante. MKS informa por bimestre (ene–feb, mar–abr, …). Desde el primer período cargado de cada
   // establecimiento, un bimestre terminado hace más de «demora» días sin ninguna fila de DOSIS (no anulada) que lo cubra. Un hallazgo por establecimiento.
   // PARAMETROS: demora=60
