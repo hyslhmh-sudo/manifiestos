@@ -100,7 +100,7 @@ function bibPara_(cod) {
 // como respaldo si el cálculo falla.
 function tbTablero_(fresco) {
   const cache = CacheService.getScriptCache();
-  if (!fresco) { const c = cache.get('p_tablero'); if (c) return JSON.parse(c); }
+  if (!fresco) { const c = cacheGet_('p_tablero'); if (c) return c; }   // 30/11/2026: memoria comprimida en partes (pasaba los 100 KB y no se guardaba)
   try { return tbCalcular_(cache); }
   catch (e) { const g = sysLeer_('tablero'); if (g) return g; throw e; }
 }
@@ -155,7 +155,7 @@ function tbCalcular_(cache) {
   let docsEst = { total: 0, establecimientos: 0, avisos: [] }; try { docsEst = docEstResumen_(); } catch (e) {}   // 2 · Documentos de los establecimientos (Modulo2.gs)
   let modulos = {}; try { modulos = tbModulos_(); } catch (e) { modulos = { error: e.message }; }
   const out = { ok: true, mediciones: typeof rgrlMedVigentes_ === 'function' ? rgrlMedVigentes_() : [], rgrl: typeof rgrlResumen_ === 'function' ? rgrlResumen_() : [], meses: meses, retiros: retiros, acciones: acciones, noApta: noApta, plagas: plagas, tanques: tanques, puntos: puntos, lab: lab, labError: labError, auditorias: aud, docsRevisar: docs, cocina: cocina, docsEst: docsEst, areaDe: areaDe, modulos: modulos, actualizado: new Date().toISOString() };
-  try { cache.put('p_tablero', JSON.stringify(out), 21600); } catch (e) {}   // 6 h: la tarea automática lo rehace una vez por día (5 h)
+  cachePut_('p_tablero', out, 21600);   // 6 h: la tarea automática lo rehace una vez por día (5 h)
   sysGuardar_('tablero', out);
   return out;
 }

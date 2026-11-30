@@ -430,7 +430,7 @@ function incResumen_(l, hoy) {
     sinControl: c(['control', 'sin']), controlAtrasado: c(['control', 'atrasado']), controlAlDia: c(['control', 'aldia']), conObs: v.filter(x => x.conObs).length };
 }
 function incTablero_(fresco) {
-  const ca = CacheService.getScriptCache(); if (!fresco) { const k = ca.get('inc_tablero'); if (k) return JSON.parse(k); }
+  const ca = CacheService.getScriptCache(); if (!fresco) { const k = cacheGet_('inc_tablero'); if (k) return k; }   // 30/11/2026: memoria comprimida en partes
   const D = incDatos_(), hoy = incHoy_(), nom = {}; pEstablecimientos_().filas.forEach(f => nom[limpio_(f.v[0])] = limpio_(f.v[1]));
   const lugares = D.sit.map(s => { const l = D.ext.filter(e => e.ESTABLECIMIENTO === s.ESTABLECIMIENTO && sinTildes_(e.SITIO) === sinTildes_(s.SITIO));
     const uc = l.map(e => incISO_(e.ULTIMO_CONTROL)).filter(Boolean).sort().pop() || '';
@@ -451,7 +451,7 @@ function incTablero_(fresco) {
   if (typeof incSrvAvisos_ === 'function') incSrvAvisos_().forEach(a => avisos.unshift(a));   // novedades de la recorrida de seguridad (IncendioServicios.gs)
   const out = { ok: true, hoy: hoy, lugares: lugares, avisos: avisos, totales: incResumen_(D.ext, hoy), libro: pInc_().getUrl(),
     carpeta: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getUrl() };
-  try { ca.put('inc_tablero', JSON.stringify(out), 600); } catch (e) {}
+  cachePut_('inc_tablero', out, 600);
   return out;
 }
 // Inventario de un establecimiento (o de un lugar), con el estado de cada extintor y sus últimos controles

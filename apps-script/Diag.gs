@@ -342,7 +342,7 @@ function pDiagCuadrante_(it, grav) {
   return urg && imp ? 'Q1' : imp ? 'Q2' : urg ? 'Q3' : 'Q4';
 }
 function pDiagTablero_() {
-  const c = CacheService.getScriptCache(), k = c.get('diag_tablero'); if (k) return JSON.parse(k);
+  const c = CacheService.getScriptCache(), k = cacheGet_('diag_tablero'); if (k) return k;   // 30/11/2026: memoria comprimida en partes
   const dg = pDG_(), items = pDiagItems_(true), porId = {}; items.forEach(i => porId[i.ID] = i);
   const ult = pDiagLista_(), ids = {}; Object.keys(ult).forEach(cod => ids[ult[cod].ID_DIAG] = cod);
   const E = pEstablecimientos_(), nombres = {}, areas = {}; E.filas.forEach(f => { nombres[limpio_(f.v[0])] = f.v[1]; areas[limpio_(f.v[0])] = f.v[4]; });
@@ -374,7 +374,7 @@ function pDiagTablero_() {
       capacitados: cuenta(l8.capac, v => v === 'Cumple'), capacResp: Object.keys(l8.capac).length, formacion: l8.formacion,
       registro: { activos: regAct, capacitados: regCap, limpieza: regLim, limpiezaCap: regLimCap } },
     actualizado: new Date().toISOString() };
-  try { c.put('diag_tablero', JSON.stringify(out), 1800); } catch (e) {}
+  cachePut_('diag_tablero', out, 1800);
   return out;
 }
 // Tablero también en la planilla (para trabajar sin portal): hojas TABLERO y HALLAZGOS del libro del diagnóstico

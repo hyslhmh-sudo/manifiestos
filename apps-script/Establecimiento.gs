@@ -311,7 +311,8 @@ function miDocumento_(cod, x, quien) {
   return { ok: true, id: id, url: url };
 }
 // Formularios y contratos: se leen de Drive una vez cada tanto y se guardan en caché (más rápido, 14.50)
-function miCacheJson_(k, seg, fn) { const c = CacheService.getScriptCache(); try { const g = c.get(k); if (g) return JSON.parse(g); } catch (e) {} const v = fn(); try { if (!v.error) c.put(k, JSON.stringify(v), seg); } catch (e) {} return v; }
+// 30/11/2026: memoria comprimida en partes (cacheGet_/cachePut_ de Portal.gs): lo de más de 100 KB antes no se guardaba
+function miCacheJson_(k, seg, fn) { const g = cacheGet_(k); if (g) return g; const v = fn(); if (v && !v.error) cachePut_(k, v, seg); return v; }
 function miFormularios_() { return miCacheJson_('mi_formularios', 21600, miFormularios0_); }
 function miFormularios0_() {
   const id = PropertiesService.getScriptProperties().getProperty('FORM_CARPETA') || MI_FORM_CARPETA, out = [];

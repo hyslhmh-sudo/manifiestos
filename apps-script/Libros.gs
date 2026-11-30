@@ -14,6 +14,28 @@
  * No envía correos.
  */
 
+// 30/11/2026 (Belén: «ok, hacer»): las hojas que llena el sistema o una aplicación pasan a «Sistema» (sin amarillo; protegidas enteras,
+// salvo en los libros «Solo color») y se vuelve a marcar todo. Se puede volver a correr: solo cambia las hojas de LIB_SISTEMA_HOJAS que digan «Carga».
+function ajustarHojasSistema() {
+  const hs = pBC_().getSheetByName(LIB.HOJAS); if (!hs) return 'Falta LIBROS_HOJAS: correr instalarLibros.';
+  const jT = LIB.HH.indexOf('TIPO'), jN = LIB.HH.indexOf('NOTA'), L = libLeer_(hs, LIB.HH), cambios = [];
+  L.forEach(o => {
+    if (!/^carga$/i.test(String(o.TIPO).trim()) || !libEsSistema_(o.LIBRO_ID, o.HOJA)) return;
+    hs.getRange(o.fila, jT + 1).setValue('Sistema');
+    hs.getRange(o.fila, jN + 1).setValue('La llena el sistema o una aplicación (30/11/2026); se puede cambiar.');
+    cambios.push(o.LIBRO + ' › ' + o.HOJA);
+  });
+  const t = 'Pasadas a «Sistema»: ' + cambios.length + (cambios.length ? ' (' + cambios.join(', ') + ')' : '') + ' · ' + marcarLibros();
+  Logger.log(t); return t;
+}
+// Hojas que llena el sistema o una aplicación, por libro (además de LIB_HOJA_SISTEMA, que mira solo el nombre)
+const LIB_SISTEMA_HOJAS = {
+  '1ydG2somMrg5T2iv8G6DVH9HJawl32VVeMJz_eURrQJ4': /^(BANDEJA|BANDEJA_DESCARTADOS|ERRORES_SISTEMA|ALERTAS|MANIFIESTOS|ESCANEADOS|ANULADOS|REMISION_OBS|CRUCE_PERSONAL|CONTROL RETIROS|CONSUMO VS CUPO|AVANCE|MAPA|REGISTRO_DOCUMENTOS)$/i,   // libro general (residuos)
+  '1rjKzrfo3KGTyKgyaCEKV0B15ZSi8b1j0zIAY8wAgYwQ': /^(GES_HALLAZGOS|HISTORIAL|PAPELERA)$/i,   // BASE COMÚN
+  '1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI': /^(INSCRIPCIONES|REGISTROS|CERTIFICADOS|CORREOS)$/i   // CAPACITACIONES (solo color)
+};
+function libEsSistema_(id, hoja) { const r = LIB_SISTEMA_HOJAS[String(id).trim()]; return LIB_HOJA_SISTEMA.test(String(hoja)) || !!(r && r.test(String(hoja).trim())); }
+
 // Una sola vez desde el editor (y cada vez que se sume un libro o una carpeta): arma el inventario y marca las planillas
 function instalarLibros() {
   const t1 = armarLibros();
@@ -27,7 +49,7 @@ const LIB = {
   COLOR: '#FFF4C2',
   SISTEMA_HYS: '16AIJZcmxG9EBM3-D-J4vRtvruHK9DVrA',   // carpeta SISTEMA HyS (Drive de Belén)
   MODULOS: ['1 · Residuos', '2 · Agua', '3 · Plagas', '4 · Cocinas', '5 · Radiaciones', '6 · Infraestructura', '7 · Incendio', '8 · Personal y RAR', '9 · Capacitaciones', '10 · Documentos', '11 · Plan de acción', '12 · Ergonomía', 'Núcleo del sistema'],
-  TANDA_MS: 240000
+  TANDA_MS: 200000
 };
 // Módulo según el nombre del libro o la carpeta (el orden importa)
 const LIB_REGLAS = [
@@ -91,38 +113,56 @@ function armarLibros() {
 }
 
 // Marca las planillas por tandas (como el precalentado: si no termina en 4 minutos, sigue sola al minuto)
-function marcarLibros() { return libMarcar_(0); }
+function marcarLibros() { return libMarcar_('0|0'); }
 function marcarLibrosSigue() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'marcarLibrosSigue').forEach(t => ScriptApp.deleteTrigger(t));
-  return libMarcar_(Number(PropertiesService.getScriptProperties().getProperty('LIB_SIGUE') || 0));
+  libBorrarSigue_();
+  return libMarcar_(PropertiesService.getScriptProperties().getProperty('LIB_SIGUE') || '0|0');
 }
+function libBorrarSigue_() { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'marcarLibrosSigue').forEach(t => ScriptApp.deleteTrigger(t)); }
+function libSeguir_(min) { libBorrarSigue_(); ScriptApp.newTrigger('marcarLibrosSigue').timeBased().after(min * 60 * 1000).create(); }
+// Marca de a tandas: mira el reloj después de cada hoja (BASE COMÚN sola tiene unas 50) y guarda por dónde va (LIB_SIGUE = «libro|hoja»).
+// Red de seguridad (30/11/2026): al empezar deja programada la continuación a los 7 minutos; si Google corta la ejecución a los 6, sigue sola desde la última hoja hecha.
 function libMarcar_(desde) {
   const t0 = Date.now(), P = PropertiesService.getScriptProperties();
   const sh = pBC_().getSheetByName(LIB.HOJA); if (!sh) return 'Falta armarLibros.';
+  libSeguir_(7);
   const libros = libLeer_(sh, LIB.H).filter(o => o.TIPO === 'Libro' && !/^no$/i.test(String(o.MARCAR).trim()) && String(o.ID).trim());
   const hs = libHoja_(LIB.HOJAS, LIB.HH, 'Cómo se marca cada hoja de cada libro',
     'TIPO: «Carga» (se pinta lo que falta completar y se protegen encabezados y columnas con fórmulas), «Sistema» (la escribe el sistema: se protege entera) o «Sin marcar». COLUMNAS_A_COMPLETAR: encabezados separados por coma; vacío = todas las columnas sin fórmula. Después de cambiar algo, correr marcarLibros (Libros.gs).');
   const HL = libLeer_(hs, LIB.HH), porClave = {}; HL.forEach(o => porClave[o.LIBRO_ID + '|' + o.HOJA] = o);
-  const hechos = []; let i = Math.max(0, Number(desde) || 0);
-  for (; i < libros.length; i++) {
-    if (Date.now() - t0 > LIB.TANDA_MS) break;
+  const pos = String(desde || '0|0').split('|').map(n => Math.max(0, Number(n) || 0));
+  const hechos = []; let i = pos[0], j0 = pos[1] || 0, corte = '';
+  for (; i < libros.length && !corte; i++, j0 = 0) {
     const b = libros[i], soloColor = /color/i.test(String(b.MARCAR));
     try {
-      const ss = SpreadsheetApp.openById(String(b.ID).trim()), nuevas = []; let n = 0;
-      ss.getSheets().forEach(s => {
-        const k = ss.getId() + '|' + s.getName(); let cfg = porClave[k];
-        if (!cfg) { cfg = { LIBRO_ID: ss.getId(), LIBRO: ss.getName(), HOJA: s.getName(), TIPO: LIB_HOJA_SISTEMA.test(s.getName()) ? 'Sistema' : 'Carga', COLUMNAS_A_COMPLETAR: '', NOTA: 'Propuesto por el sistema; se puede cambiar.', MARCADO: '' }; nuevas.push(cfg); porClave[k] = cfg; }
-        const r = libMarcarHoja_(s, cfg, soloColor); if (r) n++;
+      const ss = SpreadsheetApp.openById(String(b.ID).trim()), hojas = ss.getSheets(); let n = 0;
+      for (let j = j0; j < hojas.length; j++) {
+        if (Date.now() - t0 > LIB.TANDA_MS) { corte = i + '|' + j; break; }
+        const s = hojas[j], k = ss.getId() + '|' + s.getName(); let cfg = porClave[k], nueva = false;
+        if (!cfg) { cfg = { LIBRO_ID: ss.getId(), LIBRO: ss.getName(), HOJA: s.getName(), TIPO: libEsSistema_(ss.getId(), s.getName()) ? 'Sistema' : 'Carga', COLUMNAS_A_COMPLETAR: '', NOTA: 'Propuesto por el sistema; se puede cambiar.', MARCADO: '' }; porClave[k] = cfg; nueva = true; }
+        let r = ''; try { r = libMarcarHoja_(s, cfg, soloColor); } catch (e) { r = 'error: ' + e.message; }
+        if (r) n++;
         cfg.MARCADO = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') + (r ? ' · ' + r : '');
-      });
-      if (nuevas.length) gesAgregar_(hs, LIB.HH, nuevas);
-      hechos.push(ss.getName() + ' (' + n + ' hojas)');
+        if (nueva) gesAgregar_(hs, LIB.HH, [cfg]);
+        P.setProperty('LIB_SIGUE', i + '|' + (j + 1));
+      }
+      hechos.push(ss.getName() + ' (' + n + ' hojas' + (corte ? ', sigue' : '') + ')');
     } catch (e) { hechos.push(b.NOMBRE + ': ' + e.message); }
+    if (!corte) P.setProperty('LIB_SIGUE', (i + 1) + '|0');
   }
-  // MARCADO de las hojas que ya estaban en LIBROS_HOJAS
-  try { const jM = LIB.HH.indexOf('MARCADO'); libLeer_(hs, LIB.HH).forEach(o => { const c = porClave[o.LIBRO_ID + '|' + o.HOJA]; if (c && c.MARCADO && c.MARCADO !== o.MARCADO) hs.getRange(o.fila, jM + 1).setValue(c.MARCADO); }); } catch (e) {}
-  if (i < libros.length) { P.setProperty('LIB_SIGUE', String(i)); ScriptApp.newTrigger('marcarLibrosSigue').timeBased().after(60 * 1000).create(); hechos.push('sigue en 1 minuto desde el libro ' + (i + 1) + ' de ' + libros.length); }
-  else P.deleteProperty('LIB_SIGUE');
+  if (corte) i = Number(corte.split('|')[0]);
+  // MARCADO de las hojas que ya estaban en LIBROS_HOJAS, de una sola vez
+  try {
+    const jM = LIB.HH.indexOf('MARCADO'), L = libLeer_(hs, LIB.HH);
+    if (L.length) {
+      const f0 = L[0].fila, col = hs.getRange(f0, jM + 1, L[L.length - 1].fila - f0 + 1, 1), vals = col.getValues(); let cambio = false;
+      L.forEach(o => { const c = porClave[o.LIBRO_ID + '|' + o.HOJA]; if (c && c.MARCADO && c.MARCADO !== o.MARCADO) { vals[o.fila - f0][0] = c.MARCADO; cambio = true; } });
+      if (cambio) col.setValues(vals);
+    }
+  } catch (e) {}
+  libBorrarSigue_();
+  if (corte) { P.setProperty('LIB_SIGUE', corte); libSeguir_(1); hechos.push('sigue en 1 minuto desde el libro ' + (i + 1) + ' de ' + libros.length); }
+  else { P.deleteProperty('LIB_SIGUE'); hechos.push('terminado: ' + libros.length + ' libros'); }
   const t = 'Marcado: ' + hechos.join(' · '); Logger.log(t); return t;
 }
 
