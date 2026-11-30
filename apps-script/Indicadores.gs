@@ -186,11 +186,13 @@ function indPortal_(accion, x) {
   if (accion !== 'p_ind_tabla') return { ok: false, error: 'Acción desconocida.' };
   const sh = pBC_().getSheetByName(IND.HOJA);
   if (!sh) return { ok: true, fecha: '', filas: [], hist: {} };
-  const L = gesLeer_(sh, IND.H), f = r => String(r.FECHA || '').slice(0, 10);
+  // Se lee tal cual (gesLeer_ convierte el 0 en vacío y un indicador en 0 se vería como s/d)
+  const n = sh.getLastRow() - 5, L = n < 1 ? [] : sh.getRange(6, 1, n, IND.H.length).getValues().map(r => { const o = {}; IND.H.forEach((h, j) => o[h] = r[j]); return o; }).filter(o => o.CODIGO !== '');
+  const f = r => r.FECHA instanceof Date ? Utilities.formatDate(r.FECHA, TZ, 'yyyy-MM-dd') : String(r.FECHA || '').slice(0, 10);
   const fechas = Array.from(new Set(L.map(f))).filter(Boolean).sort(), ult = fechas[fechas.length - 1] || '', ult30 = fechas.slice(-30);
   const filas = L.filter(r => f(r) === ult).map(r => ({ est: String(r.ESTABLECIMIENTO), eje: String(r.EJE), cod: String(r.CODIGO), ind: String(r.INDICADOR),
     valor: r.VALOR === '' ? 's/d' : r.VALOR, uni: String(r.UNIDAD), num: r.NUMERADOR, den: r.DENOMINADOR, meta: r.META, sem: String(r.SEMAFORO || 'Sin datos'),
-    det: String(r.DETALLE || '').slice(0, 700), calc: String(r.CALCULADO || '') }));
+    det: String(r.DETALLE || '').slice(0, 700), calc: r.CALCULADO instanceof Date ? Utilities.formatDate(r.CALCULADO, TZ, 'dd/MM/yyyy HH:mm') : String(r.CALCULADO || '') }));
   const hist = {};
   L.forEach(r => { const d = f(r); if (ult30.indexOf(d) < 0) return; const k = r.ESTABLECIMIENTO + '|' + r.CODIGO; (hist[k] = hist[k] || []).push([d, r.VALOR === '' ? 's/d' : r.VALOR]); });
   Object.keys(hist).forEach(k => hist[k].sort((a, b) => a[0] < b[0] ? -1 : 1));

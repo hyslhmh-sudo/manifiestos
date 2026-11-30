@@ -13,6 +13,36 @@ const TC_EJES = [
   ['10', 'Documentos', 'folder_open', '#docest'], ['11', 'Plan de acción', 'task_alt', '#ges'], ['12', 'Ergonomía', 'accessibility_new', '#ergo']];
 const TC = { ver: '', dep: '', todos: false, sin: null, sinPidio: false, inc: false, cap: false, rad: false, hist: null, histPidio: false, guardado: '', t0: Date.now() };
 const TC_NIV = { er: 0, wa: 1, av: 2 };
+// 30/11/2026 · Indicadores de gestión: los calcula el Apps Script todas las madrugadas (Indicadores.gs › BASE COMÚN › INDICADORES); acá solo se leen (p_ind_tabla)
+const TCI = { d: null, pidio: 0, falta: false, sel: '' };
+const TCI_SEM = { 'Bien': 'ok', 'A mirar': 'wa', 'Mal': 'er', 'Sin datos': 'gr' };
+const TCI_URL = 'https://docs.google.com/spreadsheets/d/1rjKzrfo3KGTyKgyaCEKV0B15ZSi8b1j0zIAY8wAgYwQ/edit';
+const tciNum = v => typeof v === 'number' ? v : (String(v).trim() !== '' && !isNaN(Number(String(v).replace(',', '.'))) ? Number(String(v).replace(',', '.')) : null);
+const tciValor = r => { const n = tciNum(r.valor); if (n === null) return 's/d'; const t = n.toLocaleString('es-AR', { maximumFractionDigits: 1 }); return r.uni === '%' ? t + ' %' : t + ' ' + r.uni; };
+function tciHtml(cols) {
+  if (!TCI.d) TCI.d = LS.get('tcInd', null);
+  const D = TCI.d, cab = '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:17px;margin:0">Indicadores de gestión</h2><a class="peq" style="font-weight:700" href="' + TCI_URL + '" target="_blank" rel="noopener">Abrir la hoja ↗</a></div>';
+  if (!D || !D.filas) return '<section class="card" id="tcInd" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">' + cab + '<div class="mu peq">' + (TCI.falta ? 'Se ven cuando se publique la versión nueva del Apps Script «Sistema HyS» (Indicadores.gs con p_ind_tabla). Mientras tanto están en la hoja INDICADORES de BASE COMÚN.' : 'Cargando…') + '</div></section>';
+  const hosp = Array.from(new Set(cols.filter(c => !c.caps).map(c => c.cod))), ver = TC.ver ? String(TC.ver).split('·')[0] : '', H = ver ? hosp.filter(h => h === ver) : hosp;
+  const por = {}; D.filas.forEach(r => por[r.est + '|' + r.cod] = r);
+  const cods = []; D.filas.forEach(r => { if (!cods.some(c => c.cod === r.cod)) cods.push({ cod: r.cod, ind: r.ind, eje: r.eje }); });
+  let ejeAnt = '';
+  const filas = cods.map(c => { const sep = c.eje !== ejeAnt ? '<tr><th colspan="' + (H.length + 1) + '" style="padding-top:10px">' + esc(c.eje) + '</th></tr>' : ''; ejeAnt = c.eje;
+    return sep + '<tr><td class="eje" style="font-size:13.5px;font-weight:600;color:var(--az)">' + esc(c.ind) + ' <span class="mu peq">' + esc(c.cod) + '</span></td>' + H.map(h => { const r = por[h + '|' + c.cod];
+      if (!r) return '<td><span class="tcCel gr">—</span></td>'; const k = h + '|' + c.cod, cl = TCI_SEM[r.sem] || 'gr';
+      return '<td><button type="button" class="tcCel ' + cl + '" data-tci="' + esc(k) + '" style="width:100%;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700' + (TCI.sel === k ? ';outline:2px solid var(--az)' : '') + '" aria-label="' + esc(c.ind + ' · ' + h + ': ' + tciValor(r) + ' (' + r.sem + ')') + '">' + esc(tciValor(r)) + '</button></td>'; }).join('') + '</tr>'; }).join('');
+  let det = '<div class="mu peq">Tocá un valor para ver el detalle: qué está fuera de meta y cómo viene en los últimos días.</div>';
+  const R = TCI.sel ? por[TCI.sel] : null;
+  if (R) { const serie = (D.hist && D.hist[TCI.sel]) || [], nums = serie.map(x => tciNum(x[1]));
+    det = '<div style="display:flex;flex-direction:column;gap:6px"><b style="color:var(--az);font-size:14.5px">' + esc(R.est + ' · ' + R.ind) + '</b>' +
+      '<span>' + esc(tciValor(R)) + ' · <b>' + esc(R.sem) + '</b>' + (R.meta !== '' && R.meta != null ? ' · meta ' + esc(String(R.meta)) + (R.uni === '%' ? ' %' : '') : '') + (R.den !== '' && R.den != null ? ' · ' + esc(String(R.num)) + ' de ' + esc(String(R.den)) : '') + '</span>' +
+      (R.det ? '<span class="peq">' + esc(R.det) + '</span>' : '') +
+      (nums.filter(n => n !== null).length > 1 ? tcBarras(nums, serie.map(x => x[0].slice(8, 10) + '/' + x[0].slice(5, 7)), '#5894A7', 'Valores de los últimos días') : '<span class="mu peq">Cómo viene: se ve a partir del segundo día calculado.</span>') + '</div>'; }
+  return '<section class="card" id="tcInd" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">' + cab +
+    '<span class="mu peq">Calculados el ' + esc(String(D.fecha || '').split('-').reverse().join('/')) + ' (todas las madrugadas, a las 2 h). Verde = en meta · amarillo = a mirar · rojo = fuera de meta · gris = s/d (falta el dato).</span>' +
+    '<div class="tcMapa"><table style="min-width:' + (260 + H.length * 120) + 'px"><thead><tr><th>Indicador</th>' + H.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
+    '<div id="tciDet" style="border-top:1px solid #EEF2F4;padding-top:10px">' + det + '</div></section>';
+}
 const tcEsCaps = t => /(^|[^a-z])caps([^a-z]|$)/i.test(String(t || ''));
 // 08/11/2026: en la red Trelew los CAPS se llaman sin «CAPS» (Amaya, Corradi…): se reconocen por el TIPO_SITIO «CAPS» de los lugares de incendio (BASE COMÚN)
 const tcNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\bcaps\b/g, '').replace(/\s+/g, ' ').trim();
@@ -68,6 +98,7 @@ function tcPedirExtras() {
   if (!TC.ges && typeof GESD !== 'undefined' && (!GESD || typeof GES_T === 'undefined' || Date.now() - GES_T > 300000)) { TC.ges = true;   // 11 · Plan de acción (09/11/2026)
     api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; if (typeof GES_T !== 'undefined') GES_T = Date.now(); otra(); } }).catch(() => {}); }
   if (!TC.ergo && typeof ergCargar === 'function') { TC.ergo = true; ergCargar().then(() => otra()).catch(() => {}); }   // 12 · Ergonomía (09/11/2026)
+  if (!TCI.pidio || Date.now() - TCI.pidio > 300000) { TCI.pidio = Date.now(); api('p_ind_tabla', {}, 60000).then(r => { if (r && r.ok) { TCI.d = r; TCI.falta = false; LS.set('tcInd', r); } else TCI.falta = true; otra(); }).catch(() => {}); }   // indicadores (30/11/2026)
   if (vence('histPidio')) { TC.histPidio = Date.now(); api('p_tc_hist', {}, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; else { TC.hist = []; TC.histFalta = true; } otra(); }).catch(() => { TC.hist = []; TC.histFalta = true; }); }
   if (!TC.cap && typeof capApi === 'function') { TC.cap = true; if (!CAPT) CAPT = LS.get('capt', null);
     if (!CAPT || !CAPT.calculado || Date.now() - Date.parse(CAPT.calculado) > 3600000) capApi('c_tablero', {}, 180000).then(r => { if (r) { CAPT = r; LS.set('capt', r); otra(); } }).catch(() => {}); }
@@ -315,14 +346,15 @@ function tcPintar(ctx) {
 
   marco('#inicio', '<div class="cab"><div><span class="mu peq">Inicio</span><h1>Tablero de control</h1><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (TB.vacio ? ' · cargando datos…' : ' · datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ' · <b>actualizando…</b>' : '')) + '</span></div>' +
     '<div class="filtros" style="align-items:center"><div class="tcCols" role="group" aria-label="Ver un establecimiento">' + [{ k: '', t: 'Toda la red' }].concat(cols).map(c => '<button data-tcv="' + esc(c.k) + '" class="' + (TC.ver === c.k ? 'on' : '') + '" aria-pressed="' + (TC.ver === c.k) + '">' + esc(c.caps ? c.t.replace(' (Rawson)', '') : c.t) + '</button>').join('') + '</div><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
-    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + hoyHtml + agHtml + '</div></div>' + tend + acc + pie);
+    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + hoyHtml + agHtml + '</div></div>' + tciHtml(cols) + tend + acc + pie);
   document.querySelectorAll('[data-tcv]').forEach(b => b.onclick = () => { TC.ver = b.dataset.tcv; inicio(); });
+  document.querySelectorAll('[data-tci]').forEach(b => b.onclick = () => { TCI.sel = TCI.sel === b.dataset.tci ? '' : b.dataset.tci; inicio(); setTimeout(() => { const l = $('tciDet'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50); });
   document.querySelectorAll('[data-tcd]').forEach(b => b.onclick = () => { TC.dep = b.dataset.tcd; inicio(); });
   document.querySelectorAll('[data-tcdep]').forEach(a => a.onclick = e => { e.preventDefault(); TC.dep = a.dataset.tcdep; inicio(); setTimeout(() => { const l = $('tcHoy'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
   document.querySelectorAll('a[href="#tcHoy"],a[href="#tcMapa"]').forEach(a => a.onclick = e => { e.preventDefault(); const l = $(a.getAttribute('href').slice(1)); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   if ($('tcTodos')) $('tcTodos').onclick = () => { TC.todos = !TC.todos; inicio(); };
   // 24/11/2026: «Actualizar» también vuelve a leer el Plan de acción y Ergonomía, y la fecha dice «actualizando…» hasta que llegan los datos nuevos
-  $('tbAct').onclick = () => { CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
+  $('tbAct').onclick = () => { CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TCI.pidio = 0; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
     if (typeof ergCargar === 'function') ergCargar(true).then(() => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }).catch(() => {}); inicio(true); };
 }
 const sinTil = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
