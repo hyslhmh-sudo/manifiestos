@@ -51,6 +51,9 @@ function onOpen() {
       .addItem('Abrir la aplicación', 'menuApp')
       .addItem('Abrir la aplicación de respaldo (sin GitHub)', 'menuAppRespaldo')
       .addItem('Registrar ahora la hoja CARGA MANUAL de los libros', 'menuProcesarCargaManual'))
+    .addSubMenu(ui.createMenu('CARGA MANUAL de los módulos (respaldo)')   // 30/11/2026 · CargaManualModulos.gs
+      .addItem('Registrar ahora las CARGA MANUAL de los módulos', 'procesarCargaManualModulos')
+      .addItem('Actualizar las listas de las CARGA MANUAL', 'actualizarListasCargaManualModulos'))
     .addSeparator()
     .addItem('Ayuda: cómo se usa', 'menuAyuda')
     .addItem('Ayuda: dónde está cada cosa (administración)', 'menuAyudaAdmin')
@@ -89,6 +92,7 @@ const AYUDA_USO = [
   ['Números de documento', 'Para notas o actas hechas fuera del sistema: Documental › Registro de documentos HYSL › <b>Pedir número</b>. Un número mal pedido no se borra: se anula con motivo.']
 ];
 const AYUDA_ADMIN = [
+  ['CARGA MANUAL de respaldo (30/11/2026)', 'Si el portal, «Mi establecimiento» o GitHub no andan: en el libro de cada módulo hay hojas verdes «CARGA MANUAL · …» (análisis de agua y limpieza de tanques en DIAGNÓSTICO DE AGUA; control de extintores y novedades en PROTECCIÓN CONTRA INCENDIOS; Plan de acción en BASE COMÚN; residuos en cada libro; MIP en su libro). Una fila por cosa, eligiendo de las listas. Se registra sola cada 6 horas o con <b>Sistema HyS › CARGA MANUAL de los módulos › Registrar ahora</b>, con las mismas reglas que el portal. En ESTADO queda «Registrado» o lo que falta. Fotos y PDF: enlace de Drive.'],
   ['Datos de establecimientos y sitios', 'BASE COMÚN › ESTABLECIMIENTOS y SITIOS (con el código REFES). Después de cambiar algo: <b>Sistema HyS › Bases y libros › Pasar a los libros los datos de la BASE COMÚN</b>.'],
   ['Contactos y correos', 'BASE COMÚN › CONTACTOS.'],
   ['Trabajadores', 'BASE DE TRABAJADORES (una hoja por establecimiento). Es la única fuente de personas: direcciones, jefaturas (CARGO_CONDUCCION) y comités (COMITES) son datos de cada persona. Al cargar un responsable en la ficha del establecimiento se vincula solo; para lo ya cargado: Sistema HyS › Bases y libros › Vincular comités y contactos. CUIL, fechas y exposición del NTEAR 2026: Bases y libros › Traer desde el NTEAR (queda en la Bandeja para aprobar).'],

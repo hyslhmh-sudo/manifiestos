@@ -1,0 +1,203 @@
+/**
+ * SISTEMA HyS · CARGA MANUAL de respaldo en cada libro (30/11/2026)
+ * Pedido de Belén: «esto necesito en cada parte del sistema, siempre fue la idea original» (la hoja CARGA MANUAL de MIP).
+ * Si el portal, «Mi establecimiento» o GitHub fallan, se carga una fila simple en la hoja verde «CARGA MANUAL · …» del libro
+ * del módulo (listas para elegir, fechas como 30/11/2026) y el sistema la registra con LA MISMA función que usa la pantalla:
+ * mismas validaciones, mismos avisos, mismo resultado. En ESTADO queda «Registrado» o lo que falta.
+ *
+ * Un solo motor para todos los módulos. Cada formulario se describe en CMM_FORMS (libro, hoja, acción y columnas).
+ * Corre solo cada 6 horas (activador) y desde el menú Sistema HyS › «Registrar ahora las CARGA MANUAL de los módulos».
+ * No envía correos (rige PAUSA_CORREOS). Las fotos y PDF van como enlace de Drive.
+ *
+ * Primera vez: ejecutar instalarCargaManualModulos() (primera función de este archivo).
+ */
+function instalarCargaManualModulos() {
+  const r = cmmPrepararTodo_();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManualModulos').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('procesarCargaManualModulos').timeBased().everyHours(6).create();
+  const t = 'CARGA MANUAL de los módulos lista: ' + r.join(' · ') + '. Se registra sola cada 6 horas.'; Logger.log(t); return t;
+}
+
+const CMM_FILA = 5;           // datos desde la fila 5 (encabezados en la 4)
+const CMM_FILAS = 300;
+const CMM_VERDE = '#C8E6C9';
+const CMM_QUIEN = 'Belén Pellegrini · carga manual';
+
+// ------------------------------------------------------------------ Listas
+const cmmEst_ = () => { try { return listaActivos_().map(x => x.id); } catch (e) { return ['HZT', 'HMH', 'HSST']; } };
+const cmmSiNo = ['Sí', 'No'];
+function cmmPuntos_() { try { return miLeer_('PUNTOS_MUESTREO').filter(p => !/baja/i.test(p.ESTADO)).map(p => p.CODIGO_PUNTO + ' · ' + p.ESTABLECIMIENTO + ' · ' + [p.SITIO, p.UBICACION].filter(Boolean).join(', ')); } catch (e) { return []; } }
+function cmmTanques_() { try { return miLeer_('RESERVORIOS').filter(p => !/baja/i.test(p.ESTADO)).map(p => p.CODIGO_TANQUE + ' · ' + p.ESTABLECIMIENTO + ' · ' + [p.SITIO, p.UBICACION].filter(Boolean).join(', ')); } catch (e) { return []; } }
+function cmmExtintores_() { try { return incLeer_('EXTINTORES', INC.H_EXT).filter(e => e.ID && !/baja/i.test(e.ESTADO || '')).map(e => e.ID + ' · ' + e.ESTABLECIMIENTO + ' · ' + [e.SITIO, e.SECTOR, e.UBICACION].filter(Boolean).join(', ')); } catch (e) { return []; } }
+const cmmCodigo_ = v => String(v || '').split(' · ')[0].trim();   // «EXT-001 · HZT · …» → «EXT-001»
+
+// ------------------------------------------------------------------ Formularios (uno por hoja)
+// Columna: { h: encabezado, k: campo que espera la pantalla, tipo: 'fecha'|'hora'|'lista'|'texto'|'numero'|'enlace'|'foto', lista: [] o función, req: obligatoria }
+const CMM_FORMS = [
+  { id: 'agua_analisis', modulo: '2 · Agua', libro: () => SpreadsheetApp.openById('1OtBttsF4hxIRSRdDTV0oOydo4z9cipt2WKBXVi1JQTI'), hoja: 'CARGA MANUAL · Análisis de agua', accion: 'm_analisis',
+    ayuda: 'Un análisis por fila. Si el resultado todavía no llegó, poné «Pendiente». Con APTA o NO APTA va el enlace al informe del laboratorio (Drive).',
+    est: x => cmmCodigo_(x.CODIGO_PUNTO) && (miLeer_('PUNTOS_MUESTREO').find(p => p.CODIGO_PUNTO === cmmCodigo_(x.CODIGO_PUNTO)) || {}).ESTABLECIMIENTO,
+    campos: [{ h: 'CANILLA (punto de muestreo)', k: 'CODIGO_PUNTO', tipo: 'lista', lista: cmmPuntos_, req: 1, codigo: 1 },
+      { h: 'FECHA DE LA TOMA', k: 'FECHA_TOMA', tipo: 'fecha', req: 1 },
+      { h: 'TIPO DE ANÁLISIS', k: 'TIPO', tipo: 'lista', lista: ['Bacteriológico', 'Fisicoquímico', 'Ambos'] },
+      { h: 'MOTIVO', k: 'MOTIVO', tipo: 'lista', lista: ['Programado', 'Después de una limpieza', 'Control de un NO APTA', 'Reclamo', 'Otro'] },
+      { h: 'LABORATORIO', k: 'LABORATORIO', tipo: 'texto' },
+      { h: 'RESULTADO', k: 'RESULTADO', tipo: 'lista', lista: ['Pendiente', 'APTA', 'NO APTA'] },
+      { h: 'FECHA DEL RESULTADO', k: 'FECHA_RESULTADO', tipo: 'fecha' },
+      { h: 'ENLACE AL INFORME (Drive)', k: 'fotoUrl', tipo: 'enlace' },
+      { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  { id: 'agua_limpieza', modulo: '2 · Agua', libro: () => SpreadsheetApp.openById('1OtBttsF4hxIRSRdDTV0oOydo4z9cipt2WKBXVi1JQTI'), hoja: 'CARGA MANUAL · Limpieza de tanques', accion: 'm_limpieza',
+    ayuda: 'Una limpieza por fila. Va el enlace al formulario de limpieza firmado (foto o PDF en Drive). Agua cargada = 20 % del tanque; lavandina 2 mL por litro.',
+    est: x => (miLeer_('RESERVORIOS').find(p => p.CODIGO_TANQUE === cmmCodigo_(x.CODIGO_TANQUE)) || {}).ESTABLECIMIENTO,
+    campos: [{ h: 'TANQUE O CISTERNA', k: 'CODIGO_TANQUE', tipo: 'lista', lista: cmmTanques_, req: 1, codigo: 1 },
+      { h: 'FECHA', k: 'FECHA', tipo: 'fecha', req: 1 },
+      { h: 'HORA DE CORTE', k: 'HORA_CORTE', tipo: 'hora' }, { h: 'HORA DE REHABILITACIÓN', k: 'HORA_REHABILITACION', tipo: 'hora' },
+      { h: 'AGUA CARGADA (litros)', k: 'AGUA_L', tipo: 'numero' }, { h: 'LAVANDINA (mL)', k: 'LAVANDINA_ML', tipo: 'numero' },
+      { h: 'TAPA', k: 'TAPA', tipo: 'lista', lista: ['Con tapa en buen estado', 'Con tapa dañada', 'Sin tapa'] },
+      { h: '¿SE TOMÓ MUESTRA?', k: 'MUESTRA_TOMADA', tipo: 'lista', lista: cmmSiNo },
+      { h: 'ENLACE AL FORMULARIO FIRMADO (Drive)', k: 'fotoUrl', tipo: 'enlace', req: 1 },
+      { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  { id: 'inc_control', modulo: '7 · Incendio', libro: () => pInc_(), hoja: 'CARGA MANUAL · Control de extintores', accion: 'i_control',
+    ayuda: 'Un equipo por fila. «Todo OK» = las 5 verificaciones bien y carga vigente: no lleva fotos. Si algo está mal, respondé las 5 verificaciones, el vencimiento y las 3 fotos (enlace de Drive a cada una).',
+    est: x => (incLeer_('EXTINTORES', INC.H_EXT).find(e => e.ID === cmmCodigo_(x.ID_EXTINTOR)) || {}).ESTABLECIMIENTO,
+    campos: [{ h: 'EQUIPO', k: 'ID_EXTINTOR', tipo: 'lista', lista: cmmExtintores_, req: 1, codigo: 1 },
+      { h: 'FECHA DEL CONTROL', k: 'FECHA', tipo: 'fecha', req: 1 },
+      { h: '¿TODO OK?', k: 'todoOk', tipo: 'lista', lista: cmmSiNo, req: 1 }]
+      .concat(INC.CHEQUEOS.map(c => ({ h: c[1].toUpperCase(), k: c[0], tipo: 'lista', lista: cmmSiNo })))
+      .concat([{ h: 'VENCE LA CARGA', k: 'VTO_CARGA', tipo: 'fecha' }, { h: 'VENCE LA PRUEBA HIDRÁULICA', k: 'PRUEBA_HIDRAULICA_VENCE', tipo: 'fecha' },
+        { h: 'PROBLEMA (si hay)', k: 'PROBLEMAS', tipo: 'lista', lista: INC.PROBLEMAS }])
+      .concat(INC.FOTOS.map(f => ({ h: 'FOTO ' + f[1].toUpperCase() + ' (enlace de Drive)', k: 'fotos.' + f[0], tipo: 'foto' })))
+      .concat([{ h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }]) },
+  { id: 'inc_novedad', modulo: '7 · Incendio', libro: () => pInc_(), hoja: 'CARGA MANUAL · Novedades de incendio', accion: 'i_novedad',
+    ayuda: 'Una novedad por fila: qué pasó, dónde y un detalle. Si se usó un extintor, elegilo.',
+    est: x => String(x._est || '').trim(),
+    campos: [{ h: 'ESTABLECIMIENTO', k: '_est', tipo: 'lista', lista: cmmEst_, req: 1 },
+      { h: 'QUÉ PASÓ', k: 'TIPO', tipo: 'lista', lista: INC_SRV.TIPOS_NOV, req: 1 },
+      { h: 'SECTOR (dónde)', k: 'SECTOR', tipo: 'texto', req: 1 },
+      { h: 'DETALLE', k: 'DETALLE', tipo: 'texto', req: 1 },
+      { h: 'EXTINTOR USADO (si se usó)', k: 'extintores', tipo: 'lista', lista: cmmExtintores_, codigo: 1, arreglo: 1 },
+      { h: 'FOTO (enlace de Drive)', k: 'foto', tipo: 'foto' }] },
+  { id: 'ges_accion', modulo: '11 · Plan de acción', libro: () => pBC_(), hoja: 'CARGA MANUAL · Plan de acción', accion: 'p_ges_accion',
+    ayuda: 'Una acción por fila: qué se encontró, qué hay que hacer y quién lo hace. Entra al Plan de acción confirmada, con su hallazgo.',
+    campos: [{ h: 'ESTABLECIMIENTO', k: 'ESTABLECIMIENTO', tipo: 'lista', lista: cmmEst_, req: 1 },
+      { h: 'MÓDULO', k: 'MODULO', tipo: 'lista', lista: () => GES.MODULOS, req: 1 },
+      { h: 'QUÉ SE ENCONTRÓ', k: 'HALLAZGO_DESC', tipo: 'texto', req: 1 },
+      { h: 'ACCIÓN (qué hay que hacer)', k: 'ACCION', tipo: 'texto', req: 1 },
+      { h: 'RESPONSABLE', k: 'RESPONSABLE', tipo: 'texto', req: 1 },
+      { h: 'PRIORIDAD', k: 'PRIORIDAD', tipo: 'lista', lista: () => GES.PRIORIDADES },
+      { h: 'PLAZO (días)', k: 'PLAZO_DIAS', tipo: 'numero' },
+      { h: '¿REQUIERE DIRECCIÓN?', k: 'REQUIERE_DIRECCION', tipo: 'lista', lista: cmmSiNo },
+      { h: 'SITIO (si aplica)', k: 'SITIO', tipo: 'texto' },
+      { h: 'FUENTE (norma)', k: 'FUENTE', tipo: 'texto' }],
+    fijo: { ORIGEN: 'Carga manual' }, envolver: 1 }
+];
+
+// ------------------------------------------------------------------ Hojas
+function cmmHoja_(F, ss) {
+  ss = ss || F.libro(); let sh = ss.getSheetByName(F.hoja);
+  const H = F.campos.map(c => c.h + (c.req ? ' *' : '')).concat(['ESTADO (lo escribe el sistema)', 'REGISTRO (sistema)']);
+  if (!sh) sh = ss.insertSheet(F.hoja);
+  if (!String(sh.getRange(4, 1).getValue()) || !sh.getFrozenRows()) {
+    sh.getRange(1, 1).setValue('CARGA MANUAL · ' + F.hoja.replace(/^CARGA MANUAL · /, '') + ' (' + F.modulo + ')').setFontSize(14).setFontWeight('bold').setFontColor('#254F6B');
+    sh.getRange(2, 1).setValue('Respaldo si el portal o «Mi establecimiento» no andan. ' + F.ayuda + ' Completá lo amarillo (* = obligatorio), eligiendo de las listas; fechas como 30/11/2026 y horas como 9:30. ' +
+      'Se registra sola cada 6 horas o desde el menú Sistema HyS › «Registrar ahora las CARGA MANUAL de los módulos», con las mismas reglas que el portal. En ESTADO queda «Registrado» o lo que falta. Lo registrado no se vuelve a cargar.');
+    sh.getRange(2, 1, 1, Math.min(H.length, 10)).merge().setWrap(true).setVerticalAlignment('top'); sh.setRowHeight(2, 70);
+    sh.getRange(4, 1, 1, H.length).setValues([H]).setFontWeight('bold').setBackground('#F3F3F3').setWrap(true).setVerticalAlignment('top');
+    sh.setFrozenRows(4);
+    F.campos.forEach((c, i) => sh.setColumnWidth(i + 1, c.tipo === 'texto' ? 260 : c.tipo === 'lista' && typeof c.lista === 'function' ? 260 : c.tipo === 'enlace' || c.tipo === 'foto' ? 220 : 130));
+    sh.setColumnWidth(H.length - 1, 300); sh.setColumnWidth(H.length, 140);
+    sh.getRange(CMM_FILA, 1, CMM_FILAS, F.campos.length).setBackground('#FFF8D6');
+    sh.getRange(CMM_FILA, H.length - 1, CMM_FILAS, 2).setBackground('#EEEEEE').setFontColor('#555555').setWrap(true);
+    F.campos.forEach((c, i) => { const r = sh.getRange(CMM_FILA, i + 1, CMM_FILAS, 1);
+      if (c.tipo === 'fecha') r.setNumberFormat('dd/mm/yyyy'); else if (c.tipo === 'hora') r.setNumberFormat('@'); else if (c.tipo === 'texto') r.setWrap(true); });
+    try { sh.getRange(CMM_FILA, H.length - 1, CMM_FILAS, 2).protect().setDescription('ESTADO y REGISTRO: los escribe el sistema').setWarningOnly(true); } catch (e) {}
+    sh.setTabColor(CMM_VERDE);
+  }
+  cmmListas_(F, sh);
+  return sh;
+}
+function cmmListas_(F, sh) {
+  F.campos.forEach((c, i) => {
+    const r = sh.getRange(CMM_FILA, i + 1, CMM_FILAS, 1);
+    if (c.tipo === 'fecha') r.setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).setHelpText('Fecha como 30/11/2026').build());
+    else if (c.tipo === 'lista') { const v = (typeof c.lista === 'function' ? c.lista() : c.lista).map(String).filter(Boolean).slice(0, 500);
+      if (v.length) r.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(v, true).setAllowInvalid(false).build()); }
+  });
+}
+function cmmPrepararTodo_() {
+  const out = [], libros = {};
+  CMM_FORMS.forEach(F => { try { const ss = F.libro(), k = ss.getId(); libros[k] = libros[k] || ss; cmmHoja_(F, libros[k]); out.push(F.hoja.replace('CARGA MANUAL · ', '')); }
+    catch (e) { out.push(F.id + ': ' + e.message); } });
+  return out;
+}
+/** Menú Sistema HyS › «Actualizar las listas de las CARGA MANUAL» (después de sumar un equipo, un tanque o una canilla). */
+function actualizarListasCargaManualModulos() { const r = cmmPrepararTodo_(); try { SpreadsheetApp.getActiveSpreadsheet().toast('Listas actualizadas: ' + r.length + ' hojas.', 'Sistema HyS', 6); } catch (e) {} return r; }
+
+// ------------------------------------------------------------------ Registro
+function cmmFecha_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : (String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ? String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (m, d, mm, y) => y + '-' + ('0' + mm).slice(-2) + '-' + ('0' + d).slice(-2)) : ''); }
+function cmmHora_(v) { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'HH:mm'); const m = String(v || '').trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); return m && +m[1] < 24 ? ('0' + m[1]).slice(-2) + ':' + (m[2] || '00') : ''; }
+// Foto de un enlace de Drive → «data:…;base64,…» (lo que espera la pantalla)
+function cmmFotoDrive_(url) {
+  const id = (String(url || '').match(/[-\w]{25,}/) || [])[0]; if (!id) throw new Error('El enlace de la foto no es de Drive: ' + url);
+  const b = DriveApp.getFileById(id).getBlob(); return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
+}
+function cmmLlamar_(accion, est, x) {
+  const d = { accion: accion, est: est || '', datos: x, _yo: { nombre: '', maestra: true, servicio: '', todo: true } };
+  const acc = { ok: true, maestra: true, modulos: typeof ACC_MODULOS !== 'undefined' ? ACC_MODULOS.slice() : [], nombre: '', inc: { alta: true, control: true, novedades: true } };
+  try { DP_ = { accion: accion, est: est || '' }; } catch (e) {}
+  if (accion.indexOf('p_') === 0) return portalAccion_(d);
+  if (!est_(est)) return { ok: false, mensaje: 'Establecimiento desconocido: ' + (est || 's/d') + '.' };
+  if (accion.indexOf('i_') === 0) return incRed_(d, acc);
+  if (accion.indexOf('r_') === 0) return radRed_(d);
+  if (accion.indexOf('k_') === 0) return cocRed_(d);
+  if (accion.indexOf('q_') === 0) return qRed_(d, acc);
+  if (/^m_caps_/.test(accion)) return capsRelRed_(d, acc);
+  if (/^m_plg_insp_/.test(accion)) return plgInspRed_(d, acc);
+  if (accion.indexOf('m_') === 0) return miRed_(d);
+  return { ok: false, mensaje: 'Acción desconocida: ' + accion };
+}
+
+/** Registra lo cargado en todas las hojas CARGA MANUAL de los módulos. Cada 6 horas y desde el menú. */
+function procesarCargaManualModulos() {
+  const out = [], libros = {};
+  CMM_FORMS.forEach(F => {
+    let ok = 0, mal = 0;
+    try {
+      const ss = F.libro(), k = ss.getId(); libros[k] = libros[k] || ss;
+      const sh = libros[k].getSheetByName(F.hoja); if (!sh || sh.getLastRow() < CMM_FILA) return;
+      const n = F.campos.length, V = sh.getRange(CMM_FILA, 1, sh.getLastRow() - CMM_FILA + 1, n + 2).getValues();
+      V.forEach((r, i) => {
+        if (!r.slice(0, n).some(v => String(v).trim()) || /^registrad/i.test(String(r[n]))) return;
+        const set = (estado, reg) => sh.getRange(CMM_FILA + i, n + 1, 1, 2).setValues([[estado, reg || '']]);
+        try {
+          const x = Object.assign({ quien: CMM_QUIEN }, F.fijo || {}), falta = [];
+          F.campos.forEach((c, j) => {
+            let v = r[j]; const vacio = v === '' || v == null;
+            if (vacio) { if (c.req) falta.push(c.h.toLowerCase()); return; }
+            if (c.tipo === 'fecha') { v = cmmFecha_(v); if (!v) { falta.push(c.h.toLowerCase() + ' (fecha como 30/11/2026)'); return; } }
+            else if (c.tipo === 'hora') v = cmmHora_(v);
+            else if (c.tipo === 'numero') v = String(v).replace(',', '.');
+            else if (c.tipo === 'foto') v = cmmFotoDrive_(v);
+            else v = String(v).trim();
+            if (c.codigo) v = cmmCodigo_(v);
+            if (c.arreglo) v = [v];
+            if (c.k === 'todoOk') v = v === 'Sí';
+            if (c.k === 'PROBLEMAS') v = [v];
+            if (c.k.indexOf('.') > 0) { const p = c.k.split('.'); x[p[0]] = x[p[0]] || {}; x[p[0]][p[1]] = v; } else x[c.k] = v;
+          });
+          if (falta.length) { set('Falta: ' + falta.join(', ')); mal++; return; }
+          const est = F.est ? F.est(x) : x.ESTABLECIMIENTO; delete x._est;
+          const res = cmmLlamar_(F.accion, est, F.envolver ? { datos: x, quien: CMM_QUIEN } : x) || {};
+          if (res.ok === false) { set('No se registró: ' + (res.mensaje || res.error || 'error')); mal++; return; }
+          set('Registrado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + (res.aviso ? ' · ' + res.aviso : ''), String(res.id || res.ID || (res.accion && res.accion.ID) || ''));
+          ok++;
+        } catch (e) { set('No se pudo registrar: ' + e.message); mal++; }
+      });
+    } catch (e) { out.push(F.hoja + ': ' + e.message); return; }
+    if (ok || mal) out.push(F.hoja.replace('CARGA MANUAL · ', '') + ': ' + ok + ' registrada(s)' + (mal ? ', ' + mal + ' para corregir' : ''));
+  });
+  if (out.length && typeof pcBump_ === 'function') try { pcBump_(); } catch (e) {}
+  const t = out.length ? out.join(' · ') : 'Nada nuevo en las CARGA MANUAL de los módulos.';
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(t, 'Sistema HyS', 10); } catch (e) {}
+  Logger.log(t); return t;
+}
