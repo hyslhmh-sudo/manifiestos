@@ -104,16 +104,16 @@ const MIP_CM_HYS = 'Belén Pellegrini (HyS)';
 const MIP_CM_FILA = 5;   // los datos empiezan en la fila 5 (encabezados en la 4)
 
 function cmMipPreparar_(ss) {
-  let sh = ss.getSheetByName(MIP_CM_HOJA);
-  if (!sh) {
-    sh = ss.insertSheet(MIP_CM_HOJA, 1);
+  let sh = ss.getSheetByName(MIP_CM_HOJA), nueva = false;
+  if (!sh) { sh = ss.insertSheet(MIP_CM_HOJA, 1); nueva = true; }
+  if (nueva || !String(sh.getRange(4, 1).getValue()) || !sh.getFrozenRows()) {   // arma o completa el formato (se puede repetir sin perder datos)
     sh.getRange(1, 1).setValue('CARGA MANUAL · respaldo si la app no anda').setFontSize(14).setFontWeight('bold').setFontColor('#254F6B');
     sh.getRange(2, 1).setValue('Una fila por cosa. Completá lo amarillo: elegí de las listas y escribí la fecha como 30/11/2026 y la hora como 9:30. ' +
       'Visita: lugar, plaga y resultado. Saneamiento: lugar y qué se hizo (resultado «continúa» o «terminado»). Tarea de HyS: lugar, tipo de tarea y qué se hizo. Aviso de plaga: lugar, plaga y qué se vio. ' +
       'El sistema la registra sola cada 6 horas (o en el momento desde el menú MIPyV) y escribe «Registrado» o qué falta en ESTADO. Lo registrado no se vuelve a cargar.');
     sh.getRange(2, 1, 1, 12).merge().setWrap(true).setVerticalAlignment('top'); sh.setRowHeight(2, 64);
     sh.getRange(4, 1, 1, MIP_CM_H.length).setValues([MIP_CM_H]).setFontWeight('bold').setBackground('#F3F3F3').setWrap(true);
-    sh.setFrozenRows(4); sh.setFrozenColumns(1);
+    sh.setFrozenRows(4);
     const w = [190, 95, 80, 80, 170, 150, 190, 170, 150, 170, 120, 190, 170, 320, 260, 120, 200, 260, 140];
     w.forEach((x, i) => sh.setColumnWidth(i + 1, x));
     sh.getRange(MIP_CM_FILA, 1, 300, 17).setBackground('#FFF8D6');
