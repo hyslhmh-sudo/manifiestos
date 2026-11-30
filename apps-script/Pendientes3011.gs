@@ -1,4 +1,19 @@
 /**
+ * 30/11/2026 · Una sola vez (Belén: «¿y dónde están en mi portal?»). Suma a BASE COMÚN › LIBROS la carpeta de carteles y la planilla de
+ * listas de distribución, módulo «Mensajes de seguridad», para que aparezcan en el portal › Más › Libros y carpetas. No envía nada.
+ */
+function sumarCartelesLibros3011() {
+  const sh = pBC_().getSheetByName(LIB.HOJA), L = libLeer_(sh, LIB.H), ya = {}, hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); L.forEach(o => ya[String(o.ID).trim()] = 1);
+  const filas = [
+    { MODULO: 'Mensajes de seguridad', TIPO: 'Carpeta', NOMBRE: 'CARTELES HyS · Mensajes de seguridad', QUE_SE_HACE_ACA: 'Carteles de HyS para el mensaje de seguridad de cada lunes. Subí acá cada cartel nuevo.', ID: '188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', URL: 'https://drive.google.com/drive/folders/188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', MARCAR: '', ACTUALIZADO: hoy },
+    { MODULO: 'Mensajes de seguridad', TIPO: 'Libro', NOMBRE: 'LISTAS DE DISTRIBUCIÓN · Mensajes de seguridad (v0)', QUE_SE_HACE_ACA: 'Correos por hospital y servicio y listas de distribución (Extintores, Evacuación, Residuos…). Lo amarillo de LISTAS se completa.', ID: '1r9BcIA-HwOfxMknyGX5vS_rqjvmFWB4sRX2gYCrxKhE', URL: 'https://docs.google.com/spreadsheets/d/1r9BcIA-HwOfxMknyGX5vS_rqjvmFWB4sRX2gYCrxKhE/edit', MARCAR: 'No', ACTUALIZADO: hoy }
+  ].filter(o => !ya[o.ID]);
+  if (filas.length) sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, filas.length, LIB.H.length).setValues(filas.map(o => LIB.H.map(h => o[h] == null ? '' : o[h])));
+  if (typeof pcBump_ === 'function') try { pcBump_(); } catch (e) {}
+  const t = 'Mensajes de seguridad en Libros y carpetas: ' + filas.length + ' fila(s) nueva(s).'; Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez. Decisiones de Belén en la hoja «Pendientes de Belén · Plan de acción y Bandeja» (Claude Sheets, 30/11):
  * - Responsable «Belén Pellegrini» en AC-0042 a AC-0047 (inscripción como generador y DDJJ de residuos de HZT, HMH y HSST).
  * - Bandeja: confirma 10 hallazgos (pasan al Plan de acción, responsable Belén Pellegrini, con la acción que propone su regla).
