@@ -16,7 +16,7 @@ var PAUSA_CORREOS = true;
 // Correos: solo los de la agenda (Agenda.gs), desde belenpellegrini.hys@gmail.com. Ningún otro sale solo.
 // Si el portal falla, el mismo tablero queda en la hoja TABLERO.
 // =====================================================================
-const VERSION_CAP = '2026-11-11 · 5.25';
+const VERSION_CAP = '2026-11-23 · 5.28';
 const PORTAL_API = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // portal HyS: valida la clave
 const ZONA = 'America/Argentina/Buenos_Aires';
 const ID = {
@@ -1235,7 +1235,9 @@ function resumenDictado_(o) {
   const v = ventana_(o);
   return { id: o.ID_DICTADO, codigo: o.CODIGO, encuentro: o.ENCUENTRO_N, fecha: dma_(isoDe_(o.FECHA)), hora: hhmm_(o.HORA_INICIO), horaFin: hhmm_(o.HORA_FIN), modalidad: o.MODALIDAD, lugar: o.LUGAR, servicios: o.SERVICIO_DESTINO,
     organizador: o.ORGANIZADOR, institucion: o.INSTITUCION, disertantes: o.DISERTANTES, firmantes: o.FIRMANTES, abre: fmt_(v.abre), cierra: fmt_(v.cierra), link: linkPub_('d=' + encodeURIComponent(o.ID_DICTADO)), qr: qrDe_(linkPub_('d=' + encodeURIComponent(o.ID_DICTADO))),
-    linkInscripcion: vacio_(o.LINK_INSCRIPCION) ? '' : linkPub_('i=' + encodeURIComponent(o.ID_DICTADO)), qrInscripcion: vacio_(o.LINK_INSCRIPCION) ? '' : qrDe_(linkPub_('i=' + encodeURIComponent(o.ID_DICTADO))), cierreInscripcion: o.CIERRE_INSCRIPCION, cupo: o.CUPO_PRESENCIAL, estado: o.ESTADO, observaciones: o.OBSERVACIONES };
+    linkInscripcion: vacio_(o.LINK_INSCRIPCION) ? '' : linkPub_('i=' + encodeURIComponent(o.ID_DICTADO)), qrInscripcion: vacio_(o.LINK_INSCRIPCION) ? '' : qrDe_(linkPub_('i=' + encodeURIComponent(o.ID_DICTADO))), cierreInscripcion: o.CIERRE_INSCRIPCION, cupo: o.CUPO_PRESENCIAL, estado: o.ESTADO, observaciones: o.OBSERVACIONES,
+    // 15/11/2026: la palabra clave tal como está en DICTADOS, solo para el portal (con clave). Las páginas públicas nunca la reciben.
+    palabraClave: vacio_(o.PALABRA_CLAVE) ? '' : String(o.PALABRA_CLAVE).trim() };
 }
 function textoWhatsapp_(cap, o) {
   // Un solo link por mensaje, para que nadie use el equivocado:
@@ -1325,6 +1327,7 @@ function dictadosLista_(d) {
   const desde = new Date(Date.now() - (num_(d && d.dias) || 30) * 864e5);
   const lista = D.filas.map(r => obj_(D, r)).filter(o => o.ID_DICTADO && ventana_(o).cierra >= desde).map(o => {
     const x = resumenDictado_(o); x.nombre = nom[o.CODIGO] || o.CODIGO; x.inscriptos = ins[o.ID_DICTADO] || 0; x.asistentes = Object.keys(asis[o.ID_DICTADO] || {}).length;
+    x.palabra = vacio_(o.PALABRA_CLAVE) ? '' : String(o.PALABRA_CLAVE).trim();   // 23/11/2026: palabra clave visible en 9 · Dictados (solo el portal, que pide la clave)
     const v = ventana_(o), ahora = new Date(); x.ahora = /cancel|suspend/i.test(o.ESTADO) ? o.ESTADO : ahora < v.abre ? 'Próximo' : ahora <= v.cierra ? 'Registro abierto' : 'Cerrado';
     x.whatsapp = textoWhatsapp_(caps[o.CODIGO] || { NOMBRE: x.nombre, ENCUENTROS: 1 }, o); return x;
   }).sort((a, b) => fechaHora_(a.abre) - fechaHora_(b.abre));

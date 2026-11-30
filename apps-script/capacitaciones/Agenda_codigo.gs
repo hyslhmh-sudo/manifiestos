@@ -12,8 +12,10 @@
 // 04/11/2026 (7.2): los recordatorios de las clases abiertas y de los programas salen en UN correo por clase
 // con los inscriptos en copia oculta (uno para presenciales y otro para virtuales, en tandas de 45),
 // no uno por persona. La confirmación de cada inscripción y los avisos a jefaturas siguen siendo individuales.
+// 13/11/2026 (7.3): si la cuota diaria de Google no alcanza para una tanda, el recordatorio queda como BORRADOR en Gmail
+// (desde Gmail no hay ese límite), con aviso en _AVISOS; las personas quedan marcadas «(borrador)» y no se reintenta.
 // =====================================================================
-const VERSION_F7 = '2026-11-04 · 7.2';
+const VERSION_F7 = '2026-11-13 · 7.3';
 const AGENDA_WEB = 'https://hyslhmh-sudo.github.io/capacitaciones/agenda.html';
 const CORREO_HYS = 'belenpellegrini.hys@gmail.com';
 const REMITENTE = 'Higiene y Seguridad Laboral · HZT / HMH';
@@ -697,25 +699,34 @@ function recordarCco_(pend, I, correoDe, marca, ahora, armar, idTurno, idDic, co
       const tanda = con.slice(i, i + CCO_TANDA), m = armar(mod), total = Math.ceil(con.length / CCO_TANDA);
       const ok = enviarCco_(tanda.map(x => x._para), m.asunto, m.html, m.tipo + (total > 1 ? ' · tanda ' + (i / CCO_TANDA + 1) + ' de ' + total : ''), idTurno, idDic, codigo);
       if (!ok) break;
-      tanda.forEach(x => marcar(x)); n += tanda.length;
+      tanda.forEach(x => marcar(x, ok === 'borrador' ? '(borrador)' : '')); n += tanda.length;
     }
   });
   return n;
 }
 // Un correo desde belenpellegrini.hys@gmail.com, dirigido a esa misma casilla, con la lista en copia oculta.
 // Una sola fila en _MENSAJES («N en copia oculta»; los correos en DETALLE).
+// 13/11/2026: si la cuota del día no alcanza, queda como borrador en Gmail (devuelve 'borrador') y se avisa en _AVISOS.
 function enviarCco_(lista, asunto, html, tipo, idTurno, idDictado, codigo) {
   lista = lista.filter(correoOk_).filter((x, i, a) => a.indexOf(x) === i);
-  const reg = (estado, det) => agregar_(tabla_('_MENSAJES'), [{ ID_MENSAJE: uid_('MSG', ''), FECHA: ahoraTxt_(), TIPO: tipo, CANAL: 'Correo', DESTINATARIOS: lista.length + ' en copia oculta',
-    ID_DICTADO: idDictado || '', CODIGO: codigo || '', ASUNTO: asunto, ESTADO: estado, QUIEN: 'Agenda (automático)', ID_TURNO: idTurno || '', DETALLE: (det ? det + ' · ' : '') + lista.join(', ').slice(0, 45000) }]);
+  const reg = (estado, det, borr) => agregar_(tabla_('_MENSAJES'), [{ ID_MENSAJE: uid_('MSG', ''), FECHA: ahoraTxt_(), TIPO: tipo, CANAL: 'Correo', DESTINATARIOS: lista.length + ' en copia oculta',
+    ID_DICTADO: idDictado || '', CODIGO: codigo || '', ASUNTO: asunto, ESTADO: estado, QUIEN: 'Agenda (automático)', ID_TURNO: idTurno || '', DETALLE: (det ? det + ' · ' : '') + lista.join(', ').slice(0, 45000), ID_BORRADOR: borr || '' }]);
   if (!lista.length) return true;
   if (typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) { reg('No enviado: correos pausados'); return false; }
   if (!puedeEnviar_()) { reg('No enviado: falta «Enviar como» ' + CORREO_HYS); aviso_('Correo de la agenda sin enviar', '_MENSAJES', idTurno || '', 'Falta configurar ' + CORREO_HYS + ' como «Enviar como» en el Gmail de la cuenta del libro.'); return false; }
+  const plano = html.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/\n{3,}/g, '\n\n');
+  const opc = { from: CORREO_HYS, name: REMITENTE, htmlBody: html, replyTo: CORREO_HYS, bcc: lista.join(',') };
   const cuota = cuotaHoy_();   // sin MailApp (pediría otro permiso): cuenta lo enviado hoy en _MENSAJES (Código.gs)
-  if (cuota < lista.length + 1) { reg('No enviado: no alcanza la cuota diaria de Google', 'Quedaban ' + cuota + ' envíos; se reintenta a la hora siguiente'); return false; }
+  if (cuota < lista.length + 1) {
+    try {
+      const b = GmailApp.createDraft(CORREO_HYS, asunto, plano, opc), link = 'https://mail.google.com/mail/u/0/#drafts?compose=' + b.getMessage().getId();
+      reg('Borrador', 'No alcanzaba la cuota diaria de Google (quedaban ' + cuota + '): enviarlo desde Gmail › Borradores · ' + link, link);
+      aviso_('Recordatorio en borrador: enviarlo desde Gmail', '_MENSAJES', idTurno || '', asunto + ' · ' + lista.length + ' en copia oculta · Gmail › Borradores');
+      return 'borrador';
+    } catch (e) { reg('No enviado: no alcanza la cuota diaria de Google', 'Quedaban ' + cuota + ' envíos; tampoco se pudo dejar como borrador (' + e.message + ')'); return false; }
+  }
   try {
-    GmailApp.sendEmail(CORREO_HYS, asunto, html.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/\n{3,}/g, '\n\n'),
-      { from: CORREO_HYS, name: REMITENTE, htmlBody: html, replyTo: CORREO_HYS, bcc: lista.join(',') });
+    GmailApp.sendEmail(CORREO_HYS, asunto, plano, opc);
     reg('Enviado'); return true;
   } catch (e) { reg('Error: ' + e.message); aviso_('Error al enviar un recordatorio en copia oculta', '_MENSAJES', idTurno || '', e.message); return false; }
 }

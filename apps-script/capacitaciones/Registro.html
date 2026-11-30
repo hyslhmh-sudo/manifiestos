@@ -370,12 +370,33 @@
 
   // ---------- Certificado: se arma la primera vez que se descarga
   function mostrarCert() { $('certBox').hidden = !CERT; if (CERT) $('bCert').textContent = CERT_TIT; }
-  function descargarCert(btn) {
-    llamar('certDescargarAhora', Object.assign({ codigo: CERT }, buscado), r => {
-      const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn'; a.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none';
-      a.textContent = 'Abrir el PDF'; btn.replaceWith(a);
-    }, btn);
+  // 13/11/2026: el PDF se abre solo en una pestaña nueva. La pestaña se abre en el momento del toque (así el navegador no la bloquea)
+  // y, cuando el PDF está listo, se carga ahí. Si el navegador no la dejó abrir, queda un botón verde para abrirlo.
+  function ventanaPdf() {
+    try {
+      const w = window.open('', '_blank');
+      if (w) w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tu certificado</title></head><body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#0D313F;display:flex;align-items:center;justify-content:center;min-height:90vh;text-align:center;padding:20px"><div><p style="font-size:21px;font-weight:bold;margin:0 0 10px">Estamos armando tu certificado…</p><p style="font-size:16px;margin:0">Puede tardar hasta 20 segundos. No cierres esta pestaña: el PDF se abre acá solo.</p></div></body></html>');
+      return w;
+    } catch (e) { return null; }
   }
+  function pdfListo(url, btn, w, chico) {
+    let abierto = false;
+    if (w && !w.closed) { try { w.location.href = url; abierto = true; } catch (e) { /* queda el botón */ } }
+    const box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;gap:6px;width:100%';
+    const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = chico ? 'btn chico' : 'btn';
+    a.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none;background:#1E6B42;color:#fff';
+    a.textContent = abierto ? 'Abrir de nuevo el certificado (PDF)' : 'Tu certificado está listo: tocá acá para abrirlo';
+    const p = document.createElement('span'); p.style.cssText = 'font-size:13px;color:#4F616B';
+    p.textContent = abierto ? 'Se abrió en otra pestaña. Si no lo ves, tocá el botón verde.' : 'Tocá el botón verde para ver y descargar tu PDF.';
+    box.appendChild(a); box.appendChild(p); btn.replaceWith(box);
+  }
+  function pedirPdf(fn, arg, btn, chico) {
+    const w = ventanaPdf(), t0 = btn.textContent; btn.disabled = true; btn.textContent = 'Armando tu certificado… (hasta 20 segundos)'; error('');
+    const mal = t => { if (w) { try { w.close(); } catch (e) { /* nada */ } } btn.disabled = false; btn.textContent = t0; error(t); };
+    google.script.run.withSuccessHandler(r => { if (!r || r.ok === false || !r.url) return mal((r && r.error) || 'No se pudo armar el PDF. Probá de nuevo en un rato.'); pdfListo(r.url, btn, w, chico); })
+      .withFailureHandler(() => mal('No se pudo conectar. Revisá tu conexión y probá de nuevo.'))[fn](arg);
+  }
+  function descargarCert(btn) { pedirPdf('certDescargarAhora', Object.assign({ codigo: CERT }, buscado), btn, false); }
   $('bCert').onclick = () => descargarCert($('bCert'));
 
   // ---------- Inscripción previa
