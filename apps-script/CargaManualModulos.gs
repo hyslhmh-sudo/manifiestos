@@ -178,8 +178,85 @@ const CMM_FORMS = [
       { h: 'TIPO', k: 'TIPO', tipo: 'lista', lista: ['Manual', 'Guía', 'POE', 'Protocolo', 'PTS', 'Plan', 'Formulario', 'Otro'] },
       { h: 'CÓDIGO', k: 'CODIGO', tipo: 'texto' }, { h: 'TÍTULO', k: 'TITULO', tipo: 'texto', req: 1 }, { h: 'VERSIÓN', k: 'VERSION', tipo: 'texto' },
       { h: 'VIGENTE DESDE', k: 'FECHA_VIGENCIA', tipo: 'fecha' }, { h: 'VENCE (si vence)', k: 'FECHA_VENCIMIENTO', tipo: 'fecha' },
-      { h: 'ENLACE AL PDF (Drive)', k: 'url', tipo: 'enlace', req: 1 }, { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] }
+      { h: 'ENLACE AL PDF (Drive)', k: 'url', tipo: 'enlace', req: 1 }, { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
+  // 6 · Relevamiento de CAPS (RelevCaps.gs): dos hojas que se unen por el N.º DE CARGA. Primero los locales, después el relevamiento.
+  { id: 'caps_loc', modulo: '6 · Relevamiento de CAPS', libro: () => capsLibro_(), hoja: 'CARGA MANUAL · Locales de CAPS', soloDatos: 1,
+    ayuda: 'Un local por fila (consultorio, baño, depósito…). El N.º DE CARGA es el mismo que ponés en la hoja «CARGA MANUAL · Relevamiento de CAPS» (1, 2, 3…). Los tachos se anotan por color de bolsa; los que no digas «sin tapa» o «sin pedal» quedan «con tapa a pedal». Las preguntas de baño solo van si el local es un baño. Estas filas se registran junto con el relevamiento.',
+    campos: [{ h: 'N.º DE CARGA', k: 'CARGA', tipo: 'texto', req: 1 },
+      { h: 'QUÉ ES EL LOCAL', k: 'FUNCION', tipo: 'lista', lista: () => capsListas_().funciones, req: 1 }, { h: 'SI ES «OTRO», CUÁL', k: 'FUNCION_OTRA', tipo: 'texto' },
+      { h: 'NOMBRE O NÚMERO (opcional)', k: 'NOMBRE', tipo: 'texto' },
+      { h: 'TACHOS CON BOLSA NEGRA', k: 'T_NEGRA', tipo: 'numero' }, { h: 'TACHOS CON BOLSA ROJA', k: 'T_ROJA', tipo: 'numero' }, { h: 'TACHOS CON BOLSA AMARILLA', k: 'T_AMARILLA', tipo: 'numero' },
+      { h: 'TACHOS CON OTRA BOLSA', k: 'T_OTRA', tipo: 'numero' }, { h: 'TACHOS SIN BOLSA', k: 'T_SIN', tipo: 'numero' },
+      { h: 'DE ESOS, ¿CUÁNTOS SIN TAPA?', k: 'T_SIN_TAPA', tipo: 'numero' }, { h: 'DE ESOS, ¿CUÁNTOS CON TAPA SIN PEDAL?', k: 'T_SIN_PEDAL', tipo: 'numero' },
+      { h: '¿CERRADURA ROTA?', k: 'CERRADURA_ROTA', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'], req: 1 }, { h: 'CUÁL CERRADURA', k: 'CERRADURA_CUAL', tipo: 'texto' },
+      { h: '¿VIDRIO ROTO O RAJADO?', k: 'VIDRIO_ROTO', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'], req: 1 }, { h: 'CUÁL VIDRIO', k: 'VIDRIO_CUAL', tipo: 'texto' },
+      { h: 'BAÑO: PARA QUIÉN', k: 'BANO_PARA', tipo: 'lista', lista: ['Público', 'Personal', 'Adaptado (silla de ruedas)'] },
+      { h: 'BAÑO: ¿FUNCIONA EL INODORO?', k: 'BANO_INODORO', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'] }, { h: 'BAÑO: ¿FUNCIONA EL LAVATORIO?', k: 'BANO_LAVATORIO', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'] },
+      { h: 'BAÑO: ¿HAY JABÓN?', k: 'BANO_JABON', tipo: 'lista', lista: cmmSiNo }, { h: 'BAÑO: ¿TOALLAS O SECADOR?', k: 'BANO_TOALLAS', tipo: 'lista', lista: cmmSiNo },
+      { h: 'BAÑO ADAPTADO: ¿BARRAS DE APOYO?', k: 'BANO_BARRAS', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'] },
+      { h: 'ESTADO GENERAL', k: 'ESTADO_GENERAL', tipo: 'lista', lista: ['Bueno', 'Regular', 'Malo'], req: 1 },
+      { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }, { h: 'ENLACE A LA FOTO (Drive)', k: 'foto', tipo: 'foto' }] },
+  { id: 'caps_rel', modulo: '6 · Relevamiento de CAPS', libro: () => capsLibro_(), hoja: 'CARGA MANUAL · Relevamiento de CAPS', accion: 'm_caps_guardar',
+    ayuda: 'Un relevamiento por fila. Primero cargá los locales en la hoja «CARGA MANUAL · Locales de CAPS» con el mismo N.º DE CARGA. Un relevamiento nuevo del mismo CAPS deja al anterior «Reemplazado».',
+    est: () => 'HZT', fn: (est, x) => cmmCapsGuardar_(x),
+    campos: [{ h: 'N.º DE CARGA', k: 'CARGA', tipo: 'texto', req: 1 },
+      { h: 'CAPS', k: 'CAPS', tipo: 'lista', lista: () => capsListas_().caps.map(capsNombre_), req: 1 }, { h: 'FECHA', k: 'FECHA', tipo: 'fecha', req: 1 },
+      { h: 'QUIÉN RELEVÓ', k: 'quien', tipo: 'texto' }, { h: 'QUIÉN ACOMPAÑÓ', k: 'ACOMPANO', tipo: 'texto' },
+      { h: 'COORDINADOR', k: 'COORDINADOR', tipo: 'texto' }, { h: 'TELÉFONO DEL COORDINADOR', k: 'COORD_TEL', tipo: 'texto' }, { h: 'HORARIO DEL CAPS', k: 'HORARIO', tipo: 'texto' },
+      { h: '¿ESCALONES EN LA ENTRADA?', k: 'ESCALONES', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'], req: 1 }, { h: '¿RAMPA?', k: 'RAMPA', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'], req: 1 },
+      { h: 'SI HAY RAMPA: ¿BARANDA?', k: 'RAMPA_BARANDA', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'] },
+      { h: '¿USAN BOLSA ROJA?', k: 'BOLSA_ROJA', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'], req: 1 }, { h: '¿USAN BOLSA AMARILLA?', k: 'BOLSA_AMARILLA', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'], req: 1 },
+      { h: '¿LIBRO DE ACTAS DE MANIFIESTOS?', k: 'LIBRO_ACTAS', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'], req: 1 },
+      { h: '¿HAY DEPÓSITO DE RESIDUOS?', k: 'DEPOSITO', tipo: 'lista', lista: cmmSiNo, req: 1 },
+      { h: 'DEPÓSITO: ¿ES SOLO PARA RESIDUOS?', k: 'DEPOSITO_COMPARTE', tipo: 'lista', lista: ['Es exclusivo', 'Se comparte con un baño', 'Se comparte con la sala de máquinas', 'Se comparte con otro lugar'] },
+      { h: 'SI SE COMPARTE CON OTRO LUGAR, CUÁL', k: 'DEPOSITO_COMPARTE_CUAL', tipo: 'texto' }, { h: 'DEPÓSITO: ¿TIENE LLAVE?', k: 'DEPOSITO_LLAVE', tipo: 'lista', lista: ['Sí', 'No', 'No pude ver'] },
+      { h: 'SI NO HAY DEPÓSITO: DÓNDE LOS GUARDAN', k: 'DEPOSITO_DONDE', tipo: 'texto' },
+      { h: '¿LA MUCAMA TIENE CARRO?', k: 'CARRO', tipo: 'lista', lista: cmmSiNo, req: 1 }, { h: 'ESTADO DEL CARRO', k: 'CARRO_ESTADO', tipo: 'lista', lista: ['Bueno', 'Regular', 'Malo'] },
+      { h: '¿CÓMO RETIRA IMPEESA LOS RESIDUOS?', k: 'RETIRO', tipo: 'lista', lista: ['La empresa entra al CAPS a buscarlos', 'La mucama se los lleva afuera', 'No sabe'], req: 1 },
+      { h: '¿POR QUÉ PUERTA SALEN?', k: 'RETIRO_PUERTA', tipo: 'lista', lista: ['Puerta principal', 'Puerta trasera', 'Puerta lateral', 'Otra', 'No sabe'], req: 1 },
+      { h: 'SI ES «OTRA», CUÁL', k: 'RETIRO_PUERTA_CUAL', tipo: 'texto' },
+      { h: '¿SE HABLÓ CON EL COORDINADOR?', k: 'COORD_HABLO', tipo: 'lista', lista: cmmSiNo, req: 1 }, { h: 'SI NO, ¿POR QUÉ?', k: 'COORD_MOTIVO', tipo: 'texto' },
+      { h: '¿HAY CALORAMAS?', k: 'CALORAMAS', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'] }, { h: 'CALORAMAS: QUIÉN LOS LIMPIA', k: 'CALORAMAS_QUIEN', tipo: 'texto' }, { h: 'CALORAMAS: ÚLTIMA LIMPIEZA', k: 'CALORAMAS_ULTIMA', tipo: 'texto' },
+      { h: '¿HAY CALDERA?', k: 'CALDERA', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'] }, { h: 'CALDERA: QUIÉN LE HACE EL MANTENIMIENTO', k: 'CALDERA_QUIEN', tipo: 'texto' },
+      { h: 'CALDERA: ÚLTIMO MANTENIMIENTO', k: 'CALDERA_ULTIMA', tipo: 'texto' }, { h: 'CALDERA: ¿CONSTANCIA?', k: 'CALDERA_CONSTANCIA', tipo: 'lista', lista: ['Sí', 'No', 'No sabe'] },
+      { h: 'OTROS PROBLEMAS (coordinador)', k: 'COORD_OTROS', tipo: 'texto' }, { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' },
+      { h: 'FOTO DE LA ENTRADA (Drive)', k: 'fotoEntrada', tipo: 'foto' }, { h: 'FOTO DEL LIBRO DE ACTAS (Drive)', k: 'fotoLibro', tipo: 'foto' },
+      { h: 'FOTO DEL DEPÓSITO (Drive)', k: 'fotoDeposito', tipo: 'foto' }, { h: 'FOTO DE LA PUERTA DE RESIDUOS (Drive)', k: 'fotoPuerta', tipo: 'foto' },
+      { h: 'FOTO DE LA CONSTANCIA DE CALDERA (Drive)', k: 'fotoConstancia', tipo: 'foto' }] }
 ];
+
+// Relevamiento de CAPS: junta los locales con el mismo N.º DE CARGA, arma los tachos y guarda con capsGuardar_ (lo mismo que «Mi establecimiento»)
+function cmmCapsGuardar_(x) {
+  const FL = CMM_FORMS.find(f => f.id === 'caps_loc'), sh = capsLibro_().getSheetByName(FL.hoja);
+  if (!sh || sh.getLastRow() < CMM_FILA) return { ok: false, mensaje: 'No hay locales en la hoja «' + FL.hoja + '».' };
+  const n = FL.campos.length, V = sh.getRange(CMM_FILA, 1, sh.getLastRow() - CMM_FILA + 1, n + 2).getValues(), carga = String(x.CARGA).trim();
+  const filas = [], locales = [], errores = [];
+  V.forEach((r, i) => {
+    if (String(r[0]).trim() !== carga || /^registrad/i.test(String(r[n]))) return;
+    const p = cmmParse_(FL, r); filas.push(CMM_FILA + i);
+    if (p.falta.length) { errores.push('local de la fila ' + (CMM_FILA + i) + ': falta ' + p.falta.join(', ')); return; }
+    const l = p.x, num = k => Math.max(0, Math.round(Number(l[k]) || 0)), tachos = [];
+    [['T_NEGRA', 'Negra'], ['T_ROJA', 'Roja'], ['T_AMARILLA', 'Amarilla'], ['T_OTRA', 'Otra'], ['T_SIN', 'Sin bolsa']].forEach(b => { for (let j = 0; j < num(b[0]); j++) tachos.push({ BOLSA: b[1] }); });
+    let st = num('T_SIN_TAPA'), sp = num('T_SIN_PEDAL');
+    if (st + sp > tachos.length) { errores.push('local de la fila ' + (CMM_FILA + i) + ': hay más tachos sin tapa o sin pedal que tachos'); return; }
+    tachos.forEach(t => { t.TAPA = st > 0 ? (st--, 'Sin tapa') : sp > 0 ? (sp--, 'Con tapa sin pedal') : 'Con tapa a pedal'; });
+    if (l.FUNCION === 'Otro' && !l.FUNCION_OTRA) { errores.push('local de la fila ' + (CMM_FILA + i) + ': escribí qué es («Otro»)'); return; }
+    if (l.FUNCION === 'Baño' && !(l.BANO_PARA && l.BANO_JABON && l.BANO_TOALLAS)) { errores.push('baño de la fila ' + (CMM_FILA + i) + ': falta para quién es, jabón o toallas'); return; }
+    const nv = [['CERRADURA_ROTA', 'Cerradura'], ['VIDRIO_ROTO', 'Vidrio'], ['BANO_INODORO', 'Inodoro'], ['BANO_LAVATORIO', 'Lavatorio'], ['BANO_BARRAS', 'Barras de apoyo']].filter(q => l[q[0]] === 'No pude ver').map(q => q[1] + ': no se pudo ver');
+    const loc = { tachos: tachos, NO_PUDO_VER: nv.join(' | '), foto: l.foto ? { dataUrl: l.foto } : '' };
+    ['FUNCION', 'FUNCION_OTRA', 'NOMBRE', 'CERRADURA_ROTA', 'CERRADURA_CUAL', 'VIDRIO_ROTO', 'VIDRIO_CUAL', 'BANO_PARA', 'BANO_INODORO', 'BANO_LAVATORIO', 'BANO_JABON', 'BANO_TOALLAS', 'BANO_BARRAS', 'ESTADO_GENERAL', 'OBSERVACIONES']
+      .forEach(k => { loc[k] = l.FUNCION === 'Baño' || k.indexOf('BANO_') ? String(l[k] || '') : ''; });
+    locales.push(loc);
+  });
+  if (errores.length) return { ok: false, mensaje: errores.join(' · ') };
+  if (!locales.length) return { ok: false, mensaje: 'No hay locales con el N.º DE CARGA ' + carga + ' en la hoja «' + FL.hoja + '».' };
+  const quien = String(x.quien || '').trim() || CMM_QUIEN;
+  const d = Object.assign({}, x, { locales: locales }); delete d.CARGA; delete d.quien;
+  ['fotoEntrada', 'fotoLibro', 'fotoDeposito', 'fotoPuerta', 'fotoConstancia'].forEach(k => { if (d[k]) d[k] = { dataUrl: d[k] }; });
+  const res = conLock_(() => capsGuardar_(d, quien));
+  if (res && res.ok !== false) filas.forEach(f => sh.getRange(f, n + 1, 1, 2).setValues([['Registrado con el relevamiento ' + (res.id || ''), String(res.id || '')]]));
+  return res;
+}
 
 // ------------------------------------------------------------------ Hojas
 function cmmHoja_(F, ss) {
@@ -246,10 +323,30 @@ function cmmLlamar_(accion, est, x) {
   return { ok: false, mensaje: 'Acción desconocida: ' + accion };
 }
 
+// Una fila de la hoja → { x: datos como los manda la pantalla, falta: [obligatorios vacíos] }
+function cmmParse_(F, r) {
+  const x = Object.assign({ quien: CMM_QUIEN }, F.fijo || {}), falta = [];
+  F.campos.forEach((c, j) => {
+    let v = r[j]; const vacio = v === '' || v == null;
+    if (vacio) { if (c.req) falta.push(c.h.toLowerCase()); return; }
+    if (c.tipo === 'fecha') { v = cmmFecha_(v); if (!v) { falta.push(c.h.toLowerCase() + ' (fecha como 30/11/2026)'); return; } }
+    else if (c.tipo === 'hora') v = cmmHora_(v);
+    else if (c.tipo === 'numero') v = String(v).replace(',', '.');
+    else if (c.tipo === 'foto') v = cmmFotoDrive_(v);
+    else v = String(v).trim();
+    if (c.codigo) v = cmmCodigo_(v);
+    if (c.arreglo) v = [v];
+    if (c.k === 'todoOk') v = v === 'Sí';
+    if (c.k === 'PROBLEMAS') v = [v];
+    if (c.k.indexOf('.') > 0) { const p = c.k.split('.'); x[p[0]] = x[p[0]] || {}; x[p[0]][p[1]] = v; } else x[c.k] = v;
+  });
+  return { x: x, falta: falta };
+}
+
 /** Registra lo cargado en todas las hojas CARGA MANUAL de los módulos. Cada 6 horas y desde el menú. */
 function procesarCargaManualModulos() {
   const out = [], libros = {};
-  CMM_FORMS.forEach(F => {
+  CMM_FORMS.filter(F => !F.soloDatos).forEach(F => {
     let ok = 0, mal = 0;
     try {
       const ss = F.libro(), k = ss.getId(); libros[k] = libros[k] || ss;
@@ -259,21 +356,7 @@ function procesarCargaManualModulos() {
         if (!r.slice(0, n).some(v => String(v).trim()) || /^registrad/i.test(String(r[n]))) return;
         const set = (estado, reg) => sh.getRange(CMM_FILA + i, n + 1, 1, 2).setValues([[estado, reg || '']]);
         try {
-          const x = Object.assign({ quien: CMM_QUIEN }, F.fijo || {}), falta = [];
-          F.campos.forEach((c, j) => {
-            let v = r[j]; const vacio = v === '' || v == null;
-            if (vacio) { if (c.req) falta.push(c.h.toLowerCase()); return; }
-            if (c.tipo === 'fecha') { v = cmmFecha_(v); if (!v) { falta.push(c.h.toLowerCase() + ' (fecha como 30/11/2026)'); return; } }
-            else if (c.tipo === 'hora') v = cmmHora_(v);
-            else if (c.tipo === 'numero') v = String(v).replace(',', '.');
-            else if (c.tipo === 'foto') v = cmmFotoDrive_(v);
-            else v = String(v).trim();
-            if (c.codigo) v = cmmCodigo_(v);
-            if (c.arreglo) v = [v];
-            if (c.k === 'todoOk') v = v === 'Sí';
-            if (c.k === 'PROBLEMAS') v = [v];
-            if (c.k.indexOf('.') > 0) { const p = c.k.split('.'); x[p[0]] = x[p[0]] || {}; x[p[0]][p[1]] = v; } else x[c.k] = v;
-          });
+          const p = cmmParse_(F, r), x = p.x, falta = p.falta;
           if (falta.length) { set('Falta: ' + falta.join(', ')); mal++; return; }
           const est = F.est ? F.est(x) : x.ESTABLECIMIENTO; delete x._est;
           const res = (F.fn ? F.fn(est, x) : cmmLlamar_(F.accion, est, F.envolver ? { datos: x, quien: CMM_QUIEN } : x)) || {};
