@@ -49,9 +49,9 @@ function gregSemilla_() { return [
     'Sugerido', 'Resolver rápido', 30, 'No', 'Colocar o reparar la tapa del tanque', 'Criterio técnico: Ley 19.587, art. 9 inc. d); Res. GMC 80/96 (CAA, cap. II), punto 4.1.3.12.1', '', 'Sí', 'Programada'],
   ['PLA-01', M_(3), 'Revisión de plagas atrasada', 'Caso abierto o pedido de otra visita (registro MIPyV) con la fecha de revisión pasada. Lo abierto en plazo es una alerta del módulo, no un hallazgo.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Hacer la revisión atrasada y cerrar el caso', 'Ley 19.587, art. 9 inc. e) (desinfecciones periódicas); en cocinas, CAA art. 18 y Res. GMC 80/96, punto 5.7.1. Plazo: programa MIPyV o contrato', '', 'Sí', 'Programada'],
-  ['PLA-02', M_(3), 'Hallazgo crítico en la visita', 'Falta marcar en la visita qué hallazgo es crítico.', 'Sugerido', 'Actuar ya', 30, 'No', 'Resolver el hallazgo crítico', 'Ley 19.587, art. 9 inc. e)', '', 'No', 'Por programar'],
+  ['PLA-02', M_(3), 'Sector sin tratar: no se pudo acceder en la visita', 'Visita de la app MIP con resultado «No se pudo acceder al sector» y sin una visita posterior al mismo lugar y sector. Un hallazgo por lugar y sector.', 'Sugerido', 'Actuar ya', 30, 'No', 'Coordinar con el sector el acceso y hacer el tratamiento pendiente', 'Ley 19.587, art. 9 inc. e)', '', 'Sí', 'Programada'],
   ['COC-01', M_(4), 'Carnet de manipulador de alimentos vencido o faltante', 'Personal de cocina activo (COCINA_PERSONAS) sin carnet o con el carnet vencido (vence a los 3 años de la emisión si falta la fecha). Un hallazgo por establecimiento y empresa, con la lista.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Tramitar o renovar el carnet de manipulador', 'CAA, art. 21 (Res. Conj. 12/2019): vigencia de 3 años', '', 'Sí', 'Programada'],
-  ['COC-02', M_(4), 'Punto «No cumple» de Buenas Prácticas de Manufactura', 'Relevamiento de cocina. HACCP es oportunidad de mejora, no hallazgo.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir el punto observado', 'Res. GMC 80/96, incorporada al CAA (BPM obligatorias). HACCP: CAA, art. 18 bis, solo para los productos que indica', '', 'No', 'Por programar'],
+  ['COC-02', M_(4), 'Punto «No cumple» de Buenas Prácticas de Manufactura', 'Puntos «No cumple» del último relevamiento de cocina cerrado o enviado de cada establecimiento. HACCP es oportunidad de mejora, no hallazgo (no cuentan los ítems HACCP). Un hallazgo por establecimiento, con la lista.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir el punto observado', 'Res. GMC 80/96, incorporada al CAA (BPM obligatorias). HACCP: CAA, art. 18 bis, solo para los productos que indica', '', 'Sí', 'Programada'],
   ['RAD-01', M_(5), 'Registro dosimétrico anormal', 'Dosis por encima de los límites.', 'Directo', 'Actuar ya', 30, 'Sí', 'Notificar a la autoridad sanitaria e investigar la exposición', 'Res. SS 273/86 (50 mSv por año y 30 mSv por trimestre); Dto. 6320/68, art. 20 (notificación inmediata)', '', 'Sí', 'Programada'],
   ['RAD-02', M_(5), 'Sala o equipo de rayos X sin habilitación', 'Radiaciones › SALAS_EQUIPOS (no dados de baja): HABILITACION_VENCE pasada, o sin número ni fecha de habilitación. Un hallazgo por establecimiento, con la lista de equipos.', 'Sugerido', 'Planificar', 180, 'Sí', 'Tramitar la habilitación', 'Ley 17.557, art. 2; Dto. 6320/68, arts. 6 y 12', '', 'Sí', 'Programada'],
   ['RAD-03', M_(5), 'Informe dosimétrico del bimestre faltante', 'Falta el informe de dosis del bimestre (MKS informa por bimestre: ene–feb, mar–abr, may–jun, jul–ago, sep–oct, nov–dic).', 'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir el informe de dosis', 'Dto. 6320/68, arts. 21, 25 y 26 (informe en períodos que no excedan un trimestre)', 'demora=60', 'Sí', 'Programada'],
@@ -376,6 +376,36 @@ function gregDetectar_(RG, fresco) {
     Object.keys(G).forEach(k => { const g = G[k];
       push({ regla: 'COC-01', cod: g.cod, sitio: 'Cocina', clave: 'REG|COC-01|' + k, desc: 'Cocina ' + g.cod + ' · ' + g.grupo + ': ' + g.L.length + ' persona(s) sin carnet de manipulador vigente. ' + g.L.join(' · ') + '.',
         ref: 'BASE COMÚN › COCINA_PERSONAS', origen: 'Regla automática', recurso: 'Gestión' }); });
+  });
+
+  // 4 · Cocinas (COC-02, 30/11/2026): puntos «No cumple» (valor 0) del último relevamiento de cocina cerrado o enviado de cada establecimiento.
+  // HACCP es oportunidad de mejora, no hallazgo: no cuentan los ítems de una sección o referencia HACCP. Un hallazgo por establecimiento, con la lista.
+  corre(['COC-02'], 'Cocinas (BPM «No cumple»)', () => {
+    const items = cocItems_(true), porId = {}; items.forEach(i => porId[i.ID] = i);
+    const ult = {}; cocDiagLeer_().forEach(o => { if (!/^(Cerrado|Enviado)$/.test(String(o.ESTADO))) return; const p = ult[o.CODIGO]; if (!p || String(o.FECHA) >= String(p.FECHA)) ult[o.CODIGO] = o; });
+    const ids = Object.keys(ult).map(k => ult[k].ID_DIAG); if (!ids.length) return;
+    const R = {}; pTabla_(pDC_().getSheetByName('RESPUESTAS'), DIAG_H_RESP.length).forEach(r => { if (ids.indexOf(r.v[0]) >= 0) (R[r.v[0]] = R[r.v[0]] || []).push({ sitio: r.v[2], item: r.v[3], resp: r.v[4], valor: r.v[5], obs: r.v[6] }); });
+    Object.keys(ult).forEach(cod => {
+      const d = ult[cod], resp = R[d.ID_DIAG] || [], L = [];
+      resp.forEach(r => { const it = porId[r.item]; if (!it || /haccp/i.test(String(it.SECCION) + ' ' + String(it.REFERENCIA)) || !diagAplica_(it, resp, r.sitio, porId)) return;
+        const v = pDiagValor_(it, r); if (v === 0) L.push((r.sitio ? r.sitio + ': ' : '') + String(it.ITEM).replace(/\s+/g, ' ').slice(0, 120)); });
+      if (!L.length) return;
+      push({ regla: 'COC-02', cod: cod, sitio: 'Cocina', clave: 'REG|COC-02|' + cod + '|' + d.ID_DIAG, desc: 'Cocina ' + cod + ': ' + L.length + ' punto(s) de Buenas Prácticas de Manufactura «No cumple» en el relevamiento del ' + txt(String(d.FECHA)) + '. ' + L.slice(0, 12).join(' · ') + (L.length > 12 ? ' · y ' + (L.length - 12) + ' más' : '') + '.',
+        ref: 'DIAGNÓSTICO DE COCINAS › ' + d.ID_DIAG, origen: 'Regla automática', recurso: 'Gestión' });
+    });
+  });
+
+  // 3 · Plagas (PLA-02, 30/11/2026): sector sin tratar. Visita de la app MIP con resultado «No se pudo acceder al sector» y sin una visita posterior
+  // al mismo lugar y sector con otro resultado. Un hallazgo por lugar y sector. (Antes: «falta marcar en la visita qué hallazgo es crítico».)
+  corre(['PLA-02'], 'Plagas (sector sin tratar)', () => {
+    const ss = SpreadsheetApp.openById('1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk'), E = ss.getSheetByName('establecimientos').getDataRange().getValues(), hE = E[0].map(String);
+    const lugar = {}; E.slice(1).forEach(r => { lugar[String(r[hE.indexOf('id_establecimiento')]).trim()] = { cod: String(r[hE.indexOf('codigo_sistema')] || '').trim(), sitio: String(r[hE.indexOf('sitio_sistema')] || '').trim(), nombre: String(r[hE.indexOf('nombre')] || '').trim() }; });
+    const V = ss.getSheetByName('visitas').getDataRange().getValues(), h = V[0].map(String), c = k => h.indexOf(k), ult = {};
+    V.slice(1).forEach(r => { const id = String(r[c('id_establecimiento')]).trim(), sec = String(r[c('sector')] || '').trim() || 's/d', f = r[c('fecha')] instanceof Date ? Utilities.formatDate(r[c('fecha')], TZ, 'yyyy-MM-dd') : String(r[c('fecha')]).slice(0, 10);
+      if (!id || !f) return; const k = id + '|' + sec; if (!ult[k] || f >= ult[k].f) ult[k] = { f: f, res: String(r[c('resultado')] || '').trim(), id: id, sec: sec, plaga: String(r[c('tipo_plaga')] || '').trim(), obs: String(r[c('observaciones')] || '').trim() }; });
+    Object.keys(ult).forEach(k => { const u = ult[k]; if (!/no se pudo acceder/i.test(u.res)) return; const L = lugar[u.id] || { cod: '', sitio: '', nombre: u.id }; if (!L.cod) return;
+      push({ regla: 'PLA-02', cod: L.cod, sitio: L.sitio || L.nombre, clave: 'REG|PLA-02|' + u.id + '|' + u.sec, desc: (L.nombre || u.id) + ' · ' + u.sec + ': no se pudo acceder al sector el ' + txt(u.f) + (u.plaga ? ' (' + u.plaga + ')' : '') + ' y no hubo otra visita después.' + (u.obs ? ' Observación: ' + u.obs.slice(0, 160) : ''),
+        ref: 'MIP › visitas', origen: 'Regla automática', recurso: 'Gestión' }); });
   });
 
   // 9 · Capacitaciones (CAP-01, 30/11/2026): personal con capacitaciones obligatorias pendientes, vencido el plazo de la red.

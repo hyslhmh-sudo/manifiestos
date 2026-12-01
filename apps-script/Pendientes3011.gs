@@ -1,4 +1,31 @@
 /**
+ * 30/11/2026 · Una sola vez (ok de Belén: «Dos reglas más del Plan de acción: COC-02 y PLA-02»). Programa en BASE COMÚN › GES_REGLAS:
+ * - COC-02: puntos «No cumple» de BPM del último relevamiento de cocina cerrado o enviado (sin los ítems HACCP), un hallazgo por establecimiento.
+ * - PLA-02: sector sin tratar (visita de MIP «No se pudo acceder al sector» sin otra visita después al mismo lugar y sector).
+ *   Cambia la definición anterior («falta marcar qué hallazgo es crítico»: la app no tiene ese dato).
+ * Las dos entran a la Bandeja como «Sugerido». Queda en HISTORIAL. No envía correos. Después correr probarReglas() para ver qué detecta.
+ */
+function activarCoc02Pla023011() {
+  const t = conLock_(() => {
+    const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), out = [];
+    const cambios = {
+      'COC-02': { ACTIVA: 'Sí', MOTOR: 'Programada', COMO_SE_DETECTA: 'Puntos «No cumple» del último relevamiento de cocina cerrado o enviado de cada establecimiento. HACCP es oportunidad de mejora, no hallazgo (no cuentan los ítems HACCP). Un hallazgo por establecimiento, con la lista.' },
+      'PLA-02': { ACTIVA: 'Sí', MOTOR: 'Programada', REGLA: 'Sector sin tratar: no se pudo acceder en la visita', COMO_SE_DETECTA: 'Visita de la app MIP con resultado «No se pudo acceder al sector» y sin una visita posterior al mismo lugar y sector. Un hallazgo por lugar y sector.',
+        ACCION: 'Coordinar con el sector el acceso y hacer el tratamiento pendiente' }
+    };
+    Object.keys(cambios).forEach(id => {
+      const o = L.find(r => r.ID === id); if (!o) { out.push(id + ': no está en GES_REGLAS'); return; }
+      const d = cambios[id], cam = [];
+      Object.keys(d).forEach(k => { if (String(o[k]) !== String(d[k])) { cam.push([new Date(), GREG.HOJA, id, k, o[k], d[k], 'Claude · ok de Belén 30/11/2026']); o[k] = d[k]; } });
+      if (cam.length) { o.ACTUALIZADO = gesHoy_(); delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); pHistorial_(pBC_(), cam); }
+      out.push(id + ': ' + cam.length + ' cambio(s)');
+    });
+    return out.join(' · ');
+  });
+  Logger.log(t); return t;
+}
+
+/**
  * 30/11/2026 · Una sola vez (Belén: «¿y dónde están en mi portal?»). Suma a BASE COMÚN › LIBROS la carpeta de carteles y la planilla de
  * listas de distribución, módulo «Mensajes de seguridad», para que aparezcan en el portal › Más › Libros y carpetas. No envía nada.
  */
