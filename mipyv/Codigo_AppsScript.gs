@@ -248,6 +248,7 @@ function doPost(e) {
     if (body.tipo === "login") return respuesta(accLogin_(SpreadsheetApp.getActiveSpreadsheet(), body));
     if (!accServicioOk_(body.servicio) && !accPermiso_(SpreadsheetApp.getActiveSpreadsheet(), body.t))
       return respuesta({ ok: false, codigo: "sin_acceso", error: "sin_acceso", mensaje: "Tu ingreso venció o cambió tu contraseña: entrá de nuevo. Lo cargado queda guardado y se manda después." });
+    try { mipGetBump_(); } catch (err) {}   // 30/11/2026: lo que se envía tiene que verse enseguida al abrir la app
     const tipo = body.tipo; // "visita" | "hallazgo" | "trabajo_nuevo" | "avance" | "cierre_trabajo" | "tarea_hys" | "control_extintor" | "alta_extintor" | "editar_extintor" | "alta_tanque" | "editar_tanque" | "inspeccion_tanque" | "limpieza_tanque"
     const data = body.data || {};
 
@@ -476,6 +477,9 @@ function doGet(e) {
   // 06/11/2026: solo con permiso (contraseña de cada operario, Accesos_MIPyV.gs) o desde el Portal HyS (huella de la clave maestra)
   const prm = (e && e.parameter) || {};
   if (!accServicioOk_(prm.s) && !accPermiso_(ss, prm.t)) return respuesta({ ok: false, codigo: "sin_acceso", error: "sin_acceso", mensaje: "Entrá con tu nombre y tu contraseña." });
+  // 30/11/2026 (Belén: «hacer más rápida la apertura de la app MIP»): lo que se manda al abrir es igual para todos, así que se guarda en memoria
+  // comprimida 5 minutos. Cualquier envío de la app (doPost) la vacía, para que lo nuevo se vea enseguida. Con ?fresco=1 se arma de nuevo.
+  if (!prm.fresco) { const c = mipGetCache_(); if (c) return ContentService.createTextOutput(c).setMimeType(ContentService.MimeType.JSON); }
   const catalogos = ["operarios", "productos", "plagas", "dosis_frecuencia", "establecimientos", "sectores"];
   const out = {};
   catalogos.forEach((name) => {
@@ -533,9 +537,32 @@ function doGet(e) {
   // jornadas diarias: días que le falta cargar a cada uno y jornadas recientes (Jornadas_MIPyV.gs, 08/11/2026)
   try { if (typeof jornadasParaApp_ === "function") out.jornadas = jornadasParaApp_(ss); } catch (err) { out.jornadas_error = String(err.message || err); }
 
-
-  return respuesta(out);
+  const texto = JSON.stringify(out);
+  try { mipGetGuardar_(texto); } catch (err) {}
+  return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
 }
+
+// ------------------------------------------------------------------ Memoria de la apertura (30/11/2026)
+// Comprimida (gzip + base64) y en partes de 90 KB, porque Google guarda hasta 100 KB por clave. La versión cambia con cada envío.
+const MIP_GET_TTL = 300;
+function mipGetVer_() { return PropertiesService.getScriptProperties().getProperty("MIP_GET_VER") || "1"; }
+function mipGetBump_() { PropertiesService.getScriptProperties().setProperty("MIP_GET_VER", String(Date.now())); }
+function mipGetGuardar_(texto) {
+  const z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(texto, "application/json")).getBytes()), v = mipGetVer_(), partes = {}, n = Math.ceil(z.length / 90000);
+  for (let i = 0; i < n; i++) partes["mip_get_" + v + "_" + i] = z.slice(i * 90000, (i + 1) * 90000);
+  partes["mip_get_" + v + "_n"] = String(n);
+  CacheService.getScriptCache().putAll(partes, MIP_GET_TTL);
+}
+function mipGetCache_() {
+  try {
+    const c = CacheService.getScriptCache(), v = mipGetVer_(), n = Number(c.get("mip_get_" + v + "_n")); if (!n) return null;
+    const ks = []; for (let i = 0; i < n; i++) ks.push("mip_get_" + v + "_" + i);
+    const p = c.getAll(ks); if (ks.some(k => !p[k])) return null;
+    return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(ks.map(k => p[k]).join("")), "application/x-gzip")).getDataAsString();
+  } catch (e) { return null; }
+}
+/** Menú o editor: vaciar la memoria de la apertura (por ejemplo, después de corregir a mano un catálogo). */
+function mipVaciarMemoria() { mipGetBump_(); return "Memoria de la app vaciada: la próxima apertura lee todo de nuevo."; }
 
 // Mensaje de HyS en la pantalla de inicio de la app (30/10/2026, pedido de Belén). Hoja "configuracion": fila con
 // "mensaje_inicio" en la columna clave y el texto en valor (admite varias líneas y *negrita* como en WhatsApp).
