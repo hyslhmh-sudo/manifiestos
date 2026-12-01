@@ -5,13 +5,14 @@
  *   Radiaciones (libro RADIACIONES › PERSONAL_EXPUESTO) y Siniestros (libro de siniestros › SINIESTROS).
  * SOLO LEE. Escribe el resultado en BASE COMÚN › PERSONAS_COMPARACION (se rehace entera cada vez).
  * Resultados posibles por fila:
- *   Coincide · Nombre distinto · Otro establecimiento · Dado de baja en la base · No está en la base · Sin DNI
+ *   Coincide · Rota entre HZT y HMH (no es error) · Nombre distinto · Otro establecimiento · Dado de baja en la base · No está en la base · Sin DNI
  * La hoja es para mirar y decidir; ningún dato se cambia acá. El paso 3 (conectar cada módulo a la base) se hace después, de a un módulo.
  */
 
 const PCMP = {
   HOJA: 'PERSONAS_COMPARACION',
   H: ['MODULO', 'ESTABLECIMIENTO_MODULO', 'DNI', 'NOMBRE_EN_MODULO', 'RESULTADO', 'NOMBRE_EN_BASE', 'ESTABLECIMIENTO_BASE', 'ESTADO_BASE', 'FILA_MODULO', 'DETALLE'],
+  ROTAN: ['HZT', 'HMH'],   // 01/12/2026 (Belén): el personal rota entre el HZT y el HMH (Rayos X, HyS y otros servicios); no se marca como «Otro establecimiento»
   NOMBRES: ['APELLIDO_Y_NOMBRE', 'APELLIDO Y NOMBRE', 'TRABAJADOR', 'PERSONA', 'NOMBRE_COMPLETO', 'ACCIDENTADO', 'NOMBRE']
 };
 
@@ -64,6 +65,7 @@ function compararPersonasModulos() {
       if (!d) res = 'Sin DNI';
       else if (!p) res = 'No está en la base';
       else if (p.baja) { res = 'Dado de baja en la base'; det = 'En la base figura ' + p.estado; }
+      else if (estM && p.hoja !== estM && PCMP.ROTAN.indexOf(estM) >= 0 && PCMP.ROTAN.indexOf(p.hoja) >= 0) { res = 'Rota entre HZT y HMH'; det = 'El módulo dice ' + estM + ' y la base ' + p.hoja + ': no es error (el personal rota entre los dos hospitales)'; }
       else if (estM && p.hoja !== estM && p.hoja !== 'SIN_ASIGNAR') { res = 'Otro establecimiento'; det = 'El módulo dice ' + estM + ' y la base ' + p.hoja; }
       else if (nombre && p.nombre && norm(nombre) !== norm(p.nombre) && !norm(nombre).split(' ').every(t => norm(p.nombre).split(' ').indexOf(t) >= 0)) { res = 'Nombre distinto'; det = 'Revisar si es la misma persona o un error de DNI'; }
       else res = 'Coincide';
@@ -73,7 +75,7 @@ function compararPersonasModulos() {
   });
 
   // 3. Hoja de resultado (orden: primero lo que hay que mirar)
-  const orden = ['No está en la base', 'Otro establecimiento', 'Nombre distinto', 'Dado de baja en la base', 'Sin DNI', 'Coincide'];
+  const orden = ['No está en la base', 'Otro establecimiento', 'Nombre distinto', 'Dado de baja en la base', 'Sin DNI', 'Rota entre HZT y HMH', 'Coincide'];
   filas.sort((a, b) => orden.indexOf(a[4]) - orden.indexOf(b[4]) || String(a[0]).localeCompare(b[0]) || String(a[3]).localeCompare(b[3]));
   let sh = bc.getSheetByName(PCMP.HOJA); if (!sh) sh = bc.insertSheet(PCMP.HOJA); else sh.clear();
   const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
@@ -84,7 +86,7 @@ function compararPersonasModulos() {
   sh.getRange(5, 1, 1, PCMP.H.length).setValues([PCMP.H]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#1F4E79');
   if (filas.length) {
     sh.getRange(6, 1, filas.length, PCMP.H.length).setNumberFormat('@').setValues(filas.map(f => f.map(String)));
-    const col = { 'No está en la base': '#FDE2E1', 'Otro establecimiento': '#FFF1CC', 'Nombre distinto': '#FFF1CC', 'Dado de baja en la base': '#EDE7F6', 'Sin DNI': '#FDE2E1', 'Coincide': '#E6F4EA' };
+    const col = { 'No está en la base': '#FDE2E1', 'Otro establecimiento': '#FFF1CC', 'Nombre distinto': '#FFF1CC', 'Dado de baja en la base': '#EDE7F6', 'Sin DNI': '#FDE2E1', 'Rota entre HZT y HMH': '#E6F4EA', 'Coincide': '#E6F4EA' };
     sh.getRange(6, 5, filas.length, 1).setBackgrounds(filas.map(f => [col[f[4]] || '#FFFFFF']));
   }
   sh.setFrozenRows(5); sh.setTabColor('#F4B400');
