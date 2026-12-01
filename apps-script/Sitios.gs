@@ -62,6 +62,8 @@ function sitInstalarCodigos() {
   try { (CAPS_REL.CAPS || []).forEach(c => { suma('HZT', c[0], c[0] + (c[1] ? ' · ' + c[1] : '')); if (c[1]) suma('HZT', c[0], c[1].replace(/[«»]/g, '')); }); } catch (e) {}
   // 30/11/2026: la primera tanda de códigos se rehace una sola vez con el formato definitivo (palabras separadas por guion), antes de que se usen
   const P = PropertiesService.getScriptProperties(); if (!P.getProperty('SIT_IDS_V2')) { V.forEach(r => r[jI] = ''); P.setProperty('SIT_IDS_V2', 'Sí'); }
+  V.forEach(r => { if (r[jI] instanceof Date) r[jI] = ''; });   // un código como «28-JULIO» lo había tomado como fecha: se rehace
+  sh.getRange(6, jI + 1, n, 1).setNumberFormat('@');   // texto: que ningún código se lea como fecha o número
   const usados = {}; V.forEach(r => { const id = limpio_(r[jI]); if (id) usados[id] = 1; });
   let nuevos = 0;
   V.forEach(r => {
