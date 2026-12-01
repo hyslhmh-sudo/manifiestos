@@ -296,17 +296,37 @@ function evHysAvisos(hoyISO) {
   if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de HyS de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
   return out;
 }
-// Gráfico de líneas: resultado de cada matriz por período (0 a 6)
-function evGrafico(series) {
-  const pers = Array.from(new Set([].concat(...series.map(s => s.pts.map(p => p.per))))).sort(); if (!pers.length) return '';
-  const W = 640, H = 210, L = 34, R = 14, T = 14, B = 34, x = i => pers.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pers.length - 1), y = v => T + (6 - v) * (H - T - B) / 6;
-  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:720px;height:auto" role="img" aria-label="Evolución de los resultados">';
-  [0, 1, 2, 3, 4, 5, 6].forEach(v => g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EAEE"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="#6B7C85">' + v + '</text>');
-  pers.forEach((p, i) => g += '<text x="' + x(i) + '" y="' + (H - 12) + '" font-size="11" text-anchor="middle" fill="#6B7C85">' + mnPerCorto(p) + '</text>');
-  series.forEach(s => { const P = s.pts.filter(p => p.res != null).map(p => [x(pers.indexOf(p.per)), y(p.res), p]); if (!P.length) return;
-    g += '<polyline fill="none" stroke="' + s.col + '" stroke-width="2.4" points="' + P.map(q => q[0] + ',' + q[1]).join(' ') + '"/>';
-    P.forEach(q => g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4.5" fill="' + s.col + '" stroke="#fff" stroke-width="1.5"><title>' + s.nom + ' · ' + mnPerTxt(q[2].per) + ': ' + q[2].res.toFixed(2).replace('.', ',') + '</title></circle><text x="' + q[0] + '" y="' + (q[1] - 9) + '" font-size="11" font-weight="700" text-anchor="middle" fill="' + s.col + '">' + q[2].res.toFixed(2).replace('.', ',') + '</text>'); });
-  return g + '</svg><div class="peq" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:4px">' + series.filter(s => s.pts.length).map(s => '<span><span style="display:inline-block;width:14px;height:3px;background:' + s.col + ';vertical-align:middle;margin-right:6px"></span>' + s.nom + '</span>').join('') + '</div>';
+// Gráfico de líneas: resultado de cada matriz (0 a 6) en su fecha real de evaluación. 15.48: eje de tiempo con años, fecha de cada punto,
+// franjas de la escala de colores, etiquetas que no se pisan y márgenes para que no se corten los textos de los extremos.
+const evFechaCorta = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : 's/d';
+const evPerFecha = (f, per) => f ? evFechaCorta(f) : mnPerTxt(per);
+function evGrafico(series, bandas) {
+  const P0 = [].concat(...series.map(s => s.pts.filter(p => p.res != null).map(p => p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30')))));
+  if (!P0.length) return '';
+  const ms = f => new Date(f + 'T12:00:00').getTime(), dia = 86400000;
+  let t0 = Math.min(...P0.map(ms)), t1 = Math.max(...P0.map(ms)); const pad = Math.max(45 * dia, (t1 - t0) * 0.06); t0 -= pad; t1 += pad;
+  const W = 720, H = 260, L = 38, R = 24, T = 16, B = 46, x = t => L + (t - t0) * (W - L - R) / (t1 - t0), y = v => T + (6 - v) * (H - T - B) / 6;
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:820px;height:auto;font-family:inherit" role="img" aria-label="Evolución de los resultados por fecha de evaluación">';
+  (bandas || []).forEach(b => g += '<rect x="' + L + '" y="' + y(b[1]) + '" width="' + (W - L - R) + '" height="' + (y(b[0]) - y(b[1])) + '" fill="' + b[2] + '" opacity=".07"/>');
+  [0, 1, 2, 3, 4, 5, 6].forEach(v => g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EAEE"' + (v ? ' stroke-dasharray="2 4"' : '') + '/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="#6B7C85">' + v + '</text>');
+  // Años: línea al 1 de enero y el año centrado en su tramo
+  const a0 = new Date(t0).getFullYear(), a1 = new Date(t1).getFullYear();
+  for (let a = a0; a <= a1; a++) { const ini = Math.max(t0, ms(a + '-01-01')), fin = Math.min(t1, ms((a + 1) + '-01-01'));
+    if (ms(a + '-01-01') > t0) g += '<line x1="' + x(ini) + '" x2="' + x(ini) + '" y1="' + T + '" y2="' + (H - B + 6) + '" stroke="#C9D5DC"/>';
+    if (x(fin) - x(ini) > 30) g += '<text x="' + ((x(ini) + x(fin)) / 2) + '" y="' + (H - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="#254F6B">' + a + '</text>'; }
+  // Puntos: fecha debajo del eje y valor arriba (o abajo si choca con otro punto cercano)
+  const todos = []; series.forEach((s, si) => s.pts.filter(p => p.res != null).forEach(p => { const f = p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30'));
+    todos.push({ si: si, s: s, p: p, f: f, X: x(ms(f)), Y: y(p.res) }); }));
+  const fechasEje = []; todos.slice().sort((a, b) => a.X - b.X).forEach(q => { if (!fechasEje.some(e => Math.abs(e.X - q.X) < 62)) fechasEje.push(q); });
+  fechasEje.forEach(q => g += '<line x1="' + q.X + '" x2="' + q.X + '" y1="' + (H - B) + '" y2="' + (H - B + 4) + '" stroke="#6B7C85"/><text x="' + q.X + '" y="' + (H - B + 16) + '" font-size="10.5" text-anchor="middle" fill="#6B7C85">' + evFechaCorta(q.f) + '</text>');
+  series.forEach((s, si) => { const Q = todos.filter(q => q.si === si); if (!Q.length) return;
+    if (Q.length > 1) g += '<polyline fill="none" stroke="' + s.col + '" stroke-width="2.6" stroke-linejoin="round" points="' + Q.map(q => q.X + ',' + q.Y).join(' ') + '"/>'; });
+  todos.forEach(q => { const otro = todos.find(o => o !== q && Math.abs(o.X - q.X) < 46 && Math.abs(o.Y - q.Y) < 26), abajo = otro && q.Y > otro.Y || otro && q.Y === otro.Y && q.si > otro.si;
+    const ly = abajo ? q.Y + 19 : q.Y - 10, ax = Math.min(W - R - 14, Math.max(L + 14, q.X)), v = q.p.res.toFixed(2).replace('.', ',');
+    g += '<circle cx="' + q.X + '" cy="' + q.Y + '" r="5" fill="' + q.s.col + '" stroke="#fff" stroke-width="2"><title>' + esc(q.s.nom) + ' · ' + evPerFecha(q.p.fecha, q.p.per) + ' (' + mnPerTxt(q.p.per) + '): ' + v + '</title></circle>' +
+      '<text x="' + ax + '" y="' + ly + '" font-size="12" font-weight="700" text-anchor="middle" fill="' + q.s.col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + v + '</text>'; });
+  return g + '</svg><div class="peq" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:2px">' + series.filter(s => s.pts.some(p => p.res != null)).map(s => '<span><span style="display:inline-block;width:16px;height:4px;border-radius:2px;background:' + s.col + ';vertical-align:middle;margin-right:6px"></span>' + esc(s.nom) + '</span>').join('') +
+    '<span class="mu">Cada punto es una matriz, en su fecha de evaluación. Pasá el dedo o el mouse por un punto para ver el detalle.</span></div>';
 }
 // Tabla de preguntas por período para un tipo de matriz
 function evTabla(t, filas, preg, colorRes) {
@@ -314,7 +334,7 @@ function evTabla(t, filas, preg, colorRes) {
   const F = filas.slice(-6), ul = F[F.length - 1], pe = F[F.length - 2], fmt = v => v == null ? 's/d' : String(v);
   const bloques = []; preg.forEach(q => { if (bloques.indexOf(q.bloque) < 0) bloques.push(q.bloque); });
   const pb = (f, b) => { const Q = preg.filter(q => q.bloque === b && f.pts[q.n] != null), w = Q.reduce((a, q) => a + q.peso, 0); return w ? Q.reduce((a, q) => a + q.peso * f.pts[q.n], 0) / w : null; };
-  const head = '<tr><th>Pregunta</th>' + F.map(f => '<th style="text-align:center">' + mnPerCorto(f.per) + '</th>').join('') + (pe ? '<th style="text-align:center">Cambio</th>' : '') + '<th style="text-align:center" title="Puntos del resultado final (sobre 6) que se pierden en esta pregunta en la última matriz">Pierde</th></tr>';
+  const head = '<tr><th>Pregunta</th>' + F.map(f => '<th style="text-align:center;white-space:nowrap">' + evPerFecha(f.fecha, f.per) + '<div class="mu peq" style="font-weight:400">' + mnPerTxt(f.per) + '</div></th>').join('') + (pe ? '<th style="text-align:center">Cambio</th>' : '') + '<th style="text-align:center" title="Puntos del resultado final (sobre 6) que se pierden en esta pregunta en la última matriz">Pierde</th></tr>';
   const fRes = '<tr style="background:var(--fondo2,#F4F8FA)"><td><b>Resultado de la matriz</b></td>' + F.map(f => '<td style="text-align:center"><span class="chip ' + colorRes(f.res) + ' mini">' + (f.res == null ? 's/d' : f.res.toFixed(2).replace('.', ',')) + '</span></td>').join('') +
     (pe ? '<td style="text-align:center">' + evDelta(ul.res, pe.res, 2) + '</td>' : '') + '<td style="text-align:center"><b>' + (ul.res == null ? '' : (6 - ul.res).toFixed(2).replace('.', ',')) + '</b></td></tr>';
   let cuerpo = '';
@@ -325,7 +345,7 @@ function evTabla(t, filas, preg, colorRes) {
         F.map(f => { const x = f.pts[q.n]; return '<td style="text-align:center"><span class="chip ' + evColorPunto(x) + ' mini" title="' + esc(x == null ? 'Sin dato' : (q.ops[x] || '')) + '">' + fmt(x) + '</span></td>'; }).join('') +
         (pe ? '<td style="text-align:center">' + evDelta(v, pe.pts[q.n], 0) + '</td>' : '') + '<td style="text-align:center" class="peq">' + (pierde ? pierde.toFixed(2).replace('.', ',') : pierde === 0 ? '0' : '') + '</td></tr>'; }); });
   const top = preg.map(q => ({ q: q, v: ul.pts[q.n], p: ul.pts[q.n] == null ? 0 : q.peso * (6 - ul.pts[q.n]) / 6 })).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, 5);
-  return (top.length ? '<div style="margin:10px 0"><b class="peq">Dónde se pierden más puntos en la última matriz (' + mnPerTxt(ul.per) + ')</b><ol class="peq" style="margin:4px 0 0;padding-left:20px">' +
+  return (top.length ? '<div style="margin:10px 0"><b class="peq">Dónde se pierden más puntos en la última matriz (' + evPerFecha(ul.fecha, ul.per) + ')</b><ol class="peq" style="margin:4px 0 0;padding-left:20px">' +
     top.map(x => '<li>' + esc(x.q.preg) + ': tiene ' + x.v + ' de 6 y resta ' + x.p.toFixed(2).replace('.', ',') + ' punto' + (x.p >= 1.995 && x.p < 2.005 ? '' : 's') + ' al resultado' + (x.q.ops[6] && x.q.ops[6] !== '—' ? ' · con 6: «' + esc(x.q.ops[6]) + '»' : '') + '</li>').join('') + '</ol></div>' : '') +
     '<div style="overflow-x:auto"><table><thead>' + head + '</thead><tbody>' + fRes + cuerpo + '</tbody></table></div>';
 }
@@ -349,21 +369,24 @@ function resEvolHtml() {
   const s = L[RES_EV.sel]; if (!s) return '<section class="card tabla" id="resEvol">' + cab(sel) + '<p class="mu peq" style="padding:12px 18px;margin:0">No hay dependencias cargadas.</p></section>';
   const con = mnCon(s.tipo), tR = con ? 'con' : 'sin', propio = !s.ref || evEsDueno(s.ref), de = t => propio ? E.det[t].filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)) : [];
   // Resultados de residuos: MATRIZ_NACION (todas las enviadas) completado con el detalle; HyS: MATRIZ_HYS
-  const res = {}; s.m.forEach(x => { if (x.per) res[x.per] = { per: x.per, res: x.res }; }); de(tR).forEach(x => { if (!res[x.per] || res[x.per].res == null) res[x.per] = { per: x.per, res: x.res }; });
-  const R = Object.keys(res).sort().map(p => res[p]), Hy = de('hys').map(x => ({ per: x.per, res: x.res }));
+  const res = {}; s.m.forEach(x => { if (x.per) res[x.per] = { per: x.per, res: x.res, fecha: x.fecha || '' }; }); de(tR).forEach(x => { if (!res[x.per] || res[x.per].res == null) res[x.per] = { per: x.per, res: x.res, fecha: x.fecha || '' }; else if (!res[x.per].fecha) res[x.per].fecha = x.fecha || ''; });
+  const R = Object.keys(res).sort().map(p => res[p]), Hy = de('hys').map(x => ({ per: x.per, res: x.res, fecha: x.fecha || '' }));
   const ult = (A) => A.filter(x => x.res != null), uR = ult(R), uH = ult(Hy);
   const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
   const kv = (A, colorF) => { const a = A[A.length - 1], b = A[A.length - 2]; if (!a) return ['s/d', 'sin matrices cargadas', ''];
-    return [a.res.toFixed(2).replace('.', ','), mnPerTxt(a.per) + (b ? ' · antes ' + b.res.toFixed(2).replace('.', ',') + ' (' + mnPerTxt(b.per) + ')' : ' · primera matriz'), { er: 'var(--er)', wa: 'var(--wa)', ok: '#2E7D32' }[colorF(a.res)] || '']; };
+    return [a.res.toFixed(2).replace('.', ','), evPerFecha(a.fecha, a.per) + (b ? ' · antes ' + b.res.toFixed(2).replace('.', ',') + ' (' + evPerFecha(b.fecha, b.per) + ')' : ' · primera matriz'), { er: 'var(--er)', wa: 'var(--wa)', ok: '#2E7D32' }[colorF(a.res)] || '']; };
   const k1 = kv(uR, r => mnColor(r, s.tipo)), k2 = kv(uH, evColorHys), pri = uR[0];
   const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Residuos · última matriz', k1[0], k1[1], k1[2]) + (con ? kpi('HyS · última matriz', k2[0], k2[1], k2[2]) : '') +
-    kpi('Desde la primera', pri && uR.length > 1 ? evDelta(uR[uR.length - 1].res, pri.res, 2) : '—', pri ? 'residuos: ' + pri.res.toFixed(2).replace('.', ',') + ' en ' + mnPerTxt(pri.per) + ' · ' + uR.length + ' matriz(ces)' : 'sin matrices', '') + '</div>';
-  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación)', col: '#254F6B', pts: R }].concat(con ? [{ nom: 'Higiene y Seguridad', col: '#D94E73', pts: Hy }] : []));
+    kpi('Desde la primera', pri && uR.length > 1 ? evDelta(uR[uR.length - 1].res, pri.res, 2) : '—', pri ? 'residuos: ' + pri.res.toFixed(2).replace('.', ',') + ' el ' + evPerFecha(pri.fecha, pri.per) + ' · ' + uR.length + ' matriz(ces)' : 'sin matrices', '') + '</div>';
+  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación)', col: '#254F6B', pts: R }].concat(con ? [{ nom: 'Higiene y Seguridad', col: '#D94E73', pts: Hy }] : []),
+    con ? [] : [[0, 2, '#D94E73'], [2, 4, '#C8B592'], [4, 6, '#6C9A96']]);
   const escala = con ? 'Residuos con internación: rojo hasta 3, amarillo hasta 4,5, verde desde 4,51. HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51, verde oscuro desde 5,01.' : 'Residuos sin internación: rojo hasta 2, amarillo hasta 4, verde desde 4,01.';
   const faltaDet = R.filter(x => !de(tR).some(d => d.per === x.per)).map(x => mnPerTxt(x.per));
   const sm = s.ref || { sitio: s.sitio, tipo: s.tipo, m: s.m, rc: {} };
   const lk = '<a class="btn pri" href="' + esc(mnLink(sm, tR)) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz enviada: revisá, firmá y enviá">Hacer la de residuos ↗</a>' + (con ? '<a class="btn sec" href="' + esc(mnLink(sm, 'hys')) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz de HyS enviada">Hacer la de HyS ↗</a>' : '');
-  return '<section class="card tabla" id="resEvol">' + cab(sel, lk) + resumen +
+  // El HZT quedó temporalmente sin internación en junio de 2026 (hasta nuevo aviso); por decisión de Belén sigue como establecimiento con internación
+  const notaTmp = con && /zonal trelew/.test(mnNorm(s.est)) ? '<p class="peq" style="margin:0 18px 6px;padding:8px 12px;border-left:3px solid var(--wa);background:var(--fondo2,#F4F8FA)">Desde junio de 2026 el HZT está temporalmente sin internación, hasta nuevo aviso. Sigue registrado como establecimiento con internación: hace la matriz de residuos con internación y la de HyS.</p>' : '';
+  return '<section class="card tabla" id="resEvol">' + cab(sel, lk) + resumen + notaTmp +
     '<div style="padding:4px 18px 8px">' + (graf || '<p class="mu peq">Sin resultados cargados.</p>') + '</div>' +
     '<div style="padding:0 18px 12px"><h3 style="margin:10px 0 2px">Residuos · puntaje por pregunta</h3><span class="mu peq">Cada pregunta va de 0 a 6. «Pierde»: cuánto le resta al resultado final en la última matriz (según el peso de la pregunta en REDCap). Pasá el dedo o el mouse sobre un puntaje para ver qué significa.' + (faltaDet.length ? ' Sin el detalle por pregunta: ' + faltaDet.join(', ') + ' (falta el PDF o cargar la fila).' : '') + '</span>' +
     evTabla(tR, de(tR), (E.preg[evModelo[tR]] || []), r => mnColor(r, s.tipo)) + '</div>' +
