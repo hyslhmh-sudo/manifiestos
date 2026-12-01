@@ -101,6 +101,9 @@ function bibPara_(cod) {
 function tbTablero_(fresco) {
   const cache = CacheService.getScriptCache();
   if (!fresco) { const c = cacheGet_('p_tablero'); if (c) return c; }   // 30/11/2026: memoria comprimida en partes (pasaba los 100 KB y no se guardaba)
+  // 01/12/2026: la memoria dura 6 h y el cálculo es de madrugada (5 h), así que a la tarde se recalculaba todo (50 a 80 s).
+  // Si la memoria se vació, se usa la copia guardada en Drive si es de las últimas 26 h (tarda 1 o 2 s). «Actualizar» sigue recalculando.
+  if (!fresco) { const g = sysLeer_('tablero'); if (g && g.calculado && Date.now() - new Date(g.calculado).getTime() < 26 * 3600 * 1000) { cachePut_('p_tablero', g, 21600); return g; } }
   try { return tbCalcular_(cache); }
   catch (e) { const g = sysLeer_('tablero'); if (g) return g; throw e; }
 }
@@ -155,6 +158,7 @@ function tbCalcular_(cache) {
   let docsEst = { total: 0, establecimientos: 0, avisos: [] }; try { docsEst = docEstResumen_(); } catch (e) {}   // 2 · Documentos de los establecimientos (Modulo2.gs)
   let modulos = {}; try { modulos = tbModulos_(); } catch (e) { modulos = { error: e.message }; }
   const out = { ok: true, mediciones: typeof rgrlMedVigentes_ === 'function' ? rgrlMedVigentes_() : [], rgrl: typeof rgrlResumen_ === 'function' ? rgrlResumen_() : [], meses: meses, retiros: retiros, acciones: acciones, noApta: noApta, plagas: plagas, tanques: tanques, puntos: puntos, lab: lab, labError: labError, auditorias: aud, docsRevisar: docs, cocina: cocina, docsEst: docsEst, areaDe: areaDe, modulos: modulos, actualizado: new Date().toISOString() };
+  out.calculado = new Date().toISOString();   // 01/12/2026: para saber si la copia de Drive sirve
   cachePut_('p_tablero', out, 21600);   // 6 h: la tarea automática lo rehace una vez por día (5 h)
   sysGuardar_('tablero', out);
   return out;
