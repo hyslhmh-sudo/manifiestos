@@ -81,7 +81,7 @@ async function resTablero(fresco) {
       kpi('Más de 10 días sin retiro', K.m10, K.m30 ? K.m30 + ' con más de 30 días' : 'ninguno con más de 30 días', K.m30 ? 'var(--er)' : K.m10 ? 'var(--wa)' : '') +
       kpi('Certificados faltantes', K.sc, (K.scp ? K.scp + ' establecimiento(s) esperan el del mes pasado · ' : '') + 'meses con retiros sin certificado', K.sc ? 'var(--er)' : '') +
       kpi('Manifiestos sin foto', K.fo, 'de los que cargan con la aplicación (plazo: día 10 del mes siguiente)', K.fo ? 'var(--wa)' : '') +
-      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) + resMatrizHtml() +
+      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) + resMatrizHtml() + resEvolHtml() +
     '<div class="tb2"><section class="card" style="min-width:0"><h2>Retiros por mes</h2><span class="mu peq">Cantidad de manifiestos (retiros) de los establecimientos con cargas' + (A ? ' del área' : '') + '. Debajo, lo retirado de Y1 y Y3.</span>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:14px">' + serie.map(s => '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="' + RES_MES(s.m) + ': ' + s.r + ' retiro(s) · Y1 ' + resNum(s.y1) + ' · Y3 ' + resNum(s.y3) + '"><b class="peq">' + (s.r || '') + '</b><span style="width:100%;max-width:34px;height:' + Math.max(2, Math.round(110 * s.r / maxR)) + 'px;background:' + (s.m === mesAct ? 'var(--az2,#5A8DA6)' : 'var(--az)') + ';border-radius:4px 4px 0 0"></span></div>').join('') + '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:4px">' + serie.map(s => '<span class="mu" style="font-size:10.5px;text-align:center">' + RES_MES(s.m).replace(' ', '<br>') + '</span>').join('') + '</div>' +
@@ -101,7 +101,7 @@ async function resTablero(fresco) {
   if ($('rsAnio')) $('rsAnio').onchange = e => { RESF.anio = e.target.value; resTablero(); };
   document.querySelectorAll('tr.ra[data-ra]').forEach(tr => tr.onclick = () => { const c = tr.dataset.ra; RESF.abiertos[c] = !RESF.abiertos[c]; resTablero(); });
   document.querySelectorAll('tr.cl[data-cod]').forEach(tr => tr.onclick = () => location.hash = '#res/' + encodeURIComponent(tr.dataset.cod));
-  resMatrizEnlazar(); resMatrizCargar(false);
+  resMatrizEnlazar(); resMatrizCargar(false); resEvolEnlazar(); resEvolCargar(false);
 }
 // Detalle de un establecimiento: meses (retiros, cantidades, certificado, fotos) y sitios (último manifiesto y frecuencia pactada)
 async function resEst(cod) {
@@ -167,6 +167,7 @@ async function resMatrizCargar(fresco) {
   catch (e) { RES_MN.error = e.message || 'No se pudo leer la hoja MATRIZ_NACION.'; }
   RES_MN.leyendo = false;
   const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }
+  const v = $('resEvol'); if (v && typeof resEvolHtml === 'function') { v.outerHTML = resEvolHtml(); resEvolEnlazar(); }
 }
 // Estado de cada sitio en un período: hecha (con su matriz), falta (obligatoria y vencida), pendiente (obligatoria y por vencer) o no exigible
 function mnEstado(s, p, hoyISO) {
@@ -184,7 +185,7 @@ function mnAvisos(hoyISO) {   // para «Requiere atención»
   if (venc.length) out.push(['er', venc.length + ' matriz(ces) de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.slice(0, 4).map(s => s.sitio).join(', ') + (venc.length > 4 ? '…' : ''), '#res']);
   const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => mnEstado(s, foco, hoyISO).e === 'pend');
   if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
-  return out;
+  return out.concat(typeof evHysAvisos === 'function' ? evHysAvisos(hoyISO) : []);   // 15.44 · también la matriz de HyS
 }
 function mnSpark(s) {   // evolución de todos los resultados del sitio
   const v = s.m.filter(x => x.res != null); if (v.length < 2) return '';
@@ -207,7 +208,9 @@ function resMatrizHtml() {
   const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
   const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Próxima: ' + mnPerTxt(foco), nH + ' de ' + oblig.length, 'hechas · faltan ' + nP + ' · vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', nP && dias <= 15 ? 'var(--er)' : nP && dias <= 45 ? 'var(--wa)' : '') +
     kpi(mnPerTxt(ant), ant >= RES_MN.desde ? nVen : '—', ant >= RES_MN.desde ? 'vencidas sin hacer' : 'todavía no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ')', nVen ? 'var(--er)' : '') +
-    kpi('Última matriz en rojo', rojos, 'de ' + ultimos.length + ' sitios con resultado', rojos ? 'var(--er)' : '') + '</div>';
+    kpi('Última matriz en rojo', rojos, 'de ' + ultimos.length + ' sitios con resultado', rojos ? 'var(--er)' : '') +
+    (typeof evHysSitios === 'function' && (RES_EV.datos || LS.get('resEvol1', null)) ? (() => { const H = evHysSitios(), h = H.filter(s => evHysEstado(s, foco, hoyISO).e === 'hecha').length;   // 15.44 · matriz de HyS (con internación)
+      return kpi('HyS · ' + mnPerTxt(foco), h + ' de ' + H.length, 'matriz de Higiene y Seguridad (solo con internación)', H.length - h && dias <= 15 ? 'var(--er)' : H.length - h && dias <= 45 ? 'var(--wa)' : ''); })() : '') + '</div>';
   const celda = (s, p) => { const x = est(s, p);
     if (x.e === 'hecha') return x.m.res == null ? '<span class="chip gr mini" title="Enviada; falta el resultado">s/d</span>' : '<span class="chip ' + mnColor(x.m.res, s.tipo) + ' mini" title="Evaluada el ' + (x.m.fecha ? fechaTxt(x.m.fecha) : 's/d') + '">' + x.m.res.toFixed(2).replace('.', ',') + '</span>';
     if (x.e === 'falta') return '<span class="chip er mini">Falta</span>'; if (x.e === 'pend') return '<span class="chip gr mini">Pendiente</span>'; return '<span class="mu peq">—</span>'; };
@@ -223,15 +226,140 @@ function resMatrizHtml() {
       cols.map(p => { const h = S.filter(s => est(s, p).e === 'hecha').length, ob = S.filter(s => s.oblig && p >= RES_MN.desde).length; return '<td class="peq">' + (h || ob ? h + (ob ? ' de ' + ob : '') : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
       (ab ? S.map(s => { const u = s.m.filter(x => x.res != null), ul = u[u.length - 1], pe = u[u.length - 2], d = ul && pe ? Math.round((ul.res - pe.res) * 100) / 100 : null;
         return '<tr style="background:var(--fondo2,#F4F8FA)"><td style="padding-left:34px">' + esc(s.sitio) + ' <a class="chip gr mini" href="' + (mnCon(s.tipo) ? RES_MN.form.con : RES_MN.form.sin) + '" target="_blank" rel="noopener" title="Abrir el formulario REDCap">' + (mnCon(s.tipo) ? 'Con internación' : 'Sin internación') + ' ↗</a>' +
-          (!s.oblig ? ' <span class="chip gr mini">No obligatoria</span>' : '') + (s.nota && !/^(caps|puesto sanitario)$/i.test(s.nota) ? '<div class="mu peq">' + esc(s.nota) + '</div>' : '') + (ul && ul.obs ? '<div class="mu peq">' + esc(ul.obs) + '</div>' : '') + '</td>' +
+          (!s.oblig ? ' <span class="chip gr mini">No obligatoria</span>' : '') + (mnCon(s.tipo) && typeof evHysEstado === 'function' ? (() => { const E = RES_EV.datos || LS.get('resEvol1', null), h = E ? E.det.hys.filter(x => mnNorm(x.sitio) === mnNorm(s.sitio) && x.res != null).pop() : null; return h ? ' <span class="chip ' + evColorHys(h.res) + ' mini" title="Última matriz de HyS: ' + mnPerTxt(h.per) + '">HyS ' + h.res.toFixed(2).replace('.', ',') + '</span>' : ''; })() : '') + (s.nota && !/^(caps|puesto sanitario)$/i.test(s.nota) ? '<div class="mu peq">' + esc(s.nota) + '</div>' : '') + (ul && ul.obs ? '<div class="mu peq">' + esc(ul.obs) + '</div>' : '') + '</td>' +
           cols.map(p => '<td>' + celda(s, p) + '</td>').join('') + '<td>' + mnSpark(s) + (d == null ? '' : '<div class="peq" style="color:' + (d > 0 ? 'var(--ok,#2E7D32)' : d < 0 ? 'var(--er)' : 'inherit') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d.toFixed(2).replace('.', ',') + '</div>') + '</td></tr>'; }).join('') : ''); }).join('');
   return '<section class="card tabla" id="resMatriz">' + cab('La última columna es la próxima a hacer.') + resumen + '<div style="overflow-x:auto"><table><thead><tr><th>Establecimiento / sitio</th>' + cols.map(p => '<th>' + mnPerTxt(p) + (p === foco ? '<br><span class="mu peq">próxima</span>' : '') + '</th>').join('') + '<th>Evolución</th></tr></thead><tbody>' +
     (filas || '<tr><td colspan="6" class="mu">' + (RES_MN.soloFaltan ? 'No falta ninguna matriz de ' + mnPerTxt(foco) + '.' : 'Todavía no hay sitios en MATRIZ_NACION_SITIOS.') + '</td></tr>') + '</tbody></table></div>' +
-    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Una matriz evaluada de enero a junio cuenta para marzo; de julio a diciembre, para septiembre. «Falta»: obligatoria y vencida (31/03 o 30/09); «Pendiente»: todavía en plazo; «—»: no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ') o el sitio no la hace. Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz enviada en REDCap se agrega como una fila en el libro general › MATRIZ_NACION; quién la hace y con qué modelo, en MATRIZ_NACION_SITIOS. El PDF de cada matriz se guarda en Drive › MÓDULO 1 · RESIDUOS › MATRICES DE NACIÓN · REDCap, en la carpeta de su período. Es aparte de la auditoría de HyS.</p></section>';
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Una matriz evaluada de enero a junio cuenta para marzo; de julio a diciembre, para septiembre. «Falta»: obligatoria y vencida (31/03 o 30/09); «Pendiente»: todavía en plazo; «—»: no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ') o el sitio no la hace. Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz enviada en REDCap se agrega como una fila en el libro general › MATRIZ_NACION; quién la hace y con qué modelo, en MATRIZ_NACION_SITIOS. El PDF de cada matriz se guarda en Drive › MÓDULO 1 · RESIDUOS › MATRICES DE NACIÓN · REDCap, en la carpeta de su período. Los establecimientos con internación además hacen la matriz de Higiene y Seguridad de Nación en los mismos meses (hoja MATRIZ_HYS; chip «HyS» con su último resultado). Es aparte de la auditoría de HyS. Para ver cada dependencia en detalle, más abajo: «Evolución por dependencia».</p></section>';
 }
 function resMatrizEnlazar() {
   const redibujar = () => { const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); } };
   if ($('rsMnAct')) $('rsMnAct').onclick = () => resMatrizCargar(true);
   if ($('rsMnFal')) $('rsMnFal').onchange = e => { RES_MN.soloFaltan = e.target.checked; redibujar(); };
   document.querySelectorAll('tr.mn[data-mn]').forEach(tr => tr.onclick = () => { const n = tr.dataset.mn; RES_MN.abiertos[n] = !RES_MN.abiertos[n]; redibujar(); });
+}
+
+// 15.44 · Evolución por dependencia (01/12/2026, pedido de Belén). Elegís un establecimiento o CAPS y se ve, a lo largo de los años, el resultado de la
+// matriz de residuos de Nación y, en los establecimientos con internación, el de la matriz de Higiene y Seguridad de Nación (REDCap ?s=F9MAYEN4JW, obligatoria
+// en marzo y septiembre desde marzo de 2027). Muestra el puntaje de cada pregunta en cada período, cuánto cambió y dónde se pierden más puntos.
+// Lee el libro general › MATRIZ_NACION_SIN, MATRIZ_NACION_CON, MATRIZ_HYS y MATRIZ_NACION_PREGUNTAS con p_dat_hoja: no necesita versión nueva de la app web.
+const RES_EV = { hojas: { sin: 'MATRIZ_NACION_SIN', con: 'MATRIZ_NACION_CON', hys: 'MATRIZ_HYS', preg: 'MATRIZ_NACION_PREGUNTAS' }, formHys: 'https://redcap.msal.gov.ar/surveys/?s=F9MAYEN4JW',
+  carpetaHys: 'https://drive.google.com/drive/folders/1j9jFQjryOvGKExg2Xaksy5srLv1foXxG', datos: null, leyendo: false, sel: LS.get('resEvolSel', '') };
+const evModelo = { sin: 'Sin internación', con: 'Con internación', hys: 'HyS con internación' };
+function evColorHys(r) { return r == null ? 'gr' : r <= 2 ? 'er' : r <= 3.5 ? 'wa' : 'ok'; }   // escala de la matriz de HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51
+function evColorPunto(v) { return v == null ? 'gr' : v <= 2 ? 'er' : v <= 4 ? 'wa' : 'ok'; }
+function evLeer(H) {
+  const preg = {};
+  (H.preg.filas || []).forEach(f => { const v = f.v, mod = String(v[0] || '').trim(); if (!mod || !mnNum(v[1])) return;
+    (preg[mod] = preg[mod] || []).push({ n: mnNum(v[1]), cod: v[2], bloque: v[3] || '', preg: v[4] || '', peso: mnNum(v[5]) || 0, ops: v.slice(6, 13) }); });
+  const det = {};
+  ['sin', 'con', 'hys'].forEach(t => { const R = H[t]; if (!R) { det[t] = []; return; }
+    const cs = R.cab.map((h, i) => { const m = /^(\d+)\s*·/.exec(h); return m ? [+m[1], i] : null; }).filter(Boolean);
+    const ci = n => R.cab.findIndex(h => mnNorm(h).indexOf(n) === 0), cS = ci('sitio'), cP = ci('periodo'), cF = ci('fecha de evaluacion'), cR = ci('resultado'), cE = ci('fecha de envio'), cO = ci('observaciones');
+    det[t] = (R.filas || []).map(f => { const v = f.v, fecha = mnFecha(v[cF]), p = /^\d{4}-[12]$/.test(String(v[cP] || '').trim()) ? String(v[cP]).trim() : mnPer(fecha);
+      const pts = {}; cs.forEach(([n, i]) => pts[n] = mnNum(v[i]));
+      return { sitio: v[cS] || '', per: p, fecha: fecha, res: mnNum(v[cR]), pts: pts, env: cE >= 0 ? mnFecha(v[cE]) : '', obs: cO >= 0 ? v[cO] || '' : '' }; }).filter(x => x.sitio && x.per)
+      .sort((a, b) => a.per.localeCompare(b.per) || (a.fecha || '').localeCompare(b.fecha || '')); });
+  return { preg: preg, det: det, url: { sin: H.sin && H.sin.url, con: H.con && H.con.url, hys: H.hys && H.hys.url, preg: H.preg && H.preg.url }, leido: new Date().toISOString() };
+}
+async function resEvolCargar(fresco) {
+  if (!RES_EV.datos) RES_EV.datos = LS.get('resEvol1', null);
+  if (RES_EV.leyendo || (RES_EV.datos && !fresco && resEvolCargar.hecho)) return;
+  RES_EV.leyendo = true;
+  try { const H = {}; for (const k of Object.keys(RES_EV.hojas)) { try { H[k] = await mnHoja(RES_EV.hojas[k]); } catch (e) { if (k === 'preg') throw e; } }
+    RES_EV.datos = evLeer(H); RES_EV.error = ''; LS.set('resEvol1', RES_EV.datos); resEvolCargar.hecho = true; }
+  catch (e) { RES_EV.error = e.message || 'No se pudieron leer las hojas de detalle de las matrices.'; }
+  RES_EV.leyendo = false;
+  const b = $('resEvol'); if (b) { b.outerHTML = resEvolHtml(); resEvolEnlazar(); }
+  const m = $('resMatriz'); if (m && RES_MN.datos) { m.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }   // para el resumen de la matriz de HyS
+}
+// Sitios con internación que tienen que hacer la matriz de HyS (los «Con internación» obligatorios de MATRIZ_NACION_SITIOS) y su estado en un período
+function evHysSitios() { const D = RES_MN.datos || LS.get('resMatriz2', null); return D ? D.sitios.filter(s => s.oblig && mnCon(s.tipo) && (!FILTRO.area || s.area === FILTRO.area || !s.area)) : []; }
+function evHysEstado(s, p, hoyISO) {
+  const E = RES_EV.datos || LS.get('resEvol1', null), m = E ? E.det.hys.filter(x => mnNorm(x.sitio) === mnNorm(s.sitio) && x.per === p).pop() : null;
+  if (m) return { e: 'hecha', m: m }; if (p < RES_MN.desde) return { e: 'nx' }; return { e: hoyISO > mnVence(p) ? 'falta' : 'pend' };
+}
+function evHysAvisos(hoyISO) {
+  const E = RES_EV.datos || LS.get('resEvol1', null); if (!E) return [];
+  const S = evHysSitios(), foco = mnFoco(hoyISO), ant = mnSig(foco, -1), out = [];
+  const venc = ant >= RES_MN.desde ? S.filter(s => evHysEstado(s, ant, hoyISO).e === 'falta') : [];
+  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de HyS de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.map(s => s.sitio).join(', '), '#res']);
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => evHysEstado(s, foco, hoyISO).e === 'pend');
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de HyS de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  return out;
+}
+// Gráfico de líneas: resultado de cada matriz por período (0 a 6)
+function evGrafico(series) {
+  const pers = Array.from(new Set([].concat(...series.map(s => s.pts.map(p => p.per))))).sort(); if (!pers.length) return '';
+  const W = 640, H = 210, L = 34, R = 14, T = 14, B = 34, x = i => pers.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pers.length - 1), y = v => T + (6 - v) * (H - T - B) / 6;
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:720px;height:auto" role="img" aria-label="Evolución de los resultados">';
+  [0, 1, 2, 3, 4, 5, 6].forEach(v => g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EAEE"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="#6B7C85">' + v + '</text>');
+  pers.forEach((p, i) => g += '<text x="' + x(i) + '" y="' + (H - 12) + '" font-size="11" text-anchor="middle" fill="#6B7C85">' + mnPerCorto(p) + '</text>');
+  series.forEach(s => { const P = s.pts.filter(p => p.res != null).map(p => [x(pers.indexOf(p.per)), y(p.res), p]); if (!P.length) return;
+    g += '<polyline fill="none" stroke="' + s.col + '" stroke-width="2.4" points="' + P.map(q => q[0] + ',' + q[1]).join(' ') + '"/>';
+    P.forEach(q => g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4.5" fill="' + s.col + '" stroke="#fff" stroke-width="1.5"><title>' + s.nom + ' · ' + mnPerTxt(q[2].per) + ': ' + q[2].res.toFixed(2).replace('.', ',') + '</title></circle><text x="' + q[0] + '" y="' + (q[1] - 9) + '" font-size="11" font-weight="700" text-anchor="middle" fill="' + s.col + '">' + q[2].res.toFixed(2).replace('.', ',') + '</text>'); });
+  return g + '</svg><div class="peq" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:4px">' + series.filter(s => s.pts.length).map(s => '<span><span style="display:inline-block;width:14px;height:3px;background:' + s.col + ';vertical-align:middle;margin-right:6px"></span>' + s.nom + '</span>').join('') + '</div>';
+}
+// Tabla de preguntas por período para un tipo de matriz
+function evTabla(t, filas, preg, colorRes) {
+  if (!filas.length) return '<p class="mu peq" style="margin:8px 0 0">Todavía no hay puntajes por pregunta cargados para esta dependencia. Se cargan en el libro general › ' + RES_EV.hojas[t] + '.</p>';
+  const F = filas.slice(-6), ul = F[F.length - 1], pe = F[F.length - 2], fmt = v => v == null ? 's/d' : String(v);
+  const bloques = []; preg.forEach(q => { if (bloques.indexOf(q.bloque) < 0) bloques.push(q.bloque); });
+  const pb = (f, b) => { const Q = preg.filter(q => q.bloque === b && f.pts[q.n] != null), w = Q.reduce((a, q) => a + q.peso, 0); return w ? Q.reduce((a, q) => a + q.peso * f.pts[q.n], 0) / w : null; };
+  const head = '<tr><th>Pregunta</th>' + F.map(f => '<th style="text-align:center">' + mnPerCorto(f.per) + '</th>').join('') + (pe ? '<th style="text-align:center">Cambio</th>' : '') + '<th style="text-align:center" title="Puntos del resultado final (sobre 6) que se pierden en esta pregunta en la última matriz">Pierde</th></tr>';
+  const fRes = '<tr style="background:var(--fondo2,#F4F8FA)"><td><b>Resultado de la matriz</b></td>' + F.map(f => '<td style="text-align:center"><span class="chip ' + colorRes(f.res) + ' mini">' + (f.res == null ? 's/d' : f.res.toFixed(2).replace('.', ',')) + '</span></td>').join('') +
+    (pe ? '<td style="text-align:center">' + evDelta(ul.res, pe.res, 2) + '</td>' : '') + '<td style="text-align:center"><b>' + (ul.res == null ? '' : (6 - ul.res).toFixed(2).replace('.', ',')) + '</b></td></tr>';
+  let cuerpo = '';
+  bloques.forEach(b => {
+    cuerpo += '<tr><td style="padding-top:10px"><b>' + esc(b) + '</b> <span class="mu peq">(promedio ponderado del bloque)</span></td>' + F.map(f => { const v = pb(f, b); return '<td style="text-align:center;padding-top:10px">' + (v == null ? '<span class="mu peq">s/d</span>' : '<span class="peq" style="font-weight:700">' + v.toFixed(1).replace('.', ',') + '</span>') + '</td>'; }).join('') + (pe ? '<td style="text-align:center;padding-top:10px">' + evDelta(pb(ul, b), pb(pe, b), 1) + '</td>' : '') + '<td></td></tr>';
+    preg.filter(q => q.bloque === b).forEach(q => { const v = ul.pts[q.n], txt = v == null ? '' : q.ops[v] || '', pierde = v == null ? null : q.peso * (6 - v) / 6;
+      cuerpo += '<tr><td style="padding-left:16px">' + q.n + ' · ' + esc(q.preg) + (txt && txt !== '—' ? '<div class="mu peq">Hoy: ' + esc(txt) + '</div>' : '') + '</td>' +
+        F.map(f => { const x = f.pts[q.n]; return '<td style="text-align:center"><span class="chip ' + evColorPunto(x) + ' mini" title="' + esc(x == null ? 'Sin dato' : (q.ops[x] || '')) + '">' + fmt(x) + '</span></td>'; }).join('') +
+        (pe ? '<td style="text-align:center">' + evDelta(v, pe.pts[q.n], 0) + '</td>' : '') + '<td style="text-align:center" class="peq">' + (pierde ? pierde.toFixed(2).replace('.', ',') : pierde === 0 ? '0' : '') + '</td></tr>'; }); });
+  const top = preg.map(q => ({ q: q, v: ul.pts[q.n], p: ul.pts[q.n] == null ? 0 : q.peso * (6 - ul.pts[q.n]) / 6 })).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, 5);
+  return (top.length ? '<div style="margin:10px 0"><b class="peq">Dónde se pierden más puntos en la última matriz (' + mnPerTxt(ul.per) + ')</b><ol class="peq" style="margin:4px 0 0;padding-left:20px">' +
+    top.map(x => '<li>' + esc(x.q.preg) + ': tiene ' + x.v + ' de 6 y resta ' + x.p.toFixed(2).replace('.', ',') + ' punto' + (x.p >= 1.995 && x.p < 2.005 ? '' : 's') + ' al resultado' + (x.q.ops[6] && x.q.ops[6] !== '—' ? ' · con 6: «' + esc(x.q.ops[6]) + '»' : '') + '</li>').join('') + '</ol></div>' : '') +
+    '<div style="overflow-x:auto"><table><thead>' + head + '</thead><tbody>' + fRes + cuerpo + '</tbody></table></div>';
+}
+function evDelta(a, b, dec) { if (a == null || b == null) return '<span class="mu peq">—</span>'; const d = Math.round((a - b) * Math.pow(10, dec)) / Math.pow(10, dec);
+  return '<span class="peq" style="font-weight:700;color:' + (d > 0 ? '#2E7D32' : d < 0 ? 'var(--er)' : 'var(--mu)') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d.toFixed(dec).replace('.', ',') + '</span>'; }
+function resEvolHtml() {
+  const D = RES_MN.datos || LS.get('resMatriz2', null), E = RES_EV.datos || LS.get('resEvol1', null);
+  const cab = (sel) => '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Evolución por dependencia</h2><span class="mu peq">Elegí un establecimiento o CAPS: resultado de cada matriz de Nación a lo largo de los años, el puntaje de cada pregunta y dónde se pierden más puntos.</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + (sel || '') + '<a class="link" href="' + RES_EV.formHys + '" target="_blank" rel="noopener">REDCap HyS ↗</a><a class="link" href="' + RES_EV.carpetaHys + '" target="_blank" rel="noopener">PDF de HyS ↗</a><button class="btn sec" id="rsEvAct">Actualizar</button></div></div>';
+  if (!D || !E) return '<section class="card tabla" id="resEvol">' + cab() + '<p class="mu peq" style="padding:12px 18px;margin:0">' + esc(RES_EV.error || RES_MN.error || 'Leyendo las matrices…') + '</p></section>';
+  // Lista de dependencias: las de MATRIZ_NACION_SITIOS y las que tengan matrices cargadas
+  const L = {}; D.sitios.forEach(s => { L[mnNorm(s.sitio)] = { sitio: s.sitio, est: s.est, tipo: s.tipo, m: s.m, n: s.m.length }; });
+  ['sin', 'con', 'hys'].forEach(t => E.det[t].forEach(x => { const k = mnNorm(x.sitio); if (!L[k]) L[k] = { sitio: x.sitio, est: '', tipo: t === 'sin' ? 'Sin internación' : 'Con internación', m: [], n: 0 }; L[k].n++; }));
+  const ks = Object.keys(L).filter(k => !FILTRO.area || D.sitios.some(s => mnNorm(s.sitio) === k && (!s.area || s.area === FILTRO.area)));
+  if (!RES_EV.sel || !L[RES_EV.sel]) RES_EV.sel = L['hmh'] ? 'hmh' : ks.sort((a, b) => L[b].n - L[a].n)[0] || '';
+  const grupos = {}; ks.forEach(k => (grupos[L[k].est || 'Otros'] = grupos[L[k].est || 'Otros'] || []).push(k));
+  const sel = '<label class="f">Dependencia<select class="c" id="rsEvSel">' + Object.keys(grupos).sort().map(g => '<optgroup label="' + esc(g) + '">' +
+    grupos[g].sort((a, b) => (mnCon(L[b].tipo) - mnCon(L[a].tipo)) || L[a].sitio.localeCompare(L[b].sitio)).map(k => '<option value="' + esc(k) + '"' + (k === RES_EV.sel ? ' selected' : '') + '>' + esc(L[k].sitio) + (L[k].n ? '' : ' (sin matrices)') + '</option>').join('') + '</optgroup>').join('') + '</select></label>';
+  const s = L[RES_EV.sel]; if (!s) return '<section class="card tabla" id="resEvol">' + cab(sel) + '<p class="mu peq" style="padding:12px 18px;margin:0">No hay dependencias cargadas.</p></section>';
+  const con = mnCon(s.tipo), tR = con ? 'con' : 'sin', de = t => E.det[t].filter(x => mnNorm(x.sitio) === RES_EV.sel);
+  // Resultados de residuos: MATRIZ_NACION (todas las enviadas) completado con el detalle; HyS: MATRIZ_HYS
+  const res = {}; s.m.forEach(x => { if (x.per) res[x.per] = { per: x.per, res: x.res }; }); de(tR).forEach(x => { if (!res[x.per] || res[x.per].res == null) res[x.per] = { per: x.per, res: x.res }; });
+  const R = Object.keys(res).sort().map(p => res[p]), Hy = de('hys').map(x => ({ per: x.per, res: x.res }));
+  const ult = (A) => A.filter(x => x.res != null), uR = ult(R), uH = ult(Hy);
+  const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
+  const kv = (A, colorF) => { const a = A[A.length - 1], b = A[A.length - 2]; if (!a) return ['s/d', 'sin matrices cargadas', ''];
+    return [a.res.toFixed(2).replace('.', ','), mnPerTxt(a.per) + (b ? ' · antes ' + b.res.toFixed(2).replace('.', ',') + ' (' + mnPerTxt(b.per) + ')' : ' · primera matriz'), { er: 'var(--er)', wa: 'var(--wa)', ok: '#2E7D32' }[colorF(a.res)] || '']; };
+  const k1 = kv(uR, r => mnColor(r, s.tipo)), k2 = kv(uH, evColorHys), pri = uR[0];
+  const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Residuos · última matriz', k1[0], k1[1], k1[2]) + (con ? kpi('HyS · última matriz', k2[0], k2[1], k2[2]) : '') +
+    kpi('Desde la primera', pri && uR.length > 1 ? evDelta(uR[uR.length - 1].res, pri.res, 2) : '—', pri ? 'residuos: ' + pri.res.toFixed(2).replace('.', ',') + ' en ' + mnPerTxt(pri.per) + ' · ' + uR.length + ' matriz(ces)' : 'sin matrices', '') + '</div>';
+  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación)', col: '#254F6B', pts: R }].concat(con ? [{ nom: 'Higiene y Seguridad', col: '#D94E73', pts: Hy }] : []));
+  const escala = con ? 'Residuos con internación: rojo hasta 3, amarillo hasta 4,5, verde desde 4,51. HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51, verde oscuro desde 5,01.' : 'Residuos sin internación: rojo hasta 2, amarillo hasta 4, verde desde 4,01.';
+  const faltaDet = R.filter(x => !de(tR).some(d => d.per === x.per)).map(x => mnPerTxt(x.per));
+  return '<section class="card tabla" id="resEvol">' + cab(sel) + resumen +
+    '<div style="padding:4px 18px 8px">' + (graf || '<p class="mu peq">Sin resultados cargados.</p>') + '</div>' +
+    '<div style="padding:0 18px 12px"><h3 style="margin:10px 0 2px">Residuos · puntaje por pregunta</h3><span class="mu peq">Cada pregunta va de 0 a 6. «Pierde»: cuánto le resta al resultado final en la última matriz (según el peso de la pregunta en REDCap). Pasá el dedo o el mouse sobre un puntaje para ver qué significa.' + (faltaDet.length ? ' Sin el detalle por pregunta: ' + faltaDet.join(', ') + ' (falta el PDF o cargar la fila).' : '') + '</span>' +
+    evTabla(tR, de(tR), (E.preg[evModelo[tR]] || []), r => mnColor(r, s.tipo)) + '</div>' +
+    (con ? '<div style="padding:0 18px 12px"><h3 style="margin:14px 0 2px">Higiene y Seguridad · puntaje por pregunta</h3><span class="mu peq">Matriz de HyS de Nación para establecimientos con internación (obligatoria en marzo y septiembre desde ' + mnPerTxt(RES_MN.desde) + ').</span>' +
+      evTabla('hys', de('hys'), (E.preg[evModelo.hys] || []), evColorHys) + '</div>' : '') +
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">' + escala + ' Puntaje de cada pregunta: rojo 0 a 2, amarillo 3 y 4, verde 5 y 6. El promedio de cada bloque está ponderado por el peso de sus preguntas. Datos: libro general › MATRIZ_NACION, MATRIZ_NACION_SIN, MATRIZ_NACION_CON, MATRIZ_HYS y MATRIZ_NACION_PREGUNTAS (qué significa cada puntaje y su peso).</p></section>';
+}
+function resEvolEnlazar() {
+  if ($('rsEvAct')) $('rsEvAct').onclick = () => { resMatrizCargar(true); resEvolCargar(true); };
+  if ($('rsEvSel')) $('rsEvSel').onchange = e => { RES_EV.sel = e.target.value; LS.set('resEvolSel', RES_EV.sel); const b = $('resEvol'); if (b) { b.outerHTML = resEvolHtml(); resEvolEnlazar(); } };
 }
