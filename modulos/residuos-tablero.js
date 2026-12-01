@@ -255,6 +255,7 @@ const RES_EV = { hojas: { sin: 'MATRIZ_NACION_SIN', con: 'MATRIZ_NACION_CON', hy
   carpetaHys: 'https://drive.google.com/drive/folders/1j9jFQjryOvGKExg2Xaksy5srLv1foXxG', datos: null, leyendo: false, sel: LS.get('resEvolSel', '') };
 const evModelo = { sin: 'Sin internación', con: 'Con internación', hys: 'HyS con internación' };
 function evColorHys(r) { return r == null ? 'gr' : r <= 2 ? 'er' : r <= 3.5 ? 'wa' : 'ok'; }   // escala de la matriz de HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51
+function evColorHysG(r) { return r != null && r > 5 ? 'ok2' : evColorHys(r); }   // en el gráfico, verde oscuro desde 5,01
 function evColorPunto(v) { return v == null ? 'gr' : v <= 2 ? 'er' : v <= 4 ? 'wa' : 'ok'; }
 function evLeer(H) {
   const preg = {};
@@ -297,36 +298,47 @@ function evHysAvisos(hoyISO) {
   return out;
 }
 // Gráfico de líneas: resultado de cada matriz (0 a 6) en su fecha real de evaluación. 15.48: eje de tiempo con años, fecha de cada punto,
-// franjas de la escala de colores, etiquetas que no se pisan y márgenes para que no se corten los textos de los extremos.
+// etiquetas que no se pisan y márgenes para que no se corten los textos de los extremos.
+// 15.49 (pedido de Belén): cada punto y cada tramo toman el color de la escala de su matriz (rojo, amarillo, verde; el tramo pasa del color de un
+// punto al del siguiente); residuos va en línea continua y HyS en línea punteada.
 const evFechaCorta = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : 's/d';
 const evPerFecha = (f, per) => f ? evFechaCorta(f) : mnPerTxt(per);
-function evGrafico(series, bandas) {
-  const P0 = [].concat(...series.map(s => s.pts.filter(p => p.res != null).map(p => p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30')))));
+const EV_HEX = { er: '#D32F2F', wa: '#E0A100', ok: '#2E9E4F', ok2: '#1B5E20', gr: '#8A9AA3' };
+let evGrafN = 0;
+function evGrafico(series) {
+  const fx = p => p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30'));
+  const P0 = [].concat(...series.map(s => s.pts.filter(p => p.res != null).map(fx)));
   if (!P0.length) return '';
-  const ms = f => new Date(f + 'T12:00:00').getTime(), dia = 86400000;
+  const ms = f => new Date(f + 'T12:00:00').getTime(), dia = 86400000, gid = 'evg' + (++evGrafN);
   let t0 = Math.min(...P0.map(ms)), t1 = Math.max(...P0.map(ms)); const pad = Math.max(45 * dia, (t1 - t0) * 0.06); t0 -= pad; t1 += pad;
   const W = 720, H = 260, L = 38, R = 24, T = 16, B = 46, x = t => L + (t - t0) * (W - L - R) / (t1 - t0), y = v => T + (6 - v) * (H - T - B) / 6;
-  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:820px;height:auto;font-family:inherit" role="img" aria-label="Evolución de los resultados por fecha de evaluación">';
-  (bandas || []).forEach(b => g += '<rect x="' + L + '" y="' + y(b[1]) + '" width="' + (W - L - R) + '" height="' + (y(b[0]) - y(b[1])) + '" fill="' + b[2] + '" opacity=".07"/>');
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:820px;height:auto;font-family:inherit" role="img" aria-label="Evolución de los resultados por fecha de evaluación">', defs = '';
   [0, 1, 2, 3, 4, 5, 6].forEach(v => g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EAEE"' + (v ? ' stroke-dasharray="2 4"' : '') + '/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="#6B7C85">' + v + '</text>');
-  // Años: línea al 1 de enero y el año centrado en su tramo
   const a0 = new Date(t0).getFullYear(), a1 = new Date(t1).getFullYear();
   for (let a = a0; a <= a1; a++) { const ini = Math.max(t0, ms(a + '-01-01')), fin = Math.min(t1, ms((a + 1) + '-01-01'));
     if (ms(a + '-01-01') > t0) g += '<line x1="' + x(ini) + '" x2="' + x(ini) + '" y1="' + T + '" y2="' + (H - B + 6) + '" stroke="#C9D5DC"/>';
     if (x(fin) - x(ini) > 30) g += '<text x="' + ((x(ini) + x(fin)) / 2) + '" y="' + (H - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="#254F6B">' + a + '</text>'; }
-  // Puntos: fecha debajo del eje y valor arriba (o abajo si choca con otro punto cercano)
-  const todos = []; series.forEach((s, si) => s.pts.filter(p => p.res != null).forEach(p => { const f = p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30'));
-    todos.push({ si: si, s: s, p: p, f: f, X: x(ms(f)), Y: y(p.res) }); }));
+  const todos = []; series.forEach((s, si) => s.pts.filter(p => p.res != null).forEach(p => { const f = fx(p);
+    todos.push({ si: si, s: s, p: p, f: f, X: x(ms(f)), Y: y(p.res), c: EV_HEX[s.colF(p.res)] || EV_HEX.gr }); }));
   const fechasEje = []; todos.slice().sort((a, b) => a.X - b.X).forEach(q => { if (!fechasEje.some(e => Math.abs(e.X - q.X) < 62)) fechasEje.push(q); });
   fechasEje.forEach(q => g += '<line x1="' + q.X + '" x2="' + q.X + '" y1="' + (H - B) + '" y2="' + (H - B + 4) + '" stroke="#6B7C85"/><text x="' + q.X + '" y="' + (H - B + 16) + '" font-size="10.5" text-anchor="middle" fill="#6B7C85">' + evFechaCorta(q.f) + '</text>');
-  series.forEach((s, si) => { const Q = todos.filter(q => q.si === si); if (!Q.length) return;
-    if (Q.length > 1) g += '<polyline fill="none" stroke="' + s.col + '" stroke-width="2.6" stroke-linejoin="round" points="' + Q.map(q => q.X + ',' + q.Y).join(' ') + '"/>'; });
+  // Tramos: degradé del color de un punto al del siguiente; continua (residuos) o punteada (HyS)
+  series.forEach((s, si) => { const Q = todos.filter(q => q.si === si);
+    for (let i = 1; i < Q.length; i++) { const A = Q[i - 1], Bq = Q[i], id = gid + '_' + si + '_' + i;
+      defs += '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + A.X + '" y1="' + A.Y + '" x2="' + Bq.X + '" y2="' + Bq.Y + '"><stop offset="0" stop-color="' + A.c + '"/><stop offset="1" stop-color="' + Bq.c + '"/></linearGradient>';
+      g += '<line x1="' + A.X + '" y1="' + A.Y + '" x2="' + Bq.X + '" y2="' + Bq.Y + '" stroke="url(#' + id + ')" stroke-width="3" stroke-linecap="round"' + (s.punteada ? ' stroke-dasharray="2 7"' : '') + '/>'; } });
   todos.forEach(q => { const otro = todos.find(o => o !== q && Math.abs(o.X - q.X) < 46 && Math.abs(o.Y - q.Y) < 26), abajo = otro && q.Y > otro.Y || otro && q.Y === otro.Y && q.si > otro.si;
-    const ly = abajo ? q.Y + 19 : q.Y - 10, ax = Math.min(W - R - 14, Math.max(L + 14, q.X)), v = q.p.res.toFixed(2).replace('.', ',');
-    g += '<circle cx="' + q.X + '" cy="' + q.Y + '" r="5" fill="' + q.s.col + '" stroke="#fff" stroke-width="2"><title>' + esc(q.s.nom) + ' · ' + evPerFecha(q.p.fecha, q.p.per) + ' (' + mnPerTxt(q.p.per) + '): ' + v + '</title></circle>' +
-      '<text x="' + ax + '" y="' + ly + '" font-size="12" font-weight="700" text-anchor="middle" fill="' + q.s.col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + v + '</text>'; });
-  return g + '</svg><div class="peq" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:2px">' + series.filter(s => s.pts.some(p => p.res != null)).map(s => '<span><span style="display:inline-block;width:16px;height:4px;border-radius:2px;background:' + s.col + ';vertical-align:middle;margin-right:6px"></span>' + esc(s.nom) + '</span>').join('') +
-    '<span class="mu">Cada punto es una matriz, en su fecha de evaluación. Pasá el dedo o el mouse por un punto para ver el detalle.</span></div>';
+    const ly = abajo ? q.Y + 20 : q.Y - 11, ax = Math.min(W - R - 14, Math.max(L + 14, q.X)), v = q.p.res.toFixed(2).replace('.', ',');
+    g += (q.s.punteada ? '<circle cx="' + q.X + '" cy="' + q.Y + '" r="5.5" fill="#fff" stroke="' + q.c + '" stroke-width="3">' : '<circle cx="' + q.X + '" cy="' + q.Y + '" r="6" fill="' + q.c + '" stroke="#fff" stroke-width="2">') +
+      '<title>' + esc(q.s.nom) + ' · ' + evPerFecha(q.p.fecha, q.p.per) + ' (' + mnPerTxt(q.p.per) + '): ' + v + '</title></circle>' +
+      '<text x="' + ax + '" y="' + ly + '" font-size="12" font-weight="700" text-anchor="middle" fill="' + q.c + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + v + '</text>'; });
+  const muestra = s => '<svg width="34" height="12" style="vertical-align:middle;margin-right:6px"><line x1="3" y1="6" x2="31" y2="6" stroke="#6B7C85" stroke-width="3" stroke-linecap="round"' + (s.punteada ? ' stroke-dasharray="2 7"' : '') + '/>' +
+    (s.punteada ? '<circle cx="17" cy="6" r="4" fill="#fff" stroke="#6B7C85" stroke-width="2.5"/>' : '<circle cx="17" cy="6" r="4.5" fill="#6B7C85"/>') + '</svg>';
+  const chip = (c, t) => '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + EV_HEX[c] + ';vertical-align:middle;margin-right:4px"></span>' + t + '</span>';
+  return g + '<defs>' + defs + '</defs></svg>' +
+    '<div class="peq" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:2px">' + series.filter(s => s.pts.some(p => p.res != null)).map(s => '<span>' + muestra(s) + esc(s.nom) + '</span>').join('') +
+    '<span class="mu">Color según la escala de cada matriz:</span>' + chip('er', 'rojo') + chip('wa', 'amarillo') + chip('ok', 'verde') + (series.some(s => s.punteada) ? chip('ok2', 'verde oscuro (HyS desde 5,01)') : '') + '</div>' +
+    '<p class="mu peq" style="margin:4px 0 0">Cada punto es una matriz, en su fecha de evaluación; el tramo cambia de color de una matriz a la siguiente. Pasá el dedo o el mouse por un punto para ver el detalle.</p>';
 }
 // Tabla de preguntas por período para un tipo de matriz
 function evTabla(t, filas, preg, colorRes) {
@@ -378,8 +390,8 @@ function resEvolHtml() {
   const k1 = kv(uR, r => mnColor(r, s.tipo)), k2 = kv(uH, evColorHys), pri = uR[0];
   const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Residuos · última matriz', k1[0], k1[1], k1[2]) + (con ? kpi('HyS · última matriz', k2[0], k2[1], k2[2]) : '') +
     kpi('Desde la primera', pri && uR.length > 1 ? evDelta(uR[uR.length - 1].res, pri.res, 2) : '—', pri ? 'residuos: ' + pri.res.toFixed(2).replace('.', ',') + ' el ' + evPerFecha(pri.fecha, pri.per) + ' · ' + uR.length + ' matriz(ces)' : 'sin matrices', '') + '</div>';
-  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación)', col: '#254F6B', pts: R }].concat(con ? [{ nom: 'Higiene y Seguridad', col: '#D94E73', pts: Hy }] : []),
-    con ? [] : [[0, 2, '#D94E73'], [2, 4, '#C8B592'], [4, 6, '#6C9A96']]);
+  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación) · línea continua', colF: r => mnColor(r, s.tipo), pts: R }]
+    .concat(con ? [{ nom: 'Higiene y Seguridad · línea punteada', colF: evColorHysG, punteada: true, pts: Hy }] : []));
   const escala = con ? 'Residuos con internación: rojo hasta 3, amarillo hasta 4,5, verde desde 4,51. HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51, verde oscuro desde 5,01.' : 'Residuos sin internación: rojo hasta 2, amarillo hasta 4, verde desde 4,01.';
   const faltaDet = R.filter(x => !de(tR).some(d => d.per === x.per)).map(x => mnPerTxt(x.per));
   const sm = s.ref || { sitio: s.sitio, tipo: s.tipo, m: s.m, rc: {} };
