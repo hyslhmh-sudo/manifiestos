@@ -80,7 +80,7 @@ async function resTablero(fresco) {
       kpi('Más de 10 días sin retiro', K.m10, K.m30 ? K.m30 + ' con más de 30 días' : 'ninguno con más de 30 días', K.m30 ? 'var(--er)' : K.m10 ? 'var(--wa)' : '') +
       kpi('Certificados faltantes', K.sc, (K.scp ? K.scp + ' establecimiento(s) esperan el del mes pasado · ' : '') + 'meses con retiros sin certificado', K.sc ? 'var(--er)' : '') +
       kpi('Manifiestos sin foto', K.fo, 'de los que cargan con la aplicación (plazo: día 10 del mes siguiente)', K.fo ? 'var(--wa)' : '') +
-      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) +
+      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) + resMatrizHtml() +
     '<div class="tb2"><section class="card" style="min-width:0"><h2>Retiros por mes</h2><span class="mu peq">Cantidad de manifiestos (retiros) de los establecimientos con cargas' + (A ? ' del área' : '') + '. Debajo, lo retirado de Y1 y Y3.</span>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:14px">' + serie.map(s => '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="' + RES_MES(s.m) + ': ' + s.r + ' retiro(s) · Y1 ' + resNum(s.y1) + ' · Y3 ' + resNum(s.y3) + '"><b class="peq">' + (s.r || '') + '</b><span style="width:100%;max-width:34px;height:' + Math.max(2, Math.round(110 * s.r / maxR)) + 'px;background:' + (s.m === mesAct ? 'var(--az2,#5A8DA6)' : 'var(--az)') + ';border-radius:4px 4px 0 0"></span></div>').join('') + '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:4px">' + serie.map(s => '<span class="mu" style="font-size:10.5px;text-align:center">' + RES_MES(s.m).replace(' ', '<br>') + '</span>').join('') + '</div>' +
@@ -100,6 +100,7 @@ async function resTablero(fresco) {
   if ($('rsAnio')) $('rsAnio').onchange = e => { RESF.anio = e.target.value; resTablero(); };
   document.querySelectorAll('tr.ra[data-ra]').forEach(tr => tr.onclick = () => { const c = tr.dataset.ra; RESF.abiertos[c] = !RESF.abiertos[c]; resTablero(); });
   document.querySelectorAll('tr.cl[data-cod]').forEach(tr => tr.onclick = () => location.hash = '#res/' + encodeURIComponent(tr.dataset.cod));
+  resMatrizEnlazar(); resMatrizCargar(false);
 }
 // Detalle de un establecimiento: meses (retiros, cantidades, certificado, fotos) y sitios (último manifiesto y frecuencia pactada)
 async function resEst(cod) {
@@ -119,4 +120,55 @@ async function resEst(cod) {
     '<section class="card tabla" style="min-width:0"><div style="padding:14px 18px;border-bottom:1px solid var(--ln)"><h2>Sitios</h2><span class="mu peq">Último manifiesto de cada sitio y frecuencia de retiro pactada (BASE COMÚN › SITIOS).</span></div><div style="overflow-x:auto"><table><thead><tr><th>Sitio</th><th>Último</th><th>Frecuencia</th></tr></thead><tbody>' +
       e.sitios.map(s => '<tr><td><b>' + esc(s.sitio) + '</b></td><td>' + fechaTxt(s.ultimo) + '<br><span class="chip ' + (s.atrasado ? (s.dias > 30 ? 'er' : 'wa') : 'ok') + ' mini">' + s.dias + ' días</span></td><td class="peq">' + esc(s.frecuencia) + '<div class="mu">esperable: hasta ' + s.limite + ' días</div></td></tr>').join('') + '</tbody></table></div></section></div>' + contrato);
   cargarCto();
+}
+// 15.41 · Matrices ponderadas de Nación (REDCap), 01/12/2026. Lee la hoja MATRIZ_NACION del libro general con la lectura del editor general (p_dat_hoja,
+// Datos.gs): no necesita versión nueva de la app web. Una fila por matriz enviada; acá se muestra la última de cada sitio y la diferencia con la anterior.
+const RES_MN = { libro: '1ydG2somMrg5T2iv8G6DVH9HJawl32VVeMJz_eURrQJ4', hoja: 'MATRIZ_NACION', datos: null, leyendo: false, abiertos: {} };
+const mnNum = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && String(v).trim() !== '' ? n : null; };
+const mnFecha = v => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || '')); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
+// Escala de la matriz: con internación rojo hasta 3, amarillo hasta 4,5; sin internación rojo hasta 2, amarillo hasta 4; arriba, verde
+function mnColor(r, tipo) { if (r == null) return 'gr'; const con = /con/i.test(tipo || ''); return r <= (con ? 3 : 2) ? 'er' : r <= (con ? 4.5 : 4) ? 'wa' : 'ok'; }
+function mnLeer(R) {
+  const col = n => R.cab.findIndex(h => String(h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(n) === 0);
+  const c = { est: col('establecimiento'), sit: col('sitio'), tipo: col('tipo'), fe: col('fecha de evaluacion'), res: col('resultado'), env: col('fecha de envio'), obs: col('observaciones') };
+  const F = (R.filas || []).map(f => { const v = f.v; return { est: v[c.est] || '', sitio: v[c.sit] || '', tipo: v[c.tipo] || '', fecha: mnFecha(v[c.fe]), env: mnFecha(v[c.env]), res: mnNum(v[c.res]), obs: c.obs >= 0 ? v[c.obs] : '' }; }).filter(f => f.est && f.sitio);
+  const porSitio = {};
+  F.forEach(f => { const k = f.est + '|' + f.sitio; (porSitio[k] = porSitio[k] || []).push(f); });
+  const sitios = Object.keys(porSitio).map(k => { const L = porSitio[k].sort((a, b) => (a.fecha || a.env).localeCompare(b.fecha || b.env)); const u = L[L.length - 1], ant = L.length > 1 ? L[L.length - 2] : null;
+    return { est: u.est, sitio: u.sitio, tipo: u.tipo, ult: u, ant: ant, n: L.length }; });
+  return { url: R.url, sitios: sitios, leido: new Date().toISOString() };
+}
+async function resMatrizCargar(fresco) {
+  if (!RES_MN.datos) RES_MN.datos = LS.get('resMatriz', null);
+  if (RES_MN.leyendo || (RES_MN.datos && !fresco && resMatrizCargar.hecho)) return;
+  RES_MN.leyendo = true;
+  try { const R = await api('p_dat_hoja', { id: RES_MN.libro, hoja: RES_MN.hoja, enc: 5 }, 60000); if (!R || !R.ok) throw new Error((R && R.mensaje) || 'No se pudo leer la hoja.');
+    RES_MN.datos = mnLeer(R); LS.set('resMatriz', RES_MN.datos); resMatrizCargar.hecho = true; }
+  catch (e) { RES_MN.error = e.message || 'No se pudo leer la hoja MATRIZ_NACION.'; }
+  RES_MN.leyendo = false;
+  const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }
+}
+function resMatrizHtml() {
+  const D = RES_MN.datos || LS.get('resMatriz', null), cab = '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Matrices ponderadas de Nación</h2><span class="mu peq">Última matriz de gestión de residuos enviada a REDCap por cada sitio, con su color y la diferencia con la anterior. Tocá un establecimiento para ver sus sitios.</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (D && D.url ? '<a class="link" href="' + esc(D.url) + '" target="_blank" rel="noopener">Hoja MATRIZ_NACION ↗</a>' : '') + '<button class="btn sec" id="rsMnAct">Actualizar</button></div></div>';
+  if (!D) return '<section class="card tabla" id="resMatriz">' + cab + '<p class="mu peq" style="padding:12px 18px;margin:0">' + (RES_MN.error ? esc(RES_MN.error) : 'Leyendo las matrices…') + '</p></section>';
+  const chip = (r, tipo) => r == null ? '<span class="chip gr mini">s/d</span>' : '<span class="chip ' + mnColor(r, tipo) + ' mini">' + r.toFixed(2).replace('.', ',') + '</span>';
+  const dif = s => { if (!s.ant || s.ult.res == null || s.ant.res == null) return '<span class="mu">—</span>'; const d = Math.round((s.ult.res - s.ant.res) * 100) / 100;
+    return d === 0 ? '<span class="mu peq">igual</span>' : '<span class="peq" style="color:' + (d > 0 ? 'var(--ok,#2E7D32)' : 'var(--er)') + '">' + (d > 0 ? '▲ +' : '▼ ') + d.toFixed(2).replace('.', ',') + '</span>'; };
+  const ests = {}; D.sitios.forEach(s => (ests[s.est] = ests[s.est] || []).push(s));
+  const orden = s => /edificio|central|^hmh$|^hsst$/i.test(s.sitio) || /con/i.test(s.tipo) ? 0 : 1;
+  const filas = Object.keys(ests).sort().map(n => { const S = ests[n].sort((a, b) => orden(a) - orden(b) || a.sitio.localeCompare(b.sitio)), ab = !!RES_MN.abiertos[n];
+    const conR = S.filter(s => s.ult.res != null), prom = conR.length ? conR.reduce((a, s) => a + s.ult.res, 0) / conR.length : null, rojos = conR.filter(s => mnColor(s.ult.res, s.tipo) === 'er').length;
+    const ult = S.map(s => s.ult.fecha || s.ult.env).filter(Boolean).sort().pop();
+    return '<tr class="mn" data-mn="' + esc(n) + '" style="cursor:pointer"><td><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (ab ? 'expand_less' : 'expand_more') + '</span> <b>' + esc(n) + '</b><div class="mu peq">' + S.length + ' sitio' + (S.length === 1 ? '' : 's') + (rojos ? ' · <span style="color:var(--er)">' + rojos + ' en rojo</span>' : '') + '</div></td>' +
+      '<td>' + (prom == null ? '<span class="chip gr mini">s/d</span>' : '<b>' + prom.toFixed(2).replace('.', ',') + '</b> <span class="mu peq">promedio</span>') + '</td><td class="peq">' + (ult ? fechaTxt(ult) : 's/d') + '</td><td></td></tr>' +
+      (ab ? S.map(s => '<tr style="background:var(--fondo2,#F4F8FA)"><td style="padding-left:34px">' + esc(s.sitio) + ' <span class="chip gr mini">' + (/con/i.test(s.tipo) ? 'Con internación' : 'Sin internación') + '</span>' + (s.ult.obs ? '<div class="mu peq">' + esc(s.ult.obs) + '</div>' : '') + '</td>' +
+        '<td>' + chip(s.ult.res, s.tipo) + '</td><td class="peq">' + (s.ult.fecha ? fechaTxt(s.ult.fecha) : 's/d') + '</td><td>' + dif(s) + (s.ant && s.ant.res != null ? '<div class="mu peq">antes ' + s.ant.res.toFixed(2).replace('.', ',') + (s.ant.fecha ? ' (' + fechaTxt(s.ant.fecha) + ')' : '') + '</div>' : '') + '</td></tr>').join('') : ''); }).join('');
+  return '<section class="card tabla" id="resMatriz">' + cab + '<div style="overflow-x:auto"><table><thead><tr><th>Establecimiento / sitio</th><th>Resultado (de 6)</th><th>Evaluación</th><th>Frente a la anterior</th></tr></thead><tbody>' +
+    (filas || '<tr><td colspan="4" class="mu">Todavía no hay matrices cargadas en la hoja MATRIZ_NACION.</td></tr>') + '</tbody></table></div>' +
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz nueva se agrega como una fila en el libro general › MATRIZ_NACION (la carga Higiene y Seguridad después de enviarla en REDCap). La matriz de Nación es aparte de la auditoría de HyS.</p></section>';
+}
+function resMatrizEnlazar() {
+  if ($('rsMnAct')) $('rsMnAct').onclick = () => resMatrizCargar(true);
+  document.querySelectorAll('tr.mn[data-mn]').forEach(tr => tr.onclick = () => { const n = tr.dataset.mn; RES_MN.abiertos[n] = !RES_MN.abiertos[n]; const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); } });
 }
