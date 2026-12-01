@@ -169,3 +169,16 @@ function marcarPendientes3011() {
   Logger.log(t2);
   return t1 + ' · ' + t2;
 }
+
+// 01/12/2026 · Medición de velocidad (solo lee): cuánto tarda cada parte del resumen del portal y del tablero de residuos
+function medirResumenYResiduos0112() {
+  const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + ((Date.now() - a) / 1000).toFixed(1) + ' s'); };
+  t('pEstablecimientos_', () => pEstablecimientos_());
+  t('clavesEstados_', () => clavesEstados_());
+  t('pResumenTrab_ (memoria)', () => pResumenTrab_(false));
+  t('pDiagLista_', () => pDiagLista_());
+  t('libro general MANIFIESTOS', () => { const g = SpreadsheetApp.openById(CFG.GENERAL), gm = g.getSheetByName('MANIFIESTOS'); gm.getRange(6, 1, gm.getLastRow() - 5, 12).getValues(); });
+  t('pResumen_ completo (sin memoria)', () => pResumen_(true));
+  t('resTablero_ completo (sin memoria)', () => resTablero_(true));
+  t('resTablero_ (con memoria)', () => resTablero_(false));
+}

@@ -29,7 +29,36 @@ function cacheGet_(k) {
 //    archivo en Drive, revisada como mucho una vez por minuto: si cambió, se hace lo mismo que pcBump_.
 const PC_INTERNAS = ['p_tablero', 'p_resumen', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'mipyv', 'rem_red', 'dac_avisos', 'rnov_avisos', 'caps_res', 'res_tablero', 'res_tablero3'];
 const PC_FUENTES = ['1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk', '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM'];   // planilla MIP · libro de análisis de agua
-function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS); } catch (e) {} }
+// 01/12/2026: los tres tableros pesados (tablero de control, resumen y tablero de residuos) ya no se borran con cada carga:
+// se sigue mostrando el último cálculo y se recalculan solos en segundo plano (pcRecalcularPesadas).
+// Resumen y residuos (unos 20 s): al minuto de la carga y como mucho una vez cada 15 minutos.
+// Tablero de control (1 a 4 minutos): como mucho una vez por hora, para no gastar el cupo diario de Google (90 minutos de tareas).
+// Así el portal abre rápido; lo nuevo aparece en el resumen y en residuos en 1 a 15 minutos y en el tablero de control en menos de una hora.
+// «Actualizar» recalcula en el momento.
+const PC_PESADAS = ['p_tablero', 'p_resumen', 'res_tablero', 'res_tablero3'];
+function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS.filter(k => PC_PESADAS.indexOf(k) < 0)); } catch (e) {} pcProgramarRecalc_(); }
+function pcProgramarRecalc_(enMs) {
+  try { const p = PropertiesService.getScriptProperties(), pend = Number(p.getProperty('PC_RECALC') || 0);
+    if (pend && Date.now() - pend < 70 * 60000) return;   // ya hay uno programado (si quedó colgado, se vuelve a programar)
+    p.setProperty('PC_RECALC', String(Date.now()));
+    PropertiesService.getScriptProperties().setProperty('PC_RECALC_TB_PEND', '1');   // hay cambios que el tablero de control todavía no tomó
+    const ult = Number(p.getProperty('PC_RECALC_ULT') || 0), espera = enMs || Math.max(60000, 15 * 60000 - (Date.now() - ult));
+    ScriptApp.newTrigger('pcRecalcularPesadas').timeBased().after(espera).create();
+  } catch (e) { try { CacheService.getScriptCache().removeAll(PC_PESADAS); } catch (e2) {} }   // si no se pudo programar, como antes: se borran
+}
+function pcRecalcularPesadas() {
+  try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'pcRecalcularPesadas').forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
+  const p = PropertiesService.getScriptProperties(), ahora = Date.now(); p.deleteProperty('PC_RECALC'); p.setProperty('PC_RECALC_ULT', String(ahora));
+  const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + Math.round((Date.now() - a) / 1000) + ' s'); };
+  t('resumen', () => pResumen_(true));
+  t('residuos', () => { if (typeof resTablero_ === 'function') resTablero_(true); });
+  if (p.getProperty('PC_RECALC_TB_PEND')) {
+    const ultTb = Number(p.getProperty('PC_RECALC_TB') || 0);
+    if (ahora - ultTb >= 55 * 60000) { p.deleteProperty('PC_RECALC_TB_PEND'); p.setProperty('PC_RECALC_TB', String(ahora)); t('tablero de control', () => tbTablero_(true)); }
+    else { pcProgramarRecalc_(60 * 60000 - (ahora - ultTb)); }   // se hace cuando se cumpla la hora
+  }
+  try { CacheService.getScriptCache().put('pc_gen', String(Date.now()), 21600); } catch (e) {}   // que el portal tome lo recién calculado
+}
 function pcGen_() {
   const c = CacheService.getScriptCache(); let g = c.get('pc_gen');
   if (!g) { g = String(Date.now()); c.put('pc_gen', g, 21600); }
