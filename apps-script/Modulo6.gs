@@ -181,6 +181,7 @@ function cocPersonas_(cod) {   // cod vacío o «*»: toda la red
     ['CARNET_EMISION', 'CARNET_VENCE', 'LIBRETA_EMISION', 'LIBRETA_VENCE', 'CAPACITACION_BPM', 'ACTUALIZADO', 'MATRICULA_VENCE'].forEach(k => o[k] = cocFechaISO_(o[k]));
     ['MATRICULA_NUMERO', 'MATRICULA_FOTO'].forEach(k => o[k] = limpio_(o[k]));
     o.DNI = String(o.DNI || '').replace(/\D/g, ''); o.ESTABLECIMIENTO = limpio_(o.ESTABLECIMIENTO);
+    { const nb = o.DNI ? cocBaseMapa_()[o.DNI] : ''; o.enBase = !!nb; if (nb) o.APELLIDO_Y_NOMBRE = nb; }   // 01/12/2026: nombre de la base
     o.carnetVence = o.CARNET_VENCE || cocMasAnios_(o.CARNET_EMISION, COC_VIG.carnet);
     o.libretaVence = o.LIBRETA_VENCE || cocMasAnios_(o.LIBRETA_EMISION, COC_VIG.libreta);
     o.carnet = cocEstadoDoc_(o.CARNET_TIENE, o.carnetVence, hoy); o.libreta = cocEstadoDoc_(o.LIBRETA_TIENE, o.libretaVence, hoy);
@@ -208,6 +209,16 @@ function cocSugeridas_(cod) {
     /cocin|aliment|nutric|lactar|ec[oó]nom|diet/i.test([r[5], r[6], r[7]].join(' ')))
     .slice(0, 60).map(r => ({ dni: String(r[1]).replace(/\D/g, ''), nombre: [r[2], r[3]].filter(Boolean).join(', '), funcion: limpio_(r[5] || r[6]), servicio: limpio_(r[7]), empresa: limpio_(r[9]) }));
 }
+// 01/12/2026 · Personas paso 3 (Cocina conectada a la base): el nombre sale de la BASE DE TRABAJADORES › TODOS por DNI.
+// COCINA_PERSONAS guarda solo lo propio de cocina (función, carnet, libreta, matrícula) y el establecimiento donde trabaja en cocina
+// (el personal puede rotar entre el HZT y el HMH). Si el DNI no está en la base, se usa el nombre cargado en cocina.
+let COC_BASE_ = null;
+function cocBaseMapa_() {
+  if (COC_BASE_) return COC_BASE_; COC_BASE_ = {};
+  try { const T = pBT_().getSheetByName('TODOS'), n = T.getLastRow() - 5; if (n < 1) return COC_BASE_;
+    T.getRange(6, 1, n, 4).getValues().forEach(r => { const d = String(r[1]).replace(/\D/g, ''); if (d && !COC_BASE_[d]) COC_BASE_[d] = [r[2], r[3]].map(limpio_).filter(Boolean).join(', '); }); } catch (e) {}
+  return COC_BASE_;
+}
 function cocDniBase_(dni) {
   dni = String(dni || '').replace(/\D/g, ''); if (dni.length < 6) return null;
   const T = pBT_().getSheetByName('TODOS'), n = T.getLastRow() - 5; if (n < 1) return null;
@@ -226,7 +237,7 @@ function cocArchivo_(cod, a, etiqueta) {
 function cocPersonaGuardar_(x, quien, codFijo) {
   const sh = cocHojaPersonas_(), hoy = new Date(), cod = limpio_(codFijo || x.ESTABLECIMIENTO);
   if (!cod || !est_(cod)) return { ok: false, mensaje: 'Falta el establecimiento.' };
-  const dni = String(x.DNI || '').replace(/\D/g, ''), nom = limpio_(x.APELLIDO_Y_NOMBRE);
+  const dni = String(x.DNI || '').replace(/\D/g, ''), nom = (dni && cocBaseMapa_()[dni]) || limpio_(x.APELLIDO_Y_NOMBRE);   // 01/12/2026: si está en la base, manda el nombre de la base
   if (!nom) return { ok: false, mensaje: 'Falta el apellido y nombre.' };
   if (dni && (dni.length < 7 || dni.length > 9)) return { ok: false, mensaje: 'El DNI tiene que tener 7 u 8 números.' };
   const L = pTabla_(sh, COC_H_PER.length);
