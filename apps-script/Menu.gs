@@ -49,7 +49,8 @@ function onOpen() {
       .addItem('Actualizar ahora el portal y el tablero de control', 'actualizarAhoraPortalYTablero')
       .addItem('Actualizar ahora el tablero del diagnóstico', 'actualizarAhoraDiagnostico')
       .addItem('Vincular comités y contactos con la base de personal', 'vincularComitesYContactos')
-      .addItem('Traer CUIL, fechas y exposición desde el NTEAR 2026 (a la Bandeja)', 'sincronizarDesdeNTEAR'))
+      .addItem('Traer CUIL, fechas y exposición desde el NTEAR 2026 (a la Bandeja)', 'sincronizarDesdeNTEAR')
+      .addItem('Comparar personas de los módulos con la base (solo mirar)', 'compararPersonasModulos'))   // 01/12/2026 · PersonasComparar.gs
     .addSubMenu(ui.createMenu('Aplicación de manifiestos')
       .addItem('Abrir la aplicación', 'menuApp')
       .addItem('Abrir la aplicación de respaldo (sin GitHub)', 'menuAppRespaldo')
