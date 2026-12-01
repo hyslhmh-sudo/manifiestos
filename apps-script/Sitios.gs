@@ -19,8 +19,7 @@ const SIT = {
   COL_ID: 'ID_SITIO', COL_OTROS: 'OTROS_NOMBRES', HOJA_N: 'SITIOS_NOMBRES',
   H_N: ['ESTABLECIMIENTO', 'NOMBRE_USADO', 'DONDE', 'VECES', 'ID_SITIO', 'SITIO_DEL_SISTEMA', 'ESTADO', 'DECISION', 'APLICADO'],
   DECISIONES: ['Cambiar al nombre del sistema', 'Dejar así', 'Es un sitio nuevo (agregar a SITIOS)'],
-  MIP: '1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk',
-  VACIAS: /^(caps|centro|de|del|la|el|los|las|salud|y|sede|ex|mcr|mrt|hospital|rural|zonal|subzonal|puesto|sanitario)$/
+  MIP: '1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk'
 };
 const sitSlug_ = s => sinTildes_(s).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').trim();
 
@@ -61,13 +60,17 @@ function sitInstalarCodigos() {
   try { const m = SpreadsheetApp.openById(SIT.MIP).getSheetByName('establecimientos').getDataRange().getValues(), h = m[0].map(limpio_);
     m.slice(1).forEach(r => { const est = limpio_(r[h.indexOf('codigo_sistema')]), sit = limpio_(r[h.indexOf('sitio_sistema')]); if (est && sit) suma(est, sit, r[h.indexOf('nombre')]); }); } catch (e) {}
   try { (CAPS_REL.CAPS || []).forEach(c => { suma('HZT', c[0], c[0] + (c[1] ? ' · ' + c[1] : '')); if (c[1]) suma('HZT', c[0], c[1].replace(/[«»]/g, '')); }); } catch (e) {}
+  // 30/11/2026: la primera tanda de códigos se rehace una sola vez con el formato definitivo (palabras separadas por guion), antes de que se usen
+  const P = PropertiesService.getScriptProperties(); if (!P.getProperty('SIT_IDS_V2')) { V.forEach(r => r[jI] = ''); P.setProperty('SIT_IDS_V2', 'Sí'); }
   const usados = {}; V.forEach(r => { const id = limpio_(r[jI]); if (id) usados[id] = 1; });
   let nuevos = 0;
   V.forEach(r => {
     const est = limpio_(r[0]), sitio = limpio_(r[1]); if (!est || !sitio) return;
     if (!limpio_(r[jI])) {
-      const e = sitSlug_(est).replace(/ /g, ''), palabras = sitSlug_(sitio).split(' ').filter(w => w && !SIT.VACIAS.test(w.toLowerCase()));
-      let base = sinTildes_(sitio) === sinTildes_(est) || !palabras.length ? e : e + '-' + palabras.join('').slice(0, 14), id = base, i = 2;
+      const pal = t => sitSlug_(t).split(' ').filter(w => w && !/^(DE|DEL|LA|EL|LOS|LAS|Y)$/.test(w));
+      const e = pal(est).join('-'), deEst = pal(est);
+      const resto = pal(String(sitio).replace(/^(caps|centro de salud|hospital( (rural|zonal|subzonal))?|puesto sanitario)\s+/i, '')).filter(w => deEst.indexOf(w) < 0).map(w => w.slice(0, 12));
+      let base = sinTildes_(sitio) === sinTildes_(est) || !resto.length ? e : e + '-' + resto.join('-'), id = base, i = 2;
       while (usados[id]) id = base + '-' + (i++);
       r[jI] = id; usados[id] = 1; nuevos++;
     }
