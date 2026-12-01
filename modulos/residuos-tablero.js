@@ -67,6 +67,7 @@ async function resTablero(fresco) {
     e.sinCert.filter(s => s.nivel === 'wa').forEach(s => at.push(['wa', 'Falta el certificado de ' + RES_MES(s.mes), e.nombre, h]));
     e.fotos.forEach(f => at.push([f.vencida ? 'er' : 'wa', f.n + ' manifiesto(s) sin foto de ' + RES_MES(f.mes), e.nombre + ' · plazo ' + fechaTxt(f.limite), h]));
     const atr = e.sitios.filter(s => s.atrasado); if (atr.length) at.push(['gr', atr.length + ' sitio(s) sin manifiesto según la frecuencia pactada', e.nombre + ' · ' + atr.slice(0, 4).map(s => s.sitio + ' (' + s.dias + ' d)').join(', '), h]); });
+  try { if (typeof mnAvisos === 'function') at.push(...mnAvisos(hoy)); } catch (e) {}   // 15.42 · matrices de Nación
   const orden = { er: 0, wa: 1, gr: 2 }; at.sort((a, b) => orden[a[0]] - orden[b[0]]);
   const kpi = (t, v, s, col, h) => '<' + (h ? 'a href="' + h + '"' : 'div') + ' class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></' + (h ? 'a' : 'div') + '>';
   const K = { mes: sum(act, e => e.retiros[mesAct] || 0), ant: sum(act, e => e.retiros[M[10]] || 0), m10: act.filter(e => e.dias > 10).length, m30: act.filter(e => e.dias > 30).length,
@@ -121,54 +122,116 @@ async function resEst(cod) {
       e.sitios.map(s => '<tr><td><b>' + esc(s.sitio) + '</b></td><td>' + fechaTxt(s.ultimo) + '<br><span class="chip ' + (s.atrasado ? (s.dias > 30 ? 'er' : 'wa') : 'ok') + ' mini">' + s.dias + ' días</span></td><td class="peq">' + esc(s.frecuencia) + '<div class="mu">esperable: hasta ' + s.limite + ' días</div></td></tr>').join('') + '</tbody></table></div></section></div>' + contrato);
   cargarCto();
 }
-// 15.41 · Matrices ponderadas de Nación (REDCap), 01/12/2026. Lee la hoja MATRIZ_NACION del libro general con la lectura del editor general (p_dat_hoja,
-// Datos.gs): no necesita versión nueva de la app web. Una fila por matriz enviada; acá se muestra la última de cada sitio y la diferencia con la anterior.
-const RES_MN = { libro: '1ydG2somMrg5T2iv8G6DVH9HJawl32VVeMJz_eURrQJ4', hoja: 'MATRIZ_NACION', datos: null, leyendo: false, abiertos: {} };
+// 15.42 · Matrices ponderadas de Nación (REDCap), 01/12/2026. Tarea obligatoria de HyS: dos por año, marzo y septiembre (desde marzo de 2027), para todos los
+// establecimientos y CAPS de MATRIZ_NACION_SITIOS, con el modelo con o sin internación. Una matriz de enero a junio cuenta para marzo; de julio a diciembre, para septiembre.
+// Lee el libro general › MATRIZ_NACION (resultados) y MATRIZ_NACION_SITIOS (quién la hace) con p_dat_hoja (Datos.gs): no necesita versión nueva de la app web.
+const RES_MN = { libro: '1ydG2somMrg5T2iv8G6DVH9HJawl32VVeMJz_eURrQJ4', hoja: 'MATRIZ_NACION', hojaSit: 'MATRIZ_NACION_SITIOS', desde: '2027-1', datos: null, leyendo: false, abiertos: {}, soloFaltan: false,
+  form: { con: 'https://redcap.msal.gov.ar/surveys/?s=JKWE7N8FNR', sin: 'https://redcap.msal.gov.ar/surveys/?s=T4MKKTERR7' } };
 const mnNum = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && String(v).trim() !== '' ? n : null; };
 const mnFecha = v => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || '')); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
+const mnNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const mnCon = t => /^con/i.test(String(t || '').trim());
+// Período: «2027-1» = marzo 2027 (enero a junio), «2026-2» = septiembre 2026 (julio a diciembre). Vence el último día de marzo o de septiembre.
+const mnPer = f => f ? f.slice(0, 4) + '-' + (+f.slice(5, 7) <= 6 ? 1 : 2) : '';
+const mnPerTxt = p => (p.slice(-1) === '1' ? 'Marzo ' : 'Septiembre ') + p.slice(0, 4);
+const mnPerCorto = p => (p.slice(-1) === '1' ? 'Mar ' : 'Sep ') + p.slice(2, 4);
+const mnVence = p => p.slice(0, 4) + (p.slice(-1) === '1' ? '-03-31' : '-09-30');
+const mnSig = (p, n) => { let a = +p.slice(0, 4), s = +p.slice(-1); for (let i = 0; i < Math.abs(n); i++) { if (n > 0) { s === 1 ? s = 2 : (s = 1, a++); } else { s === 2 ? s = 1 : (s = 2, a--); } } return a + '-' + s; };
 // Escala de la matriz: con internación rojo hasta 3, amarillo hasta 4,5; sin internación rojo hasta 2, amarillo hasta 4; arriba, verde
-function mnColor(r, tipo) { if (r == null) return 'gr'; const con = /con/i.test(tipo || ''); return r <= (con ? 3 : 2) ? 'er' : r <= (con ? 4.5 : 4) ? 'wa' : 'ok'; }
-function mnLeer(R) {
-  const col = n => R.cab.findIndex(h => String(h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(n) === 0);
-  const c = { est: col('establecimiento'), sit: col('sitio'), tipo: col('tipo'), fe: col('fecha de evaluacion'), res: col('resultado'), env: col('fecha de envio'), obs: col('observaciones') };
-  const F = (R.filas || []).map(f => { const v = f.v; return { est: v[c.est] || '', sitio: v[c.sit] || '', tipo: v[c.tipo] || '', fecha: mnFecha(v[c.fe]), env: mnFecha(v[c.env]), res: mnNum(v[c.res]), obs: c.obs >= 0 ? v[c.obs] : '' }; }).filter(f => f.est && f.sitio);
-  const porSitio = {};
-  F.forEach(f => { const k = f.est + '|' + f.sitio; (porSitio[k] = porSitio[k] || []).push(f); });
-  const sitios = Object.keys(porSitio).map(k => { const L = porSitio[k].sort((a, b) => (a.fecha || a.env).localeCompare(b.fecha || b.env)); const u = L[L.length - 1], ant = L.length > 1 ? L[L.length - 2] : null;
-    return { est: u.est, sitio: u.sitio, tipo: u.tipo, ult: u, ant: ant, n: L.length }; });
-  return { url: R.url, sitios: sitios, leido: new Date().toISOString() };
+function mnColor(r, tipo) { if (r == null) return 'gr'; const con = mnCon(tipo); return r <= (con ? 3 : 2) ? 'er' : r <= (con ? 4.5 : 4) ? 'wa' : 'ok'; }
+async function mnHoja(hoja) {   // lee la hoja completa (p_dat_hoja devuelve de a 100 filas)
+  let desde = 0, filas = [], R;
+  do { R = await api('p_dat_hoja', { id: RES_MN.libro, hoja: hoja, enc: 5, desde: desde }, 60000); if (!R || !R.ok) throw new Error((R && R.mensaje) || 'No se pudo leer la hoja ' + hoja + '.');
+    filas = filas.concat(R.filas || []); desde += (R.filas || []).length; } while ((R.filas || []).length && desde < (R.total || 0));
+  return Object.assign({}, R, { filas: filas });
+}
+function mnCols(R, nombres) { const c = {}; Object.keys(nombres).forEach(k => c[k] = R.cab.findIndex(h => mnNorm(h).indexOf(nombres[k]) === 0)); return c; }
+function mnLeer(R, RS) {
+  const c = mnCols(R, { est: 'establecimiento', sit: 'sitio', tipo: 'tipo', fe: 'fecha de evaluacion', res: 'resultado', env: 'fecha de envio', obs: 'observaciones' });
+  const F = (R.filas || []).map(f => { const v = f.v, fecha = mnFecha(v[c.fe]), env = mnFecha(v[c.env]);
+    return { est: v[c.est] || '', sitio: v[c.sit] || '', tipo: v[c.tipo] || '', fecha: fecha, env: env, per: mnPer(fecha || env), res: mnNum(v[c.res]), obs: c.obs >= 0 ? v[c.obs] : '' }; }).filter(f => f.est && f.sitio);
+  const sitios = {}, clave = (e, s) => mnNorm(e) + '|' + mnNorm(s);
+  if (RS) { const k = mnCols(RS, { est: 'establecimiento', sit: 'sitio', area: 'area', mod: 'modelo', obl: 'obligatoria', obs: 'observaciones' });
+    (RS.filas || []).forEach(f => { const v = f.v; if (!v[k.est] || !v[k.sit]) return;
+      sitios[clave(v[k.est], v[k.sit])] = { est: v[k.est], sitio: v[k.sit], area: v[k.area] || '', tipo: v[k.mod] || '', oblig: !/^no/i.test(String(v[k.obl] || '').trim()), nota: v[k.obs] || '', m: [] }; }); }
+  F.forEach(f => { const k = clave(f.est, f.sitio); const s = sitios[k] = sitios[k] || { est: f.est, sitio: f.sitio, area: '', tipo: f.tipo, oblig: false, nota: 'No está en MATRIZ_NACION_SITIOS', m: [] }; s.m.push(f); if (!s.tipo) s.tipo = f.tipo; });
+  Object.keys(sitios).forEach(k => sitios[k].m.sort((a, b) => (a.fecha || a.env).localeCompare(b.fecha || b.env)));
+  return { url: R.url, sitios: Object.keys(sitios).map(k => sitios[k]), leido: new Date().toISOString() };
 }
 async function resMatrizCargar(fresco) {
-  if (!RES_MN.datos) RES_MN.datos = LS.get('resMatriz', null);
+  if (!RES_MN.datos) RES_MN.datos = LS.get('resMatriz2', null);
   if (RES_MN.leyendo || (RES_MN.datos && !fresco && resMatrizCargar.hecho)) return;
   RES_MN.leyendo = true;
-  try { const R = await api('p_dat_hoja', { id: RES_MN.libro, hoja: RES_MN.hoja, enc: 5 }, 60000); if (!R || !R.ok) throw new Error((R && R.mensaje) || 'No se pudo leer la hoja.');
-    RES_MN.datos = mnLeer(R); LS.set('resMatriz', RES_MN.datos); resMatrizCargar.hecho = true; }
+  try { const R = await mnHoja(RES_MN.hoja); let RS = null; try { RS = await mnHoja(RES_MN.hojaSit); } catch (e) {}
+    RES_MN.datos = mnLeer(R, RS); RES_MN.error = ''; LS.set('resMatriz2', RES_MN.datos); resMatrizCargar.hecho = true; }
   catch (e) { RES_MN.error = e.message || 'No se pudo leer la hoja MATRIZ_NACION.'; }
   RES_MN.leyendo = false;
   const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }
 }
+// Estado de cada sitio en un período: hecha (con su matriz), falta (obligatoria y vencida), pendiente (obligatoria y por vencer) o no exigible
+function mnEstado(s, p, hoyISO) {
+  const m = s.m.filter(x => x.per === p).pop();
+  if (m) return { e: 'hecha', m: m };
+  if (!s.oblig || p < RES_MN.desde) return { e: 'nx' };
+  return { e: hoyISO > mnVence(p) ? 'falta' : 'pend' };
+}
+// Período a controlar: el primero obligatorio que todavía no venció; si hay uno anterior vencido con faltantes, también se cuenta aparte
+function mnFoco(hoyISO) { let p = mnPer(hoyISO); if (hoyISO > mnVence(p)) p = mnSig(p, 1); if (p < RES_MN.desde) p = RES_MN.desde; return p; }
+function mnAvisos(hoyISO) {   // para «Requiere atención»
+  const D = RES_MN.datos || LS.get('resMatriz2', null); if (!D) return [];
+  const S = D.sitios.filter(s => s.oblig && (!FILTRO.area || s.area === FILTRO.area)), out = [], foco = mnFoco(hoyISO), ant = mnSig(foco, -1);
+  const venc = ant >= RES_MN.desde ? S.filter(s => mnEstado(s, ant, hoyISO).e === 'falta') : [];
+  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.slice(0, 4).map(s => s.sitio).join(', ') + (venc.length > 4 ? '…' : ''), '#res']);
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => mnEstado(s, foco, hoyISO).e === 'pend');
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  return out;
+}
+function mnSpark(s) {   // evolución de todos los resultados del sitio
+  const v = s.m.filter(x => x.res != null); if (v.length < 2) return '';
+  const W = 70, H = 22, xs = i => Math.round(2 + i * (W - 4) / (v.length - 1)), ys = r => Math.round(H - 2 - (r / 6) * (H - 4));
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Evolución" style="vertical-align:middle"><polyline fill="none" stroke="var(--az,#254F6B)" stroke-width="1.6" points="' + v.map((x, i) => xs(i) + ',' + ys(x.res)).join(' ') + '"/>' +
+    v.map((x, i) => '<circle cx="' + xs(i) + '" cy="' + ys(x.res) + '" r="2.2" fill="' + ({ er: '#C0392B', wa: '#E0A100', ok: '#2E7D32' }[mnColor(x.res, s.tipo)] || '#999') + '"><title>' + mnPerTxt(x.per) + ': ' + x.res.toFixed(2).replace('.', ',') + '</title></circle>').join('') + '</svg>';
+}
 function resMatrizHtml() {
-  const D = RES_MN.datos || LS.get('resMatriz', null), cab = '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Matrices ponderadas de Nación</h2><span class="mu peq">Última matriz de gestión de residuos enviada a REDCap por cada sitio, con su color y la diferencia con la anterior. Tocá un establecimiento para ver sus sitios.</span></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (D && D.url ? '<a class="link" href="' + esc(D.url) + '" target="_blank" rel="noopener">Hoja MATRIZ_NACION ↗</a>' : '') + '<button class="btn sec" id="rsMnAct">Actualizar</button></div></div>';
-  if (!D) return '<section class="card tabla" id="resMatriz">' + cab + '<p class="mu peq" style="padding:12px 18px;margin:0">' + (RES_MN.error ? esc(RES_MN.error) : 'Leyendo las matrices…') + '</p></section>';
-  const chip = (r, tipo) => r == null ? '<span class="chip gr mini">s/d</span>' : '<span class="chip ' + mnColor(r, tipo) + ' mini">' + r.toFixed(2).replace('.', ',') + '</span>';
-  const dif = s => { if (!s.ant || s.ult.res == null || s.ant.res == null) return '<span class="mu">—</span>'; const d = Math.round((s.ult.res - s.ant.res) * 100) / 100;
-    return d === 0 ? '<span class="mu peq">igual</span>' : '<span class="peq" style="color:' + (d > 0 ? 'var(--ok,#2E7D32)' : 'var(--er)') + '">' + (d > 0 ? '▲ +' : '▼ ') + d.toFixed(2).replace('.', ',') + '</span>'; };
-  const ests = {}; D.sitios.forEach(s => (ests[s.est] = ests[s.est] || []).push(s));
-  const orden = s => /edificio|central|^hmh$|^hsst$/i.test(s.sitio) || /con/i.test(s.tipo) ? 0 : 1;
-  const filas = Object.keys(ests).sort().map(n => { const S = ests[n].sort((a, b) => orden(a) - orden(b) || a.sitio.localeCompare(b.sitio)), ab = !!RES_MN.abiertos[n];
-    const conR = S.filter(s => s.ult.res != null), prom = conR.length ? conR.reduce((a, s) => a + s.ult.res, 0) / conR.length : null, rojos = conR.filter(s => mnColor(s.ult.res, s.tipo) === 'er').length;
-    const ult = S.map(s => s.ult.fecha || s.ult.env).filter(Boolean).sort().pop();
-    return '<tr class="mn" data-mn="' + esc(n) + '" style="cursor:pointer"><td><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (ab ? 'expand_less' : 'expand_more') + '</span> <b>' + esc(n) + '</b><div class="mu peq">' + S.length + ' sitio' + (S.length === 1 ? '' : 's') + (rojos ? ' · <span style="color:var(--er)">' + rojos + ' en rojo</span>' : '') + '</div></td>' +
-      '<td>' + (prom == null ? '<span class="chip gr mini">s/d</span>' : '<b>' + prom.toFixed(2).replace('.', ',') + '</b> <span class="mu peq">promedio</span>') + '</td><td class="peq">' + (ult ? fechaTxt(ult) : 's/d') + '</td><td></td></tr>' +
-      (ab ? S.map(s => '<tr style="background:var(--fondo2,#F4F8FA)"><td style="padding-left:34px">' + esc(s.sitio) + ' <span class="chip gr mini">' + (/con/i.test(s.tipo) ? 'Con internación' : 'Sin internación') + '</span>' + (s.ult.obs ? '<div class="mu peq">' + esc(s.ult.obs) + '</div>' : '') + '</td>' +
-        '<td>' + chip(s.ult.res, s.tipo) + '</td><td class="peq">' + (s.ult.fecha ? fechaTxt(s.ult.fecha) : 's/d') + '</td><td>' + dif(s) + (s.ant && s.ant.res != null ? '<div class="mu peq">antes ' + s.ant.res.toFixed(2).replace('.', ',') + (s.ant.fecha ? ' (' + fechaTxt(s.ant.fecha) + ')' : '') + '</div>' : '') + '</td></tr>').join('') : ''); }).join('');
-  return '<section class="card tabla" id="resMatriz">' + cab + '<div style="overflow-x:auto"><table><thead><tr><th>Establecimiento / sitio</th><th>Resultado (de 6)</th><th>Evaluación</th><th>Frente a la anterior</th></tr></thead><tbody>' +
-    (filas || '<tr><td colspan="4" class="mu">Todavía no hay matrices cargadas en la hoja MATRIZ_NACION.</td></tr>') + '</tbody></table></div>' +
-    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz nueva se agrega como una fila en el libro general › MATRIZ_NACION (la carga Higiene y Seguridad después de enviarla en REDCap). La matriz de Nación es aparte de la auditoría de HyS.</p></section>';
+  const D = RES_MN.datos || LS.get('resMatriz2', null), hoyISO = (REST && REST.hoy) || new Date().toISOString().slice(0, 10), foco = mnFoco(hoyISO);
+  const cab = (sub) => '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Matrices ponderadas de Nación</h2><span class="mu peq">Tarea obligatoria de HyS: dos por año, en marzo y en septiembre, para cada establecimiento y CAPS (modelo con o sin internación). ' + (sub || '') + '</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="peq" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rsMnFal"' + (RES_MN.soloFaltan ? ' checked' : '') + '> Solo lo que falta</label>' +
+    (D && D.url ? '<a class="link" href="' + esc(D.url) + '" target="_blank" rel="noopener">Hojas ↗</a>' : '') + '<a class="link" href="' + RES_MN.form.con + '" target="_blank" rel="noopener">REDCap con internación ↗</a><a class="link" href="' + RES_MN.form.sin + '" target="_blank" rel="noopener">sin internación ↗</a><button class="btn sec" id="rsMnAct">Actualizar</button></div></div>';
+  if (!D) return '<section class="card tabla" id="resMatriz">' + cab() + '<p class="mu peq" style="padding:12px 18px;margin:0">' + (RES_MN.error ? esc(RES_MN.error) : 'Leyendo las matrices…') + '</p></section>';
+  const A = FILTRO.area, todos = D.sitios.filter(s => !A || s.area === A || !s.area), oblig = todos.filter(s => s.oblig);
+  const cols = [mnSig(foco, -3), mnSig(foco, -2), mnSig(foco, -1), foco];
+  const est = (s, p) => mnEstado(s, p, hoyISO), cnt = (p, e) => oblig.filter(s => est(s, p).e === e).length;
+  const nH = cnt(foco, 'hecha'), nP = cnt(foco, 'pend') + cnt(foco, 'falta'), ant = mnSig(foco, -1), nVen = ant >= RES_MN.desde ? cnt(ant, 'falta') : 0;
+  const ultimos = oblig.map(s => s.m.filter(x => x.res != null).pop()).filter(Boolean), rojos = ultimos.filter((x, i) => mnColor(x.res, x.tipo) === 'er').length;
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000);
+  const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
+  const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Próxima: ' + mnPerTxt(foco), nH + ' de ' + oblig.length, 'hechas · faltan ' + nP + ' · vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', nP && dias <= 15 ? 'var(--er)' : nP && dias <= 45 ? 'var(--wa)' : '') +
+    kpi(mnPerTxt(ant), ant >= RES_MN.desde ? nVen : '—', ant >= RES_MN.desde ? 'vencidas sin hacer' : 'todavía no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ')', nVen ? 'var(--er)' : '') +
+    kpi('Última matriz en rojo', rojos, 'de ' + ultimos.length + ' sitios con resultado', rojos ? 'var(--er)' : '') + '</div>';
+  const celda = (s, p) => { const x = est(s, p);
+    if (x.e === 'hecha') return x.m.res == null ? '<span class="chip gr mini" title="Enviada; falta el resultado">s/d</span>' : '<span class="chip ' + mnColor(x.m.res, s.tipo) + ' mini" title="Evaluada el ' + (x.m.fecha ? fechaTxt(x.m.fecha) : 's/d') + '">' + x.m.res.toFixed(2).replace('.', ',') + '</span>';
+    if (x.e === 'falta') return '<span class="chip er mini">Falta</span>'; if (x.e === 'pend') return '<span class="chip gr mini">Pendiente</span>'; return '<span class="mu peq">—</span>'; };
+  const ests = {}; todos.forEach(s => (ests[s.est] = ests[s.est] || []).push(s));
+  const orden = s => mnCon(s.tipo) ? 0 : 1;
+  const filas = Object.keys(ests).sort((a, b) => { const fa = ests[a].filter(s => s.oblig && est(s, foco).e !== 'hecha').length, fb = ests[b].filter(s => s.oblig && est(s, foco).e !== 'hecha').length; return (ests[b].some(s => s.m.length) - ests[a].some(s => s.m.length)) || a.localeCompare(b); }).map(n => {
+    let S = ests[n].sort((a, b) => orden(a) - orden(b) || a.sitio.localeCompare(b.sitio)); const ab = !!RES_MN.abiertos[n];
+    const faltan = S.filter(s => s.oblig && est(s, foco).e !== 'hecha').length; if (RES_MN.soloFaltan && !faltan) return '';
+    if (RES_MN.soloFaltan) S = S.filter(s => s.oblig && est(s, foco).e !== 'hecha');
+    const conR = S.map(s => s.m.filter(x => x.res != null).pop()).filter(Boolean), prom = conR.length ? conR.reduce((a, x) => a + x.res, 0) / conR.length : null;
+    return '<tr class="mn" data-mn="' + esc(n) + '" style="cursor:pointer"><td><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (ab ? 'expand_less' : 'expand_more') + '</span> <b>' + esc(n) + '</b><div class="mu peq">' + S.length + ' sitio' + (S.length === 1 ? '' : 's') +
+      (faltan ? ' · <span style="color:var(--er)">' + faltan + ' sin la de ' + mnPerCorto(foco) + '</span>' : ' · al día') + (prom != null ? ' · promedio ' + prom.toFixed(2).replace('.', ',') : '') + '</div></td>' +
+      cols.map(p => { const h = S.filter(s => est(s, p).e === 'hecha').length, ob = S.filter(s => s.oblig && p >= RES_MN.desde).length; return '<td class="peq">' + (h || ob ? h + (ob ? ' de ' + ob : '') : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
+      (ab ? S.map(s => { const u = s.m.filter(x => x.res != null), ul = u[u.length - 1], pe = u[u.length - 2], d = ul && pe ? Math.round((ul.res - pe.res) * 100) / 100 : null;
+        return '<tr style="background:var(--fondo2,#F4F8FA)"><td style="padding-left:34px">' + esc(s.sitio) + ' <a class="chip gr mini" href="' + (mnCon(s.tipo) ? RES_MN.form.con : RES_MN.form.sin) + '" target="_blank" rel="noopener" title="Abrir el formulario REDCap">' + (mnCon(s.tipo) ? 'Con internación' : 'Sin internación') + ' ↗</a>' +
+          (!s.oblig ? ' <span class="chip gr mini">No obligatoria</span>' : '') + (s.nota && !/^(caps|puesto sanitario)$/i.test(s.nota) ? '<div class="mu peq">' + esc(s.nota) + '</div>' : '') + (ul && ul.obs ? '<div class="mu peq">' + esc(ul.obs) + '</div>' : '') + '</td>' +
+          cols.map(p => '<td>' + celda(s, p) + '</td>').join('') + '<td>' + mnSpark(s) + (d == null ? '' : '<div class="peq" style="color:' + (d > 0 ? 'var(--ok,#2E7D32)' : d < 0 ? 'var(--er)' : 'inherit') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d.toFixed(2).replace('.', ',') + '</div>') + '</td></tr>'; }).join('') : ''); }).join('');
+  return '<section class="card tabla" id="resMatriz">' + cab('La última columna es la próxima a hacer.') + resumen + '<div style="overflow-x:auto"><table><thead><tr><th>Establecimiento / sitio</th>' + cols.map(p => '<th>' + mnPerTxt(p) + (p === foco ? '<br><span class="mu peq">próxima</span>' : '') + '</th>').join('') + '<th>Evolución</th></tr></thead><tbody>' +
+    (filas || '<tr><td colspan="6" class="mu">' + (RES_MN.soloFaltan ? 'No falta ninguna matriz de ' + mnPerTxt(foco) + '.' : 'Todavía no hay sitios en MATRIZ_NACION_SITIOS.') + '</td></tr>') + '</tbody></table></div>' +
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Una matriz evaluada de enero a junio cuenta para marzo; de julio a diciembre, para septiembre. «Falta»: obligatoria y vencida (31/03 o 30/09); «Pendiente»: todavía en plazo; «—»: no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ') o el sitio no la hace. Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz enviada en REDCap se agrega como una fila en el libro general › MATRIZ_NACION; quién la hace y con qué modelo, en MATRIZ_NACION_SITIOS. Es aparte de la auditoría de HyS.</p></section>';
 }
 function resMatrizEnlazar() {
+  const redibujar = () => { const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); } };
   if ($('rsMnAct')) $('rsMnAct').onclick = () => resMatrizCargar(true);
-  document.querySelectorAll('tr.mn[data-mn]').forEach(tr => tr.onclick = () => { const n = tr.dataset.mn; RES_MN.abiertos[n] = !RES_MN.abiertos[n]; const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); } });
+  if ($('rsMnFal')) $('rsMnFal').onchange = e => { RES_MN.soloFaltan = e.target.checked; redibujar(); };
+  document.querySelectorAll('tr.mn[data-mn]').forEach(tr => tr.onclick = () => { const n = tr.dataset.mn; RES_MN.abiertos[n] = !RES_MN.abiertos[n]; redibujar(); });
 }
