@@ -330,15 +330,17 @@ function resEvolHtml() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + (sel || '') + (lk || '<a class="link" href="' + RES_EV.formHys + '" target="_blank" rel="noopener">REDCap HyS ↗</a>') + '<a class="link" href="' + RES_EV.carpetaHys + '" target="_blank" rel="noopener">PDF de HyS ↗</a><button class="btn sec" id="rsEvAct">Actualizar</button></div></div>';
   if (!D || !E) return '<section class="card tabla" id="resEvol">' + cab() + '<p class="mu peq" style="padding:12px 18px;margin:0">' + esc(RES_EV.error || RES_MN.error || 'Leyendo las matrices…') + '</p></section>';
   // Lista de dependencias: las de MATRIZ_NACION_SITIOS y las que tengan matrices cargadas
-  const L = {}; D.sitios.forEach(s => { L[mnNorm(s.sitio)] = { sitio: s.sitio, est: s.est, tipo: s.tipo, m: s.m, n: s.m.length }; });
-  ['sin', 'con', 'hys'].forEach(t => E.det[t].forEach(x => { const k = mnNorm(x.sitio); if (!L[k]) L[k] = { sitio: x.sitio, est: '', tipo: t === 'sin' ? 'Sin internación' : 'Con internación', m: [], n: 0 }; L[k].n++; }));
-  const ks = Object.keys(L).filter(k => !FILTRO.area || D.sitios.some(s => mnNorm(s.sitio) === k && (!s.area || s.area === FILTRO.area)));
-  if (!RES_EV.sel || !L[RES_EV.sel]) RES_EV.sel = L['hmh'] ? 'hmh' : ks.sort((a, b) => L[b].n - L[a].n)[0] || '';
+  // Clave: establecimiento + sitio (hay nombres repetidos, como el CAPS Sarmiento de Trelew y el Hospital Rural Sarmiento); el detalle por pregunta va al dueño del nombre
+  const L = {}, kS = s => mnNorm(s.est) + '|' + mnNorm(s.sitio);
+  D.sitios.forEach(s => { L[kS(s)] = { sitio: s.sitio, est: s.est, tipo: s.tipo, area: s.area, m: s.m, n: s.m.length, ref: s }; });
+  ['sin', 'con', 'hys'].forEach(t => E.det[t].forEach(x => { const d = evDueno(x.sitio), k = d ? kS(d) : '|' + mnNorm(x.sitio); if (!L[k]) L[k] = { sitio: x.sitio, est: '', tipo: t === 'sin' ? 'Sin internación' : 'Con internación', m: [], n: 0, ref: null }; L[k].n++; }));
+  const ks = Object.keys(L).filter(k => !FILTRO.area || !L[k].area || L[k].area === FILTRO.area);
+  if (!RES_EV.sel || !L[RES_EV.sel]) RES_EV.sel = ks.find(k => mnNorm(L[k].sitio) === 'hmh') || ks.sort((a, b) => L[b].n - L[a].n)[0] || '';
   const grupos = {}; ks.forEach(k => (grupos[L[k].est || 'Otros'] = grupos[L[k].est || 'Otros'] || []).push(k));
   const sel = '<label class="f">Dependencia<select class="c" id="rsEvSel">' + Object.keys(grupos).sort().map(g => '<optgroup label="' + esc(g) + '">' +
     grupos[g].sort((a, b) => (mnCon(L[b].tipo) - mnCon(L[a].tipo)) || L[a].sitio.localeCompare(L[b].sitio)).map(k => '<option value="' + esc(k) + '"' + (k === RES_EV.sel ? ' selected' : '') + '>' + esc(L[k].sitio) + (L[k].n ? '' : ' (sin matrices)') + '</option>').join('') + '</optgroup>').join('') + '</select></label>';
   const s = L[RES_EV.sel]; if (!s) return '<section class="card tabla" id="resEvol">' + cab(sel) + '<p class="mu peq" style="padding:12px 18px;margin:0">No hay dependencias cargadas.</p></section>';
-  const con = mnCon(s.tipo), tR = con ? 'con' : 'sin', de = t => E.det[t].filter(x => mnNorm(x.sitio) === RES_EV.sel);
+  const con = mnCon(s.tipo), tR = con ? 'con' : 'sin', propio = !s.ref || evEsDueno(s.ref), de = t => propio ? E.det[t].filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)) : [];
   // Resultados de residuos: MATRIZ_NACION (todas las enviadas) completado con el detalle; HyS: MATRIZ_HYS
   const res = {}; s.m.forEach(x => { if (x.per) res[x.per] = { per: x.per, res: x.res }; }); de(tR).forEach(x => { if (!res[x.per] || res[x.per].res == null) res[x.per] = { per: x.per, res: x.res }; });
   const R = Object.keys(res).sort().map(p => res[p]), Hy = de('hys').map(x => ({ per: x.per, res: x.res }));
@@ -352,7 +354,7 @@ function resEvolHtml() {
   const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación)', col: '#254F6B', pts: R }].concat(con ? [{ nom: 'Higiene y Seguridad', col: '#D94E73', pts: Hy }] : []));
   const escala = con ? 'Residuos con internación: rojo hasta 3, amarillo hasta 4,5, verde desde 4,51. HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51, verde oscuro desde 5,01.' : 'Residuos sin internación: rojo hasta 2, amarillo hasta 4, verde desde 4,01.';
   const faltaDet = R.filter(x => !de(tR).some(d => d.per === x.per)).map(x => mnPerTxt(x.per));
-  const sm = D.sitios.find(x => mnNorm(x.sitio) === RES_EV.sel) || { sitio: s.sitio, tipo: s.tipo, m: s.m, rc: {} };
+  const sm = s.ref || { sitio: s.sitio, tipo: s.tipo, m: s.m, rc: {} };
   const lk = '<a class="btn pri" href="' + esc(mnLink(sm, tR)) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz enviada: revisá, firmá y enviá">Hacer la de residuos ↗</a>' + (con ? '<a class="btn sec" href="' + esc(mnLink(sm, 'hys')) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz de HyS enviada">Hacer la de HyS ↗</a>' : '');
   return '<section class="card tabla" id="resEvol">' + cab(sel, lk) + resumen +
     '<div style="padding:4px 18px 8px">' + (graf || '<p class="mu peq">Sin resultados cargados.</p>') + '</div>' +
@@ -374,7 +376,12 @@ function mnLink(s, t) {
   const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || new Date().toISOString().slice(0, 10);
   const p = { jurisdiccion: '4', establecimiento: rc.nom || String(s.sitio || '').toUpperCase(), sisaroto: rc.sisa || (ult && ult.sisa) || '', responsable_ca: 'PELLEGRINI BELÉN',
     mail_de_contacto: 'belenpellegrini.hys@gmail.com', fecha_evaluacion: hoy, latitud: rc.lat || '', longitud: rc.lon || '' };
-  if (E) { const d = (E.det[t] || []).filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)).pop(), P = E.preg[evModelo[t]] || [];
+  if (E && (!s.est || evEsDueno(s))) { const d = (E.det[t] || []).filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)).pop(), P = E.preg[evModelo[t]] || [];
     if (d) P.forEach(q => { const v = d.pts[q.n]; if (v != null && q.cod) p['puntaje_' + q.cod] = String(v); }); }
   return base + Object.keys(p).filter(k => p[k] !== '').map(k => '&' + k + '=' + encodeURIComponent(p[k])).join('');
 }
+// Sitio «dueño» de un nombre repetido: el que tiene matrices cargadas en MATRIZ_NACION (si hay empate, el primero de la lista)
+function evDueno(nombre) { const D = RES_MN.datos || LS.get('resMatriz2', null); if (!D) return null;
+  const S = D.sitios.filter(x => mnNorm(x.sitio) === mnNorm(nombre)); if (S.length < 2) return S[0] || null;
+  return S.slice().sort((a, b) => b.m.length - a.m.length)[0]; }
+function evEsDueno(s) { const d = evDueno(s.sitio); return !d || mnNorm(d.est) === mnNorm(s.est); }
