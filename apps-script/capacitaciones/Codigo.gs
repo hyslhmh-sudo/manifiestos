@@ -675,7 +675,14 @@ function guardarPersona_(d) {
   if (b && ((vacio_(b.SERVICIO) && !vacio_(d.servicio)) || (vacio_(b.FUNCION) && !vacio_(d.funcion)) || (vacio_(b.VINCULO) && !vacio_(d.vinculo)))) completarBase_(b, d);
   if (b && (d.confEst === 'si' || d.confEst === 'no')) confirmarEstBase_(b, d, persona);
   if (d.cambio) aviso_('Cambio informado por la persona', b ? 'Base de trabajadores' : 'PERSONAS', doc + ' · ' + (persona.APELLIDOS || ''), String(d.cambio).slice(0, 500));
-  ['ESTABLECIMIENTO', 'SERVICIO', 'FUNCION', 'PROFESION', 'CARRERA', 'INSTITUCION'].forEach(c => { if (/^otr[oa]:/i.test(persona[c] || '')) aviso_('Valor fuera de lista', 'PERSONAS', doc, c + ' = ' + persona[c]); });
+  // 02/12/2026 (Belén: Marilaf volvía a aparecer para validar): el mismo valor «Otra: …» de la misma persona avisa una sola vez.
+  // Si HyS ya lo revisó (o está pendiente), una inscripción nueva no vuelve a crear el aviso.
+  const otras = ['ESTABLECIMIENTO', 'SERVICIO', 'FUNCION', 'PROFESION', 'CARRERA', 'INSTITUCION'].filter(c => /^otr[oa]:/i.test(persona[c] || ''));
+  if (otras.length) {
+    const A = tabla_('_AVISOS'), iT = A.i('TIPO'), iR = A.i('REFERENCIA'), iD = A.i('DETALLE'), ya = {};
+    A.filas.forEach(f => { if (f[iT] === 'Valor fuera de lista' && String(f[iR]) === String(doc)) ya[String(f[iD]).trim()] = true; });
+    otras.forEach(c => { const det = c + ' = ' + persona[c]; if (!ya[det.trim()]) aviso_('Valor fuera de lista', 'PERSONAS', doc, det); });
+  }
   return { doc: doc, persona: persona };
 }
 
