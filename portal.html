@@ -334,11 +334,28 @@ async function api(accion, datos, ms) {
   const hash = location.hash;
   apiRed(accion, d, ms).then(r => {
     if (!r || !r.ok) return; const cambio = JSON.stringify(r) !== JSON.stringify(g.v); swrGuardar(k, r);
-    if (!cambio || location.hash !== hash || !$('ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) return;
+    if (!cambio || location.hash !== hash) return;
     try { leer(d); } catch (e) {}
-    if (accion === 'p_mi') { if ($('fMi')) fichaMi(d.cod); } else router();
+    swrRepintar(accion === 'p_mi' ? d.cod : null, hash);
   }).catch(() => {});
   return g.v;
+}
+// 02/12/2026 (Belén: «cada vez que elijo un módulo el portal pestañea y sube hacia arriba, como 4 veces»): cuando llegan datos nuevos
+// en segundo plano, la pantalla se vuelve a dibujar UNA sola vez (se juntan las respuestas de 1,2 s), en la misma posición, y nunca
+// mientras estás tocando, escribiendo o desplazándote (espera 4 s sin uso). Antes se redibujaba una vez por cada dato y volvía arriba.
+let SWR_T = null, SWR_USO = 0, SWR_MI = null;
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, () => { SWR_USO = Date.now(); }, { passive: true, capture: true }));
+function swrRepintar(cod, hash) {
+  SWR_MI = cod && SWR_MI !== '' ? cod : '';   // cod: solo la ficha de «Mi establecimiento»; '' = toda la pantalla
+  clearTimeout(SWR_T);
+  SWR_T = setTimeout(function va() {
+    if (location.hash !== hash) { SWR_MI = null; return; }
+    const ocupado = !$('ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) || Date.now() - SWR_USO < 4000;
+    if (ocupado) { SWR_T = setTimeout(va, 2000); return; }
+    const y = window.scrollY, mi = SWR_MI; SWR_MI = null;
+    try { if (mi) { if ($('fMi')) fichaMi(mi); } else router(); } catch (e) {}
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, 1200);
 }
 async function apiRed(accion, datos, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 90000);
