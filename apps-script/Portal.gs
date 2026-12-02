@@ -241,6 +241,8 @@ function sysLeer_(nombre) {
 function pResumen_(fresco) {
   const cache = CacheService.getScriptCache();
   if (!fresco) { const c = cjGet_('p_resumen'); if (c) return c; }
+  // 02/12/2026: si la memoria se vació, la copia de Drive del mismo día (se guarda con cada cálculo); con cada carga se recalcula en segundo plano
+  if (!fresco) { const g = sysLeer_('resumen'); if (g && g.actualizado && Utilities.formatDate(new Date(g.actualizado), TZ, 'yyyy-MM-dd') === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) { cjPut_('p_resumen', g, 21600); return g; } }
   const E = pEstablecimientos_(), claves = clavesEstados_();
   const T = pResumenTrab_(fresco === 'todo'), trab = T.trab;
   let diag = {}; try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) diag = pDiagLista_(); } catch (e) {}
@@ -264,7 +266,7 @@ function pResumen_(fresco) {
   const out = { ok: true, filas: filas, nc: trab['NC'] || { total: 0 }, sinAsignar: (trab['SIN_ASIGNAR'] || { total: 0 }).total, actualizado: new Date().toISOString(),
     personalAl: T.calculado, enlaces: { baseComun: pBC_().getUrl(), baseTrabajadores: T.url, general: g.getUrl() } };
   cjPut_('p_resumen', out, 21600);
-  if (fresco === 'todo') sysGuardar_('resumen', out);
+  sysGuardar_('resumen', out);   // 02/12/2026: siempre (antes solo con fresco = 'todo'), para tener la copia del día
   return out;
 }
 // Personal por establecimiento (lo más pesado: 45 hojas y capacitaciones). Se guarda en la memoria y en Drive; se recalcula de noche
