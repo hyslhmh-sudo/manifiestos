@@ -182,3 +182,12 @@ function medirResumenYResiduos0112() {
   t('resTablero_ completo (sin memoria)', () => resTablero_(true));
   t('resTablero_ (con memoria)', () => resTablero_(false));
 }
+// 02/12/2026 · Medición (solo lee): cuánto tarda cada parte del tablero de control (p_tablero)
+function medirTablero0212() {
+  const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + ((Date.now() - a) / 1000).toFixed(1) + ' s'); };
+  t('tbTablero_ (memoria)', () => tbTablero_(false));
+  t('remRed_', () => remRed_(false));
+  t('incTablero_', () => incTablero_(false));
+  t('rnovAvisos_', () => rnovAvisos_());
+  t('dacAvisos_', () => dacAvisos_());
+}

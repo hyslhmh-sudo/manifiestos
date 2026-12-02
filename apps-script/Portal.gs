@@ -35,7 +35,7 @@ const PC_FUENTES = ['1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk', '1Bd4K-7mfSE
 // Tablero de control (1 a 4 minutos): como mucho una vez por hora, para no gastar el cupo diario de Google (90 minutos de tareas).
 // Así el portal abre rápido; lo nuevo aparece en el resumen y en residuos en 1 a 15 minutos y en el tablero de control en menos de una hora.
 // «Actualizar» recalcula en el momento.
-const PC_PESADAS = ['p_tablero', 'p_resumen', 'res_tablero', 'res_tablero3'];
+const PC_PESADAS = ['p_tablero', 'p_resumen', 'res_tablero', 'res_tablero3', 'rem_red'];   // 02/12/2026: + remisión (20 s)
 function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS.filter(k => PC_PESADAS.indexOf(k) < 0)); } catch (e) {} pcProgramarRecalc_(); }
 function pcProgramarRecalc_(enMs) {
   try { const p = PropertiesService.getScriptProperties(), pend = Number(p.getProperty('PC_RECALC') || 0);
@@ -52,6 +52,7 @@ function pcRecalcularPesadas() {
   const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + Math.round((Date.now() - a) / 1000) + ' s'); };
   t('resumen', () => pResumen_(true));
   t('residuos', () => { if (typeof resTablero_ === 'function') resTablero_(true); });
+  t('remisión', () => { if (typeof remRed_ === 'function') remRed_(true); });
   if (p.getProperty('PC_RECALC_TB_PEND')) {
     const ultTb = Number(p.getProperty('PC_RECALC_TB') || 0);
     if (ahora - ultTb >= 55 * 60000) { p.deleteProperty('PC_RECALC_TB_PEND'); p.setProperty('PC_RECALC_TB', String(ahora)); t('tablero de control', () => tbTablero_(true)); }

@@ -232,7 +232,7 @@ function rnovAvisos_() {
           ab.slice(0, 3).map(n => n.TIPO + ' · ' + n.SECTOR).join('; ') + (ab.length > 3 ? '…' : '') });
     } catch (err) { /* establecimiento sin libro: se saltea */ }
   });
-  cjPut_('rnov_avisos', out, 600);
+  cjPut_('rnov_avisos', out, 21600);   // 02/12/2026: 6 h (antes 10 min); cada carga la borra igual (pcBump_)
   return out;
 }
 function rnovPortal_(accion, x, quien) {

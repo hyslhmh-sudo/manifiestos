@@ -53,7 +53,11 @@ function remObsLeer_() {
 function remRed_(fresco) {
   const cache = CacheService.getScriptCache(), g = SpreadsheetApp.openById(CFG.GENERAL), gm = g.getSheetByName('MANIFIESTOS'), so = g.getSheetByName(REM.HOJA);
   const hoy = remHoy_(), huella = hoy + '|' + gm.getLastRow() + '|' + (so ? so.getLastRow() : 0);
-  if (!fresco) { { const c = cjGet_('rem_red'); if (c && c.huella === huella) return c; } }
+  // 02/12/2026: tardaba 20 s y se rehacía con cada manifiesto. Ahora, el mismo día, se muestra el cálculo anterior (memoria o copia en Drive)
+  // y el nuevo se hace en segundo plano (Portal.gs › pcRecalcularPesadas). «Actualizar» (fresco) recalcula en el momento.
+  if (!fresco) { let c = cjGet_('rem_red'); if (!c && typeof sysLeer_ === 'function') { c = sysLeer_('rem_red'); if (c && c.huella) cjPut_('rem_red', c, 21600); }
+    if (c && c.huella === huella) return c;
+    if (c && String(c.huella || '').split('|')[0] === hoy) { if (typeof pcProgramarRecalc_ === 'function') pcProgramarRecalc_(); return c; } }
   const porNombre = {}, nombreDe = {};
   pEstablecimientos_().filas.forEach(f => { const cod = limpio_(f.v[0]); if (!cod) return; porNombre[sinTildes_(f.v[1])] = cod; nombreDe[cod] = limpio_(f.v[1]); });
   const frec = {}; try { pTabla_(pBC_().getSheetByName('SITIOS'), 7).forEach(r => frec[limpio_(r.v[0]) + '|' + sinTildes_(r.v[1])] = limpio_(r.v[6])); } catch (e) {}
@@ -82,7 +86,7 @@ function remRed_(fresco) {
     veces: obs.filter(y => y.cod === x.cod && sinTildes_(y.sitio) === sinTildes_(x.sitio) && y.fecha >= mes && y.fecha <= x.fecha).length }));
   const out = { ok: true, huella: huella, hoy: hoy, inicio: REM.INICIO, activa: hoy >= REM.INICIO, plazo: REM.PLAZO, recordar: REM.RECORDAR,
     avisos: avisos, observaciones: ult.reverse() };
-  cjPut_('rem_red', out, 600);
+  cjPut_('rem_red', out, 21600); if (typeof sysGuardar_ === 'function') sysGuardar_('rem_red', out);   // 02/12/2026: 6 h y copia en Drive
   return out;
 }
 // Para la aplicación (CFG.remision): solo los sitios de este establecimiento que todavía no se callaron
