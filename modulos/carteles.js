@@ -85,7 +85,7 @@ const cartSep = t => String(t || '').split(/\s*[+,]\s*/).map(x => x.trim()).filt
 function cartFiltro(t) {
   const D = CARTD || {}, L = D.listas || [];
   t = String(t || '').trim(); if (!t) return null;
-  const l = L.find(x => x.lista.toLowerCase() === t.toLowerCase()); if (l) return { est: l.est || [], grupos: (l.grupos || []).concat(l.jef ? ['Jefaturas'] : []), extra: l.extra || 0, lista: l.lista };
+  const l = L.find(x => x.lista.toLowerCase() === t.toLowerCase()); if (l) return { est: l.est || [], grupos: (l.grupos || []).concat(l.jef ? ['Jefaturas'] : []), extra: l.extra || 0, lista: l.lista, cuantos: l.cuantos };
   const p = t.split(/\s*·\s*/); return { est: cartSep(p[0]), grupos: cartSep(p[1] || 'Todos'), extra: 0 };
 }
 function cartCorreos(f) {
@@ -93,7 +93,7 @@ function cartCorreos(f) {
   B.forEach(p => { if (!todosE && !f.est.includes(p[1])) return; if (todosG || f.grupos.includes(p[2]) || (jef && p[3])) out.add(p[0]); });
   return Array.from(out).sort();
 }
-function cartCuantosTxt(t) { const f = cartFiltro(t); if (!f) return ''; const n = cartCorreos(f).length + (f.extra || 0); return '(' + n + ' correos' + (f.extra ? ', ' + f.extra + ' extra' : '') + ')'; }
+function cartCuantosTxt(t) { const f = cartFiltro(t); if (!f) return ''; const n = f.lista ? f.cuantos : cartCorreos(f).length; return '(' + n + ' correos' + (f.extra ? ', ' + f.extra + ' extra' : '') + ')'; }
 function cartCobertura() { const B = (CARTD && CARTD.base) || [], E = (CARTD && CARTD.estab) || []; return E.map(e => e + ' ' + new Set(B.filter(p => p[1] === e).map(p => p[0])).size).join(' · ') || 's/d'; }
 function cartDestPanel(card) {
   const pan = card.querySelector('[data-dpanel]'); if (!pan.hidden) { pan.hidden = true; pan.innerHTML = ''; return; }
@@ -105,12 +105,12 @@ function cartDestPanel(card) {
     const f = guardada ? cartFiltro(guardada) : { est: Array.from(est), grupos: Array.from(gr) }, C = cartCorreos(f), B = D.base || [];
     const eSel = guardada ? [] : Array.from(est), enE = p => !eSel.length || eSel.includes('Todos') || eSel.includes(p[1]);
     const cuenta = g => new Set(B.filter(p => enE(p) && (g === 'Jefaturas' ? p[3] : p[2] === g)).map(p => p[0])).size;
-    const n = C.length + (f.extra || 0), partes = Math.ceil(n / (D.tope || 400));
+    const n = f.lista ? f.cuantos : C.length, partes = Math.ceil(n / (D.tope || 400));
     pan.innerHTML = '<div style="border:1px solid #DCE3E7;border-radius:10px;padding:10px;margin-top:6px;background:#FBFCFD">' +
       (L.length ? '<div class="peq"><b>Listas guardadas</b><br>' + L.map(l => '<label class="chip" style="cursor:pointer;margin:2px;display:inline-flex;gap:4px;background:' + (guardada === l.lista ? '#DCEBF0' : '#F3F6F8') + '"><input type="radio" name="g' + esc(card.dataset.cid) + '" data-t="lista" value="' + esc(l.lista) + '"' + (guardada === l.lista ? ' checked' : '') + '>' + esc(l.lista) + ' <span class="mu">' + l.cuantos + '</span></label>').join('') + '</div><div class="mu peq" style="margin:6px 0">o armá los destinatarios:</div>' : '') +
       '<div class="peq"><b>Establecimientos</b><br>' + chk('est', 'Todos', !guardada && (est.has('Todos') || !est.size)) + E.map(e => chk('est', e, !guardada && est.has(e), new Set(B.filter(p => p[1] === e).map(p => p[0])).size)).join('') + '</div>' +
       '<div class="peq" style="margin-top:6px"><b>Grupos</b><br>' + chk('gr', 'Todos', !guardada && (gr.has('Todos') || !gr.size)) + G.map(g => chk('gr', g, !guardada && gr.has(g), cuenta(g))).join('') + '</div>' +
-      '<div class="peq" style="margin-top:8px"><b>' + n + ' correos</b>' + (f.extra ? ' (incluye ' + f.extra + ' extra de la lista)' : '') + (partes > 1 ? ' · <span style="color:#8A5A00">pasa de ' + (D.tope || 400) + ': se arman ' + partes + ' borradores (Gmail admite unos 500 destinatarios por día; enviá una parte por día)</span>' : '') + (n ? '' : ' · <span style="color:#8A5A00">no hay correos cargados para esta elección</span>') + '</div>' +
+      '<div class="peq" style="margin-top:8px"><b>' + n + ' correos</b>' + (f.extra ? ' (incluye ' + f.extra + ' correos extra de la lista, que no están en la base y no se muestran abajo)' : '') + (partes > 1 ? ' · <span style="color:#8A5A00">pasa de ' + (D.tope || 400) + ': se arman ' + partes + ' borradores (Gmail admite unos 500 destinatarios por día; enviá una parte por día)</span>' : '') + (n ? '' : ' · <span style="color:#8A5A00">no hay correos cargados para esta elección</span>') + '</div>' +
       '<details style="margin-top:4px"><summary class="peq" style="cursor:pointer">Ver los correos</summary><div class="peq mu" style="max-height:180px;overflow:auto;word-break:break-all">' + (C.map(esc).join(', ') || 's/d') + '</div></details>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="button" data-ok>Usar estos destinatarios</button><button class="btn sec" type="button" data-no>Cancelar</button></div>' +
       '<div class="mu peq" style="margin-top:6px">Después tocá «Guardar». Los grupos salen de la función de cada persona en la base de personal; los que no tienen correo cargado no reciben el cartel.</div></div>';
