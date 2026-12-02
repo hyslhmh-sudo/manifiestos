@@ -748,7 +748,7 @@ function actualizarTableroControl() {   // tablero de control
 function actualizarTableroDiagnostico() {
   try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) generarTableroDiagnostico(); } catch (e) { Logger.log(e); }
 }
-// 14.51 · Precalentado: deja calculadas las pantallas pesadas del portal antes de que se abran (7 h y 13 h).
+// 14.51 · Precalentado: deja calculadas las pantallas pesadas del portal antes de que se abran (6:30 y 13 h; hasta el 02/12/2026, 7 h).
 // Quedan guardadas hasta 6 horas o hasta que alguien cargue algo (en ese caso se recalculan al abrirlas).
 // Establecimientos: propiedad del script PRECALENTAR_EST (códigos separados por coma); si no está, HMH, HZT y HSST.
 function precalentarPortal() { pcPrecalentar_(0); }
@@ -764,7 +764,9 @@ function pcPrecalentar_(desde) {
   const t0 = Date.now(), c = CacheService.getScriptCache(), P = PropertiesService.getScriptProperties(), g = pcGen_(), hechos = [];
   c.put('pc_gen', g, 21600);   // que la generación dure lo mismo que lo precalculado
   const ests = String(P.getProperty('PRECALENTAR_EST') || 'HMH,HZT,HSST').split(',').map(x => x.trim()).filter(String);
-  const lista = [['p_tablero', {}], ['p_ges_traer', {}], ['p_res_tablero', {}]];   // p_ges_traer: lo nuevo de los módulos entra al plan único (14.60)
+  // 02/12/2026: sin p_tablero ni p_res_tablero; esos dos (y el resumen) los recalcula solo pcRecalcularPesadas y quedan en Drive.
+  // Con ellos adentro el precalentado de las 7 h se cortaba a los 6 minutos y frenaba lo que se cargaba a esa hora.
+  const lista = [['p_ges_traer', {}]];   // p_ges_traer: lo nuevo de los módulos entra al plan único (14.60)
   ests.forEach(e => { lista.push(['p_ficha', { cod: e }]); lista.push(['p_mi', { cod: e }]); });
   ests.forEach(e => { lista.push(['p_rad_detalle', { cod: e }]); lista.push(['p_inc_detalle', { cod: e }]); });
   lista.push(['p_rgrl_datos', {}], ['p_res_inf_opciones', {}], ['p_coc_tablero', {}]);
@@ -788,9 +790,9 @@ function pcPrecalentar_(desde) {
 }
 function instalarPrecalentado() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'precalentarPortal').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('precalentarPortal').timeBased().everyDays(1).atHour(7).nearMinute(0).create();
+  ScriptApp.newTrigger('precalentarPortal').timeBased().everyDays(1).atHour(6).nearMinute(30).create();   // 02/12/2026: antes 7 h, se cruzaba con el uso de la mañana
   ScriptApp.newTrigger('precalentarPortal').timeBased().everyDays(1).atHour(13).nearMinute(0).create();
-  Logger.log('Listo: precalentado del portal todos los días a las 7 h y a las 13 h.');
+  Logger.log('Listo: precalentado del portal todos los días a las 6:30 y a las 13 h.');
 }
 // Instala (o reinstala) las tres tareas diarias. Borra antes las tareas viejas de estas funciones (las de cada 30 min / 1 h / 2 h).
 function instalarActualizacionPortal() {
