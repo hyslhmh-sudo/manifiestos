@@ -321,7 +321,7 @@ const SWR_LEER = {   // acción de lectura → cómo olvidar la copia en memoria
   p_docest_lista: () => { DE.L = null; }, p_notas: () => { NT.R = null; }, p_sin_lista: () => { SINP = null; }, p_dgm_tablero: d => { delete DGMT[d.m]; },
   p_bib_listar: () => { BIB = null; }, p_registro: () => {}, p_bj_listar: () => {}, p_sin_est: () => {}, p_diag_tablero: () => { TAB = null; }, p_trab: () => {}, p_nte_revisar: () => {}
 };
-const SWR_SIN_BORRAR = /^p_(ping|resumen|tablero|buscar|plan_listar|aud_listar|aud_opciones|res_|informe_trim_op|rgrl_lugares|rgrl_detalle|imp_(opciones|hoja)|plan_abrir|aud_abrir|aud_resultado|inv_abrir|caps|sin_persona|sin_expo|cv_(datos|cuenta|comparar)|ergo$|cg_(buscar|persona$|participantes|contactos|mails_previa|informe_op|correos$|correo_ver)|.*_dni)/;
+const SWR_SIN_BORRAR = /^p_(eq_(datos|actividad)|ping|resumen|tablero|buscar|plan_listar|aud_listar|aud_opciones|res_|informe_trim_op|rgrl_lugares|rgrl_detalle|imp_(opciones|hoja)|plan_abrir|aud_abrir|aud_resultado|inv_abrir|caps|sin_persona|sin_expo|cv_(datos|cuenta|comparar)|ergo$|cg_(buscar|persona$|participantes|contactos|mails_previa|informe_op|correos$|correo_ver)|.*_dni)/;
 const swrK = (a, d) => 'swr_' + a + '|' + JSON.stringify(d || {});
 function swrBorrar() { try { Object.keys(localStorage).filter(k => k.indexOf('portal_swr_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 function swrGuardar(k, v) { try { localStorage.setItem('portal_' + k, JSON.stringify({ t: Date.now(), v: v })); } catch (e) { swrBorrar(); } }
@@ -334,11 +334,28 @@ async function api(accion, datos, ms) {
   const hash = location.hash;
   apiRed(accion, d, ms).then(r => {
     if (!r || !r.ok) return; const cambio = JSON.stringify(r) !== JSON.stringify(g.v); swrGuardar(k, r);
-    if (!cambio || location.hash !== hash || !$('ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) return;
+    if (!cambio || location.hash !== hash) return;
     try { leer(d); } catch (e) {}
-    if (accion === 'p_mi') { if ($('fMi')) fichaMi(d.cod); } else router();
+    swrRepintar(accion === 'p_mi' ? d.cod : null, hash);
   }).catch(() => {});
   return g.v;
+}
+// 02/12/2026 (Belén: «cada vez que elijo un módulo el portal pestañea y sube hacia arriba, como 4 veces»): cuando llegan datos nuevos
+// en segundo plano, la pantalla se vuelve a dibujar UNA sola vez (se juntan las respuestas de 1,2 s), en la misma posición, y nunca
+// mientras estás tocando, escribiendo o desplazándote (espera 4 s sin uso). Antes se redibujaba una vez por cada dato y volvía arriba.
+let SWR_T = null, SWR_USO = 0, SWR_MI = null;
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, () => { SWR_USO = Date.now(); }, { passive: true, capture: true }));
+function swrRepintar(cod, hash) {
+  SWR_MI = cod && SWR_MI !== '' ? cod : '';   // cod: solo la ficha de «Mi establecimiento»; '' = toda la pantalla
+  clearTimeout(SWR_T);
+  SWR_T = setTimeout(function va() {
+    if (location.hash !== hash) { SWR_MI = null; return; }
+    const ocupado = !$('ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) || Date.now() - SWR_USO < 4000;
+    if (ocupado) { SWR_T = setTimeout(va, 2000); return; }
+    const y = window.scrollY, mi = SWR_MI; SWR_MI = null;
+    try { if (mi) { if ($('fMi')) fichaMi(mi); } else router(); } catch (e) {}
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, 1200);
 }
 async function apiRed(accion, datos, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 90000);
@@ -414,6 +431,7 @@ function marco(activo, contenido) {
     grp('erg', 'accessibility_new', '12 · Ergonomía', pes('Estado') + it('#ergo', '', 'Tablero', 1) + it('#ergomed', '', 'Medidas y seguimiento', 1) + pes('Datos') + ext('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla del módulo 12') + ext('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)')) +   // 07/11/2026 (modulos/ergonomia.js, Ergonomia.gs)
     '<div class="titu mod">Más</div>' +
     it('#imprimir', 'print', 'Hojas para imprimir') +
+    it('#equipo', 'groups', 'Equipo HyS') +   // personal del Servicio: funciones, metas, trabajos y lo cargado día a día (modulos/equipo.js, 02/12/2026)
     it('#carteles', 'campaign', 'Carteles de los lunes') +   // mensajes de seguridad (modulos/carteles.js, 30/11/2026)
     it('#libros', 'folder_shared', 'Libros y carpetas') +   // planillas y carpetas de Drive de cada módulo (modulos/libros.js, 30/11/2026)   // en blanco y completadas (modulos/imprimir.js, 23/10/2026)
     '<button class="it" id="btnAyudaNav" type="button"><span class="ms" aria-hidden="true">help</span>Ayuda y buscador de ayuda</button>' +
@@ -506,7 +524,8 @@ let TB = null, BIB = null, BIBF = { tipo: '', revisar: false, q: '' };
 const MANUAL_URL = 'https://docs.google.com/document/d/1IWO_DYeOJTqGnFcPQdOlSd9SeRp5aETA7psYlhjHBig/edit';   // Manual del Portal HyS v1 (14.61)
 const MANUAL_RESP_URL = 'https://docs.google.com/document/d/1erpAA8aofpX73ZBOg0BDPMwYUz-y-TXA4Ov4wMDIc60/edit';   // Manual de respaldo (sin GitHub)
 const AYUDA = {
-  '#carteles': ['Carteles de los lunes', ['Cada lunes sale un cartel de HyS como mensaje de seguridad. Los carteles están en Drive › CARTELES HyS · Mensajes de seguridad, en una subcarpeta por tema; los que subís aparecen solos acá (la subcarpeta «00 · Paquetes» no se lista).', 'En cada cartel completás el título (va en el asunto), la fecha de envío, la lista y el estado. «Guardar» lo deja en la planilla de listas › hoja CARTELES.', '«Preparar el envío del lunes» arma un BORRADOR en Gmail con el cartel de ese lunes (o el próximo pendiente): sale de belenpellegrini.hys, va para vos con la lista en CCO y el cartel dentro del correo. Nada se envía solo: lo abrís en Gmail › Borradores, lo revisás y lo enviás. Después tocás «Ya lo envié».', 'Si un cartel no tiene lista, se usa la del tema: incendio → Extintores, residuos → Residuos, evacuación → Evacuación. Las listas y sus correos están en la hoja LISTAS de la misma planilla.', 'Sin GitHub: todo se ve y se corrige en la planilla (hojas CARTELES y LISTAS).']],
+  '#equipo': ['Equipo HyS', ['Lo ves solo vos: nadie del equipo entra a esta pantalla ni recibe avisos. Arriba, «Necesita tu atención»: trabajos vencidos o que vencen en 7 días, metas vencidas o que vencen en 15 días, y quién no cargó nada hace 3 días hábiles o más.', 'Una tarjeta por persona (Macarena, Melani, Javier y Paulo) con sus cargas de los últimos 7 días y del mes, los trabajos abiertos y las metas en curso. Tocala para ver su ficha.', 'En la ficha: funciones y responsabilidades (lo fijo de cada uno), metas (algo medible con plazo y avance), trabajos asignados y el «Día a día»: lo que cargó cada día, por mes desde julio de 2026. Tocando un día ves el detalle.', 'Lo cargado sale solo, sin pedirles nada: «Mi establecimiento» del HZT y del HMH (según quién cargó) y la app MIP de Javier y Paulo (titular y acompañante). La app MIP no se toca. Lo viejo que no dice quién lo cargó no aparece. Se recalcula una vez por día o con «↻ Actualizar».', '«+ Asignar un trabajo»: para quién (uno o varios), qué, dónde, plazo y prioridad. Después cambiás el estado (Pendiente, En curso, Hecho o No se pudo) y anotás el resultado o el motivo.', 'Sin GitHub: todo está en la BASE COMÚN, hojas EQUIPO (personas y con qué nombre aparecen en los registros), EQUIPO_FUNCIONES y EQUIPO_TRABAJOS. Cada cambio queda en HISTORIAL.']],
+  '#carteles': ['Carteles de los lunes', ['Cada lunes sale un cartel de HyS como mensaje de seguridad. Los carteles están en Drive › CARTELES HyS · Mensajes de seguridad, en una subcarpeta por tema; los que subís aparecen solos acá (la subcarpeta «00 · Paquetes» no se lista).', 'En cada cartel completás el título (va en el asunto), la fecha de envío, la lista y el estado. «Guardar» lo deja en la planilla de listas › hoja CARTELES.', '«Preparar el envío del lunes» arma un BORRADOR en Gmail con el cartel de ese lunes (o el próximo pendiente): sale de belenpellegrini.hys, va para vos con la lista en CCO y el cartel dentro del correo. Nada se envía solo: lo abrís en Gmail › Borradores, lo revisás y lo enviás. Después tocás «Ya lo envié».', 'Destinatarios: en cada cartel tocás «Elegir destinatarios». Podés usar una lista guardada o armarla: establecimientos (Todos, HMH, HZT, HSST) y grupos (Todos, Mucamas y limpieza, Cocina, Enfermería, Médicos, Técnicos, Administrativos, Mantenimiento y servicios generales… y Jefaturas). Ves cuántos correos son y la lista completa antes de usarla; después tocás «Guardar».', 'Los correos salen solos de la BASE DE TRABAJADORES (hojas HMH, HZT y HSST): solo personal activo con correo cargado. El grupo sale de la FUNCION de cada persona. Quien no tiene correo cargado no recibe el cartel: para sumarlo, cargá su correo en la base.', 'Si pasa de 400 correos, se arman varios borradores («parte 1 de 2»…): Gmail admite unos 500 destinatarios por día, así que enviá una parte por día.', 'Si un cartel no tiene destinatarios elegidos, se usa la lista del tema: incendio → Extintores, residuos → Residuos, evacuación → Evacuación. Las listas guardadas están en la hoja LISTAS: establecimientos, grupos, si suma jefaturas y correos extra (a mano). CUÁNTOS y los correos para copiar los escribe el sistema cada vez que abrís la pantalla.', 'Sin GitHub: todo se ve y se corrige en la planilla (hojas CARTELES y LISTAS).']],
   '#libros': ['Libros y carpetas', ['Las planillas (Sheets) y las carpetas de Drive de cada módulo. También se llega desde cada módulo del menú: «Libros y carpetas», al final.', 'Arriba hay un botón por módulo (también «Núcleo del sistema» y «Mensajes de seguridad», con los carteles y las listas de distribución) y «↻ Actualizar la lista» para ver enseguida lo que se sumó en BASE COMÚN › LIBROS. Cada libro tiene como primera hoja «EMPEZÁ ACÁ».', '«Abrir planilla» abre el libro del módulo. Lo amarillo es lo que falta completar (celdas vacías de una fila ya empezada); cuando lo completás, el color se va solo. Lo que escribe el sistema (título, encabezados, columnas que se calculan y hojas de resumen) está protegido: solo vos lo podés editar.', '«Abrir carpeta para subir» abre la carpeta de Drive del módulo: ahí se suben contratos, notas, protocolos, certificados y otros documentos.', 'La lista está en BASE COMÚN › LIBROS y se corrige a mano (módulo, nombre, para qué sirve). Cómo se marca cada hoja está en BASE COMÚN › LIBROS_HOJAS: «Carga», «Sistema» o «Sin marcar», y las columnas a completar. Después de cambiar algo, en el editor de Apps Script se corre marcarLibros (Libros.gs).', 'Las planillas de la app MIP, de Desvíos y de Capacitaciones solo se pintan (no se bloquean), porque esas aplicaciones tienen su propio código.', 'En 1 · Residuos, arriba quedan los libros generales y los de HZT, HMH y HSST; los de los demás hospitales y puestos sanitarios de la red están juntos en «Otros establecimientos de la red»: tocalo para verlos.']],
   '#imprimir': ['Hojas para imprimir', ['Elegí el establecimiento: aparecen todos los temas (residuos, agua, plagas, cocinas, infraestructura, RGRL, extintores y recorridas).', '«Imprimir en blanco»: elegí el tipo, el lugar o el servicio; la hoja se arma con los puntos que corresponden a ese establecimiento (categoría, módulos, lugares, servicios o extintores), con la ayuda y la referencia normativa de cada punto y los recuadros de firma.', '«Imprimir» en una completada: la misma hoja con las respuestas, el resultado y los hallazgos. Se ve en pantalla; desde ahí se imprime o se guarda como PDF (no crea archivos en Drive).', 'Lo completado en papel se carga en la pantalla de cada módulo y después, acá, «Adjuntar» la hoja firmada (hasta 5 fotos o un PDF). Queda en BASE COMÚN › HOJAS_FIRMADAS y en la carpeta del establecimiento › Hojas firmadas; si se adjunta otra, la anterior queda reemplazada.', 'Lo mismo está en «Mi establecimiento» › Hojas para imprimir: cada persona ve los temas de sus módulos en Accesos; infraestructura y RGRL, solo Higiene y Seguridad.']],
   '#m8': ['6 · Servicios e infraestructura', ['Estado de cada edificio y servicio según su último relevamiento: cumplimiento ponderado, críticos en «no cumple» y semáforo (rojo si hay un crítico en NC, aunque el porcentaje sea alto).', 'Tocá una fila para abrir el relevamiento, o para empezar uno si el servicio todavía no se relevó.', '«Requiere atención» muestra los hallazgos vencidos y los de 30 días.', 'Los datos viven en la planilla del módulo 6 (M8); si falta GitHub, todo se hace desde esa planilla (menú Módulo 8).']],
@@ -520,7 +539,7 @@ const AYUDA = {
   '#incest': ['7 · Extintores de un lugar', ['Lista de extintores con su ubicación, tipo, N.º de inventario, vencimiento de la carga y de la prueba hidráulica, estado y último control con sus fotos.', '«Control»: fecha, 5 verificaciones (en su lugar, acceso libre, manómetro, precinto y señalización) y las 3 fotos obligatorias. También pide el vencimiento de la carga (obligatorio, de la tarjeta) y el de la prueba hidráulica (si figura): si cambian, se actualiza el extintor y queda en CAMBIOS; si la carga está vencida o la tarjeta no se lee, queda como problema.', 'Verificar: Javier (MIPyV), Melani, SOMI y MAREM (aplicación) pueden agregar extintores y corregir el nombre o N.º y la ubicación (lugar, planta, sector, dónde está). Eso queda «Para verificar» (también en «Requiere atención»), con el cambio anotado en «Último cambio» y en la columna CAMBIOS de la planilla. «Verificar» lo da por bueno; «Editar» lo corrige y, al guardar desde acá, queda verificado. «Verificar los N pendientes» verifica todos los de la lista.', 'Aviso por correo (HMH): si en el control se marca un problema (no está, se usó, poca o demasiada presión, precinto roto, dañado, obstruido, etc.), alguna verificación da «No» o el estado pasa a Sobrecarga, Recargar o Fuera de servicio, queda como problema abierto y va en un solo correo por día con todos los extintores con problemas a SOMI (Ing. Erick Velázquez) y a Mantenimiento del HMH (Ing. Ezequiel Nieto): a las 6 h del día siguiente y, mientras no se marque resuelto, cada 3 días. El correo separa nuevos, los que siguen sin resolver (con los días) y los resueltos. El extintor muestra «Problema abierto» con el botón «Marcar resuelto» (también en la aplicación). En el tablero, «Mandar el correo ahora» lo manda en el momento. Filtro «Con problema abierto». Los problemas quedan en la hoja FALLAS. Los destinatarios se cambian en la planilla, hoja SITIOS_INC › CORREOS_FALLA; en CONTROLES › AVISO_CORREO queda si se envió.', '«Editar» corrige cualquier dato del extintor; para sacarlo, Estado = Baja (no se borra). «Agregar extintor» suma uno nuevo: todos los datos y las 3 fotos son obligatorios (si no tiene N.º de inventario, «s/d»; la prueba hidráulica, si no se sabe, queda «s/d (revisar)»). No deja cargar dos veces el mismo N.º de inventario en un establecimiento.', 'Lo que había que revisar de la planilla de origen (números de inventario incompletos o repetidos, fechas corregidas, datos faltantes) está en Observaciones.']],
   '#rad': ['5 · Radiaciones ionizantes', ['Rayos X de toda la red: radiología, tomografía, arco en C (quirófano) y odontológicos. No incluye medicina nuclear ni radioterapia.', 'Tablero: sitios con rayos X (y cuántos de la provincia faltan confirmar), dosímetros activos, extraviados, eventos abiertos, equipos y habilitaciones, y establecimientos a los que les falta alguno de los dos últimos informes bimestrales de dosimetría (MKS informa por bimestre: ene–feb, mar–abr, may–jun, jul–ago, sep–oct, nov–dic; se espera el informe desde el segundo mes siguiente). «Requiere atención» lleva directo a la pestaña que hay que completar.', 'Tocá un establecimiento (o elegilo en «Abrir un establecimiento») para cargar sus datos. «Mostrar también los que no tienen datos» lista toda la red.', 'Todo queda en la planilla RADIACIONES IONIZANTES · Sistema HyS (se puede corregir ahí, desde la fila 6) y los archivos en SISTEMA HyS › MÓDULO 9 · RADIACIONES IONIZANTES › Establecimientos.', 'Normativa: Ley 17.557 y Dto. 6320/68; Ley 19.587 y Dto. 351/79; Res. SRT 37/10, 81/19 y 905/15. El sistema no envía correos.']],
   '#radest': ['5 · Radiaciones de un establecimiento', ['Formularios del dosímetro (pestaña «Formularios (F-RAD)», o menú 5 · Radiaciones › «Formularios del dosímetro»): elegí el F-RAD-01, 02 o 03 y el trabajador; los datos se completan solos y se pueden corregir antes de «Imprimir con estos datos». «Imprimir en blanco» lo saca vacío. Los datos personales salen de la BASE DE TRABAJADORES (base única); «Guardar estos datos en la base de personal» los corrige ahí, con historial.', 'Formularios del dosímetro (25/10/2026): en el alta, la baja y los eventos de extravío o daño, el botón «Imprimir F-RAD-01 / 02 / 03» arma el formulario con los datos del cuadro, en dos copias (Personal y Higiene y Seguridad); el alta lleva el anexo «Compromiso de uso del dosímetro personal». Firmado, se adjunta en el mismo cuadro y queda en PERSONAL_EXPUESTO › FORM_ALTA / FORM_BAJA o en EVENTOS › FORM_NOVEDAD. En blanco: Más › Hojas para imprimir › 5 · Radiaciones.', 'Sitios: los edificios, CAPS, sede ex ADOS y dispositivos del establecimiento (salen de BASE COMÚN › SITIOS). Para cada uno se marca si tiene rayos X (Sí, No o A confirmar) y qué equipos. En la red Trelew, HZT Central, sede ex ADOS, CAPS y HMH ya figuran con Sí; el resto de la provincia está A confirmar. «Ver» o el selector «Sitio» de arriba filtran todas las pestañas por ese sitio; lo que se carga con un sitio elegido queda en ese sitio.', 'Personal y dosímetros: una fila por persona expuesta. Al escribir el DNI se completan los datos de la base de trabajadores; «En la base de trabajadores» sugiere personas de imágenes, rayos, tomografía, odontología o hemodinamia. «Dar de baja» (a pedido del trabajador o por fin de exposición) no borra a nadie; «Reactivar» vuelve a dar de alta el dosímetro en la misma fila. Cada cambio queda en «Movimientos».', 'Controles bimestrales: «Cargar informe de dosis (PDF)» lee la tabla del informe del servicio de dosimetría (formato MKS) y te la muestra para revisar y corregir; al guardar, el PDF queda en la carpeta del establecimiento › Dosimetría › año y los valores de cada persona en «Dosis por persona». Si alguien no está en Personal, se agrega (opcional). «Subir solo el PDF del bimestre» guarda el archivo sin valores. «Carpeta de dosimetría» (arriba) abre la carpeta de Drive.', 'Dosis por persona: dosis del período, observación (<LIMx debajo del límite de medición; «llegó tarde»: se informa en el próximo informe), acumulado del año calendario y de los últimos 12 meses, y el PDF de origen. En rojo, lo que supera 30 mSv por período o 50 mSv por año (Res. SS 273/86): el sistema carga el evento «Registro anormal». Respaldo: planilla del módulo, hoja DOSIS.', 'Investigaciones: casos de dosis que el servicio de dosimetría marca para investigar aunque no superen el límite legal (observación B: dosímetro irradiado en condición estática o por radiación primaria; C: posibilidad de superar 6 mSv/año, ICRP). Se abren solos al cargar el informe de dosis; «Revisar dosis cargadas» abre los que falten y «Abrir caso a mano» sirve para otros motivos. En cada caso: entrevista, causa probable, medidas, comunicación y conclusión (obligatoria para cerrar). Respaldo: planilla del módulo, hoja INVESTIGACIONES.', 'Eventos: registro anormal, extravío, dosímetro dañado o no devuelto, exposición accidental. Un extravío deja el dosímetro de la persona como «Extraviado». La exposición accidental superior a la norma se notifica de inmediato a la autoridad sanitaria (Dto. 6320/68, art. 20).', 'Salas y equipos: habilitación, responsables (instalación y uso), plano de plomado y memoria de blindaje, levantamiento radiométrico, control de calidad, señalización, luz de advertencia y elementos plomados.', 'Documentos: habilitaciones, autorizaciones individuales, designaciones, comunicaciones a la autoridad y demás. Nada se borra: se marca Reemplazado o Anulado.', 'Requisitos legales: lo que pide la norma, con su artículo, y si el establecimiento ya tiene el documento que lo acredita. «Falta · cargar» abre la carga con el tipo elegido. Los requisitos se editan en la hoja REQUISITOS.']],
-  '#res': ['1 · Residuos · Tablero', ['Estado de los residuos peligrosos de la red con lo que cargan los establecimientos: manifiestos (retiros) y certificados de tratamiento del libro general.', 'Indicadores: establecimientos con cargas, retiros del mes, días sin retiro (verde hasta 10, amarillo de 11 a 30, rojo más de 30), certificados faltantes (meses con retiros y sin certificado; el del mes pasado figura pendiente), manifiestos sin foto y diagnósticos.', '«Total anual por hospital»: Y1 (biopatogénicos) y Y3 (farmacéuticos) retirados en el año calendario elegido (el año en curso, hasta hoy), con la cantidad de retiros y el porcentaje de cada hospital en el total. Tocá un hospital para ver cada sitio: el hospital, sus CAPS y sus dependencias, con su parte del total del hospital. Sale de los manifiestos del libro general; el tipo de sitio, de BASE COMÚN › SITIOS › TIPO. Y3 incluye los retiros cargados como «Y48+Y3».', '«Requiere atención» ordena lo urgente primero; tocá un aviso o un establecimiento para ver el detalle mes por mes y por sitio, con la frecuencia de retiro pactada (BASE COMÚN › SITIOS › FRECUENCIA_PACTADA).', 'Los datos se guardan 10 minutos y se muestran al instante; «Actualizar» los trae en el momento. También actualiza el último retiro en el tablero de inicio y en la matriz.', 'Normativa: Ley 24.051 y Dto. 831/93 (manifiesto y certificado de tratamiento); Ley XI N.º 35 (Código Ambiental del Chubut).']],
+  '#res': ['1 · Residuos · Tablero', ['Estado de los residuos peligrosos de la red con lo que cargan los establecimientos: manifiestos (retiros) y certificados de tratamiento del libro general.', 'Indicadores: establecimientos con cargas, retiros del mes, días sin retiro (verde hasta 10, amarillo de 11 a 30, rojo más de 30), certificados faltantes (meses con retiros y sin certificado; el del mes pasado figura pendiente), manifiestos sin foto y diagnósticos.', '«Total anual por hospital»: Y1 (biopatogénicos) y Y3 (farmacéuticos) retirados en el año calendario elegido (el año en curso, hasta hoy), con la cantidad de retiros y el porcentaje de cada hospital en el total. Tocá un hospital para ver cada sitio: el hospital, sus CAPS y sus dependencias, con su parte del total del hospital. Sale de los manifiestos del libro general; el tipo de sitio, de BASE COMÚN › SITIOS › TIPO. Y3 incluye los retiros cargados como «Y48+Y3».', '«Matrices ponderadas de Nación»: tarea obligatoria de HyS, dos por año (marzo y septiembre, desde marzo de 2027), para cada establecimiento y CAPS con el modelo con o sin internación. Arriba, cuántas faltan del próximo período y cuántas quedaron vencidas del anterior; por establecimiento, cada sitio con sus últimos períodos («Falta», «Pendiente» o el resultado con su color) y la evolución de todos sus resultados. «Solo lo que falta» deja los pendientes. Una matriz evaluada de enero a junio cuenta para marzo; de julio a diciembre, para septiembre. Datos: libro general › MATRIZ_NACION (una fila por matriz enviada) y MATRIZ_NACION_SITIOS (quién la hace, con qué modelo y si es obligatoria). PDF: Drive › MÓDULO 1 · RESIDUOS › MATRICES DE NACIÓN · REDCap. Cuando faltan 45 días o menos, o hay vencidas, aparece en «Requiere atención». Los establecimientos con internación además hacen, en los mismos meses, la matriz de Higiene y Seguridad de Nación (REDCap ?s=F9MAYEN4JW; hoja MATRIZ_HYS): su cuadro «HyS» arriba y el chip «HyS» de cada hospital.', '«Evolución por dependencia»: elegí un establecimiento o CAPS y ves el resultado de cada matriz a lo largo de los años en un gráfico (residuos y, si tiene internación, HyS): cada punto es una matriz en su fecha real de evaluación, con los años marcados abajo; cada punto y cada tramo toman el color de la escala de su matriz (rojo, amarillo, verde) y el tramo cambia de color de una matriz a la siguiente; residuos va en línea continua y HyS en línea punteada; en la tabla, cada columna lleva la fecha y el período. El HZT está temporalmente sin internación desde junio de 2026, pero sigue como establecimiento con internación (residuos con internación y HyS). Además, cuánto cambió desde la anterior y desde la primera, el puntaje de cada pregunta período por período con el promedio de cada bloque, qué significa la respuesta actual y «Pierde»: cuántos puntos le resta cada pregunta al resultado final, con las 5 donde más se pierde. Datos: libro general › MATRIZ_NACION_SIN y MATRIZ_NACION_CON (puntaje de cada pregunta de residuos), MATRIZ_HYS y MATRIZ_NACION_PREGUNTAS (qué significa cada puntaje y su peso). Después de enviar una matriz, agregá la fila con los puntajes en la hoja que corresponde. Arriba van el HMH, el HSST y el HZT (habilitados en el sistema); el resto de la red queda agrupado y compacto en «Otros establecimientos de la red» y no cuenta en el control ni en los avisos hasta que se habilite.', 'Hacer una matriz: los botones «Con internación», «Sin internación» y «HyS» de cada sitio (y «Hacer la de residuos» o «Hacer la de HyS» en «Evolución por dependencia») abren REDCap ya completado con los datos y los puntajes de la última matriz enviada de ese sitio y la fecha de hoy. Revisá lo que cambió, firmá la declaración jurada y enviá; después descargá el PDF y guardalo en la carpeta del período. El nombre, el código SISA y las coordenadas salen de MATRIZ_NACION_SITIOS (columnas Nombre en REDCap, Código SISA, Campo latitud y Campo longitud).', '«Requiere atención» ordena lo urgente primero; tocá un aviso o un establecimiento para ver el detalle mes por mes y por sitio, con la frecuencia de retiro pactada (BASE COMÚN › SITIOS › FRECUENCIA_PACTADA).', 'Los datos se guardan 10 minutos y se muestran al instante; «Actualizar» los trae en el momento. También actualiza el último retiro en el tablero de inicio y en la matriz.', 'Normativa: Ley 24.051 y Dto. 831/93 (manifiesto y certificado de tratamiento); Ley XI N.º 35 (Código Ambiental del Chubut).']],
   '#resinf': ['1 · Residuos · Informe de retiros', ['Informe mensual, semestral, anual o de otro período sobre la frecuencia de retiro de residuos peligrosos, para Jefatura de Área Externa / CAPS, STyC, Direcciones o la Secretaría de Salud.', 'Elegís el período, el destinatario (o lo escribís) y los establecimientos o sitios: botones rápidos para la red Trelew completa, todos sus CAPS o todos los CAPS, y en cada establecimiento «Todos», «Solo CAPS», «Sin CAPS» o «Ninguno»; también podés marcar sitios sueltos (un CAPS, la sede ex ADOS, etc.). La selección queda guardada.', '«Vista previa» muestra, por sitio, la frecuencia pactada (contrato o BASE COMÚN › SITIOS), los retiros esperados y realizados, el cumplimiento, los intervalos entre retiros que superan lo admisible (con fechas y N.º de manifiesto) y el detalle de cada retiro.', '«Generar informe» arma el borrador en Google Docs (el PDF solo si tildás la casilla, recién con el visto bueno) con portada, índice, método, protocolo de manifiestos y criterio para el reclamo (2.2), comparativo de los últimos 3 años (retiros y dm³), residuos Y3, costo desde la vigencia del contrato, análisis, conclusión y recomendaciones, y el anexo con fecha, día y N.º de manifiesto de cada retiro. En los informes de CAPS de Rawson agrega el contexto de la bolsa amarilla para Y3, el manual de los CAPS y la designación de un referente. Queda numerado en el registro de documentos y guardado en la carpeta «Informes» del establecimiento (o «Informes de la red»).', 'Los retiros esperados salen del calendario real del período: se descuentan los domingos y los feriados nacionales (la empresa no retira), pero no los feriados ni días no laborables provinciales de Chubut (la empresa retira). Los feriados se cargan en BASE COMÚN › FERIADOS (IMPEESA_NO_RETIRA = Sí). En la frecuencia diaria se cuentan aparte los sábados pactados, y los feriados nacionales entre dos retiros no cuentan para el intervalo admisible.', 'Los datos son solo los manifiestos cargados: un retiro sin manifiesto cargado no aparece. Con muchos sitios conviene generar sin el anexo de detalle: el documento sale más rápido.']],
   '#resfrec': ['1 · Residuos · Frecuencias de retiro', ['Retiros (manifiestos cargados) de cada sitio y establecimiento de la provincia: por mes, por año, promedio mensual, por semana y días entre retiros.', 'Se compara con la frecuencia que fija el contrato (Pactado / mes): diaria salvo domingos = 26; 3 días por semana = 13; semanal = 4,3; quincenal = 2,2; mensual = 1. Cumplimiento: verde 90 % o más, amarillo 70 a 89 %, rojo menos de 70 %.', '«Ver»: por sitio, por establecimiento o «Comparar contratos» (resumen por contrato y grupo). Filtros de área, contrato, período (desde y hasta) y buscador.', 'Los contratos, sus grupos y la frecuencia de cada establecimiento o tipo de sitio se cargan en el libro general, hojas CONTRATOS, CONTRATO_GRUPOS y CONTRATO_ALCANCE (botón «Contratos (planilla)»). Hoy está cargado el contrato de Impeesa 2026; el anterior se suma como otra fila con ESTADO = Anterior.', 'Si los manifiestos se cargan con atraso, la frecuencia real aparece más baja: revisá la fecha del último retiro.']],
   '#rescosto': ['1 · Residuos · Contrato y costos', ['Datos del contrato elegido (empresa, expediente, resolución, vigencia, grupos de precio y cupos) y, por grupo, la lista de sus establecimientos con el volumen facturable de cada mes (Y1 + Y3 en dm³: Impeesa factura ambas corrientes) desde el inicio del contrato y su valor al precio por dm³ del grupo.', 'Cupo total: el excedente se factura solo si la suma de todos los grupos supera el cupo total del contrato en el mes (cláusulas SEGUNDA y SÉPTIMA). El recuadro «Cupo total del contrato» compara mes a mes el cupo con lo cargado por todos los establecimientos; como no todos cargan, lo cargado es un mínimo.', 'Referencia del grupo: ▲ marca el mes en que un establecimiento, por sí solo, superó la cantidad que la cláusula TERCERA asigna a todo su grupo; la columna «Meses sobre la referencia» cuenta los meses cerrados en que pasó. En la vista de cada hospital está el % de la referencia mes por mes.', 'No se suman totales de la red: que un establecimiento no cargue sus manifiestos no significa que no genere residuos. Los que no cargan figuran «Sin manifiestos cargados en el sistema».', 'El excedente no se reparte por establecimiento ni por grupo.', 'Tocá un establecimiento para abrir su vista (1 · Residuos › Tablero › establecimiento): ahí está su cuadro «Contrato y costo» mes por mes.', 'Precios y cupos: libro general, hoja CONTRATO_GRUPOS (si cambia el precio, otra fila con la fecha DESDE nueva).']],
@@ -7930,6 +7949,7 @@ async function resTablero(fresco) {
     e.sinCert.filter(s => s.nivel === 'wa').forEach(s => at.push(['wa', 'Falta el certificado de ' + RES_MES(s.mes), e.nombre, h]));
     e.fotos.forEach(f => at.push([f.vencida ? 'er' : 'wa', f.n + ' manifiesto(s) sin foto de ' + RES_MES(f.mes), e.nombre + ' · plazo ' + fechaTxt(f.limite), h]));
     const atr = e.sitios.filter(s => s.atrasado); if (atr.length) at.push(['gr', atr.length + ' sitio(s) sin manifiesto según la frecuencia pactada', e.nombre + ' · ' + atr.slice(0, 4).map(s => s.sitio + ' (' + s.dias + ' d)').join(', '), h]); });
+  try { if (typeof mnAvisos === 'function') at.push(...mnAvisos(hoy)); } catch (e) {}   // 15.42 · matrices de Nación
   const orden = { er: 0, wa: 1, gr: 2 }; at.sort((a, b) => orden[a[0]] - orden[b[0]]);
   const kpi = (t, v, s, col, h) => '<' + (h ? 'a href="' + h + '"' : 'div') + ' class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></' + (h ? 'a' : 'div') + '>';
   const K = { mes: sum(act, e => e.retiros[mesAct] || 0), ant: sum(act, e => e.retiros[M[10]] || 0), m10: act.filter(e => e.dias > 10).length, m30: act.filter(e => e.dias > 30).length,
@@ -7943,7 +7963,7 @@ async function resTablero(fresco) {
       kpi('Más de 10 días sin retiro', K.m10, K.m30 ? K.m30 + ' con más de 30 días' : 'ninguno con más de 30 días', K.m30 ? 'var(--er)' : K.m10 ? 'var(--wa)' : '') +
       kpi('Certificados faltantes', K.sc, (K.scp ? K.scp + ' establecimiento(s) esperan el del mes pasado · ' : '') + 'meses con retiros sin certificado', K.sc ? 'var(--er)' : '') +
       kpi('Manifiestos sin foto', K.fo, 'de los que cargan con la aplicación (plazo: día 10 del mes siguiente)', K.fo ? 'var(--wa)' : '') +
-      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) +
+      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) + resMatrizHtml() + resEvolHtml() +
     '<div class="tb2"><section class="card" style="min-width:0"><h2>Retiros por mes</h2><span class="mu peq">Cantidad de manifiestos (retiros) de los establecimientos con cargas' + (A ? ' del área' : '') + '. Debajo, lo retirado de Y1 y Y3.</span>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:14px">' + serie.map(s => '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="' + RES_MES(s.m) + ': ' + s.r + ' retiro(s) · Y1 ' + resNum(s.y1) + ' · Y3 ' + resNum(s.y3) + '"><b class="peq">' + (s.r || '') + '</b><span style="width:100%;max-width:34px;height:' + Math.max(2, Math.round(110 * s.r / maxR)) + 'px;background:' + (s.m === mesAct ? 'var(--az2,#5A8DA6)' : 'var(--az)') + ';border-radius:4px 4px 0 0"></span></div>').join('') + '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:4px">' + serie.map(s => '<span class="mu" style="font-size:10.5px;text-align:center">' + RES_MES(s.m).replace(' ', '<br>') + '</span>').join('') + '</div>' +
@@ -7963,6 +7983,7 @@ async function resTablero(fresco) {
   if ($('rsAnio')) $('rsAnio').onchange = e => { RESF.anio = e.target.value; resTablero(); };
   document.querySelectorAll('tr.ra[data-ra]').forEach(tr => tr.onclick = () => { const c = tr.dataset.ra; RESF.abiertos[c] = !RESF.abiertos[c]; resTablero(); });
   document.querySelectorAll('tr.cl[data-cod]').forEach(tr => tr.onclick = () => location.hash = '#res/' + encodeURIComponent(tr.dataset.cod));
+  resMatrizEnlazar(); resMatrizCargar(false); resEvolEnlazar(); resEvolCargar(false);
 }
 // Detalle de un establecimiento: meses (retiros, cantidades, certificado, fotos) y sitios (último manifiesto y frecuencia pactada)
 async function resEst(cod) {
@@ -7983,6 +8004,311 @@ async function resEst(cod) {
       e.sitios.map(s => '<tr><td><b>' + esc(s.sitio) + '</b></td><td>' + fechaTxt(s.ultimo) + '<br><span class="chip ' + (s.atrasado ? (s.dias > 30 ? 'er' : 'wa') : 'ok') + ' mini">' + s.dias + ' días</span></td><td class="peq">' + esc(s.frecuencia) + '<div class="mu">esperable: hasta ' + s.limite + ' días</div></td></tr>').join('') + '</tbody></table></div></section></div>' + contrato);
   cargarCto();
 }
+// 15.42 · Matrices ponderadas de Nación (REDCap), 01/12/2026. Tarea obligatoria de HyS: dos por año, marzo y septiembre (desde marzo de 2027), para todos los
+// establecimientos y CAPS de MATRIZ_NACION_SITIOS, con el modelo con o sin internación. Una matriz de enero a junio cuenta para marzo; de julio a diciembre, para septiembre.
+// Lee el libro general › MATRIZ_NACION (resultados) y MATRIZ_NACION_SITIOS (quién la hace) con p_dat_hoja (Datos.gs): no necesita versión nueva de la app web.
+const RES_MN = { libro: '1ydG2somMrg5T2iv8G6DVH9HJawl32VVeMJz_eURrQJ4', hoja: 'MATRIZ_NACION', hojaSit: 'MATRIZ_NACION_SITIOS', desde: '2027-1', carpeta: 'https://drive.google.com/drive/folders/1Q4hAd_q5YwsnCq2yNY78GTfyCeFx9YWo', datos: null, leyendo: false, abiertos: {}, soloFaltan: false,
+  form: { con: 'https://redcap.msal.gov.ar/surveys/?s=JKWE7N8FNR', sin: 'https://redcap.msal.gov.ar/surveys/?s=T4MKKTERR7' } };
+const mnNum = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && String(v).trim() !== '' ? n : null; };
+const mnFecha = v => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || '')); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
+const mnNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const mnCon = t => /^con/i.test(String(t || '').trim());
+// 15.47 · Establecimientos habilitados en el sistema (HMH, HSST y HZT, en ese orden); el resto de la red se muestra compacto hasta que se habilite
+const mnOrdenEst = e => { const n = mnNorm(e); return /humphreys/.test(n) ? 0 : /santa teresita/.test(n) ? 1 : /zonal trelew/.test(n) ? 2 : 9; };
+const mnActivo = e => mnOrdenEst(e) < 9;
+// Período: «2027-1» = marzo 2027 (enero a junio), «2026-2» = septiembre 2026 (julio a diciembre). Vence el último día de marzo o de septiembre.
+const mnPer = f => f ? f.slice(0, 4) + '-' + (+f.slice(5, 7) <= 6 ? 1 : 2) : '';
+const mnPerTxt = p => (p.slice(-1) === '1' ? 'Marzo ' : 'Septiembre ') + p.slice(0, 4);
+const mnPerCorto = p => (p.slice(-1) === '1' ? 'Mar ' : 'Sep ') + p.slice(2, 4);
+const mnVence = p => p.slice(0, 4) + (p.slice(-1) === '1' ? '-03-31' : '-09-30');
+const mnSig = (p, n) => { let a = +p.slice(0, 4), s = +p.slice(-1); for (let i = 0; i < Math.abs(n); i++) { if (n > 0) { s === 1 ? s = 2 : (s = 1, a++); } else { s === 2 ? s = 1 : (s = 2, a--); } } return a + '-' + s; };
+// Escala de la matriz: con internación rojo hasta 3, amarillo hasta 4,5; sin internación rojo hasta 2, amarillo hasta 4; arriba, verde
+function mnColor(r, tipo) { if (r == null) return 'gr'; const con = mnCon(tipo); return r <= (con ? 3 : 2) ? 'er' : r <= (con ? 4.5 : 4) ? 'wa' : 'ok'; }
+async function mnHoja(hoja) {   // lee la hoja completa (p_dat_hoja devuelve de a 100 filas)
+  let desde = 0, filas = [], R;
+  do { R = await api('p_dat_hoja', { id: RES_MN.libro, hoja: hoja, enc: 5, desde: desde }, 60000); if (!R || !R.ok) throw new Error((R && R.mensaje) || 'No se pudo leer la hoja ' + hoja + '.');
+    filas = filas.concat(R.filas || []); desde += (R.filas || []).length; } while ((R.filas || []).length && desde < (R.total || 0));
+  return Object.assign({}, R, { filas: filas });
+}
+function mnCols(R, nombres) { const c = {}; Object.keys(nombres).forEach(k => c[k] = R.cab.findIndex(h => mnNorm(h).indexOf(nombres[k]) === 0)); return c; }
+function mnLeer(R, RS) {
+  const c = mnCols(R, { est: 'establecimiento', sit: 'sitio', tipo: 'tipo', fe: 'fecha de evaluacion', res: 'resultado', env: 'fecha de envio', obs: 'observaciones' });
+  const F = (R.filas || []).map(f => { const v = f.v, fecha = mnFecha(v[c.fe]), env = mnFecha(v[c.env]);
+    return { est: v[c.est] || '', sitio: v[c.sit] || '', tipo: v[c.tipo] || '', fecha: fecha, env: env, per: mnPer(fecha || env), res: mnNum(v[c.res]), obs: c.obs >= 0 ? v[c.obs] : '' }; }).filter(f => f.est && f.sitio);
+  const sitios = {}, clave = (e, s) => mnNorm(e) + '|' + mnNorm(s);
+  if (RS) { const k = mnCols(RS, { est: 'establecimiento', sit: 'sitio', area: 'area', mod: 'modelo', obl: 'obligatoria', obs: 'observaciones', rn: 'nombre en redcap', rs: 'codigo sisa', rla: 'campo latitud', rlo: 'campo longitud' });
+    (RS.filas || []).forEach(f => { const v = f.v; if (!v[k.est] || !v[k.sit]) return;
+      sitios[clave(v[k.est], v[k.sit])] = { est: v[k.est], sitio: v[k.sit], area: v[k.area] || '', tipo: v[k.mod] || '', oblig: !/^no/i.test(String(v[k.obl] || '').trim()), nota: v[k.obs] || '', m: [],
+        rc: { nom: k.rn >= 0 ? v[k.rn] || '' : '', sisa: k.rs >= 0 ? v[k.rs] || '' : '', lat: k.rla >= 0 ? v[k.rla] || '' : '', lon: k.rlo >= 0 ? v[k.rlo] || '' : '' } }; }); }
+  F.forEach(f => { const k = clave(f.est, f.sitio); const s = sitios[k] = sitios[k] || { est: f.est, sitio: f.sitio, area: '', tipo: f.tipo, oblig: false, nota: 'No está en MATRIZ_NACION_SITIOS', m: [] }; s.m.push(f); if (!s.tipo) s.tipo = f.tipo; });
+  Object.keys(sitios).forEach(k => sitios[k].m.sort((a, b) => (a.fecha || a.env).localeCompare(b.fecha || b.env)));
+  return { url: R.url, sitios: Object.keys(sitios).map(k => sitios[k]), leido: new Date().toISOString() };
+}
+async function resMatrizCargar(fresco) {
+  if (!RES_MN.datos) RES_MN.datos = LS.get('resMatriz2', null);
+  if (RES_MN.leyendo || (RES_MN.datos && !fresco && resMatrizCargar.hecho)) return;
+  RES_MN.leyendo = true;
+  try { const R = await mnHoja(RES_MN.hoja); let RS = null; try { RS = await mnHoja(RES_MN.hojaSit); } catch (e) {}
+    RES_MN.datos = mnLeer(R, RS); RES_MN.error = ''; LS.set('resMatriz2', RES_MN.datos); resMatrizCargar.hecho = true; }
+  catch (e) { RES_MN.error = e.message || 'No se pudo leer la hoja MATRIZ_NACION.'; }
+  RES_MN.leyendo = false;
+  const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }
+  const v = $('resEvol'); if (v && typeof resEvolHtml === 'function') { v.outerHTML = resEvolHtml(); resEvolEnlazar(); }
+}
+// Estado de cada sitio en un período: hecha (con su matriz), falta (obligatoria y vencida), pendiente (obligatoria y por vencer) o no exigible
+function mnEstado(s, p, hoyISO) {
+  const m = s.m.filter(x => x.per === p).pop();
+  if (m) return { e: 'hecha', m: m };
+  if (!s.oblig || p < RES_MN.desde) return { e: 'nx' };
+  return { e: hoyISO > mnVence(p) ? 'falta' : 'pend' };
+}
+// Período a controlar: el primero obligatorio que todavía no venció; si hay uno anterior vencido con faltantes, también se cuenta aparte
+function mnFoco(hoyISO) { let p = mnPer(hoyISO); if (hoyISO > mnVence(p)) p = mnSig(p, 1); if (p < RES_MN.desde) p = RES_MN.desde; return p; }
+function mnAvisos(hoyISO) {   // para «Requiere atención»
+  const D = RES_MN.datos || LS.get('resMatriz2', null); if (!D) return [];
+  const S = D.sitios.filter(s => s.oblig && mnActivo(s.est) && (!FILTRO.area || s.area === FILTRO.area)), out = [], foco = mnFoco(hoyISO), ant = mnSig(foco, -1);
+  const venc = ant >= RES_MN.desde ? S.filter(s => mnEstado(s, ant, hoyISO).e === 'falta') : [];
+  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.slice(0, 4).map(s => s.sitio).join(', ') + (venc.length > 4 ? '…' : ''), '#res']);
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => mnEstado(s, foco, hoyISO).e === 'pend');
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  return out.concat(typeof evHysAvisos === 'function' ? evHysAvisos(hoyISO) : []);   // 15.44 · también la matriz de HyS
+}
+function mnSpark(s) {   // evolución de todos los resultados del sitio
+  const v = s.m.filter(x => x.res != null); if (v.length < 2) return '';
+  const W = 70, H = 22, xs = i => Math.round(2 + i * (W - 4) / (v.length - 1)), ys = r => Math.round(H - 2 - (r / 6) * (H - 4));
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Evolución" style="vertical-align:middle"><polyline fill="none" stroke="var(--az,#254F6B)" stroke-width="1.6" points="' + v.map((x, i) => xs(i) + ',' + ys(x.res)).join(' ') + '"/>' +
+    v.map((x, i) => '<circle cx="' + xs(i) + '" cy="' + ys(x.res) + '" r="2.2" fill="' + ({ er: '#C0392B', wa: '#E0A100', ok: '#2E7D32' }[mnColor(x.res, s.tipo)] || '#999') + '"><title>' + mnPerTxt(x.per) + ': ' + x.res.toFixed(2).replace('.', ',') + '</title></circle>').join('') + '</svg>';
+}
+function resMatrizHtml() {
+  const D = RES_MN.datos || LS.get('resMatriz2', null), hoyISO = (REST && REST.hoy) || new Date().toISOString().slice(0, 10), foco = mnFoco(hoyISO);
+  const cab = (sub) => '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Matrices ponderadas de Nación</h2><span class="mu peq">Tarea obligatoria de HyS: dos por año, en marzo y en septiembre, para cada establecimiento y CAPS (modelo con o sin internación). ' + (sub || '') + '</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="peq" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rsMnFal"' + (RES_MN.soloFaltan ? ' checked' : '') + '> Solo lo que falta</label>' +
+    (D && D.url ? '<a class="link" href="' + esc(D.url) + '" target="_blank" rel="noopener">Hojas ↗</a>' : '') + '<a class="link" href="' + RES_MN.carpeta + '" target="_blank" rel="noopener">Carpeta de PDF ↗</a><a class="link" href="' + RES_MN.form.con + '" target="_blank" rel="noopener">REDCap con internación ↗</a><a class="link" href="' + RES_MN.form.sin + '" target="_blank" rel="noopener">sin internación ↗</a><button class="btn sec" id="rsMnAct">Actualizar</button></div></div>';
+  if (!D) return '<section class="card tabla" id="resMatriz">' + cab() + '<p class="mu peq" style="padding:12px 18px;margin:0">' + (RES_MN.error ? esc(RES_MN.error) : 'Leyendo las matrices…') + '</p></section>';
+  const A = FILTRO.area, todos = D.sitios.filter(s => !A || s.area === A || !s.area), oblig = todos.filter(s => s.oblig && mnActivo(s.est));
+  const cols = [mnSig(foco, -3), mnSig(foco, -2), mnSig(foco, -1), foco];
+  const est = (s, p) => mnEstado(s, p, hoyISO), cnt = (p, e) => oblig.filter(s => est(s, p).e === e).length;
+  const nH = cnt(foco, 'hecha'), nP = cnt(foco, 'pend') + cnt(foco, 'falta'), ant = mnSig(foco, -1), nVen = ant >= RES_MN.desde ? cnt(ant, 'falta') : 0;
+  const ultimos = oblig.map(s => s.m.filter(x => x.res != null).pop()).filter(Boolean), rojos = ultimos.filter((x, i) => mnColor(x.res, x.tipo) === 'er').length;
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000);
+  const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
+  const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Próxima: ' + mnPerTxt(foco), nH + ' de ' + oblig.length, 'hechas · faltan ' + nP + ' · vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', nP && dias <= 15 ? 'var(--er)' : nP && dias <= 45 ? 'var(--wa)' : '') +
+    kpi(mnPerTxt(ant), ant >= RES_MN.desde ? nVen : '—', ant >= RES_MN.desde ? 'vencidas sin hacer' : 'todavía no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ')', nVen ? 'var(--er)' : '') +
+    kpi('Última matriz en rojo', rojos, 'de ' + ultimos.length + ' sitios con resultado', rojos ? 'var(--er)' : '') +
+    (typeof evHysSitios === 'function' && (RES_EV.datos || LS.get('resEvol1', null)) ? (() => { const H = evHysSitios(), h = H.filter(s => evHysEstado(s, foco, hoyISO).e === 'hecha').length;   // 15.44 · matriz de HyS (con internación)
+      return kpi('HyS · ' + mnPerTxt(foco), h + ' de ' + H.length, 'matriz de Higiene y Seguridad (solo con internación)', H.length - h && dias <= 15 ? 'var(--er)' : H.length - h && dias <= 45 ? 'var(--wa)' : ''); })() : '') + '</div>';
+  const celda = (s, p) => { const x = est(s, p);
+    if (x.e === 'hecha') return x.m.res == null ? '<span class="chip gr mini" title="Enviada; falta el resultado">s/d</span>' : '<span class="chip ' + mnColor(x.m.res, s.tipo) + ' mini" title="Evaluada el ' + (x.m.fecha ? fechaTxt(x.m.fecha) : 's/d') + '">' + x.m.res.toFixed(2).replace('.', ',') + '</span>';
+    if (x.e === 'falta') return '<span class="chip er mini">Falta</span>'; if (x.e === 'pend') return '<span class="chip gr mini">Pendiente</span>'; return '<span class="mu peq">—</span>'; };
+  const ests = {}; todos.forEach(s => (ests[s.est] = ests[s.est] || []).push(s));
+  const orden = s => mnCon(s.tipo) ? 0 : 1;
+  const filas = Object.keys(ests).sort((a, b) => mnOrdenEst(a) - mnOrdenEst(b) || a.localeCompare(b)).map(n => { if (!mnActivo(n)) return '';
+    let S = ests[n].sort((a, b) => orden(a) - orden(b) || a.sitio.localeCompare(b.sitio)); const ab = !!RES_MN.abiertos[n];
+    const faltan = S.filter(s => s.oblig && est(s, foco).e !== 'hecha').length; if (RES_MN.soloFaltan && !faltan) return '';
+    if (RES_MN.soloFaltan) S = S.filter(s => s.oblig && est(s, foco).e !== 'hecha');
+    const conR = S.map(s => s.m.filter(x => x.res != null).pop()).filter(Boolean), prom = conR.length ? conR.reduce((a, x) => a + x.res, 0) / conR.length : null;
+    return '<tr class="mn" data-mn="' + esc(n) + '" style="cursor:pointer"><td><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (ab ? 'expand_less' : 'expand_more') + '</span> <b>' + esc(n) + '</b><div class="mu peq">' + S.length + ' sitio' + (S.length === 1 ? '' : 's') +
+      (faltan ? ' · <span style="color:var(--er)">' + faltan + ' sin la de ' + mnPerCorto(foco) + '</span>' : ' · al día') + (prom != null ? ' · promedio ' + prom.toFixed(2).replace('.', ',') : '') + '</div></td>' +
+      cols.map(p => { const h = S.filter(s => est(s, p).e === 'hecha').length, ob = S.filter(s => s.oblig && p >= RES_MN.desde).length; return '<td class="peq">' + (h || ob ? h + (ob ? ' de ' + ob : '') : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
+      (ab ? S.map(s => { const u = s.m.filter(x => x.res != null), ul = u[u.length - 1], pe = u[u.length - 2], d = ul && pe ? Math.round((ul.res - pe.res) * 100) / 100 : null;
+        return '<tr style="background:var(--fondo2,#F4F8FA)"><td style="padding-left:34px">' + esc(s.sitio) + ' <a class="chip gr mini" href="' + esc(typeof mnLink === 'function' ? mnLink(s, mnCon(s.tipo) ? 'con' : 'sin') : (mnCon(s.tipo) ? RES_MN.form.con : RES_MN.form.sin)) + '" target="_blank" rel="noopener" title="Abrir REDCap con los datos de la última matriz enviada: revisá, firmá y enviá">' + (mnCon(s.tipo) ? 'Con internación' : 'Sin internación') + ' ↗</a>' + (mnCon(s.tipo) && typeof mnLink === 'function' ? ' <a class="chip gr mini" href="' + esc(mnLink(s, 'hys')) + '" target="_blank" rel="noopener" title="Abrir la matriz de HyS en REDCap con los datos de la última enviada">HyS ↗</a>' : '') +
+          (!s.oblig ? ' <span class="chip gr mini">No obligatoria</span>' : '') + (mnCon(s.tipo) && typeof evHysEstado === 'function' ? (() => { const E = RES_EV.datos || LS.get('resEvol1', null), h = E ? E.det.hys.filter(x => mnNorm(x.sitio) === mnNorm(s.sitio) && x.res != null).pop() : null; return h ? ' <span class="chip ' + evColorHys(h.res) + ' mini" title="Última matriz de HyS: ' + mnPerTxt(h.per) + '">HyS ' + h.res.toFixed(2).replace('.', ',') + '</span>' : ''; })() : '') + (s.nota && !/^(caps|puesto sanitario)$/i.test(s.nota) ? '<div class="mu peq">' + esc(s.nota) + '</div>' : '') + (ul && ul.obs ? '<div class="mu peq">' + esc(ul.obs) + '</div>' : '') + '</td>' +
+          cols.map(p => '<td>' + celda(s, p) + '</td>').join('') + '<td>' + mnSpark(s) + (d == null ? '' : '<div class="peq" style="color:' + (d > 0 ? 'var(--ok,#2E7D32)' : d < 0 ? 'var(--er)' : 'inherit') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d.toFixed(2).replace('.', ',') + '</div>') + '</td></tr>'; }).join('') : ''); }).join('');
+  const otrosN = Object.keys(ests).filter(n => !mnActivo(n)).sort((a, b) => a.localeCompare(b)), abO = !!RES_MN.abiertos.__otros;
+  const otros = otrosN.length && !RES_MN.soloFaltan ? '<tr class="mn" data-mn="__otros" style="cursor:pointer"><td colspan="6"><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (abO ? 'expand_less' : 'expand_more') + '</span> <b>Otros establecimientos de la red</b> <span class="chip gr mini">Aún no habilitados</span><div class="mu peq">' + otrosN.length + ' establecimientos · ' + otrosN.reduce((a, n) => a + ests[n].length, 0) + ' sitios · no cuentan en el control hasta que se habiliten</div></td></tr>' +
+    (abO ? otrosN.map(n => { const u = ests[n].map(s => s.m.filter(x => x.res != null).pop()).filter(Boolean).pop();
+      return '<tr style="background:var(--fondo2,#F4F8FA)"><td colspan="6" class="peq" style="padding:6px 18px 6px 34px">' + esc(n) + ' <span class="mu">· ' + ests[n].length + ' sitio' + (ests[n].length === 1 ? '' : 's') + ' · ' + (mnCon(ests[n][0].tipo) ? 'con' : 'sin') + ' internación · ' + (u ? 'última matriz ' + u.res.toFixed(2).replace('.', ',') + ' (' + mnPerTxt(u.per) + ')' : 'sin matrices cargadas') + '</span></td></tr>'; }).join('') : '') : '';
+  return '<section class="card tabla" id="resMatriz">' + cab('La última columna es la próxima a hacer.') + resumen + '<div style="overflow-x:auto"><table><thead><tr><th>Establecimiento / sitio</th>' + cols.map(p => '<th>' + mnPerTxt(p) + (p === foco ? '<br><span class="mu peq">próxima</span>' : '') + '</th>').join('') + '<th>Evolución</th></tr></thead><tbody>' +
+    ((filas + otros) || '<tr><td colspan="6" class="mu">' + (RES_MN.soloFaltan ? 'No falta ninguna matriz de ' + mnPerTxt(foco) + '.' : 'Todavía no hay sitios en MATRIZ_NACION_SITIOS.') + '</td></tr>') + '</tbody></table></div>' +
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">Una matriz evaluada de enero a junio cuenta para marzo; de julio a diciembre, para septiembre. «Falta»: obligatoria y vencida (31/03 o 30/09); «Pendiente»: todavía en plazo; «—»: no era obligatoria (desde ' + mnPerTxt(RES_MN.desde) + ') o el sitio no la hace. Color según la escala de la matriz: con internación, rojo hasta 3, amarillo de 3,01 a 4,5 y verde desde 4,51; sin internación, rojo hasta 2, amarillo de 2,01 a 4 y verde desde 4,01. Cada matriz enviada en REDCap se agrega como una fila en el libro general › MATRIZ_NACION; quién la hace y con qué modelo, en MATRIZ_NACION_SITIOS. El PDF de cada matriz se guarda en Drive › MÓDULO 1 · RESIDUOS › MATRICES DE NACIÓN · REDCap, en la carpeta de su período. Los establecimientos con internación además hacen la matriz de Higiene y Seguridad de Nación en los mismos meses (hoja MATRIZ_HYS; chip «HyS» con su último resultado). Los botones «Con internación», «Sin internación» y «HyS» de cada sitio abren REDCap prellenado con los datos y puntajes de la última matriz enviada de ese sitio y la fecha de hoy: revisá lo que cambió, firmá y enviá. Arriba van el HMH, el HSST y el HZT con sus sitios (habilitados en el sistema); el resto de la red queda agrupado en «Otros establecimientos de la red» y no cuenta en el control hasta que se habilite. Es aparte de la auditoría de HyS. Para ver cada dependencia en detalle, más abajo: «Evolución por dependencia».</p></section>';
+}
+function resMatrizEnlazar() {
+  const redibujar = () => { const b = $('resMatriz'); if (b) { b.outerHTML = resMatrizHtml(); resMatrizEnlazar(); } };
+  if ($('rsMnAct')) $('rsMnAct').onclick = () => resMatrizCargar(true);
+  if ($('rsMnFal')) $('rsMnFal').onchange = e => { RES_MN.soloFaltan = e.target.checked; redibujar(); };
+  document.querySelectorAll('tr.mn[data-mn]').forEach(tr => tr.onclick = () => { const n = tr.dataset.mn; RES_MN.abiertos[n] = !RES_MN.abiertos[n]; redibujar(); });
+}
+
+// 15.44 · Evolución por dependencia (01/12/2026, pedido de Belén). Elegís un establecimiento o CAPS y se ve, a lo largo de los años, el resultado de la
+// matriz de residuos de Nación y, en los establecimientos con internación, el de la matriz de Higiene y Seguridad de Nación (REDCap ?s=F9MAYEN4JW, obligatoria
+// en marzo y septiembre desde marzo de 2027). Muestra el puntaje de cada pregunta en cada período, cuánto cambió y dónde se pierden más puntos.
+// Lee el libro general › MATRIZ_NACION_SIN, MATRIZ_NACION_CON, MATRIZ_HYS y MATRIZ_NACION_PREGUNTAS con p_dat_hoja: no necesita versión nueva de la app web.
+const RES_EV = { hojas: { sin: 'MATRIZ_NACION_SIN', con: 'MATRIZ_NACION_CON', hys: 'MATRIZ_HYS', preg: 'MATRIZ_NACION_PREGUNTAS' }, formHys: 'https://redcap.msal.gov.ar/surveys/?s=F9MAYEN4JW',
+  carpetaHys: 'https://drive.google.com/drive/folders/1j9jFQjryOvGKExg2Xaksy5srLv1foXxG', datos: null, leyendo: false, sel: LS.get('resEvolSel', '') };
+const evModelo = { sin: 'Sin internación', con: 'Con internación', hys: 'HyS con internación' };
+function evColorHys(r) { return r == null ? 'gr' : r <= 2 ? 'er' : r <= 3.5 ? 'wa' : 'ok'; }   // escala de la matriz de HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51
+function evColorHysG(r) { return r != null && r > 5 ? 'ok2' : evColorHys(r); }   // en el gráfico, verde oscuro desde 5,01
+function evColorPunto(v) { return v == null ? 'gr' : v <= 2 ? 'er' : v <= 4 ? 'wa' : 'ok'; }
+function evLeer(H) {
+  const preg = {};
+  (H.preg.filas || []).forEach(f => { const v = f.v, mod = String(v[0] || '').trim(); if (!mod || !mnNum(v[1])) return;
+    (preg[mod] = preg[mod] || []).push({ n: mnNum(v[1]), cod: v[2], bloque: v[3] || '', preg: v[4] || '', peso: mnNum(v[5]) || 0, ops: v.slice(6, 13) }); });
+  const det = {};
+  ['sin', 'con', 'hys'].forEach(t => { const R = H[t]; if (!R) { det[t] = []; return; }
+    const cs = R.cab.map((h, i) => { const m = /^(\d+)\s*·/.exec(h); return m ? [+m[1], i] : null; }).filter(Boolean);
+    const ci = n => R.cab.findIndex(h => mnNorm(h).indexOf(n) === 0), cS = ci('sitio'), cP = ci('periodo'), cF = ci('fecha de evaluacion'), cR = ci('resultado'), cE = ci('fecha de envio'), cO = ci('observaciones');
+    det[t] = (R.filas || []).map(f => { const v = f.v, fecha = mnFecha(v[cF]), p = /^\d{4}-[12]$/.test(String(v[cP] || '').trim()) ? String(v[cP]).trim() : mnPer(fecha);
+      const pts = {}; cs.forEach(([n, i]) => pts[n] = mnNum(v[i]));
+      return { sitio: v[cS] || '', per: p, fecha: fecha, res: mnNum(v[cR]), pts: pts, env: cE >= 0 ? mnFecha(v[cE]) : '', obs: cO >= 0 ? v[cO] || '' : '' }; }).filter(x => x.sitio && x.per)
+      .sort((a, b) => a.per.localeCompare(b.per) || (a.fecha || '').localeCompare(b.fecha || '')); });
+  return { preg: preg, det: det, url: { sin: H.sin && H.sin.url, con: H.con && H.con.url, hys: H.hys && H.hys.url, preg: H.preg && H.preg.url }, leido: new Date().toISOString() };
+}
+async function resEvolCargar(fresco) {
+  if (!RES_EV.datos) RES_EV.datos = LS.get('resEvol1', null);
+  if (RES_EV.leyendo || (RES_EV.datos && !fresco && resEvolCargar.hecho)) return;
+  RES_EV.leyendo = true;
+  try { const H = {}; for (const k of Object.keys(RES_EV.hojas)) { try { H[k] = await mnHoja(RES_EV.hojas[k]); } catch (e) { if (k === 'preg') throw e; } }
+    RES_EV.datos = evLeer(H); RES_EV.error = ''; LS.set('resEvol1', RES_EV.datos); resEvolCargar.hecho = true; }
+  catch (e) { RES_EV.error = e.message || 'No se pudieron leer las hojas de detalle de las matrices.'; }
+  RES_EV.leyendo = false;
+  const b = $('resEvol'); if (b) { b.outerHTML = resEvolHtml(); resEvolEnlazar(); }
+  const m = $('resMatriz'); if (m && RES_MN.datos) { m.outerHTML = resMatrizHtml(); resMatrizEnlazar(); }   // para el resumen de la matriz de HyS
+}
+// Sitios con internación que tienen que hacer la matriz de HyS (los «Con internación» obligatorios de MATRIZ_NACION_SITIOS) y su estado en un período
+function evHysSitios() { const D = RES_MN.datos || LS.get('resMatriz2', null); return D ? D.sitios.filter(s => s.oblig && mnActivo(s.est) && mnCon(s.tipo) && (!FILTRO.area || s.area === FILTRO.area || !s.area)) : []; }
+function evHysEstado(s, p, hoyISO) {
+  const E = RES_EV.datos || LS.get('resEvol1', null), m = E ? E.det.hys.filter(x => mnNorm(x.sitio) === mnNorm(s.sitio) && x.per === p).pop() : null;
+  if (m) return { e: 'hecha', m: m }; if (p < RES_MN.desde) return { e: 'nx' }; return { e: hoyISO > mnVence(p) ? 'falta' : 'pend' };
+}
+function evHysAvisos(hoyISO) {
+  const E = RES_EV.datos || LS.get('resEvol1', null); if (!E) return [];
+  const S = evHysSitios(), foco = mnFoco(hoyISO), ant = mnSig(foco, -1), out = [];
+  const venc = ant >= RES_MN.desde ? S.filter(s => evHysEstado(s, ant, hoyISO).e === 'falta') : [];
+  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de HyS de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.map(s => s.sitio).join(', '), '#res']);
+  const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => evHysEstado(s, foco, hoyISO).e === 'pend');
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de HyS de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  return out;
+}
+// Gráfico de líneas: resultado de cada matriz (0 a 6) en su fecha real de evaluación. 15.48: eje de tiempo con años, fecha de cada punto,
+// etiquetas que no se pisan y márgenes para que no se corten los textos de los extremos.
+// 15.49 (pedido de Belén): cada punto y cada tramo toman el color de la escala de su matriz (rojo, amarillo, verde; el tramo pasa del color de un
+// punto al del siguiente); residuos va en línea continua y HyS en línea punteada.
+const evFechaCorta = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : 's/d';
+const evPerFecha = (f, per) => f ? evFechaCorta(f) : mnPerTxt(per);
+const EV_HEX = { er: '#D32F2F', wa: '#E0A100', ok: '#2E9E4F', ok2: '#1B5E20', gr: '#8A9AA3' };
+let evGrafN = 0;
+function evGrafico(series) {
+  const fx = p => p.fecha || (p.per.slice(0, 4) + (p.per.slice(-1) === '1' ? '-03-31' : '-09-30'));
+  const P0 = [].concat(...series.map(s => s.pts.filter(p => p.res != null).map(fx)));
+  if (!P0.length) return '';
+  const ms = f => new Date(f + 'T12:00:00').getTime(), dia = 86400000, gid = 'evg' + (++evGrafN);
+  let t0 = Math.min(...P0.map(ms)), t1 = Math.max(...P0.map(ms)); const pad = Math.max(45 * dia, (t1 - t0) * 0.06); t0 -= pad; t1 += pad;
+  const W = 720, H = 260, L = 38, R = 24, T = 16, B = 46, x = t => L + (t - t0) * (W - L - R) / (t1 - t0), y = v => T + (6 - v) * (H - T - B) / 6;
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:820px;height:auto;font-family:inherit" role="img" aria-label="Evolución de los resultados por fecha de evaluación">', defs = '';
+  [0, 1, 2, 3, 4, 5, 6].forEach(v => g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EAEE"' + (v ? ' stroke-dasharray="2 4"' : '') + '/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="#6B7C85">' + v + '</text>');
+  const a0 = new Date(t0).getFullYear(), a1 = new Date(t1).getFullYear();
+  for (let a = a0; a <= a1; a++) { const ini = Math.max(t0, ms(a + '-01-01')), fin = Math.min(t1, ms((a + 1) + '-01-01'));
+    if (ms(a + '-01-01') > t0) g += '<line x1="' + x(ini) + '" x2="' + x(ini) + '" y1="' + T + '" y2="' + (H - B + 6) + '" stroke="#C9D5DC"/>';
+    if (x(fin) - x(ini) > 30) g += '<text x="' + ((x(ini) + x(fin)) / 2) + '" y="' + (H - 8) + '" font-size="12" font-weight="700" text-anchor="middle" fill="#254F6B">' + a + '</text>'; }
+  const todos = []; series.forEach((s, si) => s.pts.filter(p => p.res != null).forEach(p => { const f = fx(p);
+    todos.push({ si: si, s: s, p: p, f: f, X: x(ms(f)), Y: y(p.res), c: EV_HEX[s.colF(p.res)] || EV_HEX.gr }); }));
+  const fechasEje = []; todos.slice().sort((a, b) => a.X - b.X).forEach(q => { if (!fechasEje.some(e => Math.abs(e.X - q.X) < 62)) fechasEje.push(q); });
+  fechasEje.forEach(q => g += '<line x1="' + q.X + '" x2="' + q.X + '" y1="' + (H - B) + '" y2="' + (H - B + 4) + '" stroke="#6B7C85"/><text x="' + q.X + '" y="' + (H - B + 16) + '" font-size="10.5" text-anchor="middle" fill="#6B7C85">' + evFechaCorta(q.f) + '</text>');
+  // Tramos: degradé del color de un punto al del siguiente; continua (residuos) o punteada (HyS)
+  series.forEach((s, si) => { const Q = todos.filter(q => q.si === si);
+    for (let i = 1; i < Q.length; i++) { const A = Q[i - 1], Bq = Q[i], id = gid + '_' + si + '_' + i;
+      defs += '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + A.X + '" y1="' + A.Y + '" x2="' + Bq.X + '" y2="' + Bq.Y + '"><stop offset="0" stop-color="' + A.c + '"/><stop offset="1" stop-color="' + Bq.c + '"/></linearGradient>';
+      g += '<line x1="' + A.X + '" y1="' + A.Y + '" x2="' + Bq.X + '" y2="' + Bq.Y + '" stroke="url(#' + id + ')" stroke-width="3" stroke-linecap="round"' + (s.punteada ? ' stroke-dasharray="2 7"' : '') + '/>'; } });
+  todos.forEach(q => { const otro = todos.find(o => o !== q && Math.abs(o.X - q.X) < 46 && Math.abs(o.Y - q.Y) < 26), abajo = otro && q.Y > otro.Y || otro && q.Y === otro.Y && q.si > otro.si;
+    const ly = abajo ? q.Y + 20 : q.Y - 11, ax = Math.min(W - R - 14, Math.max(L + 14, q.X)), v = q.p.res.toFixed(2).replace('.', ',');
+    g += (q.s.punteada ? '<circle cx="' + q.X + '" cy="' + q.Y + '" r="5.5" fill="#fff" stroke="' + q.c + '" stroke-width="3">' : '<circle cx="' + q.X + '" cy="' + q.Y + '" r="6" fill="' + q.c + '" stroke="#fff" stroke-width="2">') +
+      '<title>' + esc(q.s.nom) + ' · ' + evPerFecha(q.p.fecha, q.p.per) + ' (' + mnPerTxt(q.p.per) + '): ' + v + '</title></circle>' +
+      '<text x="' + ax + '" y="' + ly + '" font-size="12" font-weight="700" text-anchor="middle" fill="' + q.c + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + v + '</text>'; });
+  const muestra = s => '<svg width="34" height="12" style="vertical-align:middle;margin-right:6px"><line x1="3" y1="6" x2="31" y2="6" stroke="#6B7C85" stroke-width="3" stroke-linecap="round"' + (s.punteada ? ' stroke-dasharray="2 7"' : '') + '/>' +
+    (s.punteada ? '<circle cx="17" cy="6" r="4" fill="#fff" stroke="#6B7C85" stroke-width="2.5"/>' : '<circle cx="17" cy="6" r="4.5" fill="#6B7C85"/>') + '</svg>';
+  const chip = (c, t) => '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + EV_HEX[c] + ';vertical-align:middle;margin-right:4px"></span>' + t + '</span>';
+  return g + '<defs>' + defs + '</defs></svg>' +
+    '<div class="peq" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:2px">' + series.filter(s => s.pts.some(p => p.res != null)).map(s => '<span>' + muestra(s) + esc(s.nom) + '</span>').join('') +
+    '<span class="mu">Color según la escala de cada matriz:</span>' + chip('er', 'rojo') + chip('wa', 'amarillo') + chip('ok', 'verde') + (series.some(s => s.punteada) ? chip('ok2', 'verde oscuro (HyS desde 5,01)') : '') + '</div>' +
+    '<p class="mu peq" style="margin:4px 0 0">Cada punto es una matriz, en su fecha de evaluación; el tramo cambia de color de una matriz a la siguiente. Pasá el dedo o el mouse por un punto para ver el detalle.</p>';
+}
+// Tabla de preguntas por período para un tipo de matriz
+function evTabla(t, filas, preg, colorRes) {
+  if (!filas.length) return '<p class="mu peq" style="margin:8px 0 0">Todavía no hay puntajes por pregunta cargados para esta dependencia. Se cargan en el libro general › ' + RES_EV.hojas[t] + '.</p>';
+  const F = filas.slice(-6), ul = F[F.length - 1], pe = F[F.length - 2], fmt = v => v == null ? 's/d' : String(v);
+  const bloques = []; preg.forEach(q => { if (bloques.indexOf(q.bloque) < 0) bloques.push(q.bloque); });
+  const pb = (f, b) => { const Q = preg.filter(q => q.bloque === b && f.pts[q.n] != null), w = Q.reduce((a, q) => a + q.peso, 0); return w ? Q.reduce((a, q) => a + q.peso * f.pts[q.n], 0) / w : null; };
+  const head = '<tr><th>Pregunta</th>' + F.map(f => '<th style="text-align:center;white-space:nowrap">' + evPerFecha(f.fecha, f.per) + '<div class="mu peq" style="font-weight:400">' + mnPerTxt(f.per) + '</div></th>').join('') + (pe ? '<th style="text-align:center">Cambio</th>' : '') + '<th style="text-align:center" title="Puntos del resultado final (sobre 6) que se pierden en esta pregunta en la última matriz">Pierde</th></tr>';
+  const fRes = '<tr style="background:var(--fondo2,#F4F8FA)"><td><b>Resultado de la matriz</b></td>' + F.map(f => '<td style="text-align:center"><span class="chip ' + colorRes(f.res) + ' mini">' + (f.res == null ? 's/d' : f.res.toFixed(2).replace('.', ',')) + '</span></td>').join('') +
+    (pe ? '<td style="text-align:center">' + evDelta(ul.res, pe.res, 2) + '</td>' : '') + '<td style="text-align:center"><b>' + (ul.res == null ? '' : (6 - ul.res).toFixed(2).replace('.', ',')) + '</b></td></tr>';
+  let cuerpo = '';
+  bloques.forEach(b => {
+    cuerpo += '<tr><td style="padding-top:10px"><b>' + esc(b) + '</b> <span class="mu peq">(promedio ponderado del bloque)</span></td>' + F.map(f => { const v = pb(f, b); return '<td style="text-align:center;padding-top:10px">' + (v == null ? '<span class="mu peq">s/d</span>' : '<span class="peq" style="font-weight:700">' + v.toFixed(1).replace('.', ',') + '</span>') + '</td>'; }).join('') + (pe ? '<td style="text-align:center;padding-top:10px">' + evDelta(pb(ul, b), pb(pe, b), 1) + '</td>' : '') + '<td></td></tr>';
+    preg.filter(q => q.bloque === b).forEach(q => { const v = ul.pts[q.n], txt = v == null ? '' : q.ops[v] || '', pierde = v == null ? null : q.peso * (6 - v) / 6;
+      cuerpo += '<tr><td style="padding-left:16px">' + q.n + ' · ' + esc(q.preg) + (txt && txt !== '—' ? '<div class="mu peq">Hoy: ' + esc(txt) + '</div>' : '') + '</td>' +
+        F.map(f => { const x = f.pts[q.n]; return '<td style="text-align:center"><span class="chip ' + evColorPunto(x) + ' mini" title="' + esc(x == null ? 'Sin dato' : (q.ops[x] || '')) + '">' + fmt(x) + '</span></td>'; }).join('') +
+        (pe ? '<td style="text-align:center">' + evDelta(v, pe.pts[q.n], 0) + '</td>' : '') + '<td style="text-align:center" class="peq">' + (pierde ? pierde.toFixed(2).replace('.', ',') : pierde === 0 ? '0' : '') + '</td></tr>'; }); });
+  const top = preg.map(q => ({ q: q, v: ul.pts[q.n], p: ul.pts[q.n] == null ? 0 : q.peso * (6 - ul.pts[q.n]) / 6 })).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, 5);
+  return (top.length ? '<div style="margin:10px 0"><b class="peq">Dónde se pierden más puntos en la última matriz (' + evPerFecha(ul.fecha, ul.per) + ')</b><ol class="peq" style="margin:4px 0 0;padding-left:20px">' +
+    top.map(x => '<li>' + esc(x.q.preg) + ': tiene ' + x.v + ' de 6 y resta ' + x.p.toFixed(2).replace('.', ',') + ' punto' + (x.p >= 1.995 && x.p < 2.005 ? '' : 's') + ' al resultado' + (x.q.ops[6] && x.q.ops[6] !== '—' ? ' · con 6: «' + esc(x.q.ops[6]) + '»' : '') + '</li>').join('') + '</ol></div>' : '') +
+    '<div style="overflow-x:auto"><table><thead>' + head + '</thead><tbody>' + fRes + cuerpo + '</tbody></table></div>';
+}
+function evDelta(a, b, dec) { if (a == null || b == null) return '<span class="mu peq">—</span>'; const d = Math.round((a - b) * Math.pow(10, dec)) / Math.pow(10, dec);
+  return '<span class="peq" style="font-weight:700;color:' + (d > 0 ? '#2E7D32' : d < 0 ? 'var(--er)' : 'var(--mu)') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d.toFixed(dec).replace('.', ',') + '</span>'; }
+function resEvolHtml() {
+  const D = RES_MN.datos || LS.get('resMatriz2', null), E = RES_EV.datos || LS.get('resEvol1', null);
+  const cab = (sel, lk) => '<div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Evolución por dependencia</h2><span class="mu peq">Elegí un establecimiento o CAPS: resultado de cada matriz de Nación a lo largo de los años, el puntaje de cada pregunta y dónde se pierden más puntos.</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + (sel || '') + (lk || '<a class="link" href="' + RES_EV.formHys + '" target="_blank" rel="noopener">REDCap HyS ↗</a>') + '<a class="link" href="' + RES_EV.carpetaHys + '" target="_blank" rel="noopener">PDF de HyS ↗</a><button class="btn sec" id="rsEvAct">Actualizar</button></div></div>';
+  if (!D || !E) return '<section class="card tabla" id="resEvol">' + cab() + '<p class="mu peq" style="padding:12px 18px;margin:0">' + esc(RES_EV.error || RES_MN.error || 'Leyendo las matrices…') + '</p></section>';
+  // Lista de dependencias: las de MATRIZ_NACION_SITIOS y las que tengan matrices cargadas
+  // Clave: establecimiento + sitio (hay nombres repetidos, como el CAPS Sarmiento de Trelew y el Hospital Rural Sarmiento); el detalle por pregunta va al dueño del nombre
+  const L = {}, kS = s => mnNorm(s.est) + '|' + mnNorm(s.sitio);
+  D.sitios.forEach(s => { L[kS(s)] = { sitio: s.sitio, est: s.est, tipo: s.tipo, area: s.area, m: s.m, n: s.m.length, ref: s }; });
+  ['sin', 'con', 'hys'].forEach(t => E.det[t].forEach(x => { const d = evDueno(x.sitio), k = d ? kS(d) : '|' + mnNorm(x.sitio); if (!L[k]) L[k] = { sitio: x.sitio, est: '', tipo: t === 'sin' ? 'Sin internación' : 'Con internación', m: [], n: 0, ref: null }; L[k].n++; }));
+  const ks = Object.keys(L).filter(k => !FILTRO.area || !L[k].area || L[k].area === FILTRO.area);
+  if (!RES_EV.sel || !L[RES_EV.sel]) RES_EV.sel = ks.find(k => mnNorm(L[k].sitio) === 'hmh') || ks.sort((a, b) => L[b].n - L[a].n)[0] || '';
+  const grupos = {}; ks.forEach(k => (grupos[L[k].est || 'Otros'] = grupos[L[k].est || 'Otros'] || []).push(k));
+  const sel = '<label class="f">Dependencia<select class="c" id="rsEvSel">' + Object.keys(grupos).sort((a, b) => mnOrdenEst(a) - mnOrdenEst(b) || a.localeCompare(b)).map(g => '<optgroup label="' + esc(g) + '">' +
+    grupos[g].sort((a, b) => (mnCon(L[b].tipo) - mnCon(L[a].tipo)) || L[a].sitio.localeCompare(L[b].sitio)).map(k => '<option value="' + esc(k) + '"' + (k === RES_EV.sel ? ' selected' : '') + '>' + esc(L[k].sitio) + (L[k].n ? '' : ' (sin matrices)') + '</option>').join('') + '</optgroup>').join('') + '</select></label>';
+  const s = L[RES_EV.sel]; if (!s) return '<section class="card tabla" id="resEvol">' + cab(sel) + '<p class="mu peq" style="padding:12px 18px;margin:0">No hay dependencias cargadas.</p></section>';
+  const con = mnCon(s.tipo), tR = con ? 'con' : 'sin', propio = !s.ref || evEsDueno(s.ref), de = t => propio ? E.det[t].filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)) : [];
+  // Resultados de residuos: MATRIZ_NACION (todas las enviadas) completado con el detalle; HyS: MATRIZ_HYS
+  const res = {}; s.m.forEach(x => { if (x.per) res[x.per] = { per: x.per, res: x.res, fecha: x.fecha || '' }; }); de(tR).forEach(x => { if (!res[x.per] || res[x.per].res == null) res[x.per] = { per: x.per, res: x.res, fecha: x.fecha || '' }; else if (!res[x.per].fecha) res[x.per].fecha = x.fecha || ''; });
+  const R = Object.keys(res).sort().map(p => res[p]), Hy = de('hys').map(x => ({ per: x.per, res: x.res, fecha: x.fecha || '' }));
+  const ult = (A) => A.filter(x => x.res != null), uR = ult(R), uH = ult(Hy);
+  const kpi = (t, v, sub, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + sub + '</small></div>';
+  const kv = (A, colorF) => { const a = A[A.length - 1], b = A[A.length - 2]; if (!a) return ['s/d', 'sin matrices cargadas', ''];
+    return [a.res.toFixed(2).replace('.', ','), evPerFecha(a.fecha, a.per) + (b ? ' · antes ' + b.res.toFixed(2).replace('.', ',') + ' (' + evPerFecha(b.fecha, b.per) + ')' : ' · primera matriz'), { er: 'var(--er)', wa: 'var(--wa)', ok: '#2E7D32' }[colorF(a.res)] || '']; };
+  const k1 = kv(uR, r => mnColor(r, s.tipo)), k2 = kv(uH, evColorHys), pri = uR[0];
+  const resumen = '<div class="tb5" style="padding:12px 18px">' + kpi('Residuos · última matriz', k1[0], k1[1], k1[2]) + (con ? kpi('HyS · última matriz', k2[0], k2[1], k2[2]) : '') +
+    kpi('Desde la primera', pri && uR.length > 1 ? evDelta(uR[uR.length - 1].res, pri.res, 2) : '—', pri ? 'residuos: ' + pri.res.toFixed(2).replace('.', ',') + ' el ' + evPerFecha(pri.fecha, pri.per) + ' · ' + uR.length + ' matriz(ces)' : 'sin matrices', '') + '</div>';
+  const graf = evGrafico([{ nom: 'Residuos (' + (con ? 'con' : 'sin') + ' internación) · línea continua', colF: r => mnColor(r, s.tipo), pts: R }]
+    .concat(con ? [{ nom: 'Higiene y Seguridad · línea punteada', colF: evColorHysG, punteada: true, pts: Hy }] : []));
+  const escala = con ? 'Residuos con internación: rojo hasta 3, amarillo hasta 4,5, verde desde 4,51. HyS: rojo hasta 2, amarillo hasta 3,5, verde desde 3,51, verde oscuro desde 5,01.' : 'Residuos sin internación: rojo hasta 2, amarillo hasta 4, verde desde 4,01.';
+  const faltaDet = R.filter(x => !de(tR).some(d => d.per === x.per)).map(x => mnPerTxt(x.per));
+  const sm = s.ref || { sitio: s.sitio, tipo: s.tipo, m: s.m, rc: {} };
+  const lk = '<a class="btn pri" href="' + esc(mnLink(sm, tR)) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz enviada: revisá, firmá y enviá">Hacer la de residuos ↗</a>' + (con ? '<a class="btn sec" href="' + esc(mnLink(sm, 'hys')) + '" target="_blank" rel="noopener" title="REDCap con los datos de la última matriz de HyS enviada">Hacer la de HyS ↗</a>' : '');
+  // El HZT quedó temporalmente sin internación en junio de 2026 (hasta nuevo aviso); por decisión de Belén sigue como establecimiento con internación
+  const notaTmp = con && /zonal trelew/.test(mnNorm(s.est)) ? '<p class="peq" style="margin:0 18px 6px;padding:8px 12px;border-left:3px solid var(--wa);background:var(--fondo2,#F4F8FA)">Desde junio de 2026 el HZT está temporalmente sin internación, hasta nuevo aviso. Sigue registrado como establecimiento con internación: hace la matriz de residuos con internación y la de HyS.</p>' : '';
+  return '<section class="card tabla" id="resEvol">' + cab(sel, lk) + resumen + notaTmp +
+    '<div style="padding:4px 18px 8px">' + (graf || '<p class="mu peq">Sin resultados cargados.</p>') + '</div>' +
+    '<div style="padding:0 18px 12px"><h3 style="margin:10px 0 2px">Residuos · puntaje por pregunta</h3><span class="mu peq">Cada pregunta va de 0 a 6. «Pierde»: cuánto le resta al resultado final en la última matriz (según el peso de la pregunta en REDCap). Pasá el dedo o el mouse sobre un puntaje para ver qué significa.' + (faltaDet.length ? ' Sin el detalle por pregunta: ' + faltaDet.join(', ') + ' (falta el PDF o cargar la fila).' : '') + '</span>' +
+    evTabla(tR, de(tR), (E.preg[evModelo[tR]] || []), r => mnColor(r, s.tipo)) + '</div>' +
+    (con ? '<div style="padding:0 18px 12px"><h3 style="margin:14px 0 2px">Higiene y Seguridad · puntaje por pregunta</h3><span class="mu peq">Matriz de HyS de Nación para establecimientos con internación (obligatoria en marzo y septiembre desde ' + mnPerTxt(RES_MN.desde) + ').</span>' +
+      evTabla('hys', de('hys'), (E.preg[evModelo.hys] || []), evColorHys) + '</div>' : '') +
+    '<p class="mu peq" style="padding:0 18px 12px;margin:0">' + escala + ' Puntaje de cada pregunta: rojo 0 a 2, amarillo 3 y 4, verde 5 y 6. El promedio de cada bloque está ponderado por el peso de sus preguntas. Datos: libro general › MATRIZ_NACION, MATRIZ_NACION_SIN, MATRIZ_NACION_CON, MATRIZ_HYS y MATRIZ_NACION_PREGUNTAS (qué significa cada puntaje y su peso).</p></section>';
+}
+function resEvolEnlazar() {
+  if ($('rsEvAct')) $('rsEvAct').onclick = () => { resMatrizCargar(true); resEvolCargar(true); };
+  if ($('rsEvSel')) $('rsEvSel').onchange = e => { RES_EV.sel = e.target.value; LS.set('resEvolSel', RES_EV.sel); const b = $('resEvol'); if (b) { b.outerHTML = resEvolHtml(); resEvolEnlazar(); } };
+}
+// 15.45 · Link a REDCap prellenado (pedido de Belén, 01/12/2026): abre el formulario con los datos de la última matriz enviada de ese sitio (nombre, SISA,
+// coordenadas, responsable y puntaje de cada pregunta) y la fecha de hoy. Ella revisa, firma y envía. Los datos del encabezado salen de MATRIZ_NACION_SITIOS
+// (Nombre en REDCap, Código SISA, campos latitud y longitud); los puntajes, de la última fila del sitio en MATRIZ_NACION_SIN, MATRIZ_NACION_CON o MATRIZ_HYS.
+function mnLink(s, t) {
+  const base = t === 'hys' ? RES_EV.formHys : t === 'con' ? RES_MN.form.con : RES_MN.form.sin, rc = s.rc || {}, E = RES_EV.datos || LS.get('resEvol1', null);
+  const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || new Date().toISOString().slice(0, 10);
+  const p = { jurisdiccion: '4', establecimiento: rc.nom || String(s.sitio || '').toUpperCase(), sisaroto: rc.sisa || (ult && ult.sisa) || '', responsable_ca: 'PELLEGRINI BELÉN',
+    mail_de_contacto: 'belenpellegrini.hys@gmail.com', fecha_evaluacion: hoy, latitud: rc.lat || '', longitud: rc.lon || '' };
+  if (E && (!s.est || evEsDueno(s))) { const d = (E.det[t] || []).filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)).pop(), P = E.preg[evModelo[t]] || [];
+    if (d) P.forEach(q => { const v = d.pts[q.n]; if (v != null && q.cod) p['puntaje_' + q.cod] = String(v); }); }
+  return base + Object.keys(p).filter(k => p[k] !== '').map(k => '&' + k + '=' + encodeURIComponent(p[k])).join('');
+}
+// Sitio «dueño» de un nombre repetido: el que tiene matrices cargadas en MATRIZ_NACION (si hay empate, el primero de la lista)
+function evDueno(nombre) { const D = RES_MN.datos || LS.get('resMatriz2', null); if (!D) return null;
+  const S = D.sitios.filter(x => mnNorm(x.sitio) === mnNorm(nombre)); if (S.length < 2) return S[0] || null;
+  return S.slice().sort((a, b) => b.m.length - a.m.length)[0]; }
+function evEsDueno(s) { const d = evDueno(s.sitio); return !d || mnNorm(d.est) === mnNorm(s.est); }
 </script>
 <script>
 // Portal HyS · 1 · Residuos · Frecuencias de retiro y Contrato y costos (versión 14.23, 13/10/2026). Backend: ResiduosContratos.gs
@@ -8768,6 +9094,8 @@ async function librosPantalla(filtro) {
 // Lista de carteles (de la carpeta «CARTELES HyS · Mensajes de seguridad») con miniatura, tema, fecha de envío, lista y estado.
 // «Preparar el envío del lunes» arma un BORRADOR en Gmail (nunca envía): de belenpellegrini.hys, con la lista en CCO y el cartel dentro.
 // Datos: planilla LISTAS DE DISTRIBUCIÓN › hojas CARTELES y LISTAS (Carteles.gs › p_cart_…). Sin GitHub, todo se ve en esa planilla.
+// 02/12/2026 (15.51): en cada cartel se eligen los destinatarios: una lista guardada, o establecimientos (Todos, HMH, HZT, HSST) y grupos
+// (Todos, Mucamas y limpieza, Cocina, Enfermería… y Jefaturas). Los correos salen de la BASE DE TRABAJADORES; se ven antes de armar el borrador.
 
 let CARTD = null;
 const CART_EST = { 'Pendiente': ['#EEF1F3', '#55606A'], 'Borrador listo': ['#FFF1D6', '#8A5A00'], 'Enviado': ['#E3F4E8', '#1E6B3A'], 'No se usa': ['#EEF1F3', '#55606A'] };
@@ -8778,14 +9106,13 @@ const cartMini = id => 'https://drive.google.com/thumbnail?id=' + encodeURICompo
 async function cartelesPantalla(fresco) {
   if (!CARTD || fresco) {
     cargando('#carteles', 'Buscando los carteles…');
-    try { const r = await api('p_cart_lista', {}, 90000); CARTD = r && r.ok ? r : { carteles: [], listas: [], error: (r && (r.mensaje || r.error)) || 'No se pudo leer la lista.' }; }
+    try { const r = await api('p_cart_lista', { fresco: !!fresco }, 90000); CARTD = r && r.ok ? r : { carteles: [], listas: [], error: (r && (r.mensaje || r.error)) || 'No se pudo leer la lista.' }; }
     catch (e) { CARTD = { carteles: [], listas: [], error: 'No se pudo conectar. Probá de nuevo en un rato.' }; }
     if (location.hash.replace(/^#/, '').split('/')[0] !== 'carteles') return;
   }
   const D = CARTD, C = D.carteles || [], L = D.listas || [];
   const prox = C.find(c => c.fecha === D.lunes && c.estado !== 'Enviado' && c.estado !== 'No se usa') || C.filter(c => c.estado === 'Pendiente').sort((a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999'))[0];
   const cuenta = e => C.filter(c => c.estado === e).length;
-  const optsLista = sel => '<option value="">(según el tema)</option>' + L.filter(l => l.activa).map(l => '<option' + (l.lista === sel ? ' selected' : '') + '>' + esc(l.lista) + '</option>').join('');
   const optsEst = sel => ['Pendiente', 'Borrador listo', 'Enviado', 'No se usa'].map(e => '<option' + (e === sel ? ' selected' : '') + '>' + e + '</option>').join('');
   const tarjeta = c => '<div class="card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start" data-cid="' + esc(c.id) + '">' +
     '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="flex:none"><img src="' + cartMini(c.id) + '" alt="Cartel: ' + esc(c.titulo) + '" loading="lazy" style="width:120px;height:170px;object-fit:cover;border-radius:8px;border:1px solid #DCE3E7;background:#F3F6F8" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'ms\',textContent:\'image\',style:\'font-size:64px;color:#9AA9B2;width:120px;text-align:center\'}))"></a>' +
@@ -8794,8 +9121,10 @@ async function cartelesPantalla(fresco) {
       '<div class="peq mu">' + esc(c.tema) + ' · <span class="chip ' + (CART_EST[c.estado] || 'nd') + '">' + esc(c.estado) + '</span>' + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<label class="peq mu" style="flex:1 1 140px">Fecha de envío<input class="c" type="date" data-k="FECHA_ENVIO" value="' + esc(c.fecha) + '"></label>' +
-        '<label class="peq mu" style="flex:1 1 140px">Lista<select class="c" data-k="LISTA">' + optsLista(c.lista) + '</select></label>' +
         '<label class="peq mu" style="flex:1 1 140px">Estado<select class="c" data-k="ESTADO">' + optsEst(c.estado) + '</select></label></div>' +
+      '<div class="peq"><span class="mu">Destinatarios:</span> <b data-dtx>' + esc(c.lista || '(según el tema)') + '</b> <span class="mu" data-dn>' + cartCuantosTxt(c.lista) + '</span>' +
+        '<input type="hidden" data-k="LISTA" value="' + esc(c.lista || '') + '"> <button class="btn sec" type="button" data-dd style="padding:2px 10px;font-size:13px">Elegir destinatarios</button></div>' +
+      '<div data-dpanel hidden></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn sec" type="button" data-cg="' + esc(c.id) + '">Guardar</button>' +
         (c.estado !== 'Enviado' && c.estado !== 'No se usa' ? '<button class="btn sec" type="button" data-cb="' + esc(c.id) + '">Armar el borrador con este</button>' : '') +
@@ -8808,19 +9137,25 @@ async function cartelesPantalla(fresco) {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" type="button" id="cartAct">↻ Actualizar</button></div></div>' +
     (D.error ? '<section class="card"><b>No se pudo cargar.</b><div class="mu peq">' + esc(D.error) + ' Mientras tanto, todo está en la planilla de listas › hoja CARTELES.</div></section>' : '') +
     '<section class="card" style="border-left:4px solid var(--pa)"><h2 style="font-size:17px;margin:0 0 6px">Lunes ' + cartFecha(D.lunes) + '</h2>' +
-      (prox ? '<div class="peq">Va <b>' + esc(prox.titulo) + '</b> (' + esc(prox.tema) + ')' + (prox.lista ? ' a la lista <b>' + esc(prox.lista) + '</b>' : '') + '. ' + (prox.estado === 'Borrador listo' ? 'El borrador ya está en Gmail.' : '') + '</div>' : '<div class="peq">No quedan carteles pendientes: subí uno nuevo a la carpeta.</div>') +
+      (prox ? '<div class="peq">Va <b>' + esc(prox.titulo) + '</b> (' + esc(prox.tema) + ')' + (prox.lista ? ' para <b>' + esc(prox.lista) + '</b> ' + cartCuantosTxt(prox.lista) : '') + '. ' + (prox.estado === 'Borrador listo' ? 'El borrador ya está en Gmail.' : '') + '</div>' : '<div class="peq">No quedan carteles pendientes: subí uno nuevo a la carpeta.</div>') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" type="button" id="cartLunes"' + (prox ? '' : ' disabled') + '>Preparar el envío del lunes</button>' +
       '<a class="btn sec" href="' + esc(D.gmail || 'https://mail.google.com/mail/u/0/#drafts') + '" target="_blank" rel="noopener">Abrir borradores de Gmail ↗</a></div>' +
       '<div class="mu peq" style="margin-top:8px">Pendientes ' + cuenta('Pendiente') + ' · borrador listo ' + cuenta('Borrador listo') + ' · enviados ' + cuenta('Enviado') + (D.nuevos ? ' · ' + D.nuevos + ' cartel(es) nuevo(s) sumado(s) de la carpeta' : '') + '</div></section>' +
-    '<section class="card"><h2 style="font-size:16px;margin:0 0 6px">Listas de distribución</h2><div class="peq">' + (L.length ? L.map(l => '<b>' + esc(l.lista) + '</b> ' + l.cuantos + ' correos' + (l.activa ? '' : ' (inactiva)') + (l.para ? ' <span class="mu">· ' + esc(l.para) + '</span>' : '')).join('<br>') : 's/d') + '</div>' +
+    '<section class="card"><h2 style="font-size:16px;margin:0 0 6px">Listas de distribución</h2><div class="peq">' + (L.length ? L.map(l => '<b>' + esc(l.lista) + '</b> ' + l.cuantos + ' correos' + (l.activa ? '' : ' (inactiva)') + (l.para ? ' <span class="mu">· ' + esc(l.para) + '</span>' : '') + ' <span class="mu peq">(' + esc((l.est || []).join(' + ') + ' · ' + (l.grupos || []).join(' + ') + (l.jef ? ' + Jefaturas' : '')) + ')</span>').join('<br>') : 's/d') + '</div>' +
+      '<div class="mu peq" style="margin-top:6px">Los correos salen solos de la base de personal (solo personal activo con correo cargado): ' + cartCobertura() + '. Para guardar una lista nueva, agregá una fila en la hoja LISTAS (establecimientos, grupos y si suma jefaturas).</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + (D.hoja ? '<a class="btn sec" href="' + esc(D.hoja) + '" target="_blank" rel="noopener">Planilla (CARTELES y LISTAS) ↗</a>' : '') +
       (D.carpeta ? '<a class="btn sec" href="' + esc(D.carpeta) + '" target="_blank" rel="noopener">Carpeta de carteles (subir uno nuevo) ↗</a>' : '') + '</div></section>' +
     '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">' + (orden.length ? orden.map(tarjeta).join('') : '<section class="card mu">Todavía no hay carteles en la carpeta.</section>') + '</div>' +
     '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
   $('cartAct').onclick = () => cartelesPantalla(true);
   if ($('cartLunes')) $('cartLunes').onclick = () => cartBorrador('');
-  document.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => cartBorrador(b.dataset.cb));
+  // Antes de armar el borrador se guarda lo que está en la tarjeta (destinatarios, fecha, título), para no usar lo anterior
+  document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
+    const card = b.closest('[data-cid]'), d = { id: b.dataset.cb }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
+    const r = await api('p_cart_guardar', d); if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo guardar.');
+    cartBorrador(b.dataset.cb); });
   document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
+  document.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => cartDestPanel(b.closest('[data-cid]')));
   document.querySelectorAll('[data-cg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-cid]'), d = { id: b.dataset.cg }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
     b.disabled = true; const r = await api('p_cart_guardar', d); b.disabled = false;
@@ -8832,9 +9167,231 @@ async function cartBorrador(id) {
   toast('Armando el borrador…');
   const r = await api('p_cart_lunes', { id: id }, 90000);
   if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo armar el borrador.');
-  alert('Borrador listo en Gmail: «Mensaje de seguridad · ' + r.titulo + '», lista ' + r.lista + ' (' + r.cuantos + ' correos en CCO), lunes ' + cartFecha(r.fecha) + '.' + (r.aviso ? '\n\n' + r.aviso : '') + '\n\nAbrilo en Gmail › Borradores, revisalo y envialo. Después tocá «Ya lo envié».');
+  alert((r.partes > 1 ? r.partes + ' borradores listos' : 'Borrador listo') + ' en Gmail: «Mensaje de seguridad · ' + r.titulo + '», para ' + r.lista + ' (' + r.cuantos + ' correos en CCO), lunes ' + cartFecha(r.fecha) + '.' + (r.aviso ? '\n\n' + r.aviso : '') + '\n\nAbrilo en Gmail › Borradores, revisalo y envialo. Después tocá «Ya lo envié».');
   cartelesPantalla(true);
 }
+
+// ------------------------------------------------------------------ Destinatarios (02/12/2026)
+// Texto guardado: nombre de una lista guardada, o «HMH + HZT · Cocina + Jefaturas». Vacío = la lista del tema.
+const cartSep = t => String(t || '').split(/\s*[+,]\s*/).map(x => x.trim()).filter(Boolean);
+function cartFiltro(t) {
+  const D = CARTD || {}, L = D.listas || [];
+  t = String(t || '').trim(); if (!t) return null;
+  const l = L.find(x => x.lista.toLowerCase() === t.toLowerCase()); if (l) return { est: l.est || [], grupos: (l.grupos || []).concat(l.jef ? ['Jefaturas'] : []), extra: l.extra || 0, lista: l.lista, cuantos: l.cuantos };
+  const p = t.split(/\s*·\s*/); return { est: cartSep(p[0]), grupos: cartSep(p[1] || 'Todos'), extra: 0 };
+}
+function cartCorreos(f) {
+  const B = (CARTD && CARTD.base) || [], todosE = !f.est.length || f.est.includes('Todos'), todosG = !f.grupos.length || f.grupos.includes('Todos'), jef = f.grupos.includes('Jefaturas'), out = new Set();
+  B.forEach(p => { if (!todosE && !f.est.includes(p[1])) return; if (todosG || f.grupos.includes(p[2]) || (jef && p[3])) out.add(p[0]); });
+  return Array.from(out).sort();
+}
+function cartCuantosTxt(t) { const f = cartFiltro(t); if (!f) return ''; const n = f.lista ? f.cuantos : cartCorreos(f).length; return '(' + n + ' correos' + (f.extra ? ', ' + f.extra + ' extra' : '') + ')'; }
+function cartCobertura() { const B = (CARTD && CARTD.base) || [], E = (CARTD && CARTD.estab) || []; return E.map(e => e + ' ' + new Set(B.filter(p => p[1] === e).map(p => p[0])).size).join(' · ') || 's/d'; }
+function cartDestPanel(card) {
+  const pan = card.querySelector('[data-dpanel]'); if (!pan.hidden) { pan.hidden = true; pan.innerHTML = ''; return; }
+  const D = CARTD || {}, L = (D.listas || []).filter(l => l.activa), E = D.estab || [], G = D.grupos || [], inp = card.querySelector('[data-k="LISTA"]');
+  const f0 = cartFiltro(inp.value) || { est: ['Todos'], grupos: ['Todos'] };
+  const est = new Set(f0.lista ? [] : f0.est), gr = new Set(f0.lista ? [] : f0.grupos); let guardada = f0.lista || '';
+  const chk = (tipo, v, on, n) => '<label class="chip" style="cursor:pointer;display:inline-flex;gap:4px;align-items:center;margin:2px;background:' + (on ? '#DCEBF0' : '#F3F6F8') + '"><input type="checkbox" data-t="' + tipo + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + '>' + esc(v) + (n != null ? ' <span class="mu">' + n + '</span>' : '') + '</label>';
+  const pinta = () => {
+    const f = guardada ? cartFiltro(guardada) : { est: Array.from(est), grupos: Array.from(gr) }, C = cartCorreos(f), B = D.base || [];
+    const eSel = guardada ? [] : Array.from(est), enE = p => !eSel.length || eSel.includes('Todos') || eSel.includes(p[1]);
+    const cuenta = g => new Set(B.filter(p => enE(p) && (g === 'Jefaturas' ? p[3] : p[2] === g)).map(p => p[0])).size;
+    const n = f.lista ? f.cuantos : C.length, partes = Math.ceil(n / (D.tope || 400));
+    pan.innerHTML = '<div style="border:1px solid #DCE3E7;border-radius:10px;padding:10px;margin-top:6px;background:#FBFCFD">' +
+      (L.length ? '<div class="peq"><b>Listas guardadas</b><br>' + L.map(l => '<label class="chip" style="cursor:pointer;margin:2px;display:inline-flex;gap:4px;background:' + (guardada === l.lista ? '#DCEBF0' : '#F3F6F8') + '"><input type="radio" name="g' + esc(card.dataset.cid) + '" data-t="lista" value="' + esc(l.lista) + '"' + (guardada === l.lista ? ' checked' : '') + '>' + esc(l.lista) + ' <span class="mu">' + l.cuantos + '</span></label>').join('') + '</div><div class="mu peq" style="margin:6px 0">o armá los destinatarios:</div>' : '') +
+      '<div class="peq"><b>Establecimientos</b><br>' + chk('est', 'Todos', !guardada && (est.has('Todos') || !est.size)) + E.map(e => chk('est', e, !guardada && est.has(e), new Set(B.filter(p => p[1] === e).map(p => p[0])).size)).join('') + '</div>' +
+      '<div class="peq" style="margin-top:6px"><b>Grupos</b><br>' + chk('gr', 'Todos', !guardada && (gr.has('Todos') || !gr.size)) + G.map(g => chk('gr', g, !guardada && gr.has(g), cuenta(g))).join('') + '</div>' +
+      '<div class="peq" style="margin-top:8px"><b>' + n + ' correos</b>' + (f.extra ? ' (incluye ' + f.extra + ' correos extra de la lista, que no están en la base y no se muestran abajo)' : '') + (partes > 1 ? ' · <span style="color:#8A5A00">pasa de ' + (D.tope || 400) + ': se arman ' + partes + ' borradores (Gmail admite unos 500 destinatarios por día; enviá una parte por día)</span>' : '') + (n ? '' : ' · <span style="color:#8A5A00">no hay correos cargados para esta elección</span>') + '</div>' +
+      '<details style="margin-top:4px"><summary class="peq" style="cursor:pointer">Ver los correos</summary><div class="peq mu" style="max-height:180px;overflow:auto;word-break:break-all">' + (C.map(esc).join(', ') || 's/d') + '</div></details>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="button" data-ok>Usar estos destinatarios</button><button class="btn sec" type="button" data-no>Cancelar</button></div>' +
+      '<div class="mu peq" style="margin-top:6px">Después tocá «Guardar». Los grupos salen de la función de cada persona en la base de personal; los que no tienen correo cargado no reciben el cartel.</div></div>';
+    pan.querySelectorAll('input[data-t]').forEach(i => i.onchange = () => {
+      if (i.dataset.t === 'lista') { guardada = i.value; return pinta(); }
+      guardada = ''; const S = i.dataset.t === 'est' ? est : gr;
+      if (i.value === 'Todos') { S.clear(); if (i.checked) S.add('Todos'); } else { S.delete('Todos'); i.checked ? S.add(i.value) : S.delete(i.value); }
+      pinta(); });
+    pan.querySelector('[data-no]').onclick = () => { pan.hidden = true; pan.innerHTML = ''; };
+    pan.querySelector('[data-ok]').onclick = () => {
+      let t = guardada;
+      if (!t) { const e = Array.from(est).filter(x => x !== 'Todos'), g = Array.from(gr).filter(x => x !== 'Todos'); t = (e.length ? e.join(' + ') : 'Todos') + ' · ' + (g.length ? g.join(' + ') : 'Todos'); }
+      inp.value = t; card.querySelector('[data-dtx]').textContent = t; card.querySelector('[data-dn]').textContent = cartCuantosTxt(t);
+      pan.hidden = true; pan.innerHTML = ''; toast('Destinatarios elegidos. Tocá «Guardar».'); };
+  };
+  pan.hidden = false; pinta();
+}
+</script>
+<script>
+// ------------------------------------------------------------------ Equipo HyS (versión 0 · 02/12/2026, pedido de Belén)
+// Personal del Servicio (Macarena, Melani, Javier y Paulo): funciones, responsabilidades, metas, trabajos asignados y qué cargó cada uno
+// día a día desde el 01/07/2026 (Mi establecimiento del HZT y del HMH, y la app MIP; solo lectura). Lo ve solo Belén.
+// Datos: BASE COMÚN › EQUIPO, EQUIPO_FUNCIONES y EQUIPO_TRABAJOS (Equipo.gs › p_eq_…). Sin GitHub, todo se corrige en esas hojas.
+
+let EQD = null, EQA = null;
+const eqF = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : 's/d';
+const eqDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const eqChipT = e => '<span class="chip mini ' + ({ 'Pendiente': 'gr', 'En curso': 'pa', 'Hecho': 'ok', 'No se pudo': 'er', 'Vigente': 'pa', 'Cumplida': 'ok', 'No cumplida': 'er', 'Ya no corresponde': 'gr' }[e] || 'gr') + '">' + esc(e || 's/d') + '</span>';
+const eqPrio = p => p === 'Alta' ? '<span class="chip mini er">Alta</span>' : p === 'Baja' ? '<span class="chip mini gr">Baja</span>' : '<span class="chip mini wa">' + esc(p || 'Media') + '</span>';
+const eqAbierto = t => !/^(Hecho|No se pudo)$/.test(t.ESTADO);
+const eqDe = (t, nombre) => String(t.PERSONA || '').split(/\s*,\s*/).indexOf(nombre) >= 0;
+// Días hábiles (lunes a viernes) entre una fecha y hoy, sin contar la fecha
+function eqHabiles(desde, hoy) { let n = 0; const d = new Date(desde + 'T12:00:00'), h = new Date(hoy + 'T12:00:00'); while (d < h) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6 && d < h) n++; } return n; }
+
+async function equipoPantalla(fresco) {
+  const sub = decodeURIComponent(location.hash.replace(/^#equipo\/?/, ''));
+  if (!EQD || fresco) {
+    cargando('#equipo', 'Buscando el equipo…');
+    const [d, a] = await Promise.all([api('p_eq_datos', {}, 60000).catch(() => null), api('p_eq_actividad', { fresco: !!fresco }, 300000).catch(() => null)]);
+    EQD = d && d.ok ? d : { personas: [], funciones: [], trabajos: [], error: (d && (d.mensaje || d.error)) || 'No se pudo leer el equipo.' };
+    EQA = a && a.ok ? a : { registros: [], errores: [(a && (a.mensaje || a.error)) || 'No se pudo leer lo cargado.'] };
+    if (location.hash.replace(/^#/, '').split('/')[0] !== 'equipo') return;
+  }
+  return sub ? eqPersona(sub) : eqInicio();
+}
+function eqResumenPersona(p) {
+  const hoy = EQD.hoy, R = (EQA.registros || []).filter(r => r.p.indexOf(p.ID) >= 0);
+  const ult = R.length ? R[0].f : '', mes = hoy.slice(0, 7), sem = new Date(hoy + 'T12:00:00'); sem.setDate(sem.getDate() - 6);
+  const semIso = sem.toISOString().slice(0, 10);
+  return { R: R, ult: ult, sinCargar: ult ? eqHabiles(ult, hoy) : null, semana: R.filter(r => r.f >= semIso).length, mes: R.filter(r => r.f.slice(0, 7) === mes).length,
+    dias: new Set(R.filter(r => r.f.slice(0, 7) === mes).map(r => r.f)).size,
+    abiertos: EQD.trabajos.filter(t => eqDe(t, p.NOMBRE) && eqAbierto(t)), metas: EQD.funciones.filter(f => f.PERSONA === p.NOMBRE && f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO)) };
+}
+function eqAtencion() {
+  const hoy = EQD.hoy, it = [];
+  EQD.trabajos.filter(eqAbierto).forEach(t => { if (!t.PLAZO) return; const d = eqDias(hoy, t.PLAZO);
+    if (d < 0) it.push([0, '<b>Vencido hace ' + (-d) + ' día(s):</b> ' + esc(t.TRABAJO) + ' · ' + esc(t.PERSONA) + ' (plazo ' + eqF(t.PLAZO) + ')']);
+    else if (d <= 7) it.push([1, '<b>Vence ' + (d ? 'en ' + d + ' día(s)' : 'hoy') + ':</b> ' + esc(t.TRABAJO) + ' · ' + esc(t.PERSONA)]); });
+  EQD.funciones.filter(f => f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO) && f.PLAZO).forEach(f => { const d = eqDias(hoy, f.PLAZO);
+    if (d < 0) it.push([0, '<b>Meta con plazo vencido:</b> ' + esc(f.DESCRIPCION) + ' · ' + esc(f.PERSONA) + ' (' + eqF(f.PLAZO) + ')']);
+    else if (d <= 15) it.push([1, '<b>Meta por vencer (' + eqF(f.PLAZO) + '):</b> ' + esc(f.DESCRIPCION) + ' · ' + esc(f.PERSONA)]); });
+  EQD.personas.filter(p => p.ESTADO !== 'Inactivo').forEach(p => { const r = eqResumenPersona(p);
+    if (r.sinCargar == null) it.push([2, esc(p.NOMBRE) + ': no hay nada cargado a su nombre desde el ' + eqF(EQA.desde) + '.']);
+    else if (r.sinCargar >= 3) it.push([1, esc(p.NOMBRE) + ': no carga nada hace ' + r.sinCargar + ' días hábiles (último: ' + eqF(r.ult) + ').']); });
+  return it.sort((a, b) => a[0] - b[0]);
+}
+function eqCabecera(titulo, sub) {
+  const H = EQD.hojas || {};
+  return '<div class="cab"><div><span class="mu peq">Más · Personal del Servicio' + (sub ? ' · <a href="#equipo">Equipo HyS</a>' : '') + '</span><h1>' + esc(titulo) + '</h1>' +
+    '<span class="mu peq">Funciones, metas y trabajos de cada uno, y lo que cargó día a día en «Mi establecimiento» y en la app MIP desde el ' + eqF(EQA.desde || '2026-07-01') + '. Lo ves solo vos.</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" type="button" id="eqAct">↻ Actualizar</button>' +
+    (H.EQUIPO_TRABAJOS ? '<a class="btn sec" href="' + esc(H.EQUIPO_TRABAJOS) + '" target="_blank" rel="noopener">Planilla ↗</a>' : '') + '</div></div>' +
+    (EQD.error ? '<section class="card"><b>No se pudo cargar el equipo.</b><div class="mu peq">' + esc(EQD.error) + ' Mientras tanto, todo está en BASE COMÚN › EQUIPO, EQUIPO_FUNCIONES y EQUIPO_TRABAJOS.</div></section>' : '') +
+    ((EQA.errores || []).length ? '<div class="aviso peq" style="margin-bottom:10px">No se pudo leer todo lo cargado: ' + esc(EQA.errores.join(' · ')) + '</div>' : '');
+}
+const eqPie = '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>';
+function eqFormTrabajo(nombre) {
+  const P = EQD.personas.filter(p => p.ESTADO !== 'Inactivo');
+  return '<details class="card" id="eqNuevoT"' + (nombre ? '' : '') + '><summary style="cursor:pointer;font-weight:700">+ Asignar un trabajo</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +
+    '<div class="peq mu">Para quién</div><div style="display:flex;gap:12px;flex-wrap:wrap">' + P.map(p => '<label class="peq"><input type="checkbox" class="eqPer" value="' + esc(p.NOMBRE) + '"' + (p.NOMBRE === nombre ? ' checked' : '') + '> ' + esc(p.NOMBRE) + '</label>').join('') + '</div>' +
+    '<label class="peq mu">Qué hay que hacer<textarea id="eqTT" rows="2" style="width:100%"></textarea></label>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="peq mu" style="flex:2 1 200px">Dónde<input id="eqTL" placeholder="Ej.: CAPS Amaya, HMH planta baja"></label>' +
+    '<label class="peq mu" style="flex:1 1 140px">Plazo<input id="eqTP" type="date"></label>' +
+    '<label class="peq mu" style="flex:1 1 120px">Prioridad<select id="eqTR">' + EQD.prioridades.map(p => '<option' + (p === 'Media' ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></label></div>' +
+    '<div><button class="btn pri" type="button" id="eqTG">Asignar</button></div></div></details>';
+}
+function eqBindForm(volver) {
+  if (!$('eqTG')) return;
+  $('eqTG').onclick = async () => {
+    const per = [...document.querySelectorAll('.eqPer:checked')].map(i => i.value), c = { PERSONA: per.join(', '), TRABAJO: $('eqTT').value.trim(), LUGAR: $('eqTL').value.trim(), PLAZO: $('eqTP').value, PRIORIDAD: $('eqTR').value };
+    if (!per.length || !c.TRABAJO) return toast('Elegí para quién y escribí qué hay que hacer.');
+    $('eqTG').disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', campos: c }); $('eqTG').disabled = false;
+    if (r && r.ok) { toast('Trabajo asignado (' + r.id + ').'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
+  };
+}
+async function eqRecargarDatos() { const d = await api('p_eq_datos', { fresco: true }, 60000).catch(() => null); if (d && d.ok) EQD = d; }
+function eqFilaTrabajo(t) {
+  const venc = eqAbierto(t) && t.PLAZO && t.PLAZO < EQD.hoy;
+  return '<div class="card" style="padding:12px 14px;' + (venc ? 'border-left:4px solid var(--er)' : '') + '" data-tid="' + esc(t.ID) + '">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(t.TRABAJO) + '</b> ' + eqPrio(t.PRIORIDAD) + ' ' + eqChipT(t.ESTADO) + '</div>' +
+    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + (t.CERRADO_EL ? ' · cerrado ' + eqF(t.CERRADO_EL) : '') + ' · ' + esc(t.ID) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-end">' +
+    '<label class="peq mu" style="flex:0 1 150px">Estado<select data-k="ESTADO">' + EQD.estTra.map(e => '<option' + (e === t.ESTADO ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>' +
+    '<label class="peq mu" style="flex:0 1 150px">Plazo<input type="date" data-k="PLAZO" value="' + esc(t.PLAZO) + '"></label>' +
+    '<label class="peq mu" style="flex:1 1 220px">Resultado o motivo<input data-k="RESULTADO" value="' + esc(t.RESULTADO) + '"></label>' +
+    '<button class="btn sec" type="button" data-tg="' + esc(t.ID) + '">Guardar</button></div></div>';
+}
+function eqBindTrabajos(volver) {
+  document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => {
+    const card = b.closest('[data-tid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
+    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }); b.disabled = false;
+    if (r && r.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
+  });
+}
+
+function eqInicio() {
+  const P = EQD.personas.filter(p => p.ESTADO !== 'Inactivo'), aten = eqAtencion(), abiertos = EQD.trabajos.filter(eqAbierto).sort((a, b) => (a.PLAZO || '9999').localeCompare(b.PLAZO || '9999'));
+  const tarjeta = p => { const r = eqResumenPersona(p);
+    return '<a class="card" href="#equipo/' + encodeURIComponent(p.ID) + '" style="text-decoration:none;color:inherit;display:block;flex:1 1 230px;min-width:220px">' +
+      '<div style="font-size:17px;font-weight:700;color:var(--az)">' + esc(p.NOMBRE) + '</div><div class="peq mu">' + esc(p.ROL || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px" class="peq">' +
+      '<div><b style="font-size:20px">' + r.semana + '</b><br><span class="mu">cargas en 7 días</span></div>' +
+      '<div><b style="font-size:20px">' + r.mes + '</b><br><span class="mu">en el mes (' + r.dias + ' días)</span></div>' +
+      '<div><b style="font-size:20px">' + r.abiertos.length + '</b><br><span class="mu">trabajos abiertos</span></div>' +
+      '<div><b style="font-size:20px">' + r.metas.length + '</b><br><span class="mu">metas en curso</span></div></div>' +
+      '<div class="peq" style="margin-top:8px">' + (r.ult ? 'Última carga: <b>' + eqF(r.ult) + '</b>' + (r.sinCargar >= 3 ? ' <span class="chip mini wa">' + r.sinCargar + ' días hábiles sin cargar</span>' : '') : '<span class="chip mini gr">Sin cargas registradas</span>') + '</div></a>'; };
+  marco('#equipo', eqCabecera('Equipo HyS') +
+    '<section class="card" style="border-left:4px solid var(--pa)"><h2 style="font-size:17px;margin:0 0 6px">Necesita tu atención</h2>' +
+      (aten.length ? '<ul class="peq" style="margin:0;padding-left:18px">' + aten.map(a => '<li>' + a[1] + '</li>').join('') + '</ul>' : '<div class="peq">Nada vencido ni por vencer, y todos cargaron en los últimos días hábiles.</div>') + '</section>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' + (P.length ? P.map(tarjeta).join('') : '<section class="card mu">Todavía no hay personas en BASE COMÚN › EQUIPO.</section>') + '</div>' +
+    '<h2 style="font-size:17px;margin:18px 0 8px">Trabajos abiertos (' + abiertos.length + ')</h2>' + eqFormTrabajo('') +
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + (abiertos.length ? abiertos.map(eqFilaTrabajo).join('') : '<section class="card mu peq">No hay trabajos abiertos.</section>') + '</div>' +
+    '<div class="mu peq" style="margin-top:10px">Lo cargado se calculó el ' + esc(EQA.calculado || 's/d') + '. Solo cuenta lo que dice quién lo cargó: lo viejo sin ese dato no aparece.</div>' + eqPie);
+  $('eqAct').onclick = () => equipoPantalla(true);
+  eqBindForm(eqInicio); eqBindTrabajos(eqInicio);
+}
+
+function eqPersona(id) {
+  const p = EQD.personas.find(x => x.ID === id || x.NOMBRE === id);
+  if (!p) { marco('#equipo', eqCabecera('Equipo HyS', 1) + '<section class="card">No encontré a esa persona en BASE COMÚN › EQUIPO.</section>'); $('eqAct').onclick = () => equipoPantalla(true); return; }
+  const r = eqResumenPersona(p), F = EQD.funciones.filter(f => f.PERSONA === p.NOMBRE), T = EQD.trabajos.filter(t => eqDe(t, p.NOMBRE));
+  const fijas = F.filter(f => f.TIPO !== 'Meta'), metas = F.filter(f => f.TIPO === 'Meta');
+  const meses = [...new Set(r.R.map(x => x.f.slice(0, 7)))].sort().reverse();
+  const mesSel = EQP.mes && meses.indexOf(EQP.mes) >= 0 ? EQP.mes : (meses[0] || EQD.hoy.slice(0, 7));
+  const delMes = r.R.filter(x => x.f.slice(0, 7) === mesSel), porDia = {};
+  delMes.forEach(x => (porDia[x.f] = porDia[x.f] || []).push(x));
+  const nomMes = m => { const [a, b] = m.split('-'); return ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+b - 1] + ' ' + a; };
+  const filaF = f => '<div class="card" style="padding:10px 14px" data-fid="' + esc(f.ID) + '"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(f.DESCRIPCION) + '</b> <span class="chip mini pa">' + esc(f.TIPO) + '</span> ' + eqChipT(f.ESTADO) + '</div>' +
+    '<div class="peq mu">' + [f.ALCANCE, f.META_MEDIBLE ? 'cómo se mide: ' + f.META_MEDIBLE : '', f.PLAZO ? 'plazo ' + eqF(f.PLAZO) : '', f.AVANCE ? 'avance: ' + f.AVANCE : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-end"><label class="peq mu" style="flex:0 1 170px">Estado<select data-k="ESTADO">' + EQD.estFun.map(e => '<option' + (e === f.ESTADO ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>' +
+    (f.TIPO === 'Meta' ? '<label class="peq mu" style="flex:1 1 200px">Avance<input data-k="AVANCE" value="' + esc(f.AVANCE) + '" placeholder="Ej.: 6 de 11 CAPS"></label>' : '') +
+    '<button class="btn sec" type="button" data-fg="' + esc(f.ID) + '">Guardar</button></div></div>';
+  const formF = tipo => '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">+ ' + (tipo === 'Meta' ? 'Nueva meta' : 'Nueva función o responsabilidad') + '</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px" data-nf="' + tipo + '">' +
+    (tipo === 'Meta' ? '' : '<label class="peq mu">Tipo<select data-k="TIPO"><option>Función</option><option>Responsabilidad</option></select></label>') +
+    '<label class="peq mu">' + (tipo === 'Meta' ? 'Meta' : 'Descripción') + '<input data-k="DESCRIPCION" placeholder="' + (tipo === 'Meta' ? 'Ej.: relevar los 11 CAPS de la red Trelew' : 'Ej.: carga de manifiestos de los CAPS') + '"></label>' +
+    '<label class="peq mu">Alcance (dónde)<input data-k="ALCANCE" placeholder="Ej.: HZT y CAPS de la red Trelew"></label>' +
+    (tipo === 'Meta' ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="peq mu" style="flex:2 1 200px">Cómo se mide<input data-k="META_MEDIBLE" placeholder="Ej.: 11 relevamientos cargados"></label><label class="peq mu" style="flex:1 1 140px">Plazo<input type="date" data-k="PLAZO"></label></div>' : '') +
+    '<div><button class="btn pri" type="button" data-fn="' + tipo + '">Guardar</button></div></div></details>';
+  const diaHtml = d => { const L = porDia[d], temas = {}; L.forEach(x => temas[x.t] = (temas[x.t] || 0) + 1);
+    const w = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][new Date(d + 'T12:00:00').getDay()];
+    return '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer"><b>' + w + ' ' + eqF(d) + '</b> · ' + L.length + ' carga(s) · ' + Object.keys(temas).map(t => '<span class="chip mini pa">' + esc(t) + ' ' + temas[t] + '</span>').join(' ') + '</summary>' +
+      '<ul class="peq" style="margin:8px 0 0;padding-left:18px">' + L.map(x => '<li><b>' + esc(x.q) + '</b>' + (x.l ? ' · ' + esc(x.l) : '') + (x.h ? ' · ' + esc(x.h) : '') + ' <span class="mu">(' + esc(x.o) + (x.p.length > 1 ? ', con ' + esc(x.p.filter(i => i !== p.ID).map(i => (EQD.personas.find(z => z.ID === i) || {}).NOMBRE || i).join(', ')) : '') + ')</span>' + (x.d ? '<br><span class="mu">' + esc(x.d) + '</span>' : '') + '</li>').join('') + '</ul></details>'; };
+  marco('#equipo', eqCabecera(p.NOMBRE, 1) +
+    '<section class="card"><div class="peq">' + esc(p.ROL || 's/d') + ' · ' + esc(p.VINCULO || 's/d') + ' · ' + esc(p.ESTABLECIMIENTOS || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + (p.OBSERVACIONES ? ' · ' + esc(p.OBSERVACIONES) : '') + '</div>' +
+      '<div class="peq" style="margin-top:6px">' + r.semana + ' cargas en 7 días · ' + r.mes + ' en el mes · última ' + eqF(r.ult) + ' · ' + r.R.length + ' desde el ' + eqF(EQA.desde) + '</div></section>' +
+    '<h2 style="font-size:17px;margin:16px 0 8px">Funciones y responsabilidades</h2><div style="display:flex;flex-direction:column;gap:8px">' + fijas.map(filaF).join('') + formF('Función') + '</div>' +
+    '<h2 style="font-size:17px;margin:16px 0 8px">Metas</h2><div style="display:flex;flex-direction:column;gap:8px">' + metas.map(filaF).join('') + formF('Meta') + '</div>' +
+    '<h2 style="font-size:17px;margin:16px 0 8px">Trabajos asignados</h2>' + eqFormTrabajo(p.NOMBRE) +
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + (T.length ? T.sort((a, b) => (eqAbierto(b) - eqAbierto(a)) || (a.PLAZO || '9999').localeCompare(b.PLAZO || '9999')).map(eqFilaTrabajo).join('') : '<section class="card mu peq">Sin trabajos asignados.</section>') + '</div>' +
+    '<h2 style="font-size:17px;margin:16px 0 8px">Día a día</h2>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + (meses.length ? meses.map(m => '<button class="btn ' + (m === mesSel ? 'pri' : 'sec') + '" type="button" data-mes="' + m + '">' + nomMes(m) + '</button>').join('') : '') + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px">' + (Object.keys(porDia).length ? Object.keys(porDia).sort().reverse().map(diaHtml).join('') : '<section class="card mu peq">No hay cargas a su nombre en este período.</section>') + '</div>' + eqPie);
+  $('eqAct').onclick = () => equipoPantalla(true);
+  const volver = () => eqPersona(id);
+  eqBindForm(volver); eqBindTrabajos(volver);
+  document.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => { EQP.mes = b.dataset.mes; volver(); });
+  document.querySelectorAll('[data-fg]').forEach(b => b.onclick = async () => {
+    const card = b.closest('[data-fid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }); b.disabled = false;
+    if (x && x.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
+  });
+  document.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
+    const box = b.closest('[data-nf]'), c = { PERSONA: p.NOMBRE, TIPO: box.dataset.nf }; box.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value.trim());
+    if (!c.DESCRIPCION) return toast('Escribí la descripción.');
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', campos: c }); b.disabled = false;
+    if (x && x.ok) { toast('Guardado (' + x.id + ').'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
+  });
+}
+const EQP = { mes: '' };
 </script>
 <script>
 // Cada cambio de pantalla deja anotada la anterior (ver NAV en marco)
@@ -8904,6 +9461,7 @@ function routerPantalla() {
   if (ruta === 'radform') { location.hash = '#radest/' + encodeURIComponent(RADF.cod || 'HZT') + '/form'; return; }   // formularios F-RAD-01 a 03 (modulos/radiaciones.js, 25/10/2026)
   if (ruta === 'radest') return radEst(location.hash.replace(/^#radest\/?/, ''));
   if (ruta === 'imprimir') return impPortalPantalla(a);   // hojas para imprimir: en blanco y completadas (modulos/imprimir.js, 23/10/2026)
+  if (ruta === 'equipo') return equipoPantalla();   // Equipo HyS (modulos/equipo.js, 02/12/2026)
   if (ruta === 'carteles') return cartelesPantalla();   // mensajes de seguridad · carteles de los lunes (modulos/carteles.js, 30/11/2026)
   if (ruta === 'libros') return librosPantalla(location.hash.replace(/^#libros\/?/, ''));   // libros y carpetas por módulo (modulos/libros.js, 30/11/2026)
   if (ruta === 'ayuda') return ayuda();
