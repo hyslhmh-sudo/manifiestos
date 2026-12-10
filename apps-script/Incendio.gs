@@ -557,6 +557,32 @@ function incExtGuardar_(x, quien, codPermitido) {
   if (e && INC_ESTADO_FALLA.test(o.ESTADO) && !INC_ESTADO_FALLA.test(e.ESTADO || '')) aviso = incRegistrarFalla_(o, ['Estado: ' + o.ESTADO], { quien: quien, fecha: incHoy_(), obs: limpio_(x.OBSERVACIONES), fotos: {}, id: o.ID });
   return { ok: true, id: o.ID, nro: incEqNro_(o), equipo: eq, aviso: aviso };
 }
+// ------------------------------------------------------------------ INTERCAMBIO DE LUGAR ENTRE DOS EQUIPOS (10/12/2026, pedido de Belén)
+// Caso: en el HMH se intercambiaron extintores entre puestos (propuesta de ubicación). Cada ficha es un equipo (inventario, tipo, kg, fotos):
+// lo que se intercambia es el LUGAR (N.º de puesto, chapa baliza, lugar, planta, sector y ubicación). De a uno no se puede, porque el primer
+// cambio choca con el puesto del otro; acá se hacen los dos juntos. Queda anotado en CAMBIOS de los dos, con «foto panorámica para rehacer».
+const INC_LUGAR_K = ['SITIO', 'NRO_EXTINTOR', 'NRO_CHAPA', 'PLANTA', 'SECTOR', 'UBICACION'];
+function incIntercambiar_(idA, idB, quien, codPermitido) {
+  idA = limpio_(idA); idB = limpio_(idB); if (!idA || !idB || idA === idB) return { ok: false, mensaje: 'Elegí los dos equipos que se intercambiaron.' };
+  const L = incLeer_('EXTINTORES', INC.H_EXT), a = L.find(o => o.ID === idA), b = L.find(o => o.ID === idB);
+  if (!a || !b) return { ok: false, codigo: 'no_existe', mensaje: 'Uno de los dos equipos ya no está en la lista. Actualizá la lista.' };
+  if (limpio_(a.ESTABLECIMIENTO) !== limpio_(b.ESTABLECIMIENTO)) return { ok: false, codigo: 'lugar', mensaje: 'Los dos equipos tienen que ser del mismo establecimiento.' };
+  if (codPermitido && limpio_(a.ESTABLECIMIENTO) !== codPermitido) return { ok: false, codigo: 'lugar', mensaje: 'Esos equipos no son de este establecimiento.' };
+  if (incEq_(a) !== incEq_(b)) return { ok: false, codigo: 'datos', mensaje: 'Solo se intercambian equipos del mismo tipo (extintor con extintor, hidrante con hidrante).' };
+  if (/baja/i.test(a.ESTADO || '') || /baja/i.test(b.ESTADO || '')) return { ok: false, codigo: 'datos', mensaje: 'Uno de los dos está dado de baja.' };
+  const nA = Object.assign({}, a), nB = Object.assign({}, b);
+  INC_LUGAR_K.forEach(k => { nA[k] = b[k]; nB[k] = a[k]; });
+  const nota = o => 'intercambio con ' + o.ID + ' · la foto panorámica es de la ubicación anterior: sacarla de nuevo, con el N.º en la chapa baliza';
+  incAnotarCambio_(nA, a, quien, nota(b)); incAnotarCambio_(nB, b, quien, nota(a));
+  [nA, nB].forEach(o => {
+    ['VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE', 'ULTIMO_CONTROL'].forEach(k => { if (o[k] && !(o[k] instanceof Date) && /^\d{4}-/.test(o[k])) o[k] = incFecha_(o[k]); });
+    o.VERIFICACION = codPermitido ? 'Pendiente' : 'Verificado ' + incTxt_(incHoy_()) + ' · ' + quien; o.ACTUALIZADO = new Date();
+    const f = o.fila; delete o.fila; delete o.est; incEscribir_('EXTINTORES', INC.H_EXT, f, o);
+  });
+  CacheService.getScriptCache().remove('inc_tablero');
+  const t = o => (incEq_(o) === 'Extintor' ? 'puesto ' + limpio_(o.NRO_EXTINTOR) : incEqNro_(o)) + ' (' + [o.PLANTA, o.SECTOR, o.UBICACION].filter(Boolean).join(' · ') + ')';
+  return { ok: true, mensaje: 'Listo: ' + a.ID + ' quedó en el ' + t(nA) + ' y ' + b.ID + ' en el ' + t(nB) + '. Sacá de nuevo la foto panorámica de los dos y reimprimí la etiqueta QR de las chapas balizas.' };
+}
 // ------------------------------------------------------------------ CARGAS QUE NO ENTRARON (10/12/2026, pedido de Belén)
 // Cada alta o corrección de un equipo que el sistema rechaza desde «Mi establecimiento» o MIPyV queda en RECHAZOS_INC
 // (quién, cuándo, qué escribió, por qué no entró y con qué equipo chocó). HyS los ve en el portal (lista del establecimiento
@@ -835,6 +861,7 @@ function incPortal_(accion, x) {
     case 'p_inc_tablero': return incTablero_(x.fresco);
     case 'p_inc_detalle': return incDetalle_(x.cod, x.sitio);
     case 'p_inc_ext_guardar': return conLock_(() => incExtGuardar_(x, quien));
+    case 'p_inc_intercambiar': return conLock_(() => incIntercambiar_(x.A, x.B, quien));   // 10/12/2026
     case 'p_inc_control': return conLock_(() => incControlGuardar_(x, quien));
     case 'p_inc_verificar': return conLock_(() => incVerificar_(x.ids, quien));
     case 'p_inc_resolver': return conLock_(() => incResolverFalla_(x, quien));
@@ -885,6 +912,8 @@ function incRed_(d, acc) {
     case 'i_control': return conLock_(() => x.reemplaza ? regCorregir_(cod, 'control', limpio_(x.reemplaza), !!(acc && acc.maestra), quien, () => incControlGuardar_(x, quien, cod), '', d._yo) : incControlGuardar_(x, quien, cod));   // «Corregir» desde «Mis registros» (30/11/2026)
     case 'i_resolver': if (!incSrvPuedeResolver_(acc)) return { ok: false, mensaje: 'Marcar como resuelto lo hacen SOMI, Melani o Higiene y Seguridad.' };
       return conLock_(() => incResolverFalla_(x, quien, cod));
+    case 'i_ext_intercambiar': if (!P.alta) return { ok: false, mensaje: 'Intercambiar equipos de lugar lo hacen Higiene y Seguridad y los referentes.' };   // 10/12/2026
+      return conLock_(() => incIntercambiar_(x.A, x.B, quien, cod));
     case 'i_ext_editar': return incRechazo_(conLock_(() => incExtGuardar_(Object.assign({}, x, { ESTABLECIMIENTO: cod }), quien, cod)), x, quien, cod, 'Corrección', esMipyv);
     case 'i_ext_alta': if (!P.alta) return incRechazo_(NO(esMipyv ? 'Desde la app MIP ya no se cargan extintores nuevos: los carga Macarena Schischke (Higiene y Seguridad) desde «Mi establecimiento». Avisale cuál falta.' : 'Los equipos nuevos (extintores, hidrantes y pulsadores) los cargan Higiene y Seguridad y los referentes. Si falta uno, avisale a Higiene y Seguridad.'), x, quien, cod, 'Alta', esMipyv);   // ACCESOS › INCENDIO (26/11/2026)
       if (incEq_({ EQUIPO: x.EQUIPO }) !== 'Extintor' && acc && acc.servicio) return { ok: false, codigo: 'permiso', mensaje: 'Los hidrantes y los pulsadores los agrega Higiene y Seguridad (Melani o Macarena). Vos podés hacer el control.' };   // 24/11/2026
