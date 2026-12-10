@@ -1,4 +1,4 @@
-// Portal HyS · 7 · Protección contra incendios (Incendio.gs) · versión 0 (14/10/2026) · tablero con pestañas 08/11/2026 · 15.51 (09/12/2026): lista de un lugar con extintores, hidrantes y pulsadores por separado y ordenados por N.º
+// Portal HyS · 7 · Protección contra incendios (Incendio.gs) · versión 0 (14/10/2026) · tablero con pestañas 08/11/2026 · 15.51 (09/12/2026): lista de un lugar con extintores, hidrantes y pulsadores por separado y ordenados por N.º · 15.52 (10/12/2026): cargas que no entraron
 // Inventario de extintores de la red Trelew y del HSST, vencimientos (carga y prueba hidráulica) y control mensual con 3 fotos
 // obligatorias (panorámica con el entorno, marbete y N.º de inventario). Alarma: 3 meses sin control.
 // Se carga desde portal.html (<script src>). Para el portal de respaldo, herramientas/armar_respaldo.py lo junta en un solo archivo.
@@ -193,6 +193,7 @@ async function incEst(a, fresco) {
     '<label class="f">Buscar<input class="c" id="icQ" value="' + esc(INCF.q) + '" placeholder="N.º, inventario, sector"></label>' +
     (pend.length ? '<button class="btn pri" id="icVerTodo">Verificar los ' + pend.length + ' pendientes</button>' : '') + '<button class="btn sec" id="icNuevo">Agregar extintor</button>' + (((D.listas.equipos || {}).disponibles || []).indexOf('Hidrante') >= 0 ? '<button class="btn sec" id="icNuevoH">Agregar hidrante</button><button class="btn sec" id="icNuevoP">Agregar pulsador</button>' : '') + '<button class="btn sec" id="icAct">Actualizar</button></div></div>' +
     (pend.length ? '<div class="aviso">' + pend.length + (pend.length > 1 ? ' extintores fueron agregados o cambiados' : ' extintor fue agregado o cambiado') + ' desde la aplicación o MIPyV (nombre, lugar, planta, sector o ubicación). Revisalos: «Verificar» si está bien, o «Editar» para corregir (al guardar desde acá queda verificado).</div>' : '') +
+    incRchCard(D) +
     '<section class="card" id="icNotasEst" style="display:none"></section>' +
     (GR.length > 1 ? '<p class="peq" style="margin:0 0 10px">Ir a: ' + GR.map(g => '<a class="link" href="javascript:void(0)" data-irgr="' + g.q + '">' + g.tit + ' (' + g.L.length + ')</a>').join(' · ') + '</p>' : '') +
     (GR.length ? GR.map(tablaGr).join('') : '<section class="card"><p class="mu">' + (D.extintores.length ? 'Ningún equipo coincide con el filtro.' : 'Todavía no hay extintores cargados en este lugar. Usá «Agregar extintor».') + '</p></section>') +
@@ -204,6 +205,10 @@ async function incEst(a, fresco) {
   $('icAct').onclick = () => incEst(encodeURIComponent(cod), true);
   $('icNuevo').onclick = () => incExtForm(D, null);
   if ($('icNuevoH')) { $('icNuevoH').onclick = () => incEqForm(D, null, 'Hidrante'); $('icNuevoP').onclick = () => incEqForm(D, null, 'Pulsador'); }
+  // Cargas que no entraron (10/12/2026): «✓ Visto» de a una o todas
+  const rchVisto = async ids => { const r = await api('p_inc_rechazo_visto', { ids: ids }, 60000); if (!r.ok) return toast(r.mensaje || 'No se pudo marcar.'); incRecargar(D, r.marcados === 1 ? 'Marcada como vista.' : r.marcados + ' marcadas como vistas.'); };
+  document.querySelectorAll('[data-rchvisto]').forEach(b => b.onclick = () => rchVisto([b.dataset.rchvisto]));
+  if ($('icRchTodo')) $('icRchTodo').onclick = () => rchVisto((D.rechazos || []).map(x => x.ID));
   const verificar = async ids => { const r = await api('p_inc_verificar', { ids: ids }, 120000); if (!r.ok) return toast(r.mensaje || 'No se pudo verificar.'); incRecargar(D, r.verificados + (r.verificados === 1 ? ' extintor verificado.' : ' extintores verificados.')); };
   if ($('icVerTodo')) $('icVerTodo').onclick = () => verificar(pend.map(e => e.ID));
   document.querySelectorAll('[data-resol]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.resol];
@@ -216,6 +221,20 @@ async function incEst(a, fresco) {
   document.querySelectorAll('[data-ctl]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.ctl]; incEqDe(e) === 'Extintor' ? incControlForm(D, e) : incEqControlForm(D, e); });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.edit]; incEqDe(e) === 'Extintor' ? incExtForm(D, e) : incEqForm(D, e, incEqDe(e)); });
   if (D.extintores.some(e => (!INCF.sitio || e.SITIO === INCF.sitio) && (e.est.carga === 'vencida' || e.est.prueba === 'vencida'))) { $('icNotasEst').style.display = ''; incNotasPintar('icNotasEst', cod, INCF.sitio || null, !!fresco); }
+}
+// 10/12/2026 (pedido de Belén: «que cuando no permita cargar un extintor muestre por qué»): intentos de agregar o corregir un equipo que el
+// sistema rechazó desde «Mi establecimiento» o la app MIP (Incendio.gs › RECHAZOS_INC): quién, cuándo, qué escribió, por qué no entró y con
+// qué equipo chocó. Se marcan «✓ Visto». También avisan en «Requiere atención».
+function incRchCard(D) {
+  const R = D.rechazos || []; if (!R.length) return '';
+  const f = t => String(t || '').slice(8, 10) + '/' + String(t || '').slice(5, 7) + ' ' + String(t || '').slice(11, 16);
+  return '<section class="card tabla" style="border-left:5px solid var(--er)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">⛔ Cargas que no entraron <span class="mu peq">(' + R.length + ' sin revisar)</span></h2>' +
+    (R.length > 1 ? '<button class="btn sec" id="icRchTodo">✓ Marcar todas como vistas</button>' : '') + '</div>' +
+    '<p class="mu peq" style="margin:6px 0 8px">Alguien quiso agregar o corregir un equipo desde «Mi establecimiento» o la app MIP y el sistema no lo dejó. Ves lo que escribió y el motivo, tal como lo vio. Si es el mismo equipo cambiado de lugar, corregí el que ya está; si fue un error de número, avisale para que lo cargue de nuevo. También está en la planilla, hoja RECHAZOS_INC.</p>' +
+    '<div style="overflow-x:auto"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué quiso cargar</th><th>Por qué no entró</th><th>Choca con</th><th></th></tr></thead><tbody>' +
+    R.map(r => '<tr><td class="peq">' + esc(f(r.FECHA)) + '</td><td>' + esc(r.QUIEN || 's/d') + '<br><span class="mu peq">' + esc(r.ORIGEN || '') + '</span></td>' +
+      '<td>' + esc(r.ACCION) + ' · ' + esc(r.EQUIPO || 'Extintor') + (r.NRO ? ' · N.º ' + esc(r.NRO) : '') + (r.INVENTARIO ? ' · inv. ' + esc(r.INVENTARIO) : '') + '<br><span class="mu peq">' + esc([r.SITIO, r.PLANTA, r.SECTOR, r.UBICACION].filter(Boolean).join(' · ') || 's/d') + '</span></td>' +
+      '<td class="peq">' + esc(r.MOTIVO) + '</td><td class="peq">' + esc(r.CHOCA_CON || '—') + '</td><td><button class="btn sec" data-rchvisto="' + esc(r.ID) + '">✓ Visto</button></td></tr>').join('') + '</tbody></table></div></section>';
 }
 function incRecargar(D, msg) { if (msg) toast(msg); INCT = null; TB = null; INCNL = null; delete INCD[D.cod]; incEst(encodeURIComponent(D.cod), true); }
 

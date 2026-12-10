@@ -394,19 +394,25 @@ function incValidar_(o, e, L, sitDep) {
   const eq = incEq_(o), esExt = eq === 'Extintor';   // hidrantes y pulsadores numeran aparte (24/11/2026)
   const otros = L.filter(z => z.ID !== (e && e.ID) && limpio_(z.ESTABLECIMIENTO) === cod && !/baja/i.test(z.ESTADO));
   const donde = z => z.ID + ' (' + [z.SITIO, z.PLANTA, z.SECTOR, z.UBICACION].filter(Boolean).join(' · ') + ')';
+  // 10/12/2026 (Belén: «que cuando no permita cargar un extintor muestre por qué»): el aviso dice con qué equipo choca por su N.º de puesto
+  // y dónde está, y devuelve ese equipo (choca) para que «Mi establecimiento» ofrezca ver sus fotos o corregirlo. Cada rechazo queda en RECHAZOS_INC.
+  const no = e ? 'No se guardó' : 'No se agregó';
+  const quienEs = z => { const q = incEq_(z); return (q === 'Extintor' ? 'el extintor del puesto ' + limpio_(z.NRO_EXTINTOR) : 'el ' + INC_EQ[q].nombre.toLowerCase() + ' ' + incEqNro_(z)) + ' (' + z.ID + ')'; };
+  const lugar = z => [sinTildes_(z.SITIO) !== sinTildes_(cod) ? z.SITIO : '', z.PLANTA, z.SECTOR, z.UBICACION].filter(Boolean).join(' · ');
+  const choca = z => ({ ID: z.ID, EQUIPO: incEq_(z), NRO: incEqNro_(z), SITIO: z.SITIO, PLANTA: z.PLANTA, SECTOR: z.SECTOR, UBICACION: z.UBICACION, NRO_INVENTARIO: incEq_(z) === 'Extintor' ? limpio_(z.NRO_INVENTARIO) : '', TIPO: limpio_(z.TIPO), AGENTE: limpio_(z.AGENTE), CAPACIDAD_KG: z.CAPACIDAD_KG });
   const nro = limpio_(o.NRO_EXTINTOR);
   if (cambia('NRO_EXTINTOR') || (cambia('SITIO') && nro)) {
     if (!nro) return { ok: false, codigo: 'puesto', mensaje: 'Falta el N.º de puesto: es el número del cartel donde está colgado el extintor.' };
     if (!/^\d{1,3}$/.test(nro)) return { ok: false, codigo: 'puesto', mensaje: 'El N.º de puesto lleva solo números (hasta 3 cifras): es el del cartel, no el de la chapita de inventario.' };
     // único en el mismo edificio (SITIO), no en todo el establecimiento: cada edificio numera sus carteles desde 1 (05/11/2026)
     const r = otros.find(z => incEq_(z) === eq && sinTildes_(z.SITIO) === sinTildes_(o.SITIO) && String(Number(limpio_(z.NRO_EXTINTOR))) === String(Number(nro)));
-    if (r) return { ok: false, codigo: 'puesto', mensaje: (esExt ? 'El puesto ' + nro : 'El ' + INC_EQ[eq].nombre.toLowerCase() + ' ' + INC_EQ[eq].letra + '-' + nro) + ' ya lo tiene ' + donde(r) + '. Revisá el cartel; si cambiaron el equipo de lugar, avisale a Higiene y Seguridad.' };
+    if (r) return { ok: false, codigo: 'puesto', campo: 'NRO_EXTINTOR', escrito: nro, choca: choca(r), mensaje: no + ': ' + (esExt ? 'el N.º de puesto ' + nro : 'el N.º ' + INC_EQ[eq].letra + '-' + nro) + ' ya está cargado. Lo tiene ' + quienEs(r) + ', en ' + (lugar(r) || 's/d') + (esExt && limpio_(r.NRO_INVENTARIO) ? ' (inventario ' + limpio_(r.NRO_INVENTARIO) + ')' : '') + '. Mirá de nuevo el número del cartel. Si es el mismo equipo y lo cambiaron de lugar, no lo cargues otra vez: corregí ese equipo.' };
   }
   const inv = incSinNro_(o.NRO_INVENTARIO);
   if (esExt && cambia('NRO_INVENTARIO') && inv && !/^s\/?d/.test(inv)) {
     if (nro && inv === incSinNro_(nro)) return { ok: false, codigo: 'inventario', mensaje: 'El N.º de inventario quedó igual al de puesto. El de inventario es el de la chapita patrimonial; el de puesto, el del cartel. Si no tiene chapita, poné s/d.' };
     const r = otros.find(z => incSinNro_(z.NRO_INVENTARIO) === inv);
-    if (r) return { ok: false, codigo: 'inventario', mensaje: 'Ese N.º de inventario ya está cargado en ' + donde(r) + '. Si es el mismo extintor, buscalo en la lista; si se mudó, avisale a Higiene y Seguridad.' };
+    if (r) return { ok: false, codigo: 'inventario', campo: 'NRO_INVENTARIO', escrito: limpio_(o.NRO_INVENTARIO), choca: choca(r), mensaje: no + ': el N.º de inventario ' + limpio_(o.NRO_INVENTARIO) + ' ya está cargado. Lo tiene ' + quienEs(r) + ', en ' + (lugar(r) || 's/d') + '. Mirá de nuevo la chapita. Si es el mismo extintor y lo cambiaron de lugar, no lo cargues otra vez: corregí ese extintor (puesto y ubicación).' };
   }
   const pl = incPlantas_(cod);
   if (cambia('PLANTA') && limpio_(o.PLANTA) && pl.indexOf(limpio_(o.PLANTA)) < 0) return { ok: false, codigo: 'datos', mensaje: 'La planta tiene que ser una de estas: ' + pl.join(', ') + '.' };
@@ -448,7 +454,12 @@ function incTablero_(fresco) {
     // 30 días antes del vencimiento (pedido de Belén 14/10/2026): carga y prueba hidráulica
     if (r.porVencer) avisos.push({ nivel: 'wa', cod: L.cod, sitio: L.sitio, texto: r.porVencer + (r.porVencer > 1 ? ' extintores con la carga por vencer' : ' extintor con la carga por vencer') + ': vence el ' + incTxt_(r.proximoVto) + ' (aviso 30 días antes)' });
     if (r.pruebaPorVencer) avisos.push({ nivel: 'wa', cod: L.cod, sitio: L.sitio, texto: r.pruebaPorVencer + ' con la prueba hidráulica por vencer: vence el ' + incTxt_(r.proximaPrueba) + ' (aviso 30 días antes)' }); });
-  if (typeof incSrvAvisos_ === 'function') incSrvAvisos_().forEach(a => avisos.unshift(a));   // novedades de la recorrida de seguridad (IncendioServicios.gs)
+  if (typeof incSrvAvisos_ === 'function') incSrvAvisos_().forEach(a => avisos.unshift(a));
+  try {   // cargas que no entraron desde «Mi establecimiento» o MIPyV, sin revisar (10/12/2026)
+    const rr = incRechazos_('', false), por = {}; rr.forEach(r => (por[r.ESTABLECIMIENTO] = por[r.ESTABLECIMIENTO] || []).push(r));
+    Object.keys(por).forEach(c => { const l = por[c], u = l[0]; avisos.unshift({ nivel: 'av', cod: c, sitio: u.SITIO || c, rechazos: l.length,
+      texto: l.length + (l.length > 1 ? ' cargas de equipos que no entraron' : ' carga de un equipo que no entró') + ' (la última: ' + u.QUIEN + ', ' + u.FECHA.slice(8, 10) + '/' + u.FECHA.slice(5, 7) + ' · ' + String(u.MOTIVO).slice(0, 140) + '). Se revisan en la lista del establecimiento.' }); });
+  } catch (e) {}   // novedades de la recorrida de seguridad (IncendioServicios.gs)
   const out = { ok: true, hoy: hoy, lugares: lugares, avisos: avisos, totales: incResumen_(D.ext, hoy), libro: pInc_().getUrl(),
     carpeta: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getUrl() };
   cachePut_('inc_tablero', out, 600);
@@ -462,7 +473,8 @@ function incDetalle_(cod, sitio) {
     return Object.assign(e, { est: incEstadoExt_(e, hoy), falla: f ? { ID: f.ID, FECHA: incISO_(f.FECHA), PROBLEMAS: f.PROBLEMAS, AVISOS: f.AVISOS, ULTIMO_AVISO: incISO_(f.ULTIMO_AVISO), DETECTO: f.DETECTO } : null }); });
   const ids = {}; ext.forEach(e => ids[e.ID] = true);
   const con = incLeer_('CONTROLES', INC.H_CON).filter(c => ids[c.ID_EXTINTOR] && c.ESTADO !== 'Anulado').slice(-300).reverse();
-  return { ok: true, cod: cod, hoy: hoy, sitios: D.sit.filter(s => s.ESTABLECIMIENTO === cod), extintores: ext, controles: con,
+  let rech = []; try { rech = incRechazos_(cod, false); } catch (e) {}   // cargas que no entraron, sin revisar (10/12/2026)
+  return { ok: true, cod: cod, hoy: hoy, sitios: D.sit.filter(s => s.ESTABLECIMIENTO === cod), extintores: ext, controles: con, rechazos: rech,
     listas: { problemas: INC.PROBLEMAS, requeridos: INC_REQ_ALTA, tipos: INC.TIPOS, agentes: INC.AGENTES, estados: INC.ESTADOS, plantas: incPlantas_(cod), chequeos: INC.CHEQUEOS, fotos: INC.FOTOS,
       equipos: incEqListas_(cod),
       puesto: 'N.º de puesto: el número del cartel donde va colgado el extintor (solo números, único en cada edificio; cada edificio numera desde 1).', inventario: 'N.º de inventario: el de la chapita patrimonial pegada en el extintor. Si no tiene, s/d.' } };
@@ -544,6 +556,47 @@ function incExtGuardar_(x, quien, codPermitido) {
   let aviso = '';   // si el estado pasó a uno que impide o dificulta el uso, se avisa por correo
   if (e && INC_ESTADO_FALLA.test(o.ESTADO) && !INC_ESTADO_FALLA.test(e.ESTADO || '')) aviso = incRegistrarFalla_(o, ['Estado: ' + o.ESTADO], { quien: quien, fecha: incHoy_(), obs: limpio_(x.OBSERVACIONES), fotos: {}, id: o.ID });
   return { ok: true, id: o.ID, nro: incEqNro_(o), equipo: eq, aviso: aviso };
+}
+// ------------------------------------------------------------------ CARGAS QUE NO ENTRARON (10/12/2026, pedido de Belén)
+// Cada alta o corrección de un equipo que el sistema rechaza desde «Mi establecimiento» o MIPyV queda en RECHAZOS_INC
+// (quién, cuándo, qué escribió, por qué no entró y con qué equipo chocó). HyS los ve en el portal (lista del establecimiento
+// y «Requiere atención») y los marca «Visto». No guarda fotos. Si falla el registro, la carga igual responde.
+const INC_H_RCH = ['ID', 'FECHA', 'ESTABLECIMIENTO', 'SITIO', 'QUIEN', 'ORIGEN', 'ACCION', 'EQUIPO', 'NRO', 'INVENTARIO', 'PLANTA', 'SECTOR', 'UBICACION', 'CODIGO', 'MOTIVO', 'CHOCA_CON', 'ESTADO', 'VISTO'];
+function incRchHoja_() {
+  const ss = pInc_(); let sh = ss.getSheetByName('RECHAZOS_INC'); if (sh) return sh;
+  sh = ss.insertSheet('RECHAZOS_INC');
+  encabezar_(sh, 'Cargas de equipos que no entraron', 'Lo escribe el sistema: cada alta o corrección rechazada desde «Mi establecimiento» o la app MIP, con el motivo que vio la persona. ESTADO: Pendiente · Visto (se marca desde el portal o a mano). Sin GitHub: se revisa acá.', INC_H_RCH);
+  sh.setFrozenRows(5); sh.setColumnWidth(15, 420); sh.getRange(6, 2, 2000, 1).setNumberFormat('dd/mm/yyyy hh:mm'); lista_(sh, 16, 2000, ['Pendiente', 'Visto']);
+  return sh;
+}
+function incRechazo_(res, x, quien, cod, accion, esMipyv) {
+  try {
+    if (!res || res.ok || res.duplicado || res.mensaje === 'No cambiaste nada.') return res;
+    x = x || {}; const e = x.ID ? incLeer_('EXTINTORES', INC.H_EXT).find(o => o.ID === x.ID) : null, q = e ? incEq_(e) : incEq_({ EQUIPO: x.EQUIPO });
+    const ch = res.choca ? res.choca.ID + ' · ' + (res.choca.EQUIPO === 'Extintor' ? 'puesto ' : '') + res.choca.NRO + ' · ' + [res.choca.PLANTA, res.choca.SECTOR, res.choca.UBICACION].filter(Boolean).join(' · ') : '';
+    const sh = incRchHoja_(), id = 'RCH-' + cod + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+    const o = { ID: id, FECHA: new Date(), ESTABLECIMIENTO: cod, SITIO: limpio_(x.SITIO || (e && e.SITIO)), QUIEN: quien, ORIGEN: esMipyv ? 'App MIP' : 'Mi establecimiento', ACCION: accion + (e ? ' de ' + e.ID : ''),
+      EQUIPO: q, NRO: limpio_(x.NRO_EXTINTOR), INVENTARIO: limpio_(x.NRO_INVENTARIO), PLANTA: limpio_(x.PLANTA), SECTOR: limpio_(x.SECTOR), UBICACION: limpio_(x.UBICACION),
+      CODIGO: res.codigo || '', MOTIVO: res.mensaje || res.error || 's/d', CHOCA_CON: ch, ESTADO: 'Pendiente', VISTO: '' };
+    sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, INC_H_RCH.length).setValues([INC_H_RCH.map(h => o[h] == null ? '' : o[h])]);
+    CacheService.getScriptCache().remove('inc_tablero');
+    res.registrado = id;
+  } catch (err) { try { console.error('incRechazo_: ' + err); } catch (e2) {} }
+  return res;
+}
+// Sin revisar (o todos los de los últimos 60 días, si todos = true) de un establecimiento, o de todos (cod vacío); lo más nuevo primero
+function incRechazos_(cod, todos) {
+  const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return [];
+  const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), TZ, 'yyyy-MM-dd');
+  return pTabla_(sh, INC_H_RCH.length).map(r => { const o = { fila: r.fila }; INC_H_RCH.forEach((h, i) => o[h] = r.v[i] instanceof Date ? Utilities.formatDate(r.v[i], TZ, 'yyyy-MM-dd HH:mm') : limpio_(r.v[i])); return o; })
+    .filter(o => o.ID && (!cod || o.ESTABLECIMIENTO === limpio_(cod)) && (todos ? o.FECHA >= desde : o.ESTADO !== 'Visto')).reverse();
+}
+function incRechazoVisto_(ids, quien) {
+  const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return { ok: false, mensaje: 'Todavía no hay cargas rechazadas.' };
+  const set = {}; (Array.isArray(ids) ? ids : [ids]).forEach(i => set[limpio_(i)] = true); let n = 0;
+  pTabla_(sh, INC_H_RCH.length).forEach(r => { if (set[limpio_(r.v[0])] && limpio_(r.v[16]) !== 'Visto') { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ' · ' + quien]]); n++; } });
+  CacheService.getScriptCache().remove('inc_tablero');
+  return { ok: true, marcados: n };
 }
 // ------------------------------------------------------------------ AVISO POR CORREO DE EXTINTORES CON PROBLEMAS (regla de Belén, 14/10/2026)
 // Para los lugares con CORREOS_FALLA en SITIOS_INC (por ahora HMH: Ing. Erick Velázquez, SOMI, e Ing. Ezequiel Nieto, Mantenimiento).
@@ -795,6 +848,8 @@ function incPortal_(accion, x) {
     case 'p_inc_ubic_guardar': return conLock_(() => incuGuardar_(x, quien));   // Queda acá · Mover a…
     case 'p_inc_ubic_movido': return conLock_(() => incuMovido_(x.id, quien));   // Ya lo movieron: actualiza el extintor
     case 'p_inc_ubic_lista': return incuListaHtml_();   // lista para SOMI o Mantenimiento
+    case 'p_inc_rechazos': return { ok: true, rechazos: incRechazos_(x.cod, !!x.todos) };   // cargas que no entraron (10/12/2026)
+    case 'p_inc_rechazo_visto': return conLock_(() => incRechazoVisto_(x.ids, quien));
   }
   const r = typeof incSrvPortal_ === 'function' ? incSrvPortal_(accion, x, quien) : null; if (r) return r;
   return { ok: false, error: 'Acción desconocida.' };
@@ -830,10 +885,10 @@ function incRed_(d, acc) {
     case 'i_control': return conLock_(() => x.reemplaza ? regCorregir_(cod, 'control', limpio_(x.reemplaza), !!(acc && acc.maestra), quien, () => incControlGuardar_(x, quien, cod), '', d._yo) : incControlGuardar_(x, quien, cod));   // «Corregir» desde «Mis registros» (30/11/2026)
     case 'i_resolver': if (!incSrvPuedeResolver_(acc)) return { ok: false, mensaje: 'Marcar como resuelto lo hacen SOMI, Melani o Higiene y Seguridad.' };
       return conLock_(() => incResolverFalla_(x, quien, cod));
-    case 'i_ext_editar': return conLock_(() => incExtGuardar_(Object.assign({}, x, { ESTABLECIMIENTO: cod }), quien, cod));
-    case 'i_ext_alta': if (!P.alta) return NO(esMipyv ? 'Desde la app MIP ya no se cargan extintores nuevos: los carga Macarena Schischke (Higiene y Seguridad) desde «Mi establecimiento». Avisale cuál falta.' : 'Los equipos nuevos (extintores, hidrantes y pulsadores) los cargan Higiene y Seguridad y los referentes. Si falta uno, avisale a Higiene y Seguridad.');   // ACCESOS › INCENDIO (26/11/2026)
+    case 'i_ext_editar': return incRechazo_(conLock_(() => incExtGuardar_(Object.assign({}, x, { ESTABLECIMIENTO: cod }), quien, cod)), x, quien, cod, 'Corrección', esMipyv);
+    case 'i_ext_alta': if (!P.alta) return incRechazo_(NO(esMipyv ? 'Desde la app MIP ya no se cargan extintores nuevos: los carga Macarena Schischke (Higiene y Seguridad) desde «Mi establecimiento». Avisale cuál falta.' : 'Los equipos nuevos (extintores, hidrantes y pulsadores) los cargan Higiene y Seguridad y los referentes. Si falta uno, avisale a Higiene y Seguridad.'), x, quien, cod, 'Alta', esMipyv);   // ACCESOS › INCENDIO (26/11/2026)
       if (incEq_({ EQUIPO: x.EQUIPO }) !== 'Extintor' && acc && acc.servicio) return { ok: false, codigo: 'permiso', mensaje: 'Los hidrantes y los pulsadores los agrega Higiene y Seguridad (Melani o Macarena). Vos podés hacer el control.' };   // 24/11/2026
-      return conLock_(() => incExtGuardar_(Object.assign({}, x, { ID: '', ESTABLECIMIENTO: cod }), quien, cod));
+      return incRechazo_(conLock_(() => incExtGuardar_(Object.assign({}, x, { ID: '', ESTABLECIMIENTO: cod }), quien, cod)), x, quien, cod, 'Alta', esMipyv);
   }
   const r = typeof incSrvRed_ === 'function' ? incSrvRed_(d, acc, cod, x, quien) : null; if (r) return r;
   return { ok: false, error: 'Acción desconocida.' };

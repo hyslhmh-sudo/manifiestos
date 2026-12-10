@@ -2409,6 +2409,42 @@ function incCartelCorregir(L) {
 const incCampoSector = (ph) => { const d = incDeps(F.SITIO); return d.length ? fSeg('SECTOR', 'Dependencia (sector)', d) : fInp('SECTOR', 'Sector o servicio', 'text', ph || ''); };
 const incCampoPuesto = () => '<div class="field">' + fLab('N.º de puesto (el número del cartel)', 'Solo números. Es el cartel donde va colgado el extintor, no la chapita.') + '<input data-f="NRO_EXTINTOR" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(F.NRO_EXTINTOR || '') + '" placeholder="Ej.: 12"></div>' + incEj('puesto');
 const incCampoInv = () => fInp('NRO_INVENTARIO', 'N.º de inventario (la chapita)', 'text', 'El número de la chapita patrimonial', 'Si no tiene chapita, escribí s/d') + incEj('inventario');
+// 10/12/2026 (Belén: «que cuando no permita cargar un extintor muestre por qué»): si el sistema no deja agregar o corregir un equipo
+// porque el N.º de puesto o de inventario ya lo tiene otro (Incendio.gs › incValidar_ › choca), el aviso dice cuál es y dónde está,
+// y ofrece: ver las fotos de ese equipo, volver a lo que escribiste o, si es el mismo equipo, corregir ese. Cada rechazo queda en
+// RECHAZOS_INC y Higiene y Seguridad lo ve en el portal.
+function incErrCarga(r) {
+  const box = $('miErr'); if (!box) return; const c = r && r.choca;
+  if (!c) return miErr((r && (r.mensaje || r.error)) || 'No se pudo guardar.');
+  const nom = c.EQUIPO === 'Extintor' ? 'Extintor del puesto ' + c.NRO : (c.EQUIPO === 'Hidrante' ? 'Hidrante ' : 'Pulsador ') + c.NRO;
+  const datos = c.EQUIPO === 'Extintor' ? [c.TIPO, c.AGENTE, c.CAPACIDAD_KG ? String(c.CAPACIDAD_KG).replace('.', ',') + ' kg' : '', c.NRO_INVENTARIO ? 'inventario ' + c.NRO_INVENTARIO : ''].filter(Boolean).join(' · ') : '';
+  const enLista = !!(INCX && INCX.extintores && INCX.extintores.some(e => e.ID === c.ID)), puedeCorr = enLista && !(INCX.permisos && INCX.permisos.control === false);
+  const campo = r.campo === 'NRO_INVENTARIO' ? 'el N.º de inventario' : 'el N.º de puesto';
+  box.innerHTML = '<b>⛔ ' + esc(r.mensaje) + '</b>' +
+    '<div style="margin-top:10px;background:#fff;color:#222;border-radius:8px;padding:10px;border:1px solid #E5B5B5"><b>Ya cargado: ' + esc(nom) + '</b> <span class="mu" style="font-size:12px">(' + esc(c.ID) + ')</span><br>' +
+      esc([c.PLANTA, c.SECTOR, c.UBICACION].filter(Boolean).join(' · ') || 's/d') + (datos ? '<br><span class="mu" style="font-size:13px">' + esc(datos) + '</span>' : '') + '<div id="incChocaFotos"></div></div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +
+      '<button class="btn sec" data-act="incChocaFotos" data-arg="' + esc(c.ID) + '">📷 Ver las fotos de ese equipo</button>' +
+      '<button class="btn sec" data-act="incChocaCampo" data-arg="' + esc(r.campo || 'NRO_EXTINTOR') + '">✏️ Me equivoqué: corregir ' + campo + '</button>' +
+      (puedeCorr ? '<button class="btn sec" data-act="incChocaMismo" data-arg="' + esc(c.ID) + '">🔁 Es el mismo equipo, lo cambiaron de lugar: corregir ese</button>' : '') +
+    '</div>' + (r.registrado ? '<p style="font-size:12px;margin:8px 0 0">Quedó anotado: Higiene y Seguridad lo ve en el portal.</p>' : '');
+  box.hidden = false; box.scrollIntoView({ block: 'center' });
+}
+async function incChocaFotos(id) {
+  const d = $('incChocaFotos'); if (!d) return; d.innerHTML = '<p class="mu" style="margin:8px 0 0">Cargando las fotos…</p>';
+  await incFotosTraer(id); const r = INC_FOTOS_YA[id] || {}, z = $('incChocaFotos'); if (!z) return;
+  if (r.error || !(r.fotos || []).length) { z.innerHTML = '<p class="mu" style="margin:8px 0 0">' + esc(r.error || 'Ese equipo no tiene fotos cargadas.') + '</p>'; return; }
+  z.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + r.fotos.map((f, i) => f.img ? '<img src="' + f.img + '" alt="' + esc(f.nombre) + '" data-act="incFotoGrande" data-arg="' + esc(id) + '|' + i + '" style="width:30%;min-width:90px;height:110px;object-fit:cover;border-radius:8px;border:1px solid #DDE3E6;cursor:zoom-in">' : '').join('') + '</div><p class="mu" style="font-size:12px;margin:4px 0 0">Tocá una foto para verla grande.</p>';
+}
+function incChocaCampo(campo) {
+  const i = document.querySelector('[data-f="' + campo + '"]'); const box = $('miErr'); if (box) box.hidden = true;
+  if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); if (i.select) i.select(); }
+}
+function incChocaMismo(id) {
+  const e = INCX && INCX.extintores && INCX.extintores.find(x => x.ID === id); if (!e) return miErr('No encontré ese equipo en la lista. Tocá «Actualizar la lista» y buscalo.');
+  if (!confirm('Se deja de lado lo que estabas cargando y se abre ' + incPuestoTxt(e) + ' (' + e.ID + ') para corregir su puesto, lugar y ubicación. ¿Seguimos?')) return;
+  F = { _f: 'incCorr', _e: e }; incEdit();
+}
 function incRevisar() {   // lo mismo que revisa el sistema, para avisar antes de mandar
   const n = String(F.NRO_EXTINTOR || '').trim(), inv = String(F.NRO_INVENTARIO || '').replace(/[\s.\-]/g, '');
   if (n && !/^\d{1,3}$/.test(n)) return 'El N.º de puesto lleva solo números (hasta 3): es el del cartel, no el de la chapita.';
@@ -2495,11 +2531,11 @@ async function incEditGuardar() {
   const b = document.querySelector('[data-act="incEditGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; if (Object.keys(d.fotos).length) ESPERA_MS = 180000;
   const thT = thDeExt(F._e);   // tarea de HyS que pedía revisar este equipo: se cierra sola al guardar (24/11/2026)
-  try { const r = await api('i_ext_editar', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
+  try { const r = await api('i_ext_editar', d); ESPERA_MS = antes; if (!r.ok) throw Object.assign(new Error(r.mensaje || 'No se pudo guardar.'), { r: r });
     const thC = await thCerrarAlCorregir(thT);
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Cambios guardados.</b><br>Higiene y Seguridad los va a verificar.' + (thC ? '<br>La tarea «' + esc(thT.tarea) + '» quedó cerrada.' : '') + '</div><div class="menu"><button class="big main" data-act="incLista"><b>Volver a la lista</b></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
-  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar cambios'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : x.message); }
+  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar cambios'; } x.r ? incErrCarga(x.r) : miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : x.message); }
 }
 // Marcar resuelto el problema abierto de un extintor (Incendio.gs › i_resolver): se dejan de mandar los recordatorios y se avisa el cierre
 function incResolver() { const e = F._e; F = { _f: 'incResolver', _e: e, RESOLUCION: '' }; MIV = { f: formIncResolver }; formIncResolver(); }
@@ -2552,11 +2588,11 @@ async function incAltaEqGuardar() {
   ['SITIO', 'NRO_EXTINTOR', 'PLANTA', 'SECTOR', 'UBICACION', 'TIPO', 'OBSERVACIONES'].concat(C.equipamiento.map(q => q[0])).forEach(k => d[k] = String(F[k] || '').trim());
   const b = document.querySelector('[data-act="incAltaEqGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; ESPERA_MS = 180000;
-  try { const r = await api('i_ext_alta', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
+  try { const r = await api('i_ext_alta', d); ESPERA_MS = antes; if (!r.ok) throw Object.assign(new Error(r.mensaje || 'No se pudo guardar.'), { r: r });
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>' + esc(C.nombre) + ' agregado: ' + esc(r.nro || '') + ' (' + esc(r.id) + ').</b><br>Ya está en el inventario. Higiene y Seguridad lo ve en el portal y le imprime su etiqueta QR.</div>' +
       '<div class="menu"><button class="big main" data-act="incAltaElegir"><b>Agregar otro equipo</b><span>' + esc(INCSIT) + '</span></button><button class="big" data-act="incLista"><b>Volver a la lista</b></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
-  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Agregar'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
+  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Agregar'; } x.r ? incErrCarga(x.r) : miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
 }
 async function incEditGuardarEq() {
   if (!/^\d{1,3}$/.test(String(F.NRO_EXTINTOR || '').trim())) return miErr('El N.º del cartel lleva solo números (hasta 3).');
@@ -2568,11 +2604,11 @@ async function incEditGuardarEq() {
   const b = document.querySelector('[data-act="incEditGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; if (fot.length) ESPERA_MS = 180000;
   const thT = thDeExt(F._e);   // tarea de HyS que pedía revisar este equipo: se cierra sola al guardar (24/11/2026)
-  try { const r = await api('i_ext_editar', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
+  try { const r = await api('i_ext_editar', d); ESPERA_MS = antes; if (!r.ok) throw Object.assign(new Error(r.mensaje || 'No se pudo guardar.'), { r: r });
     const thC = await thCerrarAlCorregir(thT);
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Cambios guardados.</b><br>Higiene y Seguridad los va a verificar.' + (thC ? '<br>La tarea «' + esc(thT.tarea) + '» quedó cerrada.' : '') + '</div><div class="menu"><button class="big main" data-act="incLista"><b>Volver a la lista</b></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
-  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar cambios'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : x.message); }
+  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Guardar cambios'; } x.r ? incErrCarga(x.r) : miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : x.message); }
 }
 function formIncAlta() {
   VISTA = 'mi'; vista('form'); const L = INCX.listas;
@@ -2599,11 +2635,11 @@ async function incAltaGuardar() {
   INC_FOT.forEach(f => d.fotos[f[0]] = F[f[0]]);
   const b = document.querySelector('[data-act="incAltaGuardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   const antes = ESPERA_MS; ESPERA_MS = 180000;
-  try { const r = await api('i_ext_alta', d); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.');
+  try { const r = await api('i_ext_alta', d); ESPERA_MS = antes; if (!r.ok) throw Object.assign(new Error(r.mensaje || 'No se pudo guardar.'), { r: r });
     F = null; INCX = null; vista('form');
     $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Extintor agregado: ' + esc(r.id) + ' (puesto ' + esc(d.NRO_EXTINTOR) + ').</b><br>Ya está en el inventario con sus 3 fotos. Higiene y Seguridad lo ve en el portal.</div>' +
       '<div class="menu"><button class="big main" data-act="incLista"><b>Volver a la lista</b><span>' + esc(INCSIT) + '</span></button><button class="big" data-act="inicio"><b>Volver al inicio</b></button></div>'; bar(null);
-  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Agregar'; } miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
+  } catch (x) { ESPERA_MS = antes; if (b) { b.disabled = false; b.textContent = 'Agregar'; } x.r ? incErrCarga(x.r) : miErr(x.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo con señal más estable.' : x.message); }
 }
 function incCtl(id) {
   const e = INCX.extintores.find(x => x.ID === id); if (!e) return;
@@ -3065,7 +3101,7 @@ async function incQrAbrir(id, chapa) {
 Object.assign(ACT, { qrDescartar: () => { LS.del('qr'); inicio(); } });
 Object.assign(ACT, { incFotoGrande: b => incFotoGrande(b.dataset.arg), incFotosOtraVez: b => { delete INC_FOTOS_YA[b.dataset.arg]; const box = document.getElementById('incFotosYa'); if (box && F && F._e) box.outerHTML = incFotosYa(F._e); } });
 Object.assign(ACT, { incControl: () => { F = null; INCMODO = 'control'; incLista(); }, incCargar: () => { F = null; INCMODO = 'alta'; INCSIT = ''; incLista(); }, incNovMenu: () => incNovMenu() });
-Object.assign(ACT, { incLista: () => { F = null; incLista(); }, incAct: () => incLista(true), incSit: b => { INCSIT = b.dataset.arg; incLista(); }, incCtl: b => incCtl(b.dataset.arg), incVolver: () => { F = null; incLista(); }, incGuardar: () => incGuardar(), incTodoOk: () => incTodoOk(), incAlta: () => incAlta(), incAltaGuardar: () => incAltaGuardar(), incAltaElegir: () => { F = null; incAltaElegir(); }, incAltaEq: b => incAltaEq(b.dataset.arg), incAltaEqGuardar: () => incAltaEqGuardar(), incEdit: () => incEdit(), incCorr: b => { const e = INCX.extintores.find(x => x.ID === b.dataset.arg); if (!e) return; F = { _f: 'incCorr', _e: e }; incEdit(); }, incResolver: () => incResolver(), incResolverGuardar: () => incResolverGuardar(), incEditGuardar: () => incEditGuardar(), incEditVolver: () => { const e = F && F._e; if (e) incCtl(e.ID); else incLista(); } });
+Object.assign(ACT, { incChocaFotos: b => incChocaFotos(b.dataset.arg), incChocaCampo: b => incChocaCampo(b.dataset.arg), incChocaMismo: b => incChocaMismo(b.dataset.arg), incLista: () => { F = null; incLista(); }, incAct: () => incLista(true), incSit: b => { INCSIT = b.dataset.arg; incLista(); }, incCtl: b => incCtl(b.dataset.arg), incVolver: () => { F = null; incLista(); }, incGuardar: () => incGuardar(), incTodoOk: () => incTodoOk(), incAlta: () => incAlta(), incAltaGuardar: () => incAltaGuardar(), incAltaElegir: () => { F = null; incAltaElegir(); }, incAltaEq: b => incAltaEq(b.dataset.arg), incAltaEqGuardar: () => incAltaEqGuardar(), incEdit: () => incEdit(), incCorr: b => { const e = INCX.extintores.find(x => x.ID === b.dataset.arg); if (!e) return; F = { _f: 'incCorr', _e: e }; incEdit(); }, incResolver: () => incResolver(), incResolverGuardar: () => incResolverGuardar(), incEditGuardar: () => incEditGuardar(), incEditVolver: () => { const e = F && F._e; if (e) incCtl(e.ID); else incLista(); } });
 
 function rxListo(aviso, volver) {
   vista('form'); $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Guardado.</b><br>Ya está registrado en el sistema.</div>' + (aviso ? '<div class="notice">' + esc(aviso) + ' Avisale a Higiene y Seguridad.</div>' : '') +
@@ -3161,6 +3197,7 @@ const AYG = [
   { m: 'Notas', t: 'Notas recibidas y envío y respuesta', p: ['Inicio › Notas › «Registrar una nota recibida»: fecha, número, quién la manda, asunto, si requiere respuesta y el escaneo de todas las hojas.', '«Envío y respuesta»: tocá una nota para registrar cuándo se envió y qué respondieron. Revisala una vez por semana.', 'Se abre en otra pestaña con la cuenta de Google habilitada por Higiene y Seguridad.'] },
   { m: 'Incendio', t: 'Qué hay en 7 · Incendio y quién lo usa', p: ['«Cargar equipos»: extintores, hidrantes y pulsadores nuevos. Lo usan Higiene y Seguridad (Belén y Macarena) y los referentes de otros hospitales.', '«Control mensual»: el control de cada equipo vence el 5 de cada mes. Lo hacen SOMI, Macarena y Melani. En la lista cada equipo dice «Al día · hasta…», «Controlar antes del…» (ya es el mes de controlarlo) o «Control vencido».', '«Cargar una novedad»: algo puntual (principio de incendio, alarma, uso de un extintor…) o la recorrida de seguridad. La cargan SOMI, MAREM, Melani y Macarena.', '«Informe de novedades»: lo abierto y lo resuelto.', 'HZT y sus dependencias (CAPS, Sede ex ADOS y demás lugares de la red): los extintores nuevos los carga Macarena desde «Mi establecimiento» (entrando al HZT). Javier y Paulo, con la app MIP, solo hacen el control mensual; ya no cargan extintores nuevos (desde el 27/11/2026).', 'Avisos de una sola vez: Higiene y Seguridad puede dejar una nota en rojo para una persona (BASE COMÚN › TAREAS_HYS, MODULO «Aviso», PARA con el nombre). Aparece arriba del inicio hasta que toca «Entendido» y después no vuelve a aparecer.', 'Qué puede hacer cada persona se cambia en BASE COMÚN › ACCESOS › columna INCENDIO: vacía = según el rol; «Sin altas» = no carga equipos; una lista («Control, Novedades» o «Novedades») = solo eso.'] },
   { m: 'Incendio', t: 'Control mensual', p: ['Inicio › Incendio › «Control mensual»: elegí el lugar y tocá cada equipo. El control vence el 5 de cada mes: un control hecho entre el 6 de un mes y el 5 del siguiente cubre ese período. Para arrancar, todos los equipos quedan al día hasta el 05/01/2027.', 'Contestá las 5 preguntas, marcá si tiene algún problema, revisá los vencimientos con la tarjeta (carga obligatoria; si no se lee, «No se lee») y sacá las 3 fotos: de lejos con el entorno, la tarjeta y el n.º de inventario. Contestá las 5 preguntas, marcá si tiene algún problema, revisá los vencimientos con la tarjeta (carga obligatoria; si no se lee, «No se lee») y sacá las 3 fotos: de lejos con el entorno, la tarjeta y el n.º de inventario.', 'Cada extintor tiene dos números distintos: el N.º de puesto, que es el del cartel donde va colgado (solo números, no se repite en el mismo edificio; cada edificio numera desde 1), y el N.º de inventario, que es el de la chapita patrimonial pegada en el extintor (si no tiene, s/d). No se cruzan: el sistema avisa si el puesto ya está usado, si el inventario se repite o si los dos quedaron iguales.', 'Si falta un extintor en la lista: se carga con «Cargar equipos» (si no lo tenés, avisale a Higiene y Seguridad): puesto, planta, sector, ubicación, tipo, agente, kilos, inventario, vencimiento y 3 fotos). Plantas: subsuelo, planta baja, 1er, 2do o 3er piso; Única en los CAPS de una planta; Vehículo en ambulancias. En el HSST y sus CAPS: planta baja o planta alta. En Sede ex ADOS el sector se elige de la lista de dependencias (Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental o Áreas comunes). Las fechas van entre 2020 y 2040.', 'Si algún dato está mal: abrí el extintor y tocá «✏️ Corregir los datos de este extintor». Se puede cambiar todo: puesto, lugar, planta, sector, ubicación, tipo, agente, kilos, N.º de chapa baliza, inventario, vencimientos y las 3 fotos (las fotos, solo si hay que reemplazarlas). Higiene y Seguridad lo verifica y cada cambio queda anotado con tu nombre y la fecha. Si arriba de la lista aparece el cartel amarillo «Hay extintores para corregir», tocá cada uno: el sistema encontró un N.º de puesto que no es el del cartel (por ejemplo, el de la chapita) o una planta que no está en la lista. Al guardar la corrección, el cartel desaparece solo.', 'Al abrir un extintor, arriba aparecen siempre sus «📷 Fotos guardadas» (las del alta o la última corrección): mirá que sea ese extintor y que esté en ese lugar antes de controlarlo. Tocá una foto para verla grande. Las fotos se cargan una sola vez; se reemplazan solo si el extintor cambia de lugar o si están mal (con «✏️ Corregir los datos»).', 'Arriba de la lista se cuentan los extintores de ese lugar que están al día; los hidrantes y los pulsadores se cuentan aparte.', 'En el HMH, lo que tiene problemas va en un correo a SOMI y Mantenimiento a las 6 h. «El problema ya está resuelto» lo marcan SOMI, Melani o Higiene y Seguridad.'] },
+  { m: 'Incendio', t: 'Si el sistema no deja cargar o corregir un equipo', p: ['Aparece un recuadro rojo que dice por qué. Lo más común: el N.º de puesto (cartel) o el N.º de inventario (chapita) ya lo tiene otro equipo. El recuadro muestra cuál es, dónde está y sus datos.', '«📷 Ver las fotos de ese equipo»: para comparar si es el mismo.', '«✏️ Me equivoqué»: vuelve al número para corregirlo; no se pierde nada de lo que cargaste (fotos incluidas).', '«🔁 Es el mismo equipo, lo cambiaron de lugar»: no lo cargues otra vez; se abre ese equipo para corregir su puesto, lugar y ubicación.', 'Cada carga que no entra queda anotada y Higiene y Seguridad la ve en el portal, así que no hace falta mandar captura.'] },
   { m: 'Incendio', t: 'Hidrantes y pulsadores de alarma (HMH)', p: ['En el HMH, «Control mensual» muestra también los hidrantes (🚒, número H-1, H-2…) y los pulsadores de alarma (🔔, número P-1, P-2…). Cada tipo numera su cartel desde 1.', 'Para agregar uno: «Cargar equipos» › Hidrante o Pulsador de alarma. Completá el número del cartel, planta, sector, ubicación, el tipo (hidrante interno con gabinete o externo), qué tiene (gabinete, manguera, lanza, llave; o tapa y conexión a la central) y al menos una foto (hasta 5, sacadas en el momento o elegidas del teléfono). Los cargan Belén y Macarena; las empresas y Melani no.', 'Control mensual (SOMI, Macarena o Melani; vence el 5 de cada mes): tocá el equipo. Arriba se ven sus fotos guardadas, para confirmar que es ese equipo. Si está todo bien, «✅ Todo OK» (sin fotos). Si algo está mal, contestá las 5 preguntas, marcá los problemas y sacá al menos una foto.', 'Cada hidrante y cada pulsador lleva su etiqueta QR (una sola, sin chapa baliza): al escanearla se abre su control.'] },
   { m: 'Incendio', t: 'Escanear la etiqueta QR de un extintor', p: ['Cada extintor tiene dos etiquetas con QR: una en el cilindro y otra en la chapa baliza. Escaneala con la cámara del celular y tocá el link: se abre «Mi establecimiento» directo en el control de ese extintor.', 'Si todavía no entraste, entrá con tu usuario y clave: el extintor se abre solo al entrar (hasta 30 minutos después de escanear). Si entraste con otro establecimiento, te avisa y te ofrece cambiar.', 'Si el extintor no aparece, puede estar dado de baja: avisá a Higiene y Seguridad.'] },
   { m: 'Incendio', t: 'Novedades y recorrida de seguridad', p: ['Inicio › Incendio › «Cargar una novedad» › «Recorrida de seguridad»: escribí el sector y contestá los 12 puntos (salidas, puertas cortafuego, luces de emergencia, carteles, hidrantes, alarma, extintores, material acumulado, tableros, gases, fumar, planos). Cada «No» necesita una foto.', '«Cargar una novedad» › «Algo puntual»: principio de incendio, alarma activada, olor a quemado, uso de un extintor, salida obstruida u otra. Si se usó un extintor, elegilo: queda para recargar.', '«Informe de novedades»: lo abierto y lo resuelto. Higiene y Seguridad recibe un correo con cada recorrida con problemas y cada novedad.'] },
