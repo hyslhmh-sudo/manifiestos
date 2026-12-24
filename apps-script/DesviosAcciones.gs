@@ -459,7 +459,65 @@ function instalarReporteSemanal() {
 // Entrada desde «Mi establecimiento» (acciones «m_desv_…»): DNI + clave personal con el módulo «Desvíos», o la clave de HyS
 function dacMiRed_(d) {
   const acc = acceso_(d.est, d.clave, d.dni); if (!acc.ok) return acc;
+  if (/^m_desv_sup_/.test(String(d.accion))) return dacSupRed_(d, acc);
   if (!acc.maestra && (acc.modulos || []).indexOf('Desvíos') < 0) return { ok: false, error: 'permiso', mensaje: 'No tenés asignada la supervisión de desvíos. Consultá con Higiene y Seguridad.' };
   if (d.accion === 'm_desv_supervision') return dacSupervision_();
   return { ok: false, error: 'Acción desconocida.' };
+}
+
+// ------------------------------------------------------------------ SUPLENTE DE HIGIENE Y SEGURIDAD (24/12/2026, pedido de Belén)
+// Mientras Belén está de vacaciones, la persona que recibe el aviso también puede ver los desvíos y registrar qué se hizo, desde
+// «Mi establecimiento» (HMH o HZT) › «Desvíos de Star Union». Se maneja en un solo lugar: planilla de desvíos › CONFIG ›
+// SUPLENTE_CORREO, SUPLENTE_DESDE y SUPLENTE_HASTA (los dos días incluidos). El correo tiene que ser el de su fila de ACCESOS.
+// No genera notas ni cambia la clasificación: eso queda para Higiene y Seguridad. Un cambio en CONFIG tarda hasta 5 minutos.
+function dacSupConfig_() {
+  const k = cjGet_('dac_suplente'); if (k) return k;
+  const c = {};
+  dacSS_().getSheetByName('CONFIG').getDataRange().getDisplayValues().forEach(r => { c[limpio_(r[0])] = limpio_(r[1]); });
+  const o = { correo: String(c.SUPLENTE_CORREO || '').toLowerCase(), desde: dacTxtF_(dacFecha_(c.SUPLENTE_DESDE)), hasta: dacTxtF_(dacFecha_(c.SUPLENTE_HASTA)) };
+  cjPut_('dac_suplente', o, 300);
+  return o;
+}
+// ¿Esta persona reemplaza hoy a HyS? Devuelve { hasta } o null
+function dacSuplente_(acc, est, hoy) {
+  try {
+    if (!acc || !acc.ok || acc.maestra || !acc.dni || ['HMH', 'HZT'].indexOf(limpio_(est)) < 0) return null;
+    const c = dacSupConfig_(), h = hoy || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    if (c.correo.indexOf('@') < 1 || !c.desde || !c.hasta || h < c.desde || h > c.hasta) return null;
+    const p = accesosLeer_().find(x => x.dni === acc.dni && x.activo);
+    return p && p.correo === c.correo ? { hasta: c.hasta } : null;
+  } catch (e) { return null; }
+}
+const DAC_SUP_TIPOS = ['Seguimiento en recorrida', 'Capacitación al servicio', 'Solo registro (no era un error)', 'Otra acción'];
+function dacSupRed_(d, acc) {
+  const sup = dacSuplente_(acc, d.est), x = d.datos || {}, a = String(d.accion);
+  if (!acc.maestra && !sup) return { ok: false, error: 'permiso', mensaje: 'Hoy no tenés habilitados los desvíos de Star Union. Consultá con Higiene y Seguridad.' };
+  const quien = (acc.nombre || 'Higiene y Seguridad') + ' (HyS, suplente)';
+  if (a === 'm_desv_sup_listar') {
+    const ss = dacSS_(), D = dacDatos_(ss), lim = dacTxtF_(dacMas_(new Date(), -60));
+    return { ok: true, hasta: sup ? sup.hasta : '', tipos: dacTipos_(ss).filter(t => !t.nota && DAC_SUP_TIPOS.indexOf(t.tipo) >= 0).map(t => ({ tipo: t.tipo, ayuda: t.ayuda })),
+      desvios: D.L.filter(o => !/^Cerrado/.test(o.ESTADO) || o.FECHA >= lim).reverse().map(o => ({ ID: o.ID, FECHA: o.FECHA, HORA: o.HORA, PISO: o.PISO, SERVICIO: o.SERVICIO, UBICACION: o.UBICACION, DETALLE_UBICACION: o.DETALLE_UBICACION,
+        TIPOS: o.TIPOS, RESIDUO: o.RESIDUO, DESCRIPCION: o.DESCRIPCION, CAUSA: o.CAUSA, LESION: o.LESION, OPERARIO: o.OPERARIO, GRAVEDAD: o.GRAVEDAD, ESTADO: o.ESTADO, VENCE: o.VENCE, vencido: o.vencido, nFotos: o.FOTOS.length,
+        ACCIONES: o.ACCIONES.map(z => ({ fecha: z.fecha, tipo: z.tipo, destinatario: z.destinatario, detalle: z.detalle, quien: z.quien })), ULTIMO_SEGUIMIENTO: o.ULTIMO_SEGUIMIENTO })) };
+  }
+  if (a === 'm_desv_sup_fotos') {   // la carpeta de fotos es privada: las manda el sistema, reducidas
+    const o = dacDatos_().L.find(z => z.ID === limpio_(x.id)); if (!o) return { ok: false, mensaje: 'No encontré ese desvío.' };
+    return { ok: true, fotos: o.FOTOS.slice(0, 5).map(u => (u.match(/[-\w]{25,}/) || [''])[0]).filter(Boolean).map(incFotoChica_).filter(Boolean) };
+  }
+  try { CacheService.getScriptCache().remove('dac_avisos'); } catch (e) {}
+  if (a === 'm_desv_sup_accion') {
+    if (DAC_SUP_TIPOS.indexOf(limpio_(x.tipo)) < 0) return { ok: false, mensaje: 'Elegí qué se hizo.' };
+    if (!limpio_(x.detalle)) return { ok: false, mensaje: 'Contá en pocas palabras qué se hizo.' };
+    return conLock_(() => dacAccion_({ ids: [limpio_(x.id)], tipo: x.tipo, detalle: x.detalle }, quien));
+  }
+  if (a === 'm_desv_sup_verificar') return conLock_(() => dacSeguimiento_({ ids: [limpio_(x.id)], resultado: x.resultado, obs: x.obs }, quien, 'HyS'));
+  return { ok: false, error: 'Acción desconocida.' };
+}
+// Prueba (solo lee): quién es el suplente, y qué días entra
+function probarSuplenteDesvios() {
+  CacheService.getScriptCache().removeAll(['dac_suplente', 'accesos']);
+  const c = dacSupConfig_(), p = accesosLeer_().find(x => x.correo === c.correo) || {}, acc = { ok: true, dni: p.dni };
+  Logger.log(JSON.stringify({ config: c, persona: p.nombre || 'NO ESTÁ EN ACCESOS', activo: !!p.activo, dias: ['2027-01-15', '2027-01-16', '2027-02-28', '2027-03-01'].map(h => h + ': ' + (dacSuplente_(acc, 'HMH', h) ? 'entra' : 'no entra')), hoy: dacSuplente_(acc, 'HMH') ? 'entra' : 'no entra' }));
+  const r = dacSupRed_({ accion: 'm_desv_sup_listar', est: 'HMH' }, { ok: true, maestra: true }), f = r.desvios.find(o => o.nFotos);
+  Logger.log(JSON.stringify({ desvios: r.desvios.length, abiertos: r.desvios.filter(o => !/^Cerrado/.test(o.ESTADO)).map(o => o.ID), tipos: r.tipos.map(t => t.tipo), fotosDe: f && f.ID, fotos: f ? dacSupRed_({ accion: 'm_desv_sup_fotos', datos: { id: f.ID } }, { ok: true, maestra: true }).fotos.map(u => u.length) : [] }));
 }
