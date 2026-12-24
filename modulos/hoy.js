@@ -131,14 +131,17 @@ const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la instit
 // Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea, si es del mismo módulo y del mismo hospital. Ante la duda queda como tarea aparte.
 const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
 
+// El agua de un lugar está en una sola tarea, la del paso que toca: lo que hable del muestreo puede estar en la de los tanques
+const HOY_JUNTAS = { mue: ['mue', 'tan', 'tinv'], tan: ['tan', 'tinv'] };
 function hoyTareas(H) {
   const conDias = new Set(H.filter(x => x.g === 'ret' && x.dias).map(x => hoyCod(x) + '|' + x.s)); H = H.filter(x => !(x.g === 'ret' && !x.dias && conDias.has(hoyCod(x) + '|' + x.s)));   // un renglón por sitio
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
   const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
   resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', x.regla || '', x));
   const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
+  const donde = (g, x) => (HOY_JUNTAS[g] || [g]).map(y => busca(y, x)).find(Boolean);
   const quedan = [];
-  plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
+  plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && donde(r[0], x)); if (a) donde(a[0], x).P.push(x); else quedan.push(x); });
   quedan.forEach(x => meter('plan', x.dep === 'inst' && x.resp ? hoyCod(x) + '·' + hoyQuien(x.resp) : x.id, x));
   sr.forEach(x => { const z = G['na|']; if (z && (x.que || []).every(q => /agua|apta|muestr|tanque|grifer/i.test(q)) && z.L.some(y => y.col === x.col)) { z.P.push(x); z.sr = true; } else meter('sr', '', x); });
   return Object.values(G).map(z => { const D = HOY_G[z.g], red = z.k.split('|')[1], T = z.L.concat(z.P);
@@ -151,7 +154,7 @@ const HOY_REGLA = { 'RES-03': 'cert', 'RES-07': 'ret', 'AGU-01': 'na', 'AGU-02':
 function hoyReglas(H) {
   return (GESD.hallazgos || []).filter(h => h.ESTADO === 'Sugerido').map(h => {
     const r = (/^[A-Z]{3}-\d{2}/.exec(h.REFERENCIA_ORIGEN || '') || [''])[0], g = HOY_REGLA[r];
-    if (g && H.some(y => y.g === g && (y.n === 'er' || y.n === 'wa') && hoyCod(y) === h.ESTABLECIMIENTO)) return null;
+    if (g && H.some(y => (HOY_JUNTAS[g] || [g]).indexOf(y.g) >= 0 && (y.n === 'er' || y.n === 'wa') && hoyCod(y) === h.ESTABLECIMIENTO)) return null;
     const eje = TC_EJES.find(e => e[0] === String(h.MODULO || '').split(' ')[0]);
     return { g: 'reg', regla: r || h.ID, n: 'wa', dep: 'hys', col: '', cod: h.ESTABLECIMIENTO, mod: String(h.MODULO || 'Gestión'), que: h.DESCRIPCION, t: h.ESTABLECIMIENTO + ' · ' + tcCorto(h.DESCRIPCION, 140), h: eje ? eje[3] : '#ges/hallazgos', fecha: '' };
   }).filter(Boolean);
