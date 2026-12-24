@@ -92,7 +92,7 @@ const HOY_G = {
   tan: { o: 7, dep: 'hys', t: L => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes del muestreo.'; } },
   inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
   incx: { o: 9, dep: 'inst', t: L => 'Resolver ' + hoyPl(L.length, 'problema', 'problemas') + ' de extintores y equipos de incendio', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
-  desv: { o: 10, dep: 'hys', t: () => 'Verificar los desvíos del recorrido de residuos', d: L => hoyLista(L.map(x => x.t)) + '.' },
+  desv: { o: 10, dep: 'hys', t: () => 'Verificar los desvíos del recorrido de residuos', d: L => L.map(x => String(x.t).split(' · ')[0].replace(' (se repiten o persisten)', '')).join('; ') + '.' },
   nov: { o: 11, dep: 'inst', t: () => 'Resolver las novedades de residuos', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   coc: { o: 12, dep: 'inst', t: () => 'Pedir los carnets y libretas de cocina que faltan', d: L => L.map(x => hoyCod(x) + ': ' + x.t).join('; ') + '.' },
   pla: { o: 13, dep: 'hys', t: L => 'Cerrar ' + hoyPl(L.length, 'caso de plagas', 'casos de plagas'), d: L => hoyLista(L.map(x => x.t), 2) + '.' },
@@ -102,17 +102,17 @@ const HOY_G = {
   inf: { o: 17, dep: 'inst', t: () => 'Renovar mediciones y RGRL', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.t), 3) + '.' },
   doc: { o: 18, t: L => 'Renovar ' + hoyPl(L.length, 'documento', 'documentos'), d: L => hoyLista(L.map(x => (hoyCod(x) ? hoyCod(x) + ': ' : '') + x.t), 3) + '.' },
   aud: { o: 19, dep: 'hys', t: L => 'Verificar ' + hoyPl(L.length, 'auditoría interna', 'auditorías internas'), d: L => hoyLista(L.map(hoyCod)) + '.' },
-  tinv: { o: 20, dep: 'hys', t: L => 'Cargar el inventario de tanques de ' + hoyLista(L.map(hoyCod)), d: () => 'Sin inventario no se sabe qué tanque hay que limpiar.' },
+  tinv: { o: 20, dep: 'hys', t: L => 'Cargar el inventario de tanques del ' + hoyLista(L.map(hoyCod)), d: () => 'Sin inventario no se sabe qué tanque hay que limpiar.' },
   err: { o: 21, dep: 'hys', t: () => 'No se pudo leer el libro de agua', d: () => 'Los análisis no se muestran. Tocá «Actualizar».' },
   sr: { o: 22, dep: 'hys', t: L => 'Asignar responsable a ' + hoyPl(hoySuma(L), 'acción', 'acciones') + ' del plan', d: L => hoyLista(L.map(hoyCod)) + '.' },
   otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
-  eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista(L.map(x => x.s)) + '.' },
+  eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista([].concat.apply([], L.map(x => String(x.s || '').split(/,\s*/)))) + '.' },
   sug: { o: 25, dep: 'hys', t: L => 'Decidir ' + hoyPl(L.length, 'sugerido', 'sugeridos') + ' del sistema', d: () => 'Confirmar crea la acción; descartar pide un motivo.' },
   val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' }
 };
 const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la institución';
-// Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea (si es del mismo hospital)
-const HOY_ABS = [['ext', /recarg|extintor/i], ['cert', /certificado/i], ['ret', /manifiesto/i], ['coc', /carnet|libreta/i], ['dos', /dos[ií]metr|informe de dosis/i], ['tan', /limpi.*tanque|tanque.*limpi/i], ['mue', /muestreo/i], ['na', /no apta/i]];
+// Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea, si es del mismo módulo y del mismo hospital. Ante la duda queda como tarea aparte.
+const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
 
 function hoyTareas(H) {
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
@@ -120,7 +120,7 @@ function hoyTareas(H) {
   resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', '', x));
   const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
   const quedan = [];
-  plan.forEach(x => { const a = HOY_ABS.find(r => r[1].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
+  plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
   quedan.forEach(x => meter('plan', x.dep === 'inst' && x.resp ? hoyCod(x) + '·' + hoyQuien(x.resp) : x.id, x));
   sr.forEach(x => { const z = G['na|']; if (z && (x.que || []).every(q => /agua|apta|muestr|tanque|grifer/i.test(q)) && z.L.some(y => y.col === x.col)) { z.P.push(x); z.sr = true; } else meter('sr', '', x); });
   return Object.values(G).map(z => { const D = HOY_G[z.g], red = z.k.split('|')[1], T = z.L.concat(z.P);
@@ -163,7 +163,8 @@ function hoyPintar(ctx) {
 function lugFilas(cod) {
   const nom = {}, F = {}, caps = (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod);
   caps.forEach(c => c.nombres.forEach(n => nom[tcNorm(n)] = c.nombres[0]));
-  const f = (s, caps) => { s = String(s || cod).split(' · ')[0].trim(); const k = tcNorm(s), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k), kk = central ? '' : tcNorm(nom[k] || s); return F[kk] = F[kk] || { s: central ? cod : nom[k] || s, central: central, caps: !!nom[k] || tcEsCaps(s) || caps }; };
+  // El mismo lugar se escribe distinto en cada libro («Salud Mental · CIT» y «CIT»; «Centro Ocupacional Hilando Caminos» e «Hilando Caminos»)
+  const f = (s, caps) => { s = String(s || cod).trim(); const p = s.split(' · '), k = tcNorm(p[0] === cod ? cod : p[p.length - 1]).replace(/^centro (ocupacional|de rehabilitacion) /, '').replace(/ trelew$/, ''), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k), kk = central ? '' : tcNorm(nom[k] || k); return F[kk] = F[kk] || { s: central ? cod : nom[k] || s, central: central, caps: !!nom[k] || tcEsCaps(s) || caps }; };
   caps.forEach(c => f(c.nombres[0], true));
   const E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null;
   (E && E.sitios || []).forEach(s => { const x = f(s.sitio); if (s.dias != null && (x.dias == null || s.dias < x.dias)) { x.dias = s.dias; x.atr = s.atrasado; } });
@@ -181,7 +182,7 @@ async function lugares() {
   const orden = ['HMH', 'HZT', 'HSST'], E = estActivos().sort((a, b) => (orden.indexOf(a.cod) + 9) % 9 - (orden.indexOf(b.cod) + 9) % 9);
   marco('#est', '<div class="cab"><div><h1>Lugares</h1><span class="mu peq">Los tres hospitales y sus CAPS. Tocá un lugar para ver la ficha del hospital.</span></div></div>' + E.map(e => { const L = lugFilas(e.cod);
     return '<section class="card tabla lgT"><div class="sec-tit" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>' + esc(e.nombre) + '</h2><span class="mu peq">' + Number(e.trabajadores || 0).toLocaleString('es-AR') + ' trabajadores · <a href="#ficha/' + encodeURIComponent(e.cod) + '"><b>Abrir la ficha</b></a></span></div>' +
-      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (x.ext == null ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
+      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (!x.ext ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
     '<p class="mu peq" style="margin:0">s/d: no hay ningún dato cargado de ese lugar. Los otros ' + (RES.filas.length - E.length) + ' establecimientos de la provincia siguen guardados: están en <a href="#est/provincia">la matriz provincial</a> y en Capacitaciones.</p>');
   document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod));
 }

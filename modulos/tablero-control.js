@@ -209,7 +209,7 @@ function tcHallazgos(ctx) {
   // 11 · Plan de acción (desde el 09/11/2026 lee el Plan de acción, #ges, en lugar de los planes de cada informe) y auditorías para verificar
   if (tcGesListo()) {
     const pc = {}, depA = a => a.resp ? (tcEsHys(a.resp) ? 'hys' : 'inst') : 'hys';
-    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), xp = { id: a.id, cod: a.cod, que: a.que, resp: a.resp, donde: a.donde }, x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, srL: [], ver: 0, eleva: 0, hys: 0 };
+    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), xp = { id: a.id, cod: a.cod, que: a.que, resp: a.resp, donde: a.donde, mod: a.modulo }, x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, srL: [], ver: 0, eleva: 0, hys: 0 };
       if (a.verificar) { x.ver++; return; }
       x.t++; if (depA(a) === 'hys') x.hys++; if (!a.resp) { x.sr++; x.srL.push((a.modulo || '') + ' ' + a.que); } if (a.sinRespuesta) x.eleva++;
       // 24/11/2026: una línea por acción vencida o que vence esta semana (antes una sola línea «2 acciones vencidas de 12», que el gráfico por eje contaba como 1)
