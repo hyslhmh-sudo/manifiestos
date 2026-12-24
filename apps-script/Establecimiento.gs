@@ -28,7 +28,9 @@ const MI_H = {
   PLAGAS_REGISTROS: ['ID', 'CASO', 'FECHA', 'TIPO', 'ESTABLECIMIENTO', 'SITIO', 'SECTOR', 'ACCIONES', 'QUIMICO', 'PRODUCTO', 'RESULTADO', 'DECISION', 'PROXIMA_REVISION', 'ARCHIVO', 'CARGO', 'CARGADO', 'OBSERVACIONES'],
   AGUA_INSPECCIONES: ['ID', 'FECHA', 'ESTABLECIMIENTO', 'SITIO', 'CODIGO_TANQUE', 'TAPA', 'FISURAS', 'OXIDO', 'SEDIMENTO', 'OLOR_TURBIDEZ', 'FLOTANTE_OK',
     'VENTILACION_MALLA', 'INSECTOS', 'ACCESO_SEGURO', 'CLORO_MG_L', 'RESULTADO', 'PROXIMA_INSPECCION', 'FOTOS', 'QUIEN', 'CARGADO', 'OBSERVACIONES'],   // mismas columnas que mipyv/Tanques_MIPyV.gs
-  DOCUMENTOS_EST: ['ID', 'ESTABLECIMIENTO', 'TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'ARCHIVO', 'CARGO', 'CARGADO', 'ESTADO', 'OBSERVACIONES', 'FECHA_VENCIMIENTO']
+  DOCUMENTOS_EST: ['ID', 'ESTABLECIMIENTO', 'TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'ARCHIVO', 'CARGO', 'CARGADO', 'ESTADO', 'OBSERVACIONES', 'FECHA_VENCIMIENTO',
+    'LUGAR', 'PUNTO_LEGAJO'],   // legajo técnico (24/12/2026): LUGAR = CAPS (vacío: el hospital); PUNTO_LEGAJO = punto de la guía (1 a 13; con letra si tiene partes, p. ej. 7a)
+  LEGAJO_TECNICO: ['CODIGO', 'LUGAR', 'PUNTO', 'NOMBRE', 'APLICA', 'RESPONSABLE', 'OBSERVACIONES', 'ACTUALIZADO']
 };
 const MI_AYUDA = {
   AGUA_LIMPIEZAS: 'Una fila por limpieza de tanque o cisterna. La carga la app «Mi establecimiento» con la foto del formulario F-AGU-01 firmado.',
@@ -36,7 +38,8 @@ const MI_AYUDA = {
   AGUA_INSPECCIONES: 'Relevamiento de estado de cada tanque o cisterna cada 6 meses (POE de limpieza: inspección visual semestral). Lo cargan la app MIP (red Trelew) y «Mi establecimiento».',
   PLAGAS_CASOS: 'Un caso por aparición de plaga. Se cierra con dos revisiones seguidas sin actividad.',
   PLAGAS_REGISTROS: 'Intervenciones, seguimientos de eficacia y recorridas preventivas, con la foto del formulario F-PLG-02, 03 o 04.',
-  DOCUMENTOS_EST: 'Manuales, guías, POE, protocolos y PTS propios de cada establecimiento. Para reemplazar uno, cargar la versión nueva: la anterior queda como «Reemplazado».'
+  DOCUMENTOS_EST: 'Manuales, guías, POE, protocolos y PTS propios de cada establecimiento. Para reemplazar uno, cargar la versión nueva: la anterior queda como «Reemplazado». LUGAR: solo si es de un CAPS. PUNTO_LEGAJO: punto del legajo técnico.',
+  LEGAJO_TECNICO: 'Legajo técnico de cada lugar (Portal HyS › Lugares › ficha): solo lo que cambia. LUGAR vacío = el hospital; si no, el CAPS. PUNTO: 1 a 13 de la guía (p. ej. 13 = ascensores). APLICA: Sí o No. RESPONSABLE: quién lo mantiene al día.'
 };
 
 // ------------------------------------------------------------------ Hojas y utilidades
@@ -54,10 +57,15 @@ function miHoja_(nombre) {
 const miF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
 function miLeer_(nombre) {
   const sh = miHoja_(nombre), H = MI_H[nombre], n = sh.getLastRow() - 5; if (n < 1) return [];
-  return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = miF_(r[j])); return o; }).filter(o => o[H[0]]);
+  return sh.getRange(6, 1, n, Math.min(H.length, sh.getMaxColumns())).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = miF_(r[j])); return o; }).filter(o => o[H[0]]);
 }
 function miAgregar_(nombre, o) { const sh = miHoja_(nombre), H = MI_H[nombre]; sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, H.length).setValues([H.map(h => o[h] == null ? '' : o[h])]); }
 function miCambiar_(nombre, fila, o) { const sh = miHoja_(nombre), H = MI_H[nombre]; Object.keys(o).forEach(k => { const j = H.indexOf(k); if (j >= 0) sh.getRange(fila, j + 1).setValue(o[k]); }); }
+// Columnas agregadas al final de una hoja que ya existía: escribe solo los encabezados que faltan (24/12/2026)
+function miEncabezar_(nombre) {
+  const sh = miHoja_(nombre), H = MI_H[nombre]; if (sh.getMaxColumns() < H.length) sh.insertColumnsAfter(sh.getMaxColumns(), H.length - sh.getMaxColumns());
+  sh.getRange(5, 1, 1, H.length).getValues()[0].forEach((v, j) => { if (String(v).trim() === '') sh.getRange(5, j + 1).setValue(H[j]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0D313F'); });
+}
 const miHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 const miSumarMeses_ = (f, m) => { if (!f) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
 const miDias_ = f => f ? Math.round((new Date(f + 'T12:00:00') - new Date(miHoy_() + 'T12:00:00')) / 864e5) : null;
@@ -281,13 +289,14 @@ function miDocumento_(cod, x, quien) {
   if (!x.TITULO) return { ok: false, mensaje: 'Falta el título.' };
   const url = x.url || miArchivo_(cod, 'Documentos propios', x.TEMA || 'Otro', Object.assign({ nombre: (x.CODIGO || x.TIPO || 'Documento') }, x.archivo || {}));
   if (!url) return { ok: false, mensaje: 'Falta el archivo (PDF o foto).' };
-  const G = miGrupo_(cod), D = miLeer_('DOCUMENTOS_EST');
-  // Si hay uno vigente con el mismo código o el mismo título, queda reemplazado
-  D.filter(d => G.cods.indexOf(d.ESTABLECIMIENTO) >= 0 && d.ESTADO === 'Vigente' && ((x.CODIGO && d.CODIGO === x.CODIGO) || d.TITULO === x.TITULO))
+  miEncabezar_('DOCUMENTOS_EST');
+  const G = miGrupo_(cod), D = miLeer_('DOCUMENTOS_EST'), lugar = String(x.LUGAR || '').trim();
+  // Si hay uno vigente del mismo lugar con el mismo código o el mismo título, queda reemplazado
+  D.filter(d => G.cods.indexOf(d.ESTABLECIMIENTO) >= 0 && d.ESTADO === 'Vigente' && d.LUGAR === lugar && ((x.CODIGO && d.CODIGO === x.CODIGO) || d.TITULO === x.TITULO))
     .forEach(d => miCambiar_('DOCUMENTOS_EST', d.fila, { ESTADO: 'Reemplazado' }));
   const id = miId_('DOC', G.dueno, D, 'ID');
   miAgregar_('DOCUMENTOS_EST', { ID: id, ESTABLECIMIENTO: G.dueno, TEMA: x.TEMA || 'Otro', TIPO: x.TIPO || 'Otro', CODIGO: x.CODIGO || '', TITULO: x.TITULO, VERSION: x.VERSION || '', FECHA_VIGENCIA: x.FECHA_VIGENCIA || '',
-    ARCHIVO: url, CARGO: quien, CARGADO: miHoy_(), ESTADO: 'Vigente', OBSERVACIONES: x.OBSERVACIONES || '', FECHA_VENCIMIENTO: x.FECHA_VENCIMIENTO || '' });
+    ARCHIVO: url, CARGO: quien, CARGADO: miHoy_(), ESTADO: 'Vigente', OBSERVACIONES: x.OBSERVACIONES || '', FECHA_VENCIMIENTO: x.FECHA_VENCIMIENTO || '', LUGAR: lugar, PUNTO_LEGAJO: x.PUNTO_LEGAJO || '' });
   CacheService.getScriptCache().remove('p_tablero');
   return { ok: true, id: id, url: url };
 }
@@ -375,7 +384,8 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
   // Tareas que asigna HyS con plazo (BASE COMÚN › TAREAS_HYS, 03/11/2026): «Urgente» para la persona de PARA
   try { thPendientes_(G, P); } catch (e) {}
   const orden = { er: 0, wa: 1, ok: 2 }; P.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
-  const docs = de(miLeer_('DOCUMENTOS_EST')).filter(d => d.ESTADO === 'Vigente').map(d => ({ id: d.ID, tema: d.TEMA, tipo: d.TIPO, codigo: d.CODIGO, titulo: d.TITULO, version: d.VERSION, vigencia: d.FECHA_VIGENCIA, vence: d.FECHA_VENCIMIENTO, url: d.ARCHIVO, cargado: d.CARGADO }));
+  const docs = de(miLeer_('DOCUMENTOS_EST')).filter(d => d.ESTADO === 'Vigente' && d.PUNTO_LEGAJO !== 'L')   // el legajo armado tiene datos personales: solo en el portal
+    .map(d => ({ id: d.ID, tema: d.TEMA, tipo: d.TIPO, codigo: d.CODIGO, titulo: d.TITULO, version: d.VERSION, vigencia: d.FECHA_VIGENCIA, vence: d.FECHA_VENCIMIENTO, url: d.ARCHIVO, cargado: d.CARGADO }));
   const E = pBC_().getSheetByName('ESTABLECIMIENTOS'), EH = E.getRange(5, 1, 1, E.getLastColumn()).getValues()[0].map(String), ef = pTabla_(E, EH.length).find(r => limpio_(r.v[0]) === G.dueno), ev = c => ef && EH.indexOf(c) >= 0 ? limpio_(ef.v[EH.indexOf(c)]) : '';
   const carpeta = ev('CARPETA'), rapido = !!(op && op.portal), F = rapido ? { lista: [] } : miFormularios_(), CT = rapido ? { lista: [] } : miContratos_();
   // 03/11/2026 (Belén): muestreos del laboratorio provincial (DPSB) de la red del establecimiento, los mismos del portal

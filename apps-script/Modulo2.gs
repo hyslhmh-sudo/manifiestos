@@ -85,7 +85,7 @@ function moverAModuloDocumentos() {
 // Vista de toda la red, carga y corrección desde el portal (misma hoja DOCUMENTOS_EST y misma carpeta que «Mi establecimiento»),
 // y avisos de vencimiento para el tablero. El vencimiento es un dato que se carga (FECHA_VENCIMIENTO); si no tiene, no avisa.
 const DOCEST_TEMAS = ['Residuos', 'Agua', 'Plagas', 'Seguridad', 'Cocina', 'Otro'];
-const DOCEST_TIPOS = ['Manual', 'Guía', 'POE', 'Protocolo', 'PTS', 'Plan', 'Instructivo', 'Otro'];
+const DOCEST_TIPOS = ['Manual', 'Guía', 'POE', 'Protocolo', 'PTS', 'Plan', 'Instructivo', 'Registro', 'Otro'];
 const DOCEST_AVISO_DIAS = 60;
 function docEstEstado_(d, hoy) {
   if (!regVivo_(d)) return 'anulado';
@@ -98,15 +98,16 @@ function docEstEstado_(d, hoy) {
 function docEstLista_() {
   const hoy = miHoy_(), E = pEstablecimientos_().filas.map(f => ({ cod: limpio_(f.v[0]), nombre: limpio_(f.v[1]), tipo: limpio_(f.v[3]), area: limpio_(f.v[4]) })).filter(e => e.cod);
   const docs = miLeer_('DOCUMENTOS_EST').map(d => ({ id: d.ID, cod: d.ESTABLECIMIENTO, tema: d.TEMA, tipo: d.TIPO, codigo: d.CODIGO, titulo: d.TITULO, version: d.VERSION, vigencia: d.FECHA_VIGENCIA,
-    vence: d.FECHA_VENCIMIENTO || '', url: d.ARCHIVO, cargo: d.CARGO, cargado: d.CARGADO, obs: d.OBSERVACIONES, estado: docEstEstado_(d, hoy) }));
-  return { ok: true, hoy: hoy, documentos: docs, establecimientos: E, temas: DOCEST_TEMAS, tipos: DOCEST_TIPOS, avisoDias: DOCEST_AVISO_DIAS };
+    vence: d.FECHA_VENCIMIENTO || '', url: d.ARCHIVO, cargo: d.CARGO, cargado: d.CARGADO, obs: d.OBSERVACIONES, lugar: d.LUGAR, punto: d.PUNTO_LEGAJO, estado: docEstEstado_(d, hoy) }));
+  return { ok: true, legajo: legajoLeer_(), nte: legajoNte_(), hoy: hoy, documentos: docs, establecimientos: E, temas: DOCEST_TEMAS, tipos: DOCEST_TIPOS, avisoDias: DOCEST_AVISO_DIAS };
 }
 // Alta (con archivo) o corrección (ID_EDITAR) de cualquier establecimiento
 function docEstGuardar_(x) {
   const cod = limpio_(x.cod), quien = 'Higiene y Seguridad (portal)'; if (!cod || !est_(cod)) return { ok: false, mensaje: 'Elegí el establecimiento.' };
   if (!limpio_(x.TITULO)) return { ok: false, mensaje: 'Falta el nombre completo del documento.' };
-  const ep = docSoloPdf_(x.archivo); if (ep) return { ok: false, mensaje: ep };
+  const ep = x.PUNTO_LEGAJO ? '' : docSoloPdf_(x.archivo); if (ep) return { ok: false, mensaje: ep };   // legajo técnico: también fotos de la hoja firmada (hasta 5)
   if (x.FECHA_VIGENCIA && x.FECHA_VENCIMIENTO && x.FECHA_VENCIMIENTO < x.FECHA_VIGENCIA) return { ok: false, mensaje: 'El vencimiento es anterior a la vigencia: revisá las fechas.' };
+  if (x.url && !/^https:\/\/(docs|drive)\.google\.com\//.test(x.url)) return { ok: false, mensaje: 'El enlace tiene que ser de Google Drive.' };
   const r = x.ID_EDITAR ? regEditar_(cod, 'DOCUMENTOS_EST', 'ID', x.ID_EDITAR, true, x, quien) : miDocumento_(cod, x, quien);
   CacheService.getScriptCache().remove('p_tablero');
   return r;
@@ -124,6 +125,83 @@ function docEstAnular_(x) {
   CacheService.getScriptCache().remove('p_tablero');
   return { ok: true };
 }
+// ------------------------------------------------------------------ Legajo técnico (24/12/2026; Belén: «en lugares, intentar armar una estructura para legajo tec»)
+// Los documentos van a DOCUMENTOS_EST, con LUGAR y PUNTO_LEGAJO. BASE COMÚN › LEGAJO_TECNICO guarda solo lo que cambia en un lugar:
+// si el punto no corresponde (APLICA = No), quién es el responsable y observaciones. Se puede escribir a mano. La lista de puntos está en modulos/legajo.js.
+function legajoLeer_() {
+  if (!pBC_().getSheetByName('LEGAJO_TECNICO')) return [];   // se crea con el primer cambio
+  return miLeer_('LEGAJO_TECNICO').map(f => ({ cod: f.CODIGO, lugar: f.LUGAR, punto: f.PUNTO, aplica: f.APLICA, resp: f.RESPONSABLE, obs: f.OBSERVACIONES }));
+}
+function legajoGuardar_(x) {
+  const cod = limpio_(x.cod), lugar = limpio_(x.lugar), punto = limpio_(x.punto); if (!cod || !est_(cod)) return { ok: false, mensaje: 'Elegí el establecimiento.' };
+  if (!/^\d{1,2}[a-d]?$/.test(punto)) return { ok: false, mensaje: 'Falta el punto del legajo.' };
+  const o = { CODIGO: cod, LUGAR: lugar, PUNTO: punto, NOMBRE: limpio_(x.nombre), APLICA: /^no$/i.test(limpio_(x.APLICA)) ? 'No' : 'Sí', RESPONSABLE: limpio_(x.RESPONSABLE), OBSERVACIONES: limpio_(x.OBSERVACIONES), ACTUALIZADO: miHoy_() };
+  const f = miLeer_('LEGAJO_TECNICO').find(r => r.CODIGO === cod && r.LUGAR === lugar && r.PUNTO === punto);
+  if (f) miCambiar_('LEGAJO_TECNICO', f.fila, o); else miAgregar_('LEGAJO_TECNICO', o);
+  const log = ['APLICA', 'RESPONSABLE', 'OBSERVACIONES'].filter(k => String(f ? f[k] : '') !== o[k]).map(k => [new Date(), 'LEGAJO_TECNICO', cod, k + ' · ' + (lugar || cod) + ' · punto ' + punto, f ? f[k] : '', o[k], 'Portal HyS']);
+  if (log.length) pHistorial_(pBC_(), log);
+  return { ok: true };
+}
+// Última NTE generada por el sistema para cada hospital (la guarda Riesgos.gs › nteGenerar_)
+function legajoNte_() {
+  const o = {}; try { const p = PropertiesService.getScriptProperties(); ['HMH', 'HZT', 'HSST'].forEach(c => { const u = JSON.parse(p.getProperty('NTE_' + docCodEst_(nteGrupo_(c).duenio)) || 'null'); if (u) o[c] = { fecha: u.fecha, codigo: u.codigo, url: u.url }; }); } catch (e) {}
+  return o;
+}
+// «Armar legajo» (24/12/2026; Belén: «un botón que diga armar legajo para que junte toda la info y la arme en un doc editable e imprimible», con cada
+// informe inserto en su anexo). El portal junta los datos y pide, en orden: legajoCrear_ (tapa e índice), legajoAnexar_ (un tramo por vez, así no se
+// corta por tiempo) y legajoCerrar_ (lo anota en DOCUMENTOS_EST con PUNTO_LEGAJO = L). Un PDF no se puede insertar en un documento de Google: el portal
+// lo convierte en imágenes, página por página (legajoArchivo_ le pasa el archivo). Cada armado es un documento nuevo; el anterior no se toca.
+const LEGAJO_CARPETA = 'Legajo técnico', LEGAJO_MAX = 25 * 1024 * 1024;
+function legajoDir_(cod) { const d = docCarpetaEst_(cod) || audCarpetaEst_(cod); if (!d) throw new Error('El establecimiento no tiene carpeta en ESTABLECIMIENTOS › CARPETA.'); return carpeta_(d, LEGAJO_CARPETA); }
+function legajoDoc_(id) {   // solo se escribe en documentos que están en una carpeta «Legajo técnico»
+  const p = DriveApp.getFileById(String(id || '')).getParents(); if (!p.hasNext() || p.next().getName() !== LEGAJO_CARPETA) throw new Error('Ese documento no es un legajo armado por el sistema.');
+  return DocumentApp.openById(id);
+}
+function legajoTabla_(b, filas, anchos) {   // rápida: da formato a la tabla entera y no celda por celda (los listados pueden tener cientos de renglones)
+  if (!filas || !filas.length) return;
+  const t = b.appendTable(filas.map(f => f.map(c => String(c == null || c === '' ? ' ' : c)))), A = DocumentApp.Attribute, a = {}, h = {};
+  a[A.FONT_FAMILY] = INF2.FUENTE; a[A.FONT_SIZE] = 8.5; a[A.FOREGROUND_COLOR] = INF2.TEXTO; a[A.BOLD] = false; h[A.FOREGROUND_COLOR] = '#FFFFFF'; h[A.BOLD] = true;
+  t.editAsText().setAttributes(a); t.setBorderColor(INF2.GRIS).setBorderWidth(0.5);
+  const r = t.getRow(0); r.editAsText().setAttributes(h); for (let j = 0; j < r.getNumCells(); j++) { r.getCell(j).setBackgroundColor(INF2.AZUL); if (anchos && anchos[j]) t.setColumnWidth(j, anchos[j]); }
+  infEst_(b.appendParagraph(''), 6, INF2.TEXTO, false);
+}
+function legajoBloques_(b, L) {
+  (L || []).forEach(o => {
+    if (o.t === 'anexo') { b.appendPageBreak(); infEst_(b.appendParagraph(o.x).setHeading(DocumentApp.ParagraphHeading.HEADING1), 16, INF2.AZUL, true).setSpacingAfter(4); }
+    else if (o.t === 'h') infEst_(b.appendParagraph(o.x).setHeading(DocumentApp.ParagraphHeading.HEADING2), 11.5, INF2.AZUL, true).setSpacingBefore(8).setSpacingAfter(4);
+    else if (o.t === 'p') infEst_(b.appendParagraph(o.x).setHeading(DocumentApp.ParagraphHeading.NORMAL), 10, INF2.TEXTO, false).setSpacingAfter(4);
+    else if (o.t === 'link') infEst_(b.appendParagraph(o.x), 10, INF2.TEXTO, false).editAsText().setLinkUrl(o.u);
+    else if (o.t === 'tabla') legajoTabla_(b, o.f, o.a);
+    else if (o.t === 'img') { const im = b.appendImage(Utilities.newBlob(Utilities.base64Decode(String(o.b).replace(/^data:[^,]+,/, '')), 'image/jpeg', 'pagina.jpg')), w = im.getWidth(), al = im.getHeight(), k = Math.min(476 / w, 660 / al); im.setWidth(Math.round(w * k)).setHeight(Math.round(al * k)); }
+  });
+}
+function legajoCrear_(x) {
+  const cod = limpio_(x.cod); if (!est_(cod)) return { ok: false, mensaje: 'Elegí el establecimiento.' };
+  const doc = DocumentApp.create(limpio_(x.titulo) + ' · ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm')); DriveApp.getFileById(doc.getId()).moveTo(legajoDir_(cod));
+  const b = doc.getBody(); b.setPageWidth(595.3).setPageHeight(841.9).setMarginTop(56).setMarginBottom(56).setMarginLeft(62).setMarginRight(57);
+  infEst_(b.getChild(0).asParagraph(), 6, INF2.TEXTO, false);
+  infEst_(b.appendParagraph('Legajo técnico de higiene y seguridad').setHeading(DocumentApp.ParagraphHeading.TITLE), 22, INF2.AZUL, true).setSpacingAfter(4);
+  (x.datos || []).forEach(s => infEst_(b.appendParagraph(s), 10.5, INF2.TEXTO, false).setSpacingAfter(2));
+  legajoBloques_(b, x.bloques);
+  const pie = doc.addFooter(); infEst_(pie.appendParagraph(limpio_(x.pie)), 7.5, INF2.PATA, false);
+  try { const im = pie.appendParagraph('').appendInlineImage(UrlFetchApp.fetch('https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png').getBlob()), k = 30 / im.getHeight(); im.setWidth(Math.round(im.getWidth() * k)).setHeight(30); } catch (e) {}
+  doc.saveAndClose(); return { ok: true, doc: doc.getId(), url: doc.getUrl() };
+}
+function legajoAnexar_(x) { const d = legajoDoc_(x.doc); legajoBloques_(d.getBody(), x.bloques); d.saveAndClose(); return { ok: true }; }
+function legajoCerrar_(x) {
+  const d = legajoDoc_(x.doc);
+  return miDocumento_(limpio_(x.cod), { TEMA: 'Seguridad', TIPO: 'Otro', TITULO: limpio_(x.titulo), VERSION: '0', FECHA_VIGENCIA: miHoy_(), url: d.getUrl(), LUGAR: limpio_(x.lugar), PUNTO_LEGAJO: 'L', OBSERVACIONES: limpio_(x.obs) }, 'Higiene y Seguridad (portal)');
+}
+// Archivo de Drive para insertar: PDF, fotos (o la carpeta con las fotos) y documentos de Google, que salen como PDF
+function legajoArchivo_(x) {
+  const u = String(x.url || ''), id = (/[-\w]{25,}/.exec(u) || [])[0]; if (!id) return { ok: false, mensaje: 'El enlace no es de Drive.' };
+  const uno = f => { let m = f.getMimeType(), b; if (/^application\/vnd\.google-apps\.(document|spreadsheet|presentation)$/.test(m)) { b = f.getAs('application/pdf'); m = 'application/pdf'; } else if (m !== 'application/pdf' && !/^image\/(jpeg|png|webp|gif)$/.test(m)) return { n: f.getName(), m: 'otro' }; else { if (f.getSize() > LEGAJO_MAX) return { n: f.getName(), m: 'grande' }; b = f.getBlob(); }
+    const by = b.getBytes(); return by.length > LEGAJO_MAX ? { n: f.getName(), m: 'grande' } : { n: f.getName(), m: m, b: Utilities.base64Encode(by) }; };
+  try {
+    if (/\/folders\//.test(u)) { const it = DriveApp.getFolderById(id).getFiles(), L = []; while (it.hasNext() && L.length < 10) L.push(it.next()); return { ok: true, archivos: L.sort((a, b) => a.getName().localeCompare(b.getName(), 'es')).map(uno) }; }
+    return { ok: true, archivos: [uno(DriveApp.getFileById(id))] };
+  } catch (e) { return { ok: false, mensaje: 'No se pudo abrir el archivo.' }; }
+}
 // Para el tablero general: cantidades y documentos vencidos o por vencer
 function docEstResumen_() {
   const hoy = miHoy_(), D = miLeer_('DOCUMENTOS_EST').map(d => Object.assign(d, { est: docEstEstado_(d, hoy) })).filter(d => /vigente|sinvenc|porvencer|vencido/.test(d.est));
@@ -135,6 +213,11 @@ function docEstPortal_(accion, x) {
   switch (accion) {
     case 'p_docest_lista': return docEstLista_();
     case 'p_docest_guardar': return conLock_(() => docEstGuardar_(x));
+    case 'p_docest_legajo': return conLock_(() => legajoGuardar_(x));
+    case 'p_docest_crear': return legajoCrear_(x);
+    case 'p_docest_anexar': return legajoAnexar_(x);
+    case 'p_docest_archivo': return legajoArchivo_(x);
+    case 'p_docest_cerrar': return conLock_(() => legajoCerrar_(x));
     case 'p_docest_anular': return conLock_(() => docEstAnular_(x));
   }
   return { ok: false, error: 'Acción desconocida.' };

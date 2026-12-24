@@ -210,7 +210,7 @@ function regEditar_(cod, hoja, campo, id, maestra, x, quien, yo) {
   const f = miLeer_(hoja).find(r => r[campo] === id && r.ESTABLECIMIENTO === cod); if (!f) return { ok: false, mensaje: 'No encontré el registro.' };
   if (!maestra && !regMio_(f.CARGO || f.AVISO_DE, yo)) return { ok: false, mensaje: REG_AJENO };
   if (!maestra && !regPuede_(false, f.CARGADO || f.FECHA || f.ACTUALIZADO)) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días desde la carga: pedile a Higiene y Seguridad que lo corrija.' };
-  const campos = hoja === 'PLAGAS_CASOS' ? ['SITIO', 'SECTOR', 'FECHA', 'PLAGA', 'EVIDENCIA', 'CANTIDAD', 'OBSERVACIONES'] : ['TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'FECHA_VENCIMIENTO', 'OBSERVACIONES'];
+  const campos = hoja === 'PLAGAS_CASOS' ? ['SITIO', 'SECTOR', 'FECHA', 'PLAGA', 'EVIDENCIA', 'CANTIDAD', 'OBSERVACIONES'] : ['TEMA', 'TIPO', 'CODIGO', 'TITULO', 'VERSION', 'FECHA_VIGENCIA', 'FECHA_VENCIMIENTO', 'OBSERVACIONES'];   // LUGAR y PUNTO_LEGAJO se corrigen en la planilla
   const o = {}, log = [];
   campos.forEach(k => { if (k in x && String(x[k] == null ? '' : x[k]) !== String(f[k] || '')) { o[k] = x[k]; log.push([new Date(), hoja, cod, k + ' · ' + id, f[k], x[k], 'Corrección · ' + (quien || 's/d')]); } });
   const url = x.archivo && x.archivo.base64 ? miArchivo_(cod, hoja === 'PLAGAS_CASOS' ? 'Plagas' : 'Documentos propios', hoja === 'PLAGAS_CASOS' ? id : (x.TEMA || f.TEMA || 'Otro'), Object.assign({ nombre: id }, x.archivo)) : '';

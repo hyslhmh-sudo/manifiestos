@@ -212,11 +212,15 @@ function hoyPintar(ctx) {
 }
 
 // ------------------------------------------------------------------ Lugares: HMH, HZT, HSST y sus CAPS en una sola pantalla
-function lugFilas(cod) {
-  const nom = {}, F = {}, caps = (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod);
-  caps.forEach(c => c.nombres.forEach(n => nom[tcNorm(n)] = c.nombres[0]));
+// Clave de un lugar: '' es el hospital; la usan la lista de lugares y el legajo técnico (modulos/legajo.js)
+function lugClaves(cod) {
+  const nom = {}; (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod).forEach(c => c.nombres.forEach(n => nom[tcNorm(n)] = c.nombres[0]));
   // El mismo lugar se escribe distinto en cada libro («Salud Mental · CIT» y «CIT»; «Centro Ocupacional Hilando Caminos» e «Hilando Caminos»)
-  const f = (s, caps) => { s = String(s || cod).trim(); const p = s.split(' · '), k = tcNorm(p[0] === cod ? cod : p[p.length - 1]).replace(/^centro (ocupacional|de rehabilitacion) /, '').replace(/ trelew$/, ''), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k), kk = central ? '' : tcNorm(nom[k] || k); return F[kk] = F[kk] || { s: central ? cod : nom[k] || s, central: central, caps: !!nom[k] || tcEsCaps(s) || caps }; };
+  return s => { s = String(s || cod).trim(); const p = s.split(' · '), k = tcNorm(p[0] === cod ? cod : p[p.length - 1]).replace(/^centro (ocupacional|de rehabilitacion) /, '').replace(/ trelew$/, ''), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k); return { kk: central ? '' : tcNorm(nom[k] || k), nombre: nom[k] || '' }; };
+}
+function lugFilas(cod) {
+  const F = {}, caps = (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod), clave = lugClaves(cod);
+  const f = (s, caps) => { s = String(s || cod).trim(); const { kk, nombre } = clave(s), central = !kk; return F[kk] = F[kk] || { s: central ? cod : nombre || s, k: kk, central: central, caps: !!nombre || tcEsCaps(s) || caps }; };
   caps.forEach(c => f(c.nombres[0], true));
   const E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null;
   (E && E.sitios || []).forEach(s => { const x = f(s.sitio); if (s.dias != null && (x.dias == null || s.dias < x.dias)) { x.dias = s.dias; x.atr = s.atrasado; } });
@@ -232,9 +236,9 @@ async function lugares() {
   const AG = { noapta: ['er', 'NO APTA'], vencida: ['wa', 'Muestreo vencido'], sin: ['wa', 'Sin análisis'], porvencer: ['wa', 'Vence pronto'], esperando: ['pa', 'Esperando resultado'], aldia: ['ok', 'Al día'] };
   const chip = (c, t) => '<span class="chip ' + c + '">' + t + '</span>', sd = '<span class="mu">s/d</span>';
   const orden = ['HMH', 'HZT', 'HSST'], E = estActivos().sort((a, b) => (orden.indexOf(a.cod) + 9) % 9 - (orden.indexOf(b.cod) + 9) % 9);
-  marco('#est', '<div class="cab"><div><h1>Lugares</h1><span class="mu peq">Los tres hospitales y sus CAPS. Tocá un lugar para ver la ficha del hospital.</span></div></div>' + E.map(e => { const L = lugFilas(e.cod);
+  marco('#est', '<div class="cab"><div><h1>Lugares</h1><span class="mu peq">Los tres hospitales y sus CAPS. Tocá un hospital o un CAPS para ver su ficha y su legajo técnico.</span></div></div>' + E.map(e => { const L = lugFilas(e.cod);
     return '<section class="card tabla lgT"><div class="sec-tit" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>' + esc(e.nombre) + '</h2><span class="mu peq">' + Number(e.trabajadores || 0).toLocaleString('es-AR') + ' trabajadores · <a href="#ficha/' + encodeURIComponent(e.cod) + '"><b>Abrir la ficha</b></a></span></div>' +
-      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (!x.ext ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
+      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"' + (x.caps && !x.central ? ' data-lug="' + esc(x.s) + '"' : '') + '><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (!x.ext ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
     '<p class="mu peq" style="margin:0">s/d: no hay ningún dato cargado de ese lugar. Los otros ' + (RES.filas.length - E.length) + ' establecimientos de la provincia siguen guardados: están en <a href="#est/provincia">la matriz provincial</a> y en Capacitaciones.</p>');
-  document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod));
+  document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod) + (tr.dataset.lug ? '/l/' + encodeURIComponent(tr.dataset.lug) : ''));
 }
