@@ -1002,7 +1002,7 @@ const refHsst = () => !!SES && SES.est === 'HSST' && !maudHys();   // 29/10/2026
 const sinDesv = () => !!(CFG && CFG.acceso && !CFG.acceso.maestra && /sin\s*desv/i.test(CFG.acceso.rol || ''));
 // 24/12/2026 (Belén): vista corta. Quien tiene solo Residuos y/o Incendio en BASE COMÚN › ACCESOS › MODULOS ve únicamente los botones que usa
 // (manifiestos, certificados y equipos contra incendio). Con otro módulo más, o con la clave de Higiene y Seguridad, la pantalla queda completa.
-const VISTA_CORTA_MODS = ['Residuos', 'Incendio'];
+const VISTA_CORTA_MODS = ['Residuos', 'Incendio', 'Relevamiento CAPS'];
 const vistaCorta = () => !!SES && !SES.servicio && !maudHys() && !!SES.modulos && SES.modulos.length > 0 && SES.modulos.every(m => VISTA_CORTA_MODS.indexOf(m) >= 0);
 const maudVe = () => !!SES && !SES.servicio && !vistaCorta() && (maudHys() || (MAUD_NO_EST.indexOf(SES.est) < 0 && (!SES.modulos || SES.modulos.some(m => MAUD_MODS.indexOf(m) >= 0))));
 const maudPct = v => v === '' || v == null ? '' : String(v).replace('.', ',') + ' %';
