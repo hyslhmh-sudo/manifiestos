@@ -35,7 +35,7 @@ const cmmCodigo_ = v => String(v || '').split(' · ')[0].trim();   // «EXT-001 
 // Columna: { h: encabezado, k: campo que espera la pantalla, tipo: 'fecha'|'hora'|'lista'|'texto'|'numero'|'enlace'|'foto', lista: [] o función, req: obligatoria }
 const CMM_FORMS = [
   { id: 'agua_analisis', modulo: '2 · Agua', libro: () => SpreadsheetApp.openById('1OtBttsF4hxIRSRdDTV0oOydo4z9cipt2WKBXVi1JQTI'), hoja: 'CARGA MANUAL · Análisis de agua', accion: 'm_analisis',
-    ayuda: 'Un análisis por fila. Si el resultado todavía no llegó, poné «Pendiente». Con APTA o NO APTA va el enlace al informe del laboratorio (Drive).',
+    ayuda: 'NO USAR (24/12/2026): los análisis de agua se cargan solo en el libro «Agua · Tablero de análisis de laboratorio», pestañas Registro Trelew y Registro Rawson.',
     est: x => cmmCodigo_(x.CODIGO_PUNTO) && (miLeer_('PUNTOS_MUESTREO').find(p => p.CODIGO_PUNTO === cmmCodigo_(x.CODIGO_PUNTO)) || {}).ESTABLECIMIENTO,
     campos: [{ h: 'CANILLA (punto de muestreo)', k: 'CODIGO_PUNTO', tipo: 'lista', lista: cmmPuntos_, req: 1, codigo: 1 },
       { h: 'FECHA DE LA TOMA', k: 'FECHA_TOMA', tipo: 'fecha', req: 1 },

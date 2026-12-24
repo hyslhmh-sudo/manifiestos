@@ -163,6 +163,7 @@ function regRecalcCaso_(caso) {
 // ------------------------------------------------------------------ Anular (una acción para todos los tipos)
 function regAnular_(cod, x, maestra, yo) {
   const tipo = x.tipo, id = limpio_(x.id), motivo = limpio_(x.motivo), quien = limpio_(x.quien) || (maestra ? 'Higiene y Seguridad' : 's/d');
+  if (tipo === 'analisis') return { ok: false, mensaje: 'Es un registro histórico. ' + AGUA_LAB_AVISO };   // 24/12/2026
   if (!motivo) return { ok: false, mensaje: 'Falta el motivo.' };
   const lista = regListar_(cod, maestra, 24, yo).registros, r = lista.find(o => o.tipo === tipo && o.id === id);
   if (!r) return { ok: false, mensaje: 'No encontré ese registro.' };
@@ -238,7 +239,7 @@ function regListar_(cod, maestra, meses, yo) {
   const base = (r, carga) => ({ cargo: r.CARGO || r.AVISO_DE || '', url: r.ARCHIVO || '', anulado: !regVivo_(r), motivo: regVivo_(r) ? '' : String(r.OBSERVACIONES).split(' · ').slice(0, 3).join(' · '), editable: regVivo_(r) && regPuede_(maestra, carga) });
   try { regListarOtros_(cod, maestra, desde, pon); } catch (e) {}   // incendio, radiaciones, cocinas y CAPS (30/11/2026)
   mios('AGUA_LIMPIEZAS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Agua', tipo: 'limpieza', id: r.ID, fecha: r.FECHA, titulo: (regEsCloracion_(r) ? 'Cloración de ' : 'Limpieza de ') + r.CODIGO_TANQUE, detalle: [r.PROCEDIMIENTO, r.CLORO_PPM ? 'cloro ' + r.CLORO_PPM + ' ppm' : ''].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO || r.FECHA))));
-  mios('AGUA_ANALISIS').filter(r => r.FECHA_TOMA >= desde).forEach(r => pon(Object.assign({ tema: 'Agua', tipo: 'analisis', id: r.ID, fecha: r.FECHA_TOMA, titulo: 'Análisis ' + r.TIPO.toLowerCase() + ' · ' + r.CODIGO_PUNTO, detalle: r.RESULTADO + (r.LABORATORIO ? ' · ' + r.LABORATORIO : ''), datos: r }, base(r, r.CARGADO || r.FECHA_TOMA))));
+  mios('AGUA_ANALISIS').filter(r => r.FECHA_TOMA >= desde).forEach(r => pon(Object.assign({ tema: 'Agua', tipo: 'analisis', id: r.ID, fecha: r.FECHA_TOMA, titulo: 'Historial · análisis ' + r.TIPO.toLowerCase() + ' · ' + r.CODIGO_PUNTO, detalle: r.RESULTADO + (r.LABORATORIO ? ' · ' + r.LABORATORIO : ''), datos: r }, base(r, r.CARGADO || r.FECHA_TOMA), { editable: false })));   // historial: los análisis van en el libro de agua (24/12/2026)
   mios('PLAGAS_CASOS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Plagas', tipo: 'caso', id: r.CASO, fecha: r.FECHA, titulo: 'Aviso · ' + r.PLAGA + ' (' + r.CASO + ')', detalle: [r.SITIO, r.SECTOR, r.ESTADO].filter(Boolean).join(' · '), datos: r }, base(r, r.FECHA))));
   mios('PLAGAS_REGISTROS').filter(r => r.FECHA >= desde).forEach(r => pon(Object.assign({ tema: 'Plagas', tipo: 'plaga', id: r.ID, fecha: r.FECHA, titulo: r.TIPO + (r.CASO ? ' · ' + r.CASO : ' · ' + r.SECTOR), detalle: [r.RESULTADO, r.DECISION, r.QUIMICO === 'Sí' ? 'químico: ' + r.PRODUCTO : ''].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO || r.FECHA))));
   mios('DOCUMENTOS_EST').filter(r => (r.CARGADO || '') >= desde).forEach(r => pon(Object.assign({ tema: 'Documentos', tipo: 'documento', id: r.ID, fecha: r.CARGADO, titulo: (r.CODIGO ? r.CODIGO + ' · ' : '') + r.TITULO, detalle: [r.TIPO, r.VERSION ? 'versión ' + r.VERSION : '', r.ESTADO].filter(Boolean).join(' · '), datos: r }, base(r, r.CARGADO))));

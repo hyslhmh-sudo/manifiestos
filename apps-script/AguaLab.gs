@@ -34,6 +34,30 @@
  */
 const AGUA_LAB_ID = '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM';   // Drive › MÓDULO 3 · AGUA › INFORMES DE LABORATORIO · Agua
 
+// 24/12/2026 (Belén): los análisis se cargan SOLO en este libro. Indicadores, reglas, Tablero, «Mi establecimiento» y Auditorías leen de acá;
+// BASE COMÚN › AGUA_ANALISIS queda como historial (no se borra ni se escribe) y PUNTOS_MUESTREO, como inventario de canillas.
+const AGUA_LAB_AVISO = 'Los análisis de agua se cargan solo en el libro «Agua · Tablero de análisis de laboratorio» (Registro Trelew o Registro Rawson): https://docs.google.com/spreadsheets/d/' + AGUA_LAB_ID + '/edit';
+let AGUA_LAB_MEMO = null;   // una sola lectura del libro por ejecución
+// Un renglón por establecimiento, sin el grupo «Otros». Si el libro no se puede leer o está vacío, da error: nunca «sin problemas».
+function aguaLabLugares_() {
+  if (!AGUA_LAB_MEMO) { const L = aguaLab_(); if (!L.length) throw new Error('el libro de agua no tiene establecimientos en los Tableros'); AGUA_LAB_MEMO = L; }
+  return AGUA_LAB_MEMO.filter(x => x.grupo !== 'Otros');
+}
+// Situación del bacteriológico (cada 6 meses): noapta · esperando (muestra tomada, sin ningún resultado) · sin · vencida · porvencer (30 días) · aldia
+function aguaLabEstado_(x, hoy) {
+  const v = aguaLabIso_(x.parcial), r = x.res || [];
+  if (x.noAptas > 0) return 'noapta';
+  if (r.length && r.every(m => /pendiente/i.test(m.resultado))) return 'esperando';
+  return !v ? 'sin' : v < hoy ? 'vencida' : v <= Utilities.formatDate(new Date(new Date(hoy + 'T12:00:00Z').getTime() + 30 * 864e5), 'UTC', 'yyyy-MM-dd') ? 'porvencer' : 'aldia';
+}
+const aguaLabNoAptas_ = x => (x.res || []).filter(m => /no apta/i.test(m.resultado)).map(m => m.donde).join(', ');
+// Todas las muestras del registro de un establecimiento de la app (HZT, HMH, HSST), con el lugar de cada una
+function aguaLabMuestras_(cod) {
+  const REG = aguaLabRegistros_(SpreadsheetApp.openById(AGUA_LAB_ID)), out = [];
+  aguaLabLugares_().filter(x => x.cod === cod).forEach(x => (REG[x.red + '|' + x.lugar] || []).forEach(m => out.push(Object.assign({ lugar: x.lugar, red: x.red, ultimo: m.fecha && m.fecha === aguaLabIso_(x.ultimo) }, m))));
+  return out;
+}
+
 function aguaLab_() {
   const ss = SpreadsheetApp.openById(AGUA_LAB_ID), out = [], rem = aguaLabRemitente_(ss);
   let RES = []; try { if (typeof miLeer_ === 'function') RES = aguaLabRes_(); } catch (e) {}
@@ -81,7 +105,7 @@ function aguaLabRegistros_(ss) {
     V.forEach((r, i) => { const est = String(r[2]).trim(); if (!est || !String(r[3]).trim()) return;
       const m = /HYPERLINK\("([^"]+)"/i.exec(F[i][12] || '');
       (o[red + '|' + est] = o[red + '|' + est] || []).push({ nro: String(r[3]).trim(), fecha: aguaLabIso_(r[4]), donde: String(r[5]).trim() || 's/d', analisis: String(r[6]).trim() || 's/d',
-        resultado: String(r[9]).trim() || 's/d', detalle: String(r[10]).trim(), url: m ? m[1] : '', recibido: aguaLabIso_(r[15]) }); });   // P: «Resultado cargado el»
+        resultado: String(r[9]).trim() || 's/d', detalle: String(r[10]).trim(), url: m ? m[1] : '', recibido: aguaLabIso_(r[15]), cloro: String(r[8]).trim(), obs: String(r[14] || '').trim() }); });   // P: «Resultado cargado el»
   });
   return o;
 }

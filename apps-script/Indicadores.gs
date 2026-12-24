@@ -69,19 +69,19 @@ function calcularIndicadores() {
     pct(IND.EJES[0], 'RES-I1', 'Sitios con manifiesto dentro de su frecuencia de retiro', fin(o), 100, 'Libro general › MANIFIESTOS; BASE COMÚN › SITIOS');
   });
 
-  // 2 · Agua: puntos de muestreo con análisis vigente, tanques con limpieza vigente, puntos con último resultado NO APTA
+  // 2 · Agua: lugares con análisis vigente, tanques con limpieza vigente, puntos con último resultado NO APTA
   intento('Agua', () => {
     const p = {}, t = {}, na = {};
-    miLeer_('PUNTOS_MUESTREO').filter(regVivo_).filter(x => !/fuera|[uú]nica/i.test(x.ESTADO)).forEach(x => { const c = limpio_(x.ESTABLECIMIENTO);
-      const eq = /equipo|solo f[ií]sico/i.test(x.ESTADO), v = eq ? (x.ULTIMO_FISICOQUIMICO ? miSumarMeses_(x.ULTIMO_FISICOQUIMICO, 12) : '') : x.ULTIMO_BACTERIOLOGICO ? miSumarMeses_(x.ULTIMO_BACTERIOLOGICO, 6) : '';
-      suma(p, c, !!v && v >= hoy, x.CODIGO_PUNTO);
-      if (/no apta/i.test(String(x.ULTIMO_RESULTADO || ''))) { const y = na[c] = na[c] || [0, '']; y[0]++; y[1] = (y[1] ? y[1] + ' · ' : '') + x.CODIGO_PUNTO; } });
+    // 24/12/2026: los análisis salen del libro de agua (AguaLab.gs), un renglón por hospital, dependencia o CAPS
+    aguaLabLugares_().forEach(x => { const e = aguaLabEstado_(x, hoy), v = aguaLabIso_(x.parcial);
+      suma(p, x.cod, e !== 'esperando' && !!v && v >= hoy, x.lugar + (e === 'esperando' ? ' (esperando el resultado)' : !v ? ' (sin análisis)' : ''));
+      if (x.noAptas > 0) { const y = na[x.cod] = na[x.cod] || [0, '']; y[0]++; y[1] = (y[1] ? y[1] + ' · ' : '') + x.lugar + ' (' + (aguaLabNoAptas_(x) || 's/d') + ')'; } });
     miLeer_('RESERVORIOS').filter(regVivo_).filter(x => !/fuera/i.test(x.ESTADO) && !/riego/i.test(x.USO)).forEach(x => { const c = limpio_(x.ESTABLECIMIENTO);
       const pr = x.PROXIMA_LIMPIEZA || (x.ULTIMA_LIMPIEZA ? miSumarMeses_(x.ULTIMA_LIMPIEZA, x.FRECUENCIA_LIMPIEZA_MESES || 12) : '');
       suma(t, c, !!pr && pr >= hoy, x.CODIGO_TANQUE); });
-    pct(IND.EJES[1], 'AGU-I1', 'Puntos de muestreo con análisis vigente', fin(p), 100, 'BASE COMÚN › PUNTOS_MUESTREO');
+    pct(IND.EJES[1], 'AGU-I1', 'Lugares con análisis bacteriológico vigente', fin(p), 100, 'Agua · Tablero de análisis de laboratorio');
     pct(IND.EJES[1], 'AGU-I2', 'Tanques y cisternas con limpieza vigente', fin(t), 100, 'BASE COMÚN › RESERVORIOS');
-    cant(IND.EJES[1], 'AGU-I3', 'Puntos con el último análisis NO APTA', na, 'cero', 'puntos', 'BASE COMÚN › PUNTOS_MUESTREO');
+    cant(IND.EJES[1], 'AGU-I3', 'Lugares con el último muestreo NO APTA', na, 'cero', 'lugares', 'Agua · Tablero de análisis de laboratorio');
   });
 
   // 3 · Plagas: hallazgos abiertos de revisión atrasada (regla PLA-01 en el Plan de acción)

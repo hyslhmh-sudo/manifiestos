@@ -140,15 +140,15 @@ function tcHallazgos(ctx) {
   (TB.lab || []).filter(y => y.grupo !== 'Otros').forEach(y => { const k = tcCol(y.cod, y.lugar); hay('2', k);
     if (/urgente|vencido/i.test(y.aviso)) add('2', k, 'er', (/^URGENTE/.test(y.que) ? 'Agua NO APTA · ' : 'Muestreo vencido · ') + y.lugar, '#agua', 'hys', y.limite);
     else if (/pedir/i.test(y.aviso)) add('2', k, 'wa', 'Pedir muestreo ' + (/COMPLETO/.test(y.que) ? 'completo' : 'parcial') + ' · ' + y.lugar, '#agua', 'hys', y.limite); });
-  const tq = TB.tanques || [], pt = TB.puntos || [];
+  const tq = TB.tanques || [];
   // 08/11/2026: tanques y canillas traen el SITIO (Tablero.gs), así los de los CAPS van en su columna
-  const colAg = t => tcCol(t.cod, t.sitio), kAg = Array.from(new Set(tq.concat(pt).map(colAg)));
+  const colAg = t => tcCol(t.cod, t.sitio), kAg = Array.from(new Set(tq.map(colAg)));
   kAg.forEach(k => { hay('2', k); const cod = k.split('·')[0], deK = l => l.filter(t => colAg(t) === k && t.estado === 'vencida');
-    const tv = deK(tq), pv = deK(pt), lug = l => Array.from(new Set(l.map(t => t.sitio).filter(x => x && x !== cod))).join(', ');
-    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys');
-    if (pv.length) add('2', k, 'er', pv.length + (pv.length > 1 ? ' canillas con el análisis vencido' : ' canilla con el análisis vencido') + (lug(pv) ? ' · ' + lug(pv) : ''), ficha(cod, 'agua'), 'hys'); });
+    const tv = deK(tq), lug = l => Array.from(new Set(l.map(t => t.sitio).filter(x => x && x !== cod))).join(', ');
+    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys'); });
+  if (TB.labError) cols.filter(c => !c.caps).forEach(c => add('2', c.k, 'wa', 'No se pudo leer el libro de agua: los análisis no se muestran', '#agua', 'hys'));
   if (!(TB.lab || []).length) (TB.noApta || []).forEach(a => add('2', tcCol(a.cod, a.sitio), 'er', 'Agua NO APTA en ' + a.punto + (a.sitio && a.sitio !== a.cod ? ' · ' + a.sitio : ''), ficha(a.cod), 'hys', a.limite));
-  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques y canillas', ficha(c.cod, 'agua'), 'hys'); });
+  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques', ficha(c.cod, 'agua'), 'hys'); });
   cols.forEach(c => { if (has['2'] && has['2'][c.k]) hay('2', c.k, 'Tanques y análisis al día'); });
 
   // 3 · Plagas: casos abiertos y revisiones (plan único, origen Plagas)

@@ -170,30 +170,10 @@ function miLimpieza_(cod, x, quien) {
     const f = pTabla_(sh, H.length).find(r => limpio_(r.v[0]) === G.dueno); if (j >= 0 && f) sh.getRange(f.fila, j + 1).setValue('Propio: ' + (x.POE_CODIGO || 'POE') + (x.POE_VERSION ? ' v' + x.POE_VERSION : '') + (poe ? ' · ' + poe : '')); }
   return { ok: true, proxima: miSumarMeses_(x.FECHA, freq) };
 }
-function miAnalisis_(cod, x, quien) {
-  const G = miGrupo_(cod), P = miLeer_('PUNTOS_MUESTREO').find(r => r.CODIGO_PUNTO === x.CODIGO_PUNTO && G.cods.indexOf(r.ESTABLECIMIENTO) >= 0);
-  if (!P) return { ok: false, mensaje: 'Elegí una canilla (punto de muestreo) de la lista.' };
-  if (!x.FECHA_TOMA) return { ok: false, mensaje: 'Falta la fecha de la toma.' };
-  const res = x.RESULTADO || 'Pendiente';
-  if (res !== 'Pendiente' && !(x.archivo && x.archivo.base64) && !x.fotoUrl) return { ok: false, mensaje: 'Falta la foto o el PDF del informe del laboratorio.' };
-  const url = x.archivo && x.archivo.base64 ? miArchivo_(cod, 'Agua', x.FECHA_TOMA.slice(0, 4), Object.assign({ nombre: 'Analisis_' + P.CODIGO_PUNTO + '_' + x.FECHA_TOMA }, x.archivo)) : (x.fotoUrl || '');
-  const A = miLeer_('AGUA_ANALISIS');
-  if (x.ID) {   // completar el resultado de un análisis que estaba «Pendiente»
-    const f = A.find(a => a.ID === x.ID); if (!f) return { ok: false, mensaje: 'No encontré ese análisis.' };
-    miCambiar_('AGUA_ANALISIS', f.fila, { RESULTADO: res, FECHA_RESULTADO: x.FECHA_RESULTADO || miHoy_(), ARCHIVO: url || f.ARCHIVO, ESTADO_ACCION: /no apta/i.test(res) ? 'Abierta' : '', OBSERVACIONES: x.OBSERVACIONES || f.OBSERVACIONES });
-  } else {
-    miAgregar_('AGUA_ANALISIS', { ID: miId_('ANA', P.ESTABLECIMIENTO, A, 'ID'), FECHA_TOMA: x.FECHA_TOMA, ESTABLECIMIENTO: P.ESTABLECIMIENTO, CODIGO_PUNTO: P.CODIGO_PUNTO, TIPO: x.TIPO || 'Bacteriológico', MOTIVO: x.MOTIVO || 'Programado',
-      LABORATORIO: x.LABORATORIO || '', CLORO_PPM: x.CLORO_PPM || '', RESULTADO: res, FECHA_RESULTADO: res === 'Pendiente' ? '' : (x.FECHA_RESULTADO || miHoy_()), ARCHIVO: url, CARGO: quien, CARGADO: miHoy_(),
-      ESTADO_ACCION: /no apta/i.test(res) ? 'Abierta' : '', OBSERVACIONES: x.OBSERVACIONES || '' });
-  }
-  // Si este análisis APTO es posterior a un NO APTO abierto del mismo punto, lo cierra
-  if (/^apta/i.test(res)) miLeer_('AGUA_ANALISIS').filter(a => a.CODIGO_PUNTO === P.CODIGO_PUNTO && a.ESTADO_ACCION === 'Abierta' && a.FECHA_TOMA <= x.FECHA_TOMA)
-    .forEach(a => miCambiar_('AGUA_ANALISIS', a.fila, { ESTADO_ACCION: 'Cerrada (nueva muestra apta del ' + x.FECHA_TOMA + ')' }));
-  const tipo = x.TIPO || 'Bacteriológico', cambios = { ULTIMO_RESULTADO: res + ' (' + x.FECHA_TOMA + ')' };
-  if (/bacterio|ambos/i.test(tipo)) cambios.ULTIMO_BACTERIOLOGICO = x.FECHA_TOMA;
-  if (/f[ií]sico|ambos/i.test(tipo)) cambios.ULTIMO_FISICOQUIMICO = x.FECHA_TOMA;
-  miCambiar_('PUNTOS_MUESTREO', P.fila, cambios);
-  return { ok: true, aviso: /no apta/i.test(res) ? 'Agua NO APTA: hay que limpiar y desinfectar y tomar una nueva muestra en no más de 15 días hábiles (proceso provincial). Quedó como pendiente.' : '' };
+// 24/12/2026 (Belén): los análisis se cargan solo en el libro de agua. Se responde con el enlace también a las cargas que quedaron en cola en un celular
+// y a la hoja CARGA MANUAL: no se pierde el dato, el aviso queda en la carga y dice dónde va.
+function miAnalisis_() {
+  return { ok: false, mensaje: AGUA_LAB_AVISO + '. No se guardó acá: pasale el informe a Higiene y Seguridad.' };
 }
 
 // Relevamiento de estado de un tanque o cisterna (cada 6 meses). Mismas preguntas que la app MIP (Tanques_MIPyV.gs) y que el
@@ -363,23 +343,17 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
   if (sinRel.length) pend('wa', 'agua', sinRel.length === 1 ? sinRel[0] + ': falta el relevamiento de estado' : sinRel.length + ' tanques o cisternas sin relevamiento de estado al día', (sinRel.length > 1 ? sinRel.join(', ') + ' · ' : '') + 'Se hace cada 6 meses con la hoja de relevamiento por dependencia', 'agua_insp');
   if (sinLim.length) pend('wa', 'agua', sinLim.length === 1 ? sinLim[0] + ': sin limpieza registrada' : sinLim.length + ' tanques o cisternas sin limpieza registrada', (sinLim.length > 1 ? sinLim.join(', ') + ' · ' : '') + 'Cargá la última que se hizo, con el formulario firmado', 'agua_limpieza');
   // Agua: canillas y análisis
-  const A = de(miLeer_('AGUA_ANALISIS'));
-  A.filter(a => a.ESTADO_ACCION === 'Abierta').forEach(a => { const lim = miSumarHabiles_(a.FECHA_RESULTADO || a.FECHA_TOMA, 15);
-    pend('er', 'agua', a.CODIGO_PUNTO + ': agua NO APTA', 'Limpiar, desinfectar y tomar nueva muestra antes del ' + lim, 'agua_analisis'); });
-  A.filter(a => a.RESULTADO === 'Pendiente').forEach(a => pend('ok', 'agua', a.CODIGO_PUNTO + ': resultado pendiente', 'Muestra del ' + a.FECHA_TOMA + ' · cargá el informe cuando llegue', 'agua_analisis'));
-  // Puntos de equipos (ESTADO «Equipo (solo físico-químico)», p. ej. autoclaves o agua de equipos de laboratorio): no llevan bacteriológico;
-  // se controla el físico-químico cada 12 meses (versión 14.37)
-  // «Muestra única» (ESTADO): análisis que se hizo una sola vez (p. ej. prueba de un equipo): no vence ni genera pendientes (14.49)
-  const puntos = Pm.map(p => { const un = /[uú]nica/i.test(p.ESTADO), eq = !un && /equipo|solo f[ií]sico/i.test(p.ESTADO), vb = !eq && p.ULTIMO_BACTERIOLOGICO ? miSumarMeses_(p.ULTIMO_BACTERIOLOGICO, 6) : '', vf = p.ULTIMO_FISICOQUIMICO ? miSumarMeses_(p.ULTIMO_FISICOQUIMICO, 12) : '';
-    const db = miDias_(vb), df = miDias_(vf);
-    if (un) { /* muestra única: sin vencimientos */ }
-    else if (eq) { if (!vf) pend('wa', 'agua', p.CODIGO_PUNTO + ': sin análisis físico-químico registrado', p.UBICACION, 'agua_analisis'); else if (df < 0) pend('wa', 'agua', p.CODIGO_PUNTO + ': análisis físico-químico vencido', 'Vencía el ' + vf + ' (cada 12 meses)', 'agua_analisis'); else if (df <= 30) pend('wa', 'agua', p.CODIGO_PUNTO + ': el físico-químico vence en ' + df + ' días', p.UBICACION, 'agua_analisis'); }
-    else if (!vb) pend('wa', 'agua', p.CODIGO_PUNTO + ': sin análisis bacteriológico registrado', p.UBICACION, 'agua_analisis');
-    else if (db < 0) pend('er', 'agua', p.CODIGO_PUNTO + ': análisis bacteriológico vencido', 'Vencía el ' + vb + ' (cada 6 meses)', 'agua_analisis');
-    else if (db <= 30) pend('wa', 'agua', p.CODIGO_PUNTO + ': el bacteriológico vence en ' + db + ' días', p.UBICACION, 'agua_analisis');
-    if (!un && !eq && vf && df < 0) pend('wa', 'agua', p.CODIGO_PUNTO + ': análisis físico-químico vencido', 'Vencía el ' + vf + ' (cada 12 meses)', 'agua_analisis');
-    return { codigo: p.CODIGO_PUNTO, est: p.ESTABLECIMIENTO, sitio: p.SITIO, ubicacion: p.UBICACION, tanque: p.TANQUE_ASOCIADO, fuente: p.FUENTE, uso: p.USO, bact: p.ULTIMO_BACTERIOLOGICO, venceBact: vb, fq: p.ULTIMO_FISICOQUIMICO, venceFq: vf,
-      ultimo: p.ULTIMO_RESULTADO, equipo: eq, unica: un, inv: p.ESTADO, estado: un ? 'unica' : eq ? (!vf ? 'sin' : df < 0 ? 'vencida' : df <= 30 ? 'porvencer' : 'aldia') : !vb ? 'sin' : db < 0 ? 'vencida' : db <= 30 ? 'porvencer' : 'aldia', noApta: A.some(a => a.CODIGO_PUNTO === p.CODIGO_PUNTO && a.ESTADO_ACCION === 'Abierta') }; });
+  // 24/12/2026: del libro de agua (AguaLab.gs). Si no se puede leer, se avisa; no se da por al día
+  const f0 = f => String(f || '').split('-').reverse().join('/'); let lab = [], labError = '';
+  try { lab = aguaLabLugares_().filter(x => G.cods.indexOf(x.cod) >= 0); } catch (e) { labError = e.message; }
+  if (labError) pend('wa', 'agua', 'No se pudo leer el libro de agua', 'Los análisis no se muestran: ' + labError, 'agua_analisis');
+  { const por = e => lab.filter(x => aguaLabEstado_(x, hoy) === e), junta = (e, nivel, uno, varios, det) => { const l = por(e); if (l.length) pend(nivel, 'agua', l.length === 1 ? l[0].lugar + ': ' + uno : l.length + ' lugares ' + varios, l.map(det).join(' · '), 'agua_analisis'); };
+    por('noapta').forEach(x => pend('er', 'agua', x.lugar + ': agua NO APTA', 'Canillas: ' + (aguaLabNoAptas_(x) || 's/d') + ' · limpiar, desinfectar y tomar nueva muestra antes del ' + (f0(aguaLabIso_(x.limite)) || 's/d'), 'agua_analisis'));
+    junta('vencida', 'er', 'análisis bacteriológico vencido', 'con el análisis bacteriológico vencido', x => x.lugar + ' (venció el ' + f0(aguaLabIso_(x.parcial)) + ')');
+    junta('sin', 'wa', 'sin análisis bacteriológico registrado', 'sin análisis bacteriológico registrado', x => x.lugar);
+    junta('porvencer', 'wa', 'el bacteriológico vence en 30 días o menos', 'con el bacteriológico por vencer', x => x.lugar + ' (' + f0(aguaLabIso_(x.parcial)) + ')');
+    junta('esperando', 'ok', 'esperando el resultado del laboratorio', 'esperando el resultado del laboratorio', x => x.lugar + ' (muestra del ' + f0(aguaLabIso_(x.ultimo)) + ')'); }
+  const puntos = Pm.map(p => ({ codigo: p.CODIGO_PUNTO, est: p.ESTABLECIMIENTO, sitio: p.SITIO, ubicacion: p.UBICACION, tanque: p.TANQUE_ASOCIADO, fuente: p.FUENTE, uso: p.USO, inv: p.ESTADO }));   // inventario de canillas, sin resultados
   // Plagas
   const C = de(miLeer_('PLAGAS_CASOS')).filter(c => c.ESTADO !== 'Cerrado');
   C.forEach(c => { const d = miDias_(c.PROXIMA_REVISION);
@@ -407,10 +381,9 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
   const carpeta = ev('CARPETA'), rapido = !!(op && op.portal), F = rapido ? { lista: [] } : miFormularios_(), CT = rapido ? { lista: [] } : miContratos_();
   // 03/11/2026 (Belén): muestreos del laboratorio provincial (DPSB) de la red del establecimiento, los mismos del portal
   // (libro «Agua · Tablero de análisis de laboratorio», AguaLab.gs). Solo para ver: el pedido al DPSB lo hace HyS.
-  let lab = [];
-  if (!(op && op.portal) && typeof aguaLab_ === 'function') { try { lab = aguaLab_().filter(x => G.cods.indexOf(x.cod) >= 0 && x.grupo !== 'Otros').map(x => ({ lugar: x.lugar, red: x.red, ultimo: x.ultimo, muestras: x.muestras,
-    noAptas: x.noAptas, que: x.que, aviso: x.aviso, limite: x.limite, parcial: x.parcial, completo: x.completo, tanques: x.tanques || null, res: x.res || [] })); } catch (e) { lab = []; } }
-  return { ok: true, est: cod, dueno: G.dueno, grupo: G.cods, red: red, pendientes: P, lab: lab, tanques: tanques, puntos: puntos, casos: C.map(c => ({ caso: c.CASO, est: c.ESTABLECIMIENTO, sitio: c.SITIO, sector: c.SECTOR, fecha: c.FECHA, plaga: c.PLAGA, estado: c.ESTADO, proxima: c.PROXIMA_REVISION })),
+  lab = lab.map(x => ({ lugar: x.lugar, red: x.red, ultimo: x.ultimo, muestras: x.muestras, situacion: aguaLabEstado_(x, hoy), bact: aguaLabIso_(x.bact), fq: aguaLabIso_(x.fq),
+    noAptas: x.noAptas, que: x.que, aviso: x.aviso, limite: x.limite, parcial: x.parcial, completo: x.completo, tanques: x.tanques || null, res: x.res || [] }));
+  return { ok: true, est: cod, dueno: G.dueno, grupo: G.cods, red: red, pendientes: P, lab: lab, labError: labError, tanques: tanques, puntos: puntos, casos: C.map(c => ({ caso: c.CASO, est: c.ESTABLECIMIENTO, sitio: c.SITIO, sector: c.SECTOR, fecha: c.FECHA, plaga: c.PLAGA, estado: c.ESTADO, proxima: c.PROXIMA_REVISION })),
     documentos: docs, biblioteca: !rapido && typeof bibPara_ === 'function' ? bibPara_(G.dueno) : [], formularios: F.lista, formulariosError: F.error || '', contratos: CT.lista, contratosError: CT.error || '', carpeta: /^https?:/.test(carpeta) ? carpeta : (carpeta ? 'https://drive.google.com/drive/folders/' + carpeta : ''),
     accidentes: typeof accActivo_ === 'function' ? accActivo_(cod) : false,   // pestaña Personal (Modulo4.gs)
     poe: { limpieza: ev('POE_LIMPIEZA_TANQUES') || 'Provincial (DPSB)', muestra: ev('POE_TOMA_MUESTRA') || 'Provincial (DPSB)' }, sitios: miSitios_(cod), hoy: hoy,

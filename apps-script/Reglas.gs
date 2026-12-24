@@ -36,11 +36,11 @@ function gregSemilla_() { return [
   ['RES-06', M_(1), 'Retiro sin manifiesto o manifiesto incompleto', 'No se usa (29/11/2026, Belén): el manifiesto es el único registro del retiro, no hay otra fuente con qué cruzarlo.', 'Directo', 'Actuar ya', 30, 'No', 'Pedir el manifiesto o completarlo', 'Dto. 1675/93, arts. 12 y 13', '', 'No', 'No se usa'],
   ['RES-07', M_(1), 'Manifiestos de los CAPS sin cargar en 7 días', 'CAPS activo sin manifiesto cargado en más días que su frecuencia de retiro (SITIOS › FRECUENCIA_PACTADA) más la tolerancia; si la frecuencia es s/d, «sin_frecuencia» días. Un hallazgo por establecimiento, con la lista de CAPS.', 'Sugerido', 'Resolver rápido', 30, 'No', 'Cargar los manifiestos pendientes o, si no hubo retiro, reclamarlo', 'PROT-RES-003', 'tolerancia=7; sin_frecuencia=14; meses=12', 'Sí', 'Programada'],
   ['RES-08', M_(1), 'Auditoría: retiro interno menos de 2 veces por día, bolsas sin tarjeta o local de acopio inadecuado', 'No se usa (29/11/2026, Belén): ya entra al plan desde la auditoría; sería repetido.', 'Sugerido', 'Resolver rápido', 90, 'No', 'Corregir lo observado en la auditoría', 'Código Ambiental de Chubut, arts. 84, 86 y 87', '', 'No', 'No se usa'],
-  ['AGU-01', M_(2), 'Agua NO APTA', 'Análisis con resultado NO APTA y acción abierta en el módulo de agua (incluye el plazo de 15 días hábiles del módulo).',
+  ['AGU-01', M_(2), 'Agua NO APTA', 'Libro «Agua · Tablero de análisis de laboratorio»: último muestreo con alguna muestra NO APTA (plazo de 15 días hábiles).',
     'Directo', 'Actuar ya', 21, 'No', 'Limpiar y desinfectar, y repetir el análisis', 'Dto. 351/79, Anexo I, arts. 57 y 58; Código Alimentario Argentino (CAA), art. 982', '', 'Sí', 'Programada'],
   ['AGU-02', M_(2), 'Análisis de agua vencido hace más de 30 días',
-    'Canillas: bacteriológico cada 6 meses; equipos: físico-químico cada 12 meses. Entra si venció hace más días que la tolerancia. Un hallazgo por punto de muestreo.',
-    'Sugerido', 'Resolver rápido', 30, 'No', 'Tomar la muestra y cargar el análisis', 'Dto. 351/79, Anexo I, art. 57 inc. 3 (bacteriológico semestral y físico-químico anual)', 'tolerancia=30', 'Sí', 'Programada'],
+    'Libro «Agua · Tablero de análisis de laboratorio»: bacteriológico cada 6 meses (columna «Próximo parcial»). Entra si venció hace más días que la tolerancia. Un hallazgo por establecimiento, con la lista de lugares.',
+    'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir el muestreo al DPSB y cargar el resultado en el libro de agua', 'Dto. 351/79, Anexo I, art. 57 inc. 3 (bacteriológico semestral y físico-químico anual)', 'tolerancia=30', 'Sí', 'Programada'],
   ['AGU-03', M_(2), 'Limpieza de tanque vencida hace más de 30 días',
     'Próxima limpieza del tanque (o la última más su frecuencia) vencida hace más días que la tolerancia. No cuenta los tanques de riego ni los fuera de servicio. Un hallazgo por tanque.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Limpiar y desinfectar el tanque y cargar el registro',
@@ -246,12 +246,9 @@ function gregDetectar_(RG, fresco) {
   // 2 · Agua: análisis y limpieza vencidos, tanque sin tapa (AGU-02, AGU-03, AGU-04)
   corre(['AGU-02', 'AGU-03', 'AGU-04'], 'Agua (análisis, limpieza y tapas)', () => {
     const tol2 = ((RG['AGU-02'] || {}).p || {}).tolerancia || 30, tol3 = ((RG['AGU-03'] || {}).p || {}).tolerancia || 30, lim2 = sumaD(hoy, -tol2), lim3 = sumaD(hoy, -tol3);
-    miLeer_('PUNTOS_MUESTREO').filter(regVivo_).filter(x => !/fuera|[uú]nica/i.test(x.ESTADO)).forEach(x => {
-      const eq = /equipo|solo f[ií]sico/i.test(x.ESTADO), v = eq ? (x.ULTIMO_FISICOQUIMICO ? miSumarMeses_(x.ULTIMO_FISICOQUIMICO, 12) : '') : x.ULTIMO_BACTERIOLOGICO ? miSumarMeses_(x.ULTIMO_BACTERIOLOGICO, 6) : '';
-      if (!v || v >= lim2) return;
-      push({ regla: 'AGU-02', cod: x.ESTABLECIMIENTO, sitio: x.SITIO || x.UBICACION, clave: 'REG|AGU-02|' + x.ESTABLECIMIENTO + '|' + x.CODIGO_PUNTO,
-        desc: 'Punto ' + x.CODIGO_PUNTO + (x.UBICACION ? ' (' + x.UBICACION + ')' : '') + ': análisis ' + (eq ? 'físico-químico' : 'bacteriológico') + ' vencido el ' + txt(v) + ' (último: ' + txt(eq ? x.ULTIMO_FISICOQUIMICO : x.ULTIMO_BACTERIOLOGICO) + ').', ref: x.CODIGO_PUNTO, origen: 'Análisis de agua' });
-    });
+    // 24/12/2026: los análisis salen del libro de agua; un hallazgo por establecimiento, con la lista de lugares vencidos
+    const venc = {}; aguaLabLugares_().forEach(x => { const v = aguaLabIso_(x.parcial); if (!v || v >= lim2 || aguaLabEstado_(x, hoy) === 'esperando') return; (venc[x.cod] = venc[x.cod] || []).push(x.lugar + ' (venció el ' + txt(v) + ')'); });
+    Object.keys(venc).forEach(c => push({ regla: 'AGU-02', cod: c, sitio: '', clave: 'REG|AGU-02|' + c, desc: 'Análisis bacteriológico vencido en ' + venc[c].length + (venc[c].length > 1 ? ' lugares: ' : ' lugar: ') + venc[c].join(', ') + '.', ref: 'Libro de agua', origen: 'Análisis de agua' }));
     miLeer_('RESERVORIOS').filter(regVivo_).filter(t => !/fuera/i.test(t.ESTADO) && !/riego/i.test(t.USO)).forEach(t => {
       const pr = t.PROXIMA_LIMPIEZA || (t.ULTIMA_LIMPIEZA ? miSumarMeses_(t.ULTIMA_LIMPIEZA, t.FRECUENCIA_LIMPIEZA_MESES || 12) : '');
       if (pr && pr < lim3) push({ regla: 'AGU-03', cod: t.ESTABLECIMIENTO, sitio: t.SITIO || t.UBICACION, clave: 'REG|AGU-03|' + t.ESTABLECIMIENTO + '|' + t.CODIGO_TANQUE,

@@ -125,8 +125,7 @@ function tbCalcular_(cache) {
   const acciones = [];   // {cod, origen, vencida, estado, que, donde, prioridad, aCargo, limite, ref, ir}
   try { planFilas_().forEach(o => { const e = planEstado_(o, hoy, 30); if (e === 'Cumplida' || e === 'Descartada') return; acciones.push({ cod: o.ESTABLECIMIENTO, origen: /^AUD-/.test(o.CODIGO_INFORME) ? 'Auditorías' : /^DA-/.test(o.ID_DIAG) ? 'Agua (diagnóstico)' : /^DP-/.test(o.ID_DIAG) ? 'Plagas (diagnóstico)' : /^DC-/.test(o.ID_DIAG) ? 'Cocinas (relevamiento)' : 'Diagnóstico', vencida: e === 'Vencida', estado: e, que: o.RECOMENDACION || '', donde: o.LUGAR || '', prioridad: o.PRIORIDAD || '', aCargo: o.RESPONSABLE_DIRECCION || o.A_CARGO || '', limite: o.FECHA_PREVISTA || o.FECHA_LIMITE || '', ref: o.CODIGO_INFORME, ir: '#plan/' + o.CODIGO_INFORME }); }); } catch (e) {}
   const leer = nombre => { try { return miLeer_(nombre).filter(regVivo_); } catch (e) { return []; } };   // lo anulado no cuenta
-  const AN = leer('AGUA_ANALISIS'), RV = leer('RESERVORIOS'), CS = leer('PLAGAS_CASOS'), noApta = [];
-  AN.filter(a => a.ESTADO_ACCION === 'Abierta').forEach(a => { const lim = miSumarHabiles_(a.FECHA_RESULTADO || a.FECHA_TOMA, 15); acciones.push({ cod: a.ESTABLECIMIENTO, origen: 'Agua', vencida: hoy > lim, estado: hoy > lim ? 'Vencida' : 'Abierta', que: 'Agua NO APTA: limpiar y repetir el análisis', donde: a.CODIGO_PUNTO || '', prioridad: 'Alta', aCargo: '', limite: lim, ref: a.CODIGO_PUNTO || '', ir: '#ficha/' + a.ESTABLECIMIENTO }); noApta.push({ cod: a.ESTABLECIMIENTO, punto: a.CODIGO_PUNTO, sitio: a.SITIO || '', limite: lim }); });
+  const RV = leer('RESERVORIOS'), CS = leer('PLAGAS_CASOS'), noApta = [];
   const plagas = []; CS.filter(c => c.ESTADO !== 'Cerrado').forEach(c => { const atr = c.PROXIMA_REVISION && c.PROXIMA_REVISION < hoy; acciones.push({ cod: c.ESTABLECIMIENTO, origen: 'Plagas', vencida: !!atr, estado: atr ? 'Revisión atrasada' : (c.ESTADO || 'Abierto'), que: 'Caso de plagas: ' + (c.PLAGA || 's/d'), donde: [c.SITIO, c.SECTOR].filter(Boolean).join(' · '), prioridad: '', aCargo: '', limite: c.PROXIMA_REVISION || '', ref: c.CASO || '', ir: '#plagas' }); plagas.push({ cod: c.ESTABLECIMIENTO, sitio: c.SITIO || '', caso: c.CASO, plaga: c.PLAGA, revision: c.PROXIMA_REVISION }); });
   // Plagas · registro MIPyV de los operarios (12/10/2026): intervenciones y saneamientos abiertos, y visitas que pidieron otra visita sin una posterior
   try { if (typeof plagMipyv_ === 'function') { const MP = plagMipyv_(), mas = (f, d) => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); };
@@ -143,11 +142,12 @@ function tbCalcular_(cache) {
   // Agua: tanques con limpieza al día (08/11/2026: con el SITIO, para separar los CAPS en el tablero de control)
   const tanques = RV.filter(t => !/fuera/i.test(t.ESTADO)).map(t => { const p = t.PROXIMA_LIMPIEZA || (t.ULTIMA_LIMPIEZA ? miSumarMeses_(t.ULTIMA_LIMPIEZA, t.FRECUENCIA_LIMPIEZA_MESES || 12) : ''), d = tbDias_(p);
     return { cod: t.ESTABLECIMIENTO, sitio: t.SITIO || '', aldia: !!p && p >= hoy, estado: /riego/i.test(t.USO) ? 'riego' : !t.ULTIMA_LIMPIEZA ? 'sin' : d < 0 ? 'vencida' : d <= 30 ? 'porvencer' : 'aldia' }; });
-  // Agua: canillas con análisis bacteriológico al día (cada 6 meses)
-  const puntos = leer('PUNTOS_MUESTREO').filter(x => !/fuera/i.test(x.ESTADO)).map(x => { const un = /[uú]nica/i.test(x.ESTADO), eq = /equipo|solo f[ií]sico/i.test(x.ESTADO), v = eq ? (x.ULTIMO_FISICOQUIMICO ? miSumarMeses_(x.ULTIMO_FISICOQUIMICO, 12) : '') : x.ULTIMO_BACTERIOLOGICO ? miSumarMeses_(x.ULTIMO_BACTERIOLOGICO, 6) : '', d = tbDias_(v);   // equipos: físico-químico cada 12 meses (14.37)
-    return { cod: x.ESTABLECIMIENTO, sitio: x.SITIO || '', estado: un ? 'unica' : !v ? 'sin' : d < 0 ? 'vencida' : d <= 30 ? 'porvencer' : 'aldia' }; });
-  // Agua: muestreos de laboratorio, qué pedir y cuándo (AguaLab.gs, 28/10/2026): parcial cada 6 meses y completo cada 12 con limpieza previa
-  let lab = [], labError = ''; try { if (typeof aguaLab_ === 'function') { lab = aguaLab_(); aguaLabAcciones_(lab).forEach(a => acciones.push(a)); } } catch (e) { labError = e.message; }
+  // Agua: los análisis salen solo del libro de agua (AguaLab.gs, 24/12/2026). lab: qué pedir y cuándo; puntos: un renglón por lugar con la situación
+  // del bacteriológico; noApta: lugares con el último muestreo no apto. Si el libro no se puede leer queda labError (no se muestra «al día»).
+  let lab = [], labError = '', puntos = []; try { lab = aguaLab_(); AGUA_LAB_MEMO = lab.length ? lab : null; aguaLabAcciones_(lab).forEach(a => acciones.push(a));
+    aguaLabLugares_().forEach(x => { const e = aguaLabEstado_(x, hoy); puntos.push({ cod: x.cod, sitio: x.lugar, estado: e });
+      if (e === 'noapta') noApta.push({ cod: x.cod, punto: x.lugar + (aguaLabNoAptas_(x) ? ' (' + aguaLabNoAptas_(x) + ')' : ''), sitio: x.lugar, limite: aguaLabIso_(x.limite) }); });
+  } catch (e) { labError = e.message; }
   // Auditorías: último cumplimiento de campo o verificación y las que esperan verificación
   let aud = { ultima: '', paraVerificar: [] };
   try { const A = audLeer_(audHojaA_(), AUD_H); const u = A.filter(a => /campo|verificaci/i.test(a.TIPO) && a.CUMPLIMIENTO).sort((a, b) => (b.FECHA || '').localeCompare(a.FECHA || ''))[0];

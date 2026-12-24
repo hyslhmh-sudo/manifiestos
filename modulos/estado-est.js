@@ -64,9 +64,9 @@ function eeItems(cod, f) {
   de(T.noApta).forEach(a => add('Agua', true, true, 'Agua NO APTA en ' + a.punto, 'Limpiar y tomar nueva muestra antes del ' + fechaTxt(a.limite), fc));
   const tq = de(T.tanques), pt = de(T.puntos), n = (l, e) => l.filter(x => x.estado === e).length;
   if (n(tq, 'vencida')) add('Agua', true, true, n(tq, 'vencida') + ' tanque(s) con la limpieza vencida', 'Registrar la limpieza con el F-AGU-01', fc);
-  if (n(pt, 'vencida')) add('Agua', true, true, n(pt, 'vencida') + ' canilla(s) con el análisis de agua vencido', 'Tomar muestra según el proceso provincial', fc);
+  if (n(pt, 'vencida')) add('Agua', true, true, n(pt, 'vencida') + ' lugar(es) con el análisis de agua vencido', 'Pedir el muestreo al DPSB', fc);
   if (n(tq, 'porvencer') + n(pt, 'porvencer')) add('Agua', false, false, (n(tq, 'porvencer') + n(pt, 'porvencer')) + ' limpieza(s) o análisis por vencer', 'Programar', fc);
-  if (n(tq, 'sin') + n(pt, 'sin')) add('Agua', false, true, (n(tq, 'sin') + n(pt, 'sin')) + ' tanque(s) o canilla(s) sin registro', 'Cargar la última limpieza o el último análisis', fc);
+  if (n(tq, 'sin') + n(pt, 'sin')) add('Agua', false, true, (n(tq, 'sin') + n(pt, 'sin')) + ' tanque(s) sin limpieza o lugar(es) sin análisis', 'Cargar la última limpieza; el análisis, en el libro de agua', fc);
   if (activo && !tq.length && !pt.length) add('Agua', false, true, 'Sin inventario de tanques y canillas', 'Cargar desde «Mi establecimiento» o el diagnóstico de agua', '#aguadiag');
   // Plagas
   de(T.plagas).forEach(p => {
@@ -156,8 +156,8 @@ function eeDibujar(cod) {
     const extra = {
       'Residuos': ['<dl class="datos">' + dato('Último retiro', fechaTxt(f.ultimoRetiro)) + dato('Días sin retiro', f.diasSinRetiro == null ? 's/d' : String(f.diasSinRetiro)) + dato('Retiros este mes', f.retirosMes == null ? 's/d' : String(f.retirosMes)) + dato('Diagnóstico', chipDiag(f.diag)) + '</dl>',
         btn('#diag/' + ce, 'Diagnóstico') + btn('#aud', 'Auditorías') + btn('#ges', 'Plan de acción') + '<button class="btn sec" id="eeReg">Registros cargados</button>'],
-      'Agua': ['<dl class="datos">' + dato('Tanques y cisternas', String((TB.tanques || []).filter(x => x.cod === cod).length)) + dato('Canillas (bacteriológico)', String((TB.puntos || []).filter(x => x.cod === cod).length)) + dato('NO APTA', String((TB.noApta || []).filter(x => x.cod === cod).length)) + '</dl>',
-        '<button class="btn sec" id="eeMi">Ver tanques, canillas y análisis</button>' + btn('#agua', 'Tablero de agua') + btn('#aguadiag', 'Diagnóstico de agua')],
+      'Agua': ['<dl class="datos">' + dato('Tanques y cisternas', String((TB.tanques || []).filter(x => x.cod === cod).length)) + dato('Lugares con muestreo', String((TB.puntos || []).filter(x => x.cod === cod).length)) + dato('NO APTA', TB.labError ? 's/d' : String((TB.noApta || []).filter(x => x.cod === cod).length)) + '</dl>',
+        '<button class="btn sec" id="eeMi">Ver tanques y análisis</button>' + btn('#agua', 'Tablero de agua') + btn('#aguadiag', 'Diagnóstico de agua')],
       'Plagas': ['<dl class="datos">' + dato('Casos abiertos', String((TB.plagas || []).filter(x => x.cod === cod).length)) + '</dl>',
         '<button class="btn sec" id="eeMi">Ver casos de plagas</button>' + btn('#plagas', 'Tablero de plagas') + btn('#plgdiag', 'Diagnóstico de plagas')],
       'Cocina': ['', btn('#cocper/' + ce, 'Personas de cocina') + btn('#cocdiag/' + ce, 'Relevamiento BPM / HACCP')],

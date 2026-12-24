@@ -113,11 +113,11 @@ const maudItem_ = o => Object.assign({ id: '', clase: 'reg', tipo: '', fecha: ''
 
 // 2 · Agua: cada análisis con su resultado (los evalúa HyS: Res. SRT 905/2015, Anexo I, ítem 12)
 function maudAguaAnalisis_(cod) {
-  return miLeer_('AGUA_ANALISIS').filter(a => limpio_(a.ESTABLECIMIENTO) === cod && regVivo_(a)).map(a => {
-    const r = limpio_(a.RESULTADO), no = /no apta/i.test(r), pend = !r || /pendiente/i.test(r);
-    return maudItem_({ id: limpio_(a.ID), tipo: 'Análisis de agua · ' + (limpio_(a.TIPO) || 's/d'), fecha: maudF_(a.FECHA_TOMA), estado: pend ? 'Resultado pendiente' : no ? (a.ESTADO_ACCION === 'Abierta' ? 'NO APTA · acción abierta' : 'NO APTA · acción cerrada') : 'Cerrado',
-      res: { t: pend ? 'Pendiente' : no ? 'NO APTA' : r || 'Apta', n: pend ? 'wa' : no ? 'er' : 'ok' }, lugar: limpio_(a.CODIGO_PUNTO), quien: limpio_(a.LABORATORIO), obs: limpio_(a.OBSERVACIONES),
-      extra: [['Motivo', limpio_(a.MOTIVO)], ['Cloro (ppm)', limpio_(a.CLORO_PPM)], ['Fecha del resultado', maudF_(a.FECHA_RESULTADO)]] });
+  return aguaLabMuestras_(cod).map(a => {   // 24/12/2026: del libro de agua
+    const r = a.resultado, no = /no apta/i.test(r), pend = /pendiente/i.test(r), sc = /sin conclus|^s\/d/i.test(r);
+    return maudItem_({ id: a.nro, tipo: 'Análisis de agua · ' + a.analisis, fecha: a.fecha, estado: pend ? 'Resultado pendiente' : no ? (a.ultimo ? 'NO APTA · acción abierta' : 'NO APTA · hubo un muestreo posterior') : sc ? 'Sin conclusión del laboratorio' : 'Cerrado',
+      res: { t: pend ? 'Pendiente' : no ? 'NO APTA' : r, n: pend || sc ? 'wa' : no ? 'er' : 'ok' }, lugar: a.lugar + ' · ' + a.donde, quien: 'Laboratorio provincial', obs: a.obs,
+      extra: [['N.º de muestra', a.nro], ['Detalle', a.detalle], ['Cloro (ppm)', a.cloro], ['Resultado cargado el', a.recibido]], informe: a.url ? { codigo: '', doc: a.url, pdf: '', estado: '' } : null });
   });
 }
 // 3 · Plagas: inspecciones de HyS al trabajo de los operarios (PlagasInspeccion.gs › PLAGAS_REGISTROS, TIPO «Inspección HyS»)
