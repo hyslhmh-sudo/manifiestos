@@ -160,8 +160,8 @@ function aglPintar() {
       '<div class="mu peq" style="padding:0 4px 12px;line-height:1.55">' + pide +
       // 3) Lo que ya se sabe: último muestreo y resultado de cada muestra
       '<b>Último muestreo:</b> ' + fT(x.ultimo) + (x.muestras ? ' (' + x.muestras + ' muestra' + (x.muestras > 1 ? 's' : '') + (x.noAptas ? ', <b style="color:var(--er)">' + x.noAptas + ' no apta' + (x.noAptas > 1 ? 's' : '') + '</b>' : '') + ')' : '') +
-      (x.res && x.res.length ? '<span style="display:block;margin:4px 0 2px">' + x.res.map(m => { const no = /no apta/i.test(m.resultado), sc = /sin conclus/i.test(m.resultado);
-        return '<span style="display:block;padding:3px 0">' + (no ? '❌' : sc ? '❔' : '✅') + ' <b>' + esc(m.donde) + '</b> · ' + esc(m.analisis) + ' · <b style="color:' + (no ? 'var(--er)' : sc ? 'var(--wa)' : '#1E6B3A') + '">' + esc(m.resultado) + '</b>' +
+      (x.res && x.res.length ? '<span style="display:block;margin:4px 0 2px">' + x.res.map(m => { const no = /no apta/i.test(m.resultado), sc = /sin conclus/i.test(m.resultado), pe = /pendiente/i.test(m.resultado);
+        return '<span style="display:block;padding:3px 0">' + (no ? '❌' : sc ? '❔' : pe ? '⏳' : '✅') + ' <b>' + esc(m.donde) + '</b> · ' + esc(m.analisis) + ' · <b style="color:' + (no ? 'var(--er)' : sc || pe ? 'var(--wa)' : '#1E6B3A') + '">' + esc(m.resultado) + '</b>' +
           (m.detalle && m.detalle !== 's/d' ? ' <span class="mu">(' + esc(m.detalle) + ')</span>' : '') + ' · <span class="mu">N.º ' + esc(m.nro) + '</span>' + (m.url ? ' · <a href="' + esc(m.url) + '" target="_blank" rel="noopener">Ver informe ↗</a>' : '') + '</span>'; }).join('') + '</span>' : '<br>') +
       (x.sinConclusion ? '<b>' + x.sinConclusion + ' muestra(s) sin conclusión:</b> consultar al DPSB.<br>' : '') +
       (urg ? '<span>Cuando el nuevo muestreo dé apta, se retoma el calendario: parcial cada 6 meses y completo cada 12.</span>'
