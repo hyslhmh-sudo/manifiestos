@@ -48,59 +48,59 @@ function resAnualHtml(E) {
     (L.length ? filas + '<tr style="border-top:2px solid var(--ln)"><td><b>Total</b></td><td><b>' + cant(tot.y1, u1) + '</b></td><td><b>' + cant(tot.y3, u3) + '</b></td><td><b>' + tot.ret + '</b></td></tr>' : '<tr><td colspan="4" class="mu">Sin manifiestos cargados en ' + anio + '.</td></tr>') +
     '</tbody></table></div><p class="mu peq" style="padding:0 18px 12px;margin:0">Y3 incluye los retiros cargados como mezcla «Y48+Y3». El porcentaje debajo de cada cantidad es la parte de cada hospital en el total (y de cada sitio en su hospital). Tipo de sitio: BASE COMÚN › SITIOS › TIPO.</p></section>';
 }
+// 16.05 · 24/12/2026 (Belén: «el tablero de control de cada módulo está mal diseñado y no muestra lo útil»). Dos cosas: qué hay que hacer (las mismas tareas de Hoy)
+// y la grilla de retiros por lugar y mes, con el certificado de cada hospital. El total del año queda plegado. Las matrices de Nación pasaron a #resmat (Evaluación).
+let RESG = null;   // retiros por sitio y mes (p_res_frecuencias, período por omisión)
+function resGrillaCargar(fresco) {
+  if (!RESG) RESG = LS.get('resFrec__', null);
+  if (resGrillaCargar.t && !fresco && Date.now() - resGrillaCargar.t < 300000) return;
+  resGrillaCargar.t = Date.now(); resGrillaCargar.falla = false;
+  api('p_res_frecuencias', { desde: '', hasta: '', fresco: !!fresco }, 180000).then(r => { if (!r || !r.ok) throw new Error('x'); r._clave = 'resFrec__'; RESG = r; LS.set('resFrec__', r); resGrillaPintar(); })
+    .catch(() => { resGrillaCargar.t = 0; resGrillaCargar.falla = true; resGrillaPintar(); });
+}
+function resGrillaPintar() { const b = $('resGri'); if (b && location.hash === '#res') { b.outerHTML = resGrillaHtml(); resGrillaEnlazar(); } }
+function resGrillaEnlazar() { document.querySelectorAll('#resGri [data-rgt]').forEach(b => b.onclick = () => toast(b.dataset.rgt)); }
+function resEstilos() {
+  if ($('resCss')) return; const s = document.createElement('style'); s.id = 'resCss';
+  s.textContent = '.rgT{border-collapse:collapse;width:100%}.rgT th,.rgT td{padding:7px 4px;text-align:center;border-top:1px solid #EEF2F4;font-size:14px}.rgT thead th{font-size:12px;color:var(--mu);border-top:0;font-weight:700;background:none;text-transform:none;letter-spacing:0}.rgT th:first-child,.rgT td:first-child{text-align:left;padding-left:18px;min-width:150px;position:sticky;left:0;background:#fff;z-index:1}.rgT td:last-child,.rgT th:last-child{padding-right:18px;white-space:nowrap;text-align:right}' +
+    '.rgT tr.h td{background:#EAF2F5;border-top:2px solid var(--ln);font-weight:700;color:var(--az)}.rgT tr.c td{font-size:12.5px;padding-top:4px;padding-bottom:10px}.rgT .rgq{min-height:0;font:inherit;font-weight:700;width:30px;height:28px;border-radius:7px;border:1.5px dashed #C0392B;background:#FDF1EE;color:#8E2A17;cursor:pointer;padding:0}.rgT .rgq.wa{border-color:#C98A1B;background:#FDF6E7;color:#7A4800}.rgT .f{color:#8E2A17;font-weight:700}.rgT .p{color:#7A4800;font-weight:700}.rgT .s{color:#185A37;font-weight:700}' +
+    '.rgL{padding:8px 18px 14px;font-size:13.5px}@media(max-width:640px){.rgT .v{display:none}.rgT td,.rgT th{font-size:13px;padding:6px 1px}.rgT th:first-child,.rgT td:first-child{min-width:84px;padding-left:10px}.rgT td:last-child,.rgT th:last-child{padding-right:10px;white-space:normal;min-width:50px;font-size:12px}.rgT tr.c td{font-size:11.5px}.rgT .rgq{width:25px}}';
+  document.head.appendChild(s);
+}
+function resGrillaHtml() {
+  const T = REST, M = T.meses, mesAct = T.hoy.slice(0, 7), E = T.establecimientos.filter(e => e.activo).sort((a, b) => ['HMH', 'HZT', 'HSST'].indexOf(a.cod) - ['HMH', 'HZT', 'HSST'].indexOf(b.cod));
+  const viejo = i => i < M.length - 6 ? ' class="v"' : '', F = {}; (RESG && RESG.sitios || []).forEach(s => F[s.cod + '|' + s.sitio] = s.porMes);
+  const cab = '<section class="card tabla" id="resGri"><div style="padding:14px 18px 8px"><h2>Retiros de cada lugar</h2><span class="mu peq">Manifiestos cargados por mes. <b>?</b> = no hay ninguno cargado ese mes.</span></div>';
+  if (!E.length) return cab + '<p class="mu rgL" style="margin:0">Ningún manifiesto cargado en los últimos 12 meses.</p></section>';
+  const dias = d => d == null ? 's/d' : d === 0 ? 'hoy' : 'hace ' + d + ' día' + (d === 1 ? '' : 's');
+  const filas = E.map(e => {
+    const uno = e.sitios.length === 1, quietos = e.sitios.filter(s => s.dias > 180), S = uno ? [] : e.sitios.filter(s => !(s.dias > 180)).sort((a, b) => (b.sitio === e.cod || / central$/i.test(b.sitio) ? 1 : 0) - (a.sitio === e.cod || / central$/i.test(a.sitio) ? 1 : 0) || a.sitio.localeCompare(b.sitio, 'es'));
+    const celdas = (pm, nom) => { let empezo = false; return M.map((m, i) => { const v = pm[m] || 0; if (v) empezo = true;
+      return '<td' + viejo(i) + '>' + (v || (empezo || !M.some(x => pm[x]) ? '<button type="button" class="rgq' + (m === mesAct ? ' wa' : '') + '" data-rgt="' + esc(nom + ', ' + RES_MES(m) + ': no hay manifiestos cargados. ' + (m === mesAct ? 'El mes no terminó.' : 'Puede que no hubo retiro o que falte cargarlo.')) + '" aria-label="' + esc(nom + ', ' + RES_MES(m) + ', sin manifiestos') + '">?</button>' : '<span class="mu">·</span>')) + '</td>'; }).join(''); };
+    return '<tr class="h"><td><a class="link" href="#res/' + encodeURIComponent(e.cod) + '">' + esc(e.cod) + '</a></td>' + M.map((m, i) => '<td' + viejo(i) + '>' + (e.retiros[m] || 0) + '</td>').join('') + '<td>' + dias(e.dias) + '</td></tr>' +
+      S.map(s => { const pm = F[e.cod + '|' + s.sitio]; return '<tr><td>' + esc(s.sitio === e.cod ? 'Hospital' : s.sitio) + '</td>' + (pm ? celdas(pm, s.sitio) : '<td colspan="' + M.length + '" class="mu peq">' + (resGrillaCargar.falla && !RESG ? 'No se pudo leer. Tocá «Actualizar».' : RESG ? 'Sin manifiestos en estos meses' : 'Leyendo…') + '</td>') + '<td class="peq">' + (s.atrasado ? '<b style="color:' + (s.dias > 30 ? 'var(--er)' : 'var(--wa)') + '">' + dias(s.dias) + '</b>' : dias(s.dias)) + '</td></tr>'; }).join('') +
+      '<tr class="c"><td>Certificado</td>' + M.map((m, i) => { const c = e.certs[m], f = e.sinCert.find(x => x.mes === m); return '<td' + viejo(i) + '>' + (c ? '<span class="s" title="N.º ' + esc(c) + '">Sí</span>' : f ? '<span class="' + (f.nivel === 'er' ? 'f' : 'p') + '">' + (f.nivel === 'er' ? 'Falta' : 'Espera') + '</span>' : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
+      (quietos.length ? '<tr class="c"><td colspan="' + (M.length + 2) + '" style="white-space:normal;text-align:left;padding-right:18px">Más de 6 meses sin retiro: ' + quietos.map(s => '<b>' + esc(s.sitio) + '</b> (' + fechaTxt(s.ultimo) + ')').join(', ') + '.</td></tr>' : ''); }).join('');
+  return cab + '<div style="overflow-x:auto"><table class="rgT"><thead><tr><th>Lugar</th>' + M.map((m, i) => '<th' + viejo(i) + '>' + RES_MES(m).split(' ')[0] + (i === 0 || /-01$/.test(m) ? '<br>' + m.slice(0, 4) : '') + '</th>').join('') + '<th>Último</th></tr></thead><tbody>' + filas + '</tbody></table></div></section>';
+}
 async function resTablero(fresco) {
   if (!(await resDatos(fresco))) return;
-  const T = REST, A = FILTRO.area, hoy = T.hoy, mesAct = hoy.slice(0, 7), M = T.meses;
-  const E = T.establecimientos.filter(e => !A || e.area === A), act = E.filter(e => e.activo), sinC = (T.sinCarga || []).filter(e => !A || e.area === A).concat(E.filter(e => !e.activo));
-  const areas = Array.from(new Set(T.establecimientos.concat(T.sinCarga || []).map(e => e.area))).filter(Boolean).sort();
-  const sum = (l, f) => l.reduce((a, e) => a + f(e), 0);
-  const serie = M.map(m => ({ m: m, r: sum(act, e => e.retiros[m] || 0), y1: sum(act, e => e.y1[m] || 0), y3: sum(act, e => e.y3[m] || 0) }));
-  const maxR = Math.max(1, ...serie.map(s => s.r));
-  const diasChip = d => d == null ? '<span class="chip gr">Sin retiros</span>' : '<span class="chip ' + (d > 30 ? 'er' : d > 10 ? 'wa' : 'ok') + '">' + d + ' día' + (d === 1 ? '' : 's') + '</span>';
-  const mini = e => '<div style="display:flex;gap:2px;align-items:flex-end;height:26px" aria-label="Retiros por mes">' + M.map(m => { const v = e.retiros[m] || 0, mx = Math.max(1, ...M.map(x => e.retiros[x] || 0));
-    return '<span title="' + RES_MES(m) + ': ' + v + ' retiro(s)' + (e.certs[m] ? ' · certificado ' + esc(e.certs[m]) : v && m < mesAct ? ' · sin certificado' : '') + '" style="width:7px;height:' + Math.max(2, Math.round(24 * v / mx)) + 'px;border-radius:2px;background:' + (!v ? 'var(--ln)' : e.certs[m] || m >= mesAct ? 'var(--az)' : '#C0392B') + '"></span>'; }).join('') + '</div>';
-  // Requiere atención
-  const at = [];
-  act.forEach(e => { const h = '#res/' + encodeURIComponent(e.cod);
-    if (e.dias > 30) at.push(['er', e.dias + ' días sin retiro cargado', e.nombre, h]); else if (e.dias > 10) at.push(['wa', e.dias + ' días sin retiro cargado', e.nombre, h]);
-    const viejos = e.sinCert.filter(s => s.nivel === 'er'); if (viejos.length) at.push(['er', viejos.length + ' mes(es) con retiros sin certificado de tratamiento', e.nombre + ' · ' + viejos.map(s => RES_MES(s.mes)).join(', '), h]);
-    e.sinCert.filter(s => s.nivel === 'wa').forEach(s => at.push(['wa', 'Falta el certificado de ' + RES_MES(s.mes), e.nombre, h]));
-    e.fotos.forEach(f => at.push([f.vencida ? 'er' : 'wa', f.n + ' manifiesto(s) sin foto de ' + RES_MES(f.mes), e.nombre + ' · plazo ' + fechaTxt(f.limite), h]));
-    const atr = e.sitios.filter(s => s.atrasado); if (atr.length) at.push(['gr', atr.length + ' sitio(s) sin manifiesto según la frecuencia pactada', e.nombre + ' · ' + atr.slice(0, 4).map(s => s.sitio + ' (' + s.dias + ' d)').join(', '), h]); });
-  try { if (typeof mnAvisos === 'function') at.push(...mnAvisos(hoy)); } catch (e) {}   // 15.42 · matrices de Nación
-  const orden = { er: 0, wa: 1, gr: 2 }; at.sort((a, b) => orden[a[0]] - orden[b[0]]);
-  const kpi = (t, v, s, col, h) => '<' + (h ? 'a href="' + h + '"' : 'div') + ' class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></' + (h ? 'a' : 'div') + '>';
-  const K = { mes: sum(act, e => e.retiros[mesAct] || 0), ant: sum(act, e => e.retiros[M[10]] || 0), m10: act.filter(e => e.dias > 10).length, m30: act.filter(e => e.dias > 30).length,
-    sc: sum(act, e => e.sinCert.filter(s => s.nivel === 'er').length), scp: act.filter(e => e.sinCert.some(s => s.nivel === 'wa')).length, fo: sum(act, e => sum(e.fotos, f => f.n)), conDiag: E.concat(T.sinCarga || []).filter(e => (!A || e.area === A) && e.diag).length };
-  const total = (T.sinCarga || []).filter(e => !A || e.area === A).length + E.length;
-  marco('#res', '<div class="cab"><div><span class="mu peq">1 · Residuos</span><h1>Tablero de residuos peligrosos</h1><span class="mu peq">Manifiestos y certificados de tratamiento cargados por los establecimientos (libro general). Datos al ' + new Date(T.actualizado).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) + '.</span></div>' +
-    '<div class="filtros"><label class="f">Área<select class="c" id="rsA"><option value="">Toda la provincia</option>' + areas.map(a => '<option' + (a === A ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label>' +
-    '<a class="link" href="' + esc(T.libro) + '" target="_blank" rel="noopener">Libro general ↗</a><button class="btn sec" id="rsAct">Actualizar</button></div></div>' +
-    '<div class="tb5">' + kpi('Con cargas', act.length + ' de ' + total, 'establecimientos con manifiestos en los últimos 12 meses') +
-      kpi('Retiros del mes', K.mes, RES_MES(M[10]) + ': ' + K.ant + ' retiro(s)') +
-      kpi('Más de 10 días sin retiro', K.m10, K.m30 ? K.m30 + ' con más de 30 días' : 'ninguno con más de 30 días', K.m30 ? 'var(--er)' : K.m10 ? 'var(--wa)' : '') +
-      kpi('Certificados faltantes', K.sc, (K.scp ? K.scp + ' establecimiento(s) esperan el del mes pasado · ' : '') + 'meses con retiros sin certificado', K.sc ? 'var(--er)' : '') +
-      kpi('Manifiestos sin foto', K.fo, 'de los que cargan con la aplicación (plazo: día 10 del mes siguiente)', K.fo ? 'var(--wa)' : '') +
-      kpi('Con diagnóstico', K.conDiag + ' de ' + total, 'diagnóstico de residuos', '', '#diag') + '</div>' + resAnualHtml(E) + resMatrizHtml() + resEvolHtml() +
-    '<div class="tb2"><section class="card" style="min-width:0"><h2>Retiros por mes</h2><span class="mu peq">Cantidad de manifiestos (retiros) de los establecimientos con cargas' + (A ? ' del área' : '') + '. Debajo, lo retirado de Y1 y Y3.</span>' +
-      '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:14px">' + serie.map(s => '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="' + RES_MES(s.m) + ': ' + s.r + ' retiro(s) · Y1 ' + resNum(s.y1) + ' · Y3 ' + resNum(s.y3) + '"><b class="peq">' + (s.r || '') + '</b><span style="width:100%;max-width:34px;height:' + Math.max(2, Math.round(110 * s.r / maxR)) + 'px;background:' + (s.m === mesAct ? 'var(--az2,#5A8DA6)' : 'var(--az)') + ';border-radius:4px 4px 0 0"></span></div>').join('') + '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:4px">' + serie.map(s => '<span class="mu" style="font-size:10.5px;text-align:center">' + RES_MES(s.m).replace(' ', '<br>') + '</span>').join('') + '</div>' +
-      [['Y1', 'y1'], ['Y3', 'y3']].map(([t, k]) => '<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:6px;border-top:1px solid var(--ln);padding-top:4px">' + serie.map((s, i) => '<span class="peq" style="text-align:center;font-size:10.5px' + (i ? '' : ';position:relative') + '" title="' + t + ' ' + RES_MES(s.m) + '">' + (i ? '' : '<b class="mu" style="position:absolute;left:-2px;top:-14px;font-size:10px">' + t + '</b>') + (s[k] ? resNum(s[k]) : '—') + '</span>').join('') + '</div>').join('') + '</section>' +
-    '<section class="card" style="display:flex;flex-direction:column;gap:6px;min-width:0"><h2>Requiere atención</h2>' + (at.length ? at.slice(0, 16).map(v => '<a class="at" href="' + v[3] + '"><span class="tag ' + v[0] + '">' + (v[0] === 'er' ? 'Urgente' : v[0] === 'wa' ? 'Pronto' : 'Revisar') + '</span><span><b>' + esc(v[1]) + '</b><small>' + esc(v[2]) + '</small></span></a>').join('') + (at.length > 16 ? '<span class="mu peq">Y ' + (at.length - 16) + ' más en la tabla.</span>' : '') : '<p class="mu" style="margin:0">Nada pendiente con lo cargado.</p>') + '</section></div>' +
-    '<section class="card tabla"><div style="padding:14px 18px;border-bottom:1px solid var(--ln)"><h2>Por establecimiento</h2><span class="mu peq">Barras: retiros de cada mes (rojo = mes con retiros y sin certificado). Tocá un establecimiento para ver sus sitios y meses.</span></div><div style="overflow-x:auto"><table><thead><tr><th>Establecimiento</th><th>Último retiro</th><th>Últimos 12 meses</th><th>Certificados</th><th>Fotos</th><th>Sitios</th><th>Diagnóstico</th></tr></thead><tbody>' +
-      (act.length ? act.map(e => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td><b>' + esc(e.nombre) + '</b><div class="mu peq">' + esc(e.cod) + ' · ' + esc(String(e.area || '').replace('Área Programática ', '')) + '</div></td><td>' + (e.ultimo ? fechaTxt(e.ultimo) + '<br>' : '') + diasChip(e.dias) + '</td><td>' + mini(e) + '</td>' +
-        '<td>' + (e.sinCert.length ? e.sinCert.map(s => '<span class="chip ' + s.nivel + ' mini">' + RES_MES(s.mes) + '</span>').join(' ') : '<span class="chip ok mini">Al día</span>') + '</td>' +
-        '<td>' + (e.fotos.length ? '<span class="chip ' + (e.fotos.some(f => f.vencida) ? 'er' : 'wa') + ' mini">' + sum(e.fotos, f => f.n) + ' sin foto</span>' : '<span class="mu">—</span>') + '</td>' +
-        '<td class="peq">' + e.sitios.length + (e.sitios.some(s => s.atrasado) ? ' <span class="chip gr mini">' + e.sitios.filter(s => s.atrasado).length + ' atrasado(s)</span>' : '') + '</td><td>' + chipDiag(e.diag) + '</td></tr>').join('')
-        : '<tr><td colspan="7" class="mu">Ningún establecimiento' + (A ? ' del área' : '') + ' cargó manifiestos en los últimos 12 meses.</td></tr>') + '</tbody></table></div></section>' +
-    (sinC.length ? '<details class="card"><summary><b>Sin manifiestos en los últimos 12 meses (' + sinC.length + ')</b></summary><p class="mu peq">Todavía no cargan (o no están habilitados). Tocá uno para abrir su ficha.</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
-      sinC.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre))).map(e => '<a class="btn sec" style="min-height:30px;padding:4px 10px" href="#ficha/' + encodeURIComponent(e.cod) + '">' + esc(e.nombre) + '</a>').join('') + '</div></details>' : '') +
-    '<p class="mu peq">Días sin retiro: desde el último manifiesto cargado (verde hasta 10 días, amarillo de 11 a 30, rojo más de 30). Certificado: uno por mes con retiros, del operador (Ley 24.051 y Dto. 831/93); el del mes pasado figura «pendiente» hasta fin de este mes. Frecuencia pactada de cada sitio: BASE COMÚN › SITIOS. Los datos se guardan 10 minutos; «Actualizar» los trae en el momento.</p>');
-  $('rsA').onchange = e => { FILTRO.area = e.target.value; resTablero(); };
+  resEstilos(); resGrillaCargar(fresco); if (typeof resMatrizCargar === 'function') resMatrizCargar(false); resEvolCargar(false);
+  const T = REST, X = hoyDelModulo('1', '#res', resTablero, fresco);
+  const anual = resAnualHtml(T.establecimientos.filter(e => e.activo));
+  marco('#res', '<div class="cab"><div><h1>Residuos</h1><span class="mu peq">Datos al ' + new Date(T.actualizado).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) + '</span></div>' +
+    '<div class="filtros"><a class="link" href="' + esc(T.libro) + '" target="_blank" rel="noopener">Libro general ↗</a><button class="btn sec" id="rsAct">Actualizar</button></div></div>' +
+    X.html + resGrillaHtml() + (anual ? '<details class="card" id="rsAnu"' + (RESF.verAnual ? ' open' : '') + '><summary><b>Total del año (dm³)</b></summary><div style="margin-top:12px">' + anual + '</div></details>' : ''));
+  X.enlazar(); resGrillaEnlazar();
   $('rsAct').onclick = () => resTablero(true);
+  if ($('rsAnu')) $('rsAnu').addEventListener('toggle', () => RESF.verAnual = $('rsAnu').open);
   if ($('rsAnio')) $('rsAnio').onchange = e => { RESF.anio = e.target.value; resTablero(); };
   document.querySelectorAll('tr.ra[data-ra]').forEach(tr => tr.onclick = () => { const c = tr.dataset.ra; RESF.abiertos[c] = !RESF.abiertos[c]; resTablero(); });
-  document.querySelectorAll('tr.cl[data-cod]').forEach(tr => tr.onclick = () => location.hash = '#res/' + encodeURIComponent(tr.dataset.cod));
+}
+// Evaluación › Matrices de Nación (#resmat): lo mismo que antes estaba en el tablero
+async function resMatrices() {
+  if (!(await resDatos(false))) return; FILTRO.area = '';   // esta pantalla ya no tiene el filtro de área
+  marco('#resmat', '<div class="cab"><div><h1>Matrices de Nación</h1></div></div>' + resMatrizHtml() + resEvolHtml());
   resMatrizEnlazar(); resMatrizCargar(false); resEvolEnlazar(); resEvolCargar(false);
 }
 // Detalle de un establecimiento: meses (retiros, cantidades, certificado, fotos) y sitios (último manifiesto y frecuencia pactada)
@@ -186,9 +186,9 @@ function mnAvisos(hoyISO) {   // para «Requiere atención»
   const D = RES_MN.datos || LS.get('resMatriz2', null); if (!D) return [];
   const S = D.sitios.filter(s => s.oblig && mnActivo(s.est) && (!FILTRO.area || s.area === FILTRO.area)), out = [], foco = mnFoco(hoyISO), ant = mnSig(foco, -1);
   const venc = ant >= RES_MN.desde ? S.filter(s => mnEstado(s, ant, hoyISO).e === 'falta') : [];
-  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.slice(0, 4).map(s => s.sitio).join(', ') + (venc.length > 4 ? '…' : ''), '#res']);
+  if (venc.length) out.push(['er', venc.length + (venc.length === 1 ? ' matriz' : ' matrices') + ' de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.slice(0, 4).map(s => s.sitio).join(', ') + (venc.length > 4 ? '…' : ''), '#resmat']);
   const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => mnEstado(s, foco, hoyISO).e === 'pend');
-  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#resmat']);
   return out.concat(typeof evHysAvisos === 'function' ? evHysAvisos(hoyISO) : []);   // 15.44 · también la matriz de HyS
 }
 function mnSpark(s) {   // evolución de todos los resultados del sitio
@@ -292,9 +292,9 @@ function evHysAvisos(hoyISO) {
   const E = RES_EV.datos || LS.get('resEvol1', null); if (!E) return [];
   const S = evHysSitios(), foco = mnFoco(hoyISO), ant = mnSig(foco, -1), out = [];
   const venc = ant >= RES_MN.desde ? S.filter(s => evHysEstado(s, ant, hoyISO).e === 'falta') : [];
-  if (venc.length) out.push(['er', venc.length + ' matriz(ces) de HyS de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.map(s => s.sitio).join(', '), '#res']);
+  if (venc.length) out.push(['er', venc.length + (venc.length === 1 ? ' matriz' : ' matrices') + ' de HyS de Nación de ' + mnPerTxt(ant) + ' sin hacer', venc.map(s => s.sitio).join(', '), '#resmat']);
   const dias = Math.round((new Date(mnVence(foco) + 'T12:00:00') - new Date(hoyISO + 'T12:00:00')) / 86400000), pend = S.filter(s => evHysEstado(s, foco, hoyISO).e === 'pend');
-  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de HyS de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#res']);
+  if (pend.length && dias <= 45) out.push([dias <= 15 ? 'er' : 'wa', 'Matriz de HyS de Nación de ' + mnPerTxt(foco) + ': faltan ' + pend.length + ' de ' + S.length, 'vence el ' + fechaTxt(mnVence(foco)) + ' (' + dias + ' días)', '#resmat']);
   return out;
 }
 // Gráfico de líneas: resultado de cada matriz (0 a 6) en su fecha real de evaluación. 15.48: eje de tiempo con años, fecha de cada punto,

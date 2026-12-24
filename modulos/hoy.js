@@ -10,7 +10,7 @@ const NAVM = [
   ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar']]],
   ['#est', 'apartment', 'Lugares', []],
   ['#herr', 'apps', 'Mis herramientas', []],
-  ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación']], [['#resinf', 'Hacer informe']]],
+  ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación', [['#aud', 'Auditorías'], ['#resmat', 'Matrices de Nación']]]], [['#resinf', 'Hacer informe']]],
   ['#agua', 'water_drop', 'Agua', [], [[() => AGUA_INF.tablero, 'Libro de agua']]],
   ['#plagas', 'pest_control', 'Plagas', [], [[() => API_URL + '?p=mipyv', 'Registro MIPyV']]],
   ['#cocper', 'soup_kitchen', 'Cocinas', [['#cocper', 'Personas'], ['#coc', 'Tablero'], ['#cocdiag', 'Relevamiento']]],
@@ -88,6 +88,7 @@ const HOY_G = {
   inv: { o: 3, dep: 'hys', t: L => 'Cerrar ' + hoyPl(hoySuma(L), 'investigación de siniestro', 'investigaciones de siniestros'), d: L => hoyLista(L.map(x => x.k + ' del ' + hoyCod(x))) + '.' },
   ret: { o: 4, dep: 'hys', porRed: 1, t: (L, r) => 'Averiguar qué pasó con los retiros de ' + (r === 'R' ? 'Rawson' : 'la red Trelew y el HMH'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'sitio', 'sitios') + ' sin retiro o sin manifiestos cargados. En cada uno: no hubo retiro, falta cargarlo o ya no corresponde.', p: L => 'Me dirijo a usted a fin de solicitar que confirme, para cada sitio, si hubo retiro de residuos y falta cargar el manifiesto, o si no hubo retiro:\n' + hoyUn(L.filter(x => x.dias).map(x => '- ' + x.s + ': ' + x.dias + ' días sin retiro registrado')).join('\n') },
   cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s)))) },
+  mat: { o: 5.5, dep: 'hys', t: () => 'Hacer las matrices de Nación', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => 'Pedir los muestreos de agua de ' + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
   tan: { o: 7, dep: 'hys', t: L => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes del muestreo.'; } },
   inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
@@ -115,6 +116,7 @@ const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la instit
 const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
 
 function hoyTareas(H) {
+  const conDias = new Set(H.filter(x => x.g === 'ret' && x.dias).map(x => hoyCod(x) + '|' + x.s)); H = H.filter(x => !(x.g === 'ret' && !x.dias && conDias.has(hoyCod(x) + '|' + x.s)));   // un renglón por sitio
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
   const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
   resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', x.regla || '', x));
@@ -143,9 +145,31 @@ function hoyExtras(H, listo) {
   const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
   const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
   if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
+  try { mnAvisos(hoy).forEach(a => x('mat', a[1] + ', ' + a[2], a[3], { n: a[0], eje: '1' })); } catch (e) {}
   if (listo && tcGesListo()) E.push.apply(E, hoyReglas(H));   // con todos los módulos leídos: si no, parecería que falta la tarea
   if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
   return E;
+}
+const hoyLinea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
+const hoyTarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
+    t.L.slice().sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n]).map(hoyLinea).join('') + (t.p ? '<div class="hyA"><button class="btn pri" type="button" data-hyp="' + esc(t.k) + '">Copiar el pedido</button></div>' : '') + '</div></details>';
+function hoyEnlazar(T) {
+  document.querySelectorAll('[data-hy]').forEach(d => d.addEventListener('toggle', () => HOY.abiertas[d.open ? 'add' : 'delete'](d.dataset.hy)));
+  document.querySelectorAll('[data-hyp]').forEach(b => b.onclick = async () => { const t = T.find(z => z.k === b.dataset.hyp); try { await navigator.clipboard.writeText(t.p); toast('Pedido copiado: pegalo en tu correo o nota y revisalo.'); } catch (e) { prompt('Copiá el pedido:', t.p); } });
+}
+// Las mismas tareas de Hoy, solo las de un módulo: van arriba del tablero de ese módulo, así los dos lugares dicen siempre lo mismo.
+// num: '1' = Residuos (el número del eje). ruta y pintar: para redibujar cuando llegan los datos que faltan.
+function hoyDelModulo(num, ruta, pintar, fresco) {
+  const otra = () => { if (location.hash === ruta && $('ov').hidden) pintar(); };
+  if (!TB) TB = LS.get('tab', null);
+  if (fresco) { tbDetras.t = 0; hoyDelModulo.ges = 0; }
+  tbDetras(otra);
+  if ((!GESD || Date.now() - GES_T > 300000) && !(Date.now() - hoyDelModulo.ges < 60000)) { hoyDelModulo.ges = Date.now(); api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; GES_T = Date.now(); otra(); } }).catch(() => {}); }
+  const listo = !!TB && !!RES && !!tcGesListo(); let T = [];
+  if (TB && RES) { const H = tcHallazgos({ TB: TB, cols: tcColumnas() }).H, del = x => x.eje === num || String(x.mod || '').split(' ')[0] === num;
+    T = hoyTareas(H.concat(hoyExtras(H, listo)).filter(x => x.n && del(x))); }
+  const html = '<section style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">' + (T.length ? 'Para hacer' : listo ? 'Nada pendiente' : 'Armando la lista…') + '</h2><div class="hyL">' + T.map(hoyTarea).join('') + '</div>' + (T.length && !listo ? '<span class="mu peq">Todavía faltan datos: la lista puede crecer.</span>' : '') + '</section>';
+  return { html: html, tareas: T, enlazar: () => hoyEnlazar(T) };
 }
 function hoyPintar(ctx) {
   tcEstilos(); tcPedirExtras();
@@ -154,19 +178,15 @@ function hoyPintar(ctx) {
   const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;
   const T = hoyTareas(X.H.concat(hoyExtras(X.H, !falta.length || tarde))), av = X.H.filter(x => x.n === 'av');
   const cuenta = d => T.filter(t => !d || t.dep === d).length, V = T.filter(t => !HOY.dep || t.dep === HOY.dep), nE = T.filter(t => t.n === 'er').length;
-  const linea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
-  const tarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
-    t.L.slice().sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n]).map(linea).join('') + (t.p ? '<div class="hyA"><button class="btn pri" type="button" data-hyp="' + esc(t.k) + '">Copiar el pedido</button></div>' : '') + '</div></details>';
   marco('#inicio', '<div class="cab"><div><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><h1>' + (TB.vacio ? 'Armando la lista…' : T.length ? hoyPl(T.length, 'tarea', 'tareas') + (nE ? ', ' + hoyPl(nE, 'urgente', 'urgentes') : '') : falta.length ? 'Armando la lista…' : 'Nada pendiente') + '</h1></div><div class="filtros"><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
     (falta.length ? '<div class="aviso" id="hyFalta">' + (tarde ? 'No llegaron los datos de ' : 'Todavía faltan los datos de ') + esc(hoyLista(falta, 9)) + '. La lista puede crecer.' + (tarde ? ' Tocá «Actualizar».' : '') + '</div>' : '') +
     '<div class="hyF" role="group" aria-label="De quién depende">' + [['', 'Todas'], ['hys', 'Depende de HyS'], ['inst', 'Depende de la institución']].map(d => '<button type="button" class="fchip' + (HOY.dep === d[0] ? ' on' : '') + '" aria-pressed="' + (HOY.dep === d[0]) + '" data-hyd="' + d[0] + '">' + d[1] + ' (' + cuenta(d[0]) + ')</button>').join('') + '</div>' +
-    '<div class="hyL">' + (V.map(tarea).join('') || '<div class="card mu">Nada pendiente con los datos cargados.</div>') + '</div>' +
-    (av.length ? '<details class="hyT" data-hy="av"' + (HOY.abiertas.has('av') ? ' open' : '') + '><summary><span><b>Para saber</b><small>' + hoyPl(av.length, 'aviso que no pide', 'avisos que no piden') + ' nada hoy.</small></span></summary><div class="hyC">' + av.map(linea).join('') + '</div></details>' : '') +
+    '<div class="hyL">' + (V.map(hoyTarea).join('') || '<div class="card mu">Nada pendiente con los datos cargados.</div>') + '</div>' +
+    (av.length ? '<details class="hyT" data-hy="av"' + (HOY.abiertas.has('av') ? ' open' : '') + '><summary><span><b>Para saber</b><small>' + hoyPl(av.length, 'aviso que no pide', 'avisos que no piden') + ' nada hoy.</small></span></summary><div class="hyC">' + av.map(hoyLinea).join('') + '</div></details>' : '') +
     '<p class="mu peq" style="margin:0">Una tarea sale sola de la lista cuando se carga lo que falta. Datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ', actualizando…' : '') + '.</p>' +
     '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
   document.querySelectorAll('[data-hyd]').forEach(b => b.onclick = () => { HOY.dep = b.dataset.hyd; inicio(); });
-  document.querySelectorAll('[data-hy]').forEach(d => d.addEventListener('toggle', () => HOY.abiertas[d.open ? 'add' : 'delete'](d.dataset.hy)));
-  document.querySelectorAll('[data-hyp]').forEach(b => b.onclick = async () => { const t = T.find(z => z.k === b.dataset.hyp); try { await navigator.clipboard.writeText(t.p); toast('Pedido copiado: pegalo en tu correo o nota y revisalo.'); } catch (e) { prompt('Copiá el pedido:', t.p); } });
+  hoyEnlazar(T);
   $('tbAct').onclick = () => { HOY.t0 = Date.now(); tcActualizar(); };
 }
 
