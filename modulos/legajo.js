@@ -1,26 +1,27 @@
 // Portal HyS · Lugares › Legajo técnico (24/12/2026; Belén: «en lugares, intentar armar una estructura para legajo tec»)
-// Los 13 puntos de la guía «Legajo técnico de higiene y seguridad» (Provincia de Buenos Aires, enero de 2026), en su orden, para cada hospital y cada CAPS.
+// 12 de los 13 puntos de la guía «Legajo técnico de higiene y seguridad» (Provincia de Buenos Aires, enero de 2026), en su orden, para cada hospital y cada CAPS.
+// El botiquín no va: «eliminar, no se justifica en instituciones de salud» (Belén, 24/12/2026). Acá se numera del 1 al 12; la clave que se guarda en la
+// planilla (2, 3a… 13) es el número de la guía y no cambia.
 // No pide cargar nada dos veces: lo que ya está en Agua, Plagas, Incendio, Mediciones, Capacitaciones o Documentos se lee de ahí. Lo que no tiene módulo
-// (botiquín, constancias de visita, EPP, ascensores…) se sube acá y queda en BASE COMÚN › DOCUMENTOS_EST (columnas LUGAR y PUNTO_LEGAJO).
+// (constancias de visita, EPP, ascensores…) se sube acá y queda en BASE COMÚN › DOCUMENTOS_EST (columnas LUGAR y PUNTO_LEGAJO).
 // BASE COMÚN › LEGAJO_TECNICO guarda lo que cambia en un lugar: si el punto no corresponde, el responsable y las observaciones (Modulo2.gs).
 // nac: la obligación es nacional. frec: cada cuánto y quién lo dice («n» norma nacional, «g» solo la guía). Verificado en argentina.gob.ar el 24/12/2026.
 const LEG_P = [
-  { n: 1, t: 'Botiquín de primeros auxilios', nac: true, norma: 'Ley 19.587, art. 9, inc. i', frec: 'Control según el calendario del lugar', fd: 'g' },
-  { n: 2, t: 'Mapa de riesgos', nac: true, norma: 'Res. SRT 905/2015, Anexo I, punto 2', frec: 'Cuando cambia el lugar o las tareas', fd: 'n' },
-  { n: 3, t: 'Relevamiento de riesgos', nac: true, norma: 'Res. SRT 463/2009 (RGRL)', frec: 'Una vez por año y ante cambios', fd: 'g' },
-  { n: 4, t: 'Constancias de visita', nac: false, norma: 'La norma nacional pide registrar lo que se hace (Dto. 1338/96, art. 10), no esta planilla', frec: 'Según el calendario de visitas', fd: 'g' },
-  { n: 5, t: 'Capacitaciones', nac: true, norma: 'Dto. 351/79, cap. 21 · Res. SRT 905/2015', frec: 'Plan anual', fd: 'n' },
-  { n: 6, t: 'Entrega de EPP y ropa de trabajo', nac: true, norma: 'Res. SRT 299/2011: una planilla por trabajador', frec: 'En cada entrega', fd: 'n' },
-  { n: 7, t: 'Plan de incendio y evacuación', nac: true, norma: 'Dto. 351/79, art. 187 · Res. SRT 905/2015, Anexo II', frec: 'Plan, una vez por año; simulacro, cada 6 meses', fd: 'g' },
-  { n: 8, t: 'Protección contra incendios', nac: true, norma: 'Dto. 351/79, arts. 176 a 186', frec: 'Inspección cada 3 meses; recarga, una vez por año', fd: 'g' },
-  { n: 9, t: 'Mediciones', nac: true, norma: 'Res. SRT 84/2012, 85/2012 y 900/2015', frec: 'Una vez por año', fd: 'n' },
-  { n: 10, t: 'Agua y limpieza de tanques', nac: true, norma: 'Dto. 351/79, arts. 57 y 58', frec: 'Bacteriológico cada 6 meses y físico-químico una vez por año (norma). Limpieza de tanques una vez por año (guía)', fd: '' },
-  { n: 11, t: 'Control de plagas', nac: false, norma: 'Desinfección, desinsectación y desratización', frec: 'Cada 3 meses', fd: 'g' },
-  { n: 12, t: 'Nómina de trabajadores expuestos (NTE)', nac: true, norma: 'Res. SRT 37/2010, 81/2019 y 13/2018', frec: 'Ante cambios (norma) y una vez por año (guía)', fd: '' },
-  { n: 13, t: 'Ascensores y montacargas', nac: true, norma: 'Dto. 351/79, art. 137 (seguridad)', frec: 'Mantenimiento una vez por mes', fd: 'g' }
+  { n: 1, t: 'Mapa de riesgos', nac: true, norma: 'Res. SRT 905/2015, Anexo I, punto 2', frec: 'Cuando cambia el lugar o las tareas', fd: 'n' },
+  { n: 2, t: 'Relevamiento de riesgos', nac: true, norma: 'Res. SRT 463/2009 (RGRL)', frec: 'Una vez por año y ante cambios', fd: 'g' },
+  { n: 3, t: 'Constancias de visita', nac: false, norma: 'La norma nacional pide registrar lo que se hace (Dto. 1338/96, art. 10), no esta planilla', frec: 'Según el calendario de visitas', fd: 'g' },
+  { n: 4, t: 'Capacitaciones', nac: true, norma: 'Dto. 351/79, cap. 21 · Res. SRT 905/2015', frec: 'Plan anual', fd: 'n' },
+  { n: 5, t: 'Entrega de EPP y ropa de trabajo', nac: true, norma: 'Res. SRT 299/2011: una planilla por trabajador', frec: 'En cada entrega', fd: 'n' },
+  { n: 6, t: 'Plan de incendio y evacuación', nac: true, norma: 'Dto. 351/79, art. 187 · Res. SRT 905/2015, Anexo II', frec: 'Plan, una vez por año; simulacro, cada 6 meses', fd: 'g' },
+  { n: 7, t: 'Protección contra incendios', nac: true, norma: 'Dto. 351/79, arts. 176 a 186', frec: 'Inspección cada 3 meses; recarga, una vez por año', fd: 'g' },
+  { n: 8, t: 'Mediciones', nac: true, norma: 'Res. SRT 84/2012, 85/2012 y 900/2015', frec: 'Una vez por año', fd: 'n' },
+  { n: 9, t: 'Agua y limpieza de tanques', nac: true, norma: 'Dto. 351/79, arts. 57 y 58', frec: 'Bacteriológico cada 6 meses y físico-químico una vez por año (norma). Limpieza de tanques una vez por año (guía)', fd: '' },
+  { n: 10, t: 'Control de plagas', nac: false, norma: 'Desinfección, desinsectación y desratización', frec: 'Cada 3 meses', fd: 'g' },
+  { n: 11, t: 'Nómina de trabajadores expuestos (NTE)', nac: true, norma: 'Res. SRT 37/2010, 81/2019 y 13/2018', frec: 'Ante cambios (norma) y una vez por año (guía)', fd: '' },
+  { n: 12, t: 'Ascensores y montacargas', nac: true, norma: 'Dto. 351/79, art. 137 (seguridad)', frec: 'Mantenimiento una vez por mes', fd: 'g' }
 ];
 const LEG_EST = { ok: 'Al día', wa: 'Ver', er: 'Pendiente', gr: 'Sin cargar' };
-const LEG_NOAP = { 13: true };   // en los CAPS (una sola planta) no se pide, salvo que se marque «Sí corresponde»
+const LEG_NOAP = { 12: true };   // en los CAPS (una sola planta) no se pide, salvo que se marque «Sí corresponde»
 const legHoy = () => (DE.L && DE.L.hoy) || new Date().toISOString().slice(0, 10);
 const legIso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? String(v).slice(0, 10) : '';
 const legDias = f => Math.round((Date.parse(legHoy() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5);
@@ -30,7 +31,7 @@ function legMas(f, m) { if (!legIso(f)) return ''; const [y, mo, d] = f.slice(0,
 function legLugares(cod) { const L = lugFilas(cod), c = L.find(x => x.central) || { s: cod, k: '', central: true }; return [c].concat(L.filter(x => x.caps && !x.central)); }
 function legLugar(cod, nombre) { const L = legLugares(cod); if (!nombre) return L[0]; const k = lugClaves(cod)(nombre).kk; return L.find(x => x.k === k) || L[0]; }
 
-// Renglones del legajo de un lugar: { p: punto, k: clave (1, 7a…), t: nombre si el punto tiene partes, dep, e: estado, d: detalle, f: fecha, v: vence, docs, h: dirección, up: se sube acá, m: meses que vale }
+// Renglones del legajo de un lugar: { p: punto, k: clave (2, 7a…), t: nombre si el punto tiene partes, dep, e: estado, d: detalle, f: fecha, v: vence, docs, h: dirección, up: se sube acá, m: meses que vale }
 function legFilas(cod, L) {
   const F = [], K = lugClaves(cod), del = s => K(s).kk === L.k, ce = encodeURIComponent(cod), hosp = !L.k, hoy = legHoy();
   const cfg = DE.L ? (DE.L.legajo || []).filter(c => c.cod === cod && del(c.lugar)) : [], ley = FL.falla ? 'No se pudo leer' : 'Leyendo…', nada = FL.falla ? 'gr' : null;
@@ -44,41 +45,40 @@ function legFilas(cod, L) {
   const lee = (p, k, t, dep, o) => { const l = docs(k).map(x => ({ t: x.titulo, u: x.url })); add(p, k, t, dep, Object.assign({ e: nada, d: ley }, o, { docs: l.concat(o && o.docs || []) })); };
   const venc = (v, dias) => !v ? 'ok' : v < hoy ? 'er' : -legDias(v) <= (dias || 60) ? 'wa' : 'ok';
 
-  sube(1, '1', '', 'inst', /botiquin/, 0);
-  sube(2, '2', '', 'hys', /mapa de riesgo/, 0);
+  sube(1, '2', '', 'hys', /mapa de riesgo/, 0);
   { const r = RG && RG.ok ? (RG.rgrl || []).filter(x => x.ESTABLECIMIENTO === cod && del(x.LUGAR)).sort((a, b) => String(b.VENCE).localeCompare(String(a.VENCE)))[0] : null;
-    lee(3, '3a', 'Relevamiento general (RGRL)', 'hys', RG && RG.ok ? { e: r ? venc(legIso(r.VENCE)) : 'gr', d: '', f: r ? legIso(r.FECHA) : '', v: r ? legIso(r.VENCE) : '', h: r ? '#rgrl/' + encodeURIComponent(r.ID) : '#rgrl' } : { h: '#rgrl' }); }
-  sube(3, '3b', 'Agentes de riesgo (RAR)', 'hys', /\brar\b|agentes de riesgo/, 12);
+    lee(2, '3a', 'Relevamiento general (RGRL)', 'hys', RG && RG.ok ? { e: r ? venc(legIso(r.VENCE)) : 'gr', d: '', f: r ? legIso(r.FECHA) : '', v: r ? legIso(r.VENCE) : '', h: r ? '#rgrl/' + encodeURIComponent(r.ID) : '#rgrl' } : { h: '#rgrl' }); }
+  sube(2, '3b', 'Agentes de riesgo (RAR)', 'hys', /\brar\b|agentes de riesgo/, 12);
   { const T = ((MIPYV && MIPYV.tareas) || []).filter(x => x.cod === cod && del(x.sitio)).map(x => ({ f: legIso(x.fecha), t: x.tipo || 'Trabajo de HyS' }))
       .concat(((FL.rc && FL.rc.rels) || []).filter(x => cod === 'HZT' && L.k && del(x.CAPS)).map(x => ({ f: legIso(x.FECHA), t: 'Relevamiento del CAPS' }))).filter(x => x.f).sort((a, b) => b.f.localeCompare(a.f));
-    sube(4, '4', '', 'hys', /constancia de visita/, 0, T[0] ? { d: 'Falta la constancia firmada. Última visita registrada: ' + T[0].t.toLowerCase() + ', ' + fechaTxt(T[0].f) } : null); }
-  sube(5, '5a', 'Plan anual', 'hys', /(plan|programa) anual de capacitacion/, 12);
+    sube(3, '4', '', 'hys', /constancia de visita/, 0, T[0] ? { d: 'Falta la constancia firmada. Última visita registrada: ' + T[0].t.toLowerCase() + ', ' + fechaTxt(T[0].f) } : null); }
+  sube(4, '5a', 'Plan anual', 'hys', /(plan|programa) anual de capacitacion/, 12);
   { const t = FICHAS[cod] && FICHAS[cod].trabajadores;
-    lee(5, '5b', 'Personas capacitadas', 'hys', { e: '', d: !t || !t.activos ? 's/d' : t.capacitados + ' de ' + t.activos + ' (' + Math.round(100 * t.capacitados / t.activos) + ' %)' + (hosp ? '' : ' en todo el ' + cod + '. No hay datos separados por CAPS'), h: '#capcump' }); }
-  sube(6, '6', '', 'inst', /entrega de (epp|ropa|elementos)/, 0);
-  sube(7, '7a', 'Plan', 'hys', /evacuacion|plan de incendio|autoproteccion/, 12);
+    lee(4, '5b', 'Personas capacitadas', 'hys', { e: '', d: !t || !t.activos ? 's/d' : t.capacitados + ' de ' + t.activos + ' (' + Math.round(100 * t.capacitados / t.activos) + ' %)' + (hosp ? '' : ' en todo el ' + cod + '. No hay datos separados por CAPS'), h: '#capcump' }); }
+  sube(5, '6', '', 'inst', /entrega de (epp|ropa|elementos)/, 0);
+  sube(6, '7a', 'Plan', 'hys', /evacuacion|plan de incendio|autoproteccion/, 12);
   { const s = hosp && FICHAS[cod] && FICHAS[cod].datos ? FICHAS[cod].datos.SIMULACRO_ULTIMO : '', f = legIso(s) || (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s || '') ? s.split('/').reverse().map(x => x.padStart(2, '0')).join('-') : ''), v = legMas(f, 6);
-    sube(7, '7b', 'Simulacro', 'inst', /simulacro/, 6, f ? { e: venc(v), f: f, v: v } : /^no/i.test(s || '') ? { e: 'er', d: 'Nunca se hizo' } : null); }
+    sube(6, '7b', 'Simulacro', 'inst', /simulacro/, 6, f ? { e: venc(v), f: f, v: v } : /^no/i.test(s || '') ? { e: 'er', d: 'Nunca se hizo' } : null); }
   if (INCT && INCT.lugares) { const l = INCT.lugares.filter(x => x.cod === cod && del(x.sitio) && x.r && x.r.total), s = k => l.reduce((a, x) => a + (x.r[k] || 0), 0), at = s('controlAtrasado') + s('sinControl'), cv = s('cargaVencida'), c = l.map(x => legIso(x.ultimoControl)).filter(Boolean).sort().pop() || '';
-    lee(8, '8', '', 'inst', { e: !l.length ? 'gr' : cv ? 'er' : at || s('porVencer') ? 'wa' : 'ok', f: c, h: '#incest/' + ce,
+    lee(7, '8', '', 'inst', { e: !l.length ? 'gr' : cv ? 'er' : at || s('porVencer') ? 'wa' : 'ok', f: c, h: '#incest/' + ce,
       d: !l.length ? 'No hay extintores cargados' : [cv ? cv + ' de ' + hoyPl(s('total'), 'equipo', 'equipos') + ' con la carga vencida' : hoyPl(s('total'), 'equipo', 'equipos') + ' con la carga al día', s('porVencer') ? hoyPl(s('porVencer'), 'carga vence', 'cargas vencen') + ' pronto' : '', at ? hoyPl(at, 'control mensual pendiente', 'controles mensuales pendientes') : ''].filter(Boolean).join('. ') });
-  } else lee(8, '8', '', 'inst', { h: '#incest/' + ce });
+  } else lee(7, '8', '', 'inst', { h: '#incest/' + ce });
   [['9a', 'Iluminación', /iluminacion/], ['9b', 'Ruido', /ruido/], ['9c', 'Puesta a tierra', /tierra/]].forEach(t => { const m = RG && RG.ok ? (RG.mediciones || []).filter(x => x.ESTABLECIMIENTO === cod && x.ESTADO === 'Vigente' && del(x.LUGAR) && t[2].test(tcNorm(x.TIPO))).sort((a, b) => String(a.VENCE).localeCompare(String(b.VENCE)))[0] : null;
-    lee(9, t[0], t[1], 'inst', RG && RG.ok ? { e: m ? venc(legIso(m.VENCE)) : 'gr', d: '', f: m ? legIso(m.FECHA_MEDICION) : '', v: m ? legIso(m.VENCE) : '', res: m ? m.RESULTADO : '', docs: m && /^https?:/.test(m.ARCHIVO || '') ? [{ t: 'Protocolo', u: m.ARCHIVO }] : [], h: '#medic' } : { h: '#medic' }); });
+    lee(8, t[0], t[1], 'inst', RG && RG.ok ? { e: m ? venc(legIso(m.VENCE)) : 'gr', d: '', f: m ? legIso(m.FECHA_MEDICION) : '', v: m ? legIso(m.VENCE) : '', res: m ? m.RESULTADO : '', docs: m && /^https?:/.test(m.ARCHIVO || '') ? [{ t: 'Protocolo', u: m.ARCHIVO }] : [], h: '#medic' } : { h: '#medic' }); });
   { const listo = !!TB && !TB.vacio && TB.lab, x = listo ? agLugares().find(a => a.cod === cod && del(a.lugar)) : null, r = x ? aguaResp(x) : '', ha = '#agua/' + (cod === 'HSST' ? 'Rawson' : 'Trelew'), v = x ? [legIso(x.parcial) || legMas(x.ultimo, 6), legIso(x.completo)].filter(Boolean).sort()[0] || '' : '', mal = x ? agMal(x) : [];
-    lee(10, '10a', 'Análisis de agua', 'hys', !listo ? { h: ha } : !x || !agIso(x.ultimo) ? { e: 'gr', d: '', h: ha } : { e: r === 'si' ? (v ? venc(v, 30) : 'ok') : 'er', f: x.ultimo, v: r === 'no' ? '' : v, h: ha,
+    lee(9, '10a', 'Análisis de agua', 'hys', !listo ? { h: ha } : !x || !agIso(x.ultimo) ? { e: 'gr', d: '', h: ha } : { e: r === 'si' ? (v ? venc(v, 30) : 'ok') : 'er', f: x.ultimo, v: r === 'no' ? '' : v, h: ha,
       d: r === 'no' ? 'No apta' + (mal.length ? ' en ' + hoyLista(mal.map(m => m.toLowerCase()), 3) : '') : x.sinConclusion > 0 ? 'El laboratorio no puso conclusión' : r === 'si' ? 'Apta' : 'Vencido' + (agIso(x.fq) ? '' : '. Falta el físico-químico') });
     // La limpieza vale un año (Belén, 11/2026). El dato «limpios» del libro usa el plazo para pedir el muestreo (en el HZT, 30 días): acá no sirve
     const t = x && x.tanques || {}, q = x ? aguaTanques(x) : 'sd', vieja = legIso(t.primera) || legIso(t.ultima), vt = vieja ? legMas(vieja, 12) : '', sf = listo ? (TB.tanques || []).filter(a => a.cod === cod && del(a.sitio) && a.estado === 'sin').length : 0;
-    lee(10, '10b', 'Limpieza de tanques', q === 'mant' || cod !== 'HZT' ? 'inst' : 'hys', !listo ? { h: ha } : { e: q === 'sd' || q === 'mant' ? 'gr' : q === 'na' || !vt ? 'er' : sf && venc(vt) === 'ok' ? 'wa' : venc(vt), f: q === 'sd' ? '' : legIso(t.ultima), v: q === 'sd' || q === 'na' ? '' : vt, h: ha,
+    lee(9, '10b', 'Limpieza de tanques', q === 'mant' || cod !== 'HZT' ? 'inst' : 'hys', !listo ? { h: ha } : { e: q === 'sd' || q === 'mant' ? 'gr' : q === 'na' || !vt ? 'er' : sf && venc(vt) === 'ok' ? 'wa' : venc(vt), f: q === 'sd' ? '' : legIso(t.ultima), v: q === 'sd' || q === 'na' ? '' : vt, h: ha,
       d: q === 'sd' ? 'No hay tanques cargados' : q === 'mant' ? 'La hace el mantenimiento del lugar' : hoyPl(t.n, 'tanque', 'tanques') + (q === 'na' ? '. Hay que repetir la limpieza: el último análisis dio no apta' : !vt ? ' sin fecha de limpieza' : sf ? ', ' + sf + ' sin fecha de limpieza' : '') }); }
   { const V = MIPYV && MIPYV.ok ? MIPYV.visitas.filter(x => x.cod === cod && del(x.sitio)).map(x => legIso(x.fecha)).filter(Boolean).sort() : null, u = V && V[V.length - 1], G = TB && !TB.vacio ? (TB.acciones || []).filter(a => a.cod === cod && del(a.sitio) && tcEsPlagas(a)) : [], D = docs('11')[0];
-    if (!V) lee(11, '11', '', cod === 'HZT' ? 'hys' : 'inst', { up: true, h: '#plagas' });
+    if (!V) lee(10, '11', '', cod === 'HZT' ? 'hys' : 'inst', { up: true, h: '#plagas' });
     else { const f = [u, D && legIso(D.vigencia)].filter(Boolean).sort().pop() || '', v = legMas(f, 3);
-      lee(11, '11', '', cod === 'HZT' ? 'hys' : 'inst', { e: !f ? 'gr' : v < hoy || G.length ? 'wa' : 'ok', f: f, v: v, up: true, m: 3, h: '#plagas', d: G.length ? hoyPl(G.length, 'caso abierto', 'casos abiertos') : '' }); } }
+      lee(10, '11', '', cod === 'HZT' ? 'hys' : 'inst', { e: !f ? 'gr' : v < hoy || G.length ? 'wa' : 'ok', f: f, v: v, up: true, m: 3, h: '#plagas', d: G.length ? hoyPl(G.length, 'caso abierto', 'casos abiertos') : '' }); } }
   { const n = DE.L && DE.L.nte && DE.L.nte[cod], v = n ? legMas(n.fecha, 12) : '';
-    sube(12, '12', '', 'hys', /\bnte\b|trabajadores expuestos/, 12, n ? { e: venc(v), f: n.fecha, v: v, docs: [{ t: n.codigo, u: n.url }], h: '#nte/' + ce } : { h: '#nte/' + ce }); }
-  sube(13, '13', '', 'inst', /ascensor|montacargas/, 1);
+    sube(11, '12', '', 'hys', /\bnte\b|trabajadores expuestos/, 12, n ? { e: venc(v), f: n.fecha, v: v, docs: [{ t: n.codigo, u: n.url }], h: '#nte/' + ce } : { h: '#nte/' + ce }); }
+  sube(12, '13', '', 'inst', /ascensor|montacargas/, 1);
   return F;
 }
 const legDet = x => [x.d, x.f ? (x.k === '10a' ? 'Análisis del ' : x.k === '10b' ? 'Última limpieza ' : x.k === '8' ? 'Último control ' : x.k === '11' ? 'Último registro ' : 'Del ') + fechaTxt(x.f) : '', x.v ? (x.v < legHoy() ? 'venció el ' : 'vence el ') + fechaTxt(x.v) : ''].filter(Boolean).join(' · ');
@@ -139,7 +139,7 @@ function legHoja(cod, L) {
     '<h1>Legajo técnico de higiene y seguridad</h1><p class="s">' + esc(L.central ? (e ? e.nombre : cod) : (tcEsCaps(L.s) ? '' : 'CAPS ') + L.s + ' · depende del ' + (e ? e.nombre : cod)) + '<br>' + (L.central ? 'Dirección: ' + sd(d.DIRECCION) + ' · ' : '') + 'Director/a: ' + sd(d.DIRECTOR) + '<br>Índice al ' + fechaTxt(legHoy()) + ' · Versión 0</p>' +
     '<table><thead><tr><th style="width:26px">N.º</th><th style="width:29%">Punto</th><th>Documento o control</th><th style="width:64px">Fecha</th><th style="width:64px">Vence</th><th style="width:62px">Estado</th><th style="width:17%">Responsable</th></tr></thead><tbody>' +
     F.map((x, i) => { const p = LEG_P[x.p - 1], pri = !i || F[i - 1].p !== x.p; return '<tr><td>' + (pri ? '<b>' + p.n + '</b>' : '') + '</td><td>' + (pri ? '<b>' + esc(p.t) + '</b><small>' + (p.nac ? esc(p.norma) : 'Solo guía de Buenos Aires') + '</small>' : '') + '</td><td>' + (x.t ? '<b>' + esc(x.t) + '</b> ' : '') + esc(x.d) + x.docs.slice(0, 5).map(y => '<small>' + esc(y.t) + '</small>').join('') + (x.obs ? '<small>' + esc(x.obs) + '</small>' : '') + '</td><td>' + (x.f ? fechaTxt(x.f) : 's/d') + '</td><td>' + (x.v ? fechaTxt(x.v) : '—') + '</td><td>' + (LEG_EST[x.e] || '—') + '</td><td>' + legResp(x) + '<small>' + (x.resp ? esc(x.resp) : 's/d') + '</small></td></tr>'; }).join('') + '</tbody></table>' +
-    '<div class="fi"><div>Higiene y Seguridad · firma y aclaración</div><div>Dirección · firma y aclaración</div></div><div class="pie"><span>Estructura según la guía «Legajo técnico de higiene y seguridad», Provincia de Buenos Aires, enero de 2026.</span><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div></body></html>';
+    '<div class="fi"><div>Higiene y Seguridad · firma y aclaración</div><div>Dirección · firma y aclaración</div></div><div class="pie"><span>Estructura basada en la guía «Legajo técnico de higiene y seguridad», Provincia de Buenos Aires, enero de 2026.</span><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div></body></html>';
 }
 (function () { const s = document.createElement('style'); s.id = 'lgCss';
   s.textContent = '.lgH{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}.lgH .filtros{align-items:flex-end}.lgP{border-top:1px solid var(--ln);display:grid;grid-template-columns:250px minmax(0,1fr);gap:4px 22px;padding:12px 18px}.lgT h3{margin:0 0 5px;font-size:15px;display:flex;gap:8px;color:var(--az)}.lgT h3 span{min-width:20px}.lgN,.lgG{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:28px;background:#E3EEF2;color:var(--az)}.lgG{background:#fff;border:1px dashed #8A9BA4;color:var(--mu)}.lgT details{margin:5px 0 0 28px;font-size:12.5px;color:var(--mu)}.lgT summary{cursor:pointer}.lgT p{margin:4px 0 0}' +

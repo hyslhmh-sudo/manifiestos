@@ -1,6 +1,6 @@
 // Portal HyS · Lugares › Legajo técnico › «Armar legajo» (24/12/2026; Belén: «un botón que diga armar legajo para que junte toda la info y la arme en un doc
 // editable e imprimible», con los informes de agua, la puesta a tierra, los listados de capacitaciones y lo demás inserto en anexos, y el plan de incendio).
-// Junta lo que ya está cargado y crea un documento de Google: tapa, índice y un anexo por punto, con el mismo número que la guía. Los PDF y las fotos entran
+// Junta lo que ya está cargado y crea un documento de Google: tapa, índice y un anexo por punto, con el mismo número que en la pantalla. Los PDF y las fotos entran
 // como imágenes, página por página (pdfjs/, de la biblioteca pdf.js de Mozilla). Modulo2.gs › legajoCrear_, legajoAnexar_, legajoArchivo_, legajoCerrar_.
 const LEGA_PDFJS = 'https://hyslhmh-sudo.github.io/manifiestos/pdfjs/', LEGA_PAG = 80;   // hasta 80 páginas por archivo
 let LEGA_LIB = null;
@@ -25,20 +25,20 @@ async function legaAnexos(cod, L, F, avisar) {
   const sd = v => v === 0 ? '0' : v && !/^s\/d/i.test(v) ? String(v) : 's/d', f = v => legIso(v) ? fechaTxt(v) : 's/d', una = l => { const s = {}; return l.filter(x => x.u && !s[x.u] && (s[x.u] = 1)); };
   const inc = await pedir('los extintores', () => api('p_inc_detalle', { cod: cod }, 180000)), mi = await pedir('los tanques', () => api('p_mi', { cod: cod }, 180000)), cap = await pedir('los listados de capacitaciones', () => capApi('c_est_personas', { est: cod }, 180000));
   LEG_P.forEach(p => { const l = V.filter(x => x.p === p.n); if (!l.length) return; const B = [], arch = una([].concat(...l.map(x => x.docs)).map(d => ({ t: d.t, u: d.u })));
-    if (p.n === 5 && cap) { const nom = {}; (cap.capacitaciones || []).forEach(c => nom[c.codigo] = c.nombre); let P = cap.lista || [];
+    if (p.n === 4 && cap) { const nom = {}; (cap.capacitaciones || []).forEach(c => nom[c.codigo] = c.nombre); let P = cap.lista || [];
       if (!L.central) P = P.filter(x => del(x.servicio));
       if (P.length) { const us = Array.from(new Set([].concat(...P.map(x => x.caps || [])))).sort(), num = c => c.replace('CAP-HYS-', '');
         B.push({ t: 'h', x: 'Personas capacitadas en el ciclo (' + P.length + ')' }, { t: 'tabla', a: [160, 62, 120, 78, 56], f: [['Apellido y nombre', 'DNI', 'Servicio', 'Capacitaciones (N.º)', 'Última']].concat(P.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(x => [x.nombre, sd(x.dni), sd(x.servicio), (x.caps || []).map(num).join(', '), f(x.ultima)])) },
           { t: 'h', x: 'Capacitaciones del listado' }, { t: 'tabla', a: [50, 426], f: [['N.º', 'Nombre']].concat(us.map(c => [num(c), nom[c] || c])) }); } }
-    if (p.n === 8 && inc) { const E = (inc.extintores || []).filter(e => del(e.SITIO) && !/baja/i.test(e.ESTADO || '') && !(e.est && e.est.baja)), tipos = Array.from(new Set(E.map(e => (e.est && e.est.equipo) || 'Extintor')));
+    if (p.n === 7 && inc) { const E = (inc.extintores || []).filter(e => del(e.SITIO) && !/baja/i.test(e.ESTADO || '') && !(e.est && e.est.baja)), tipos = Array.from(new Set(E.map(e => (e.est && e.est.equipo) || 'Extintor')));
       tipos.forEach(t => { const T = E.filter(e => ((e.est && e.est.equipo) || 'Extintor') === t).sort((a, b) => (Number(a.NRO_EXTINTOR) || 1e6) - (Number(b.NRO_EXTINTOR) || 1e6)), ex = t === 'Extintor', un = { Extintor: 'Extintores', Hidrante: 'Hidrantes', Pulsador: 'Pulsadores de alarma' }[t] || t;
         B.push({ t: 'h', x: un + ' (' + T.length + ')' }, { t: 'tabla', a: ex ? [34, 176, 92, 58, 58, 58] : [40, 330, 106], f: [ex ? ['N.º', 'Ubicación', 'Tipo y carga', 'Vence la carga', 'Vence la prueba', 'Último control'] : ['N.º', 'Ubicación', 'Último control']].concat(T.map(e => { const ub = [e.PLANTA, e.SECTOR, e.UBICACION].map(sd).filter(x => x !== 's/d').join(' · ') || 's/d';
           return ex ? [sd(e.NRO_EXTINTOR), ub, [e.TIPO, e.AGENTE, e.CAPACIDAD_KG && !/s\/d/i.test(e.CAPACIDAD_KG) ? e.CAPACIDAD_KG + ' kg' : ''].filter(v => v && !/^s\/d/i.test(v)).join(' · ') || 's/d', f(e.VTO_CARGA), f(e.PRUEBA_HIDRAULICA_VENCE), f(e.ULTIMO_CONTROL)] : [sd(e.NRO_EXTINTOR), ub, f(e.ULTIMO_CONTROL)]; })) }); }); }
-    if (p.n === 9) { const m = l.filter(x => x.f || x.v); if (m.length) B.push({ t: 'tabla', a: [130, 80, 80, 186], f: [['Medición', 'Fecha', 'Vence', 'Resultado']].concat(m.map(x => [x.t, f(x.f), f(x.v), sd(x.res)])) }); }
-    if (p.n === 10) { const x = agLugares().find(a => a.cod === cod && del(a.lugar)), R = x && x.res || [];
+    if (p.n === 8) { const m = l.filter(x => x.f || x.v); if (m.length) B.push({ t: 'tabla', a: [130, 80, 80, 186], f: [['Medición', 'Fecha', 'Vence', 'Resultado']].concat(m.map(x => [x.t, f(x.f), f(x.v), sd(x.res)])) }); }
+    if (p.n === 9) { const x = agLugares().find(a => a.cod === cod && del(a.lugar)), R = x && x.res || [];
       if (R.length) { B.push({ t: 'h', x: 'Último muestreo de agua · ' + f(x.ultimo) }, { t: 'tabla', a: [60, 186, 130, 100], f: [['Informe', 'Dónde se tomó', 'Análisis', 'Resultado']].concat(R.map(r => [sd(r.nro), sd(r.donde), sd(r.analisis), sd(r.resultado)])) }); una(R.map(r => ({ t: 'Informe ' + sd(r.nro) + ' · ' + sd(r.donde), u: r.url }))).forEach(d => arch.push(d)); }
       const T = ((mi && mi.tanques) || []).filter(t => del(t.sitio) && !/baja/i.test(t.estado || '')); if (T.length) B.push({ t: 'h', x: 'Tanques y cisternas (' + T.length + ')' }, { t: 'tabla', a: [70, 176, 70, 80, 80], f: [['Código', 'Ubicación', 'Litros', 'Última limpieza', 'Próxima']].concat(T.map(t => [sd(t.codigo), sd(t.ubicacion), sd(t.capacidad), f(t.ultima), f(t.proxima)])) }); }
-    if (p.n === 11) { const desde = legMas(legHoy(), -12), M = ((MIPYV && MIPYV.visitas) || []).filter(v => v.cod === cod && del(v.sitio) && legIso(v.fecha) >= desde); if (M.length) B.push({ t: 'h', x: 'Intervenciones de los últimos 12 meses (' + M.length + ')' }, { t: 'tabla', a: [58, 110, 90, 128, 90], f: [['Fecha', 'Sector', 'Plaga', 'Motivo', 'Resultado']].concat(M.map(v => [f(v.fecha), sd(v.sector), sd(v.plaga), sd(v.motivo), sd(v.resultado)])) }); }
+    if (p.n === 10) { const desde = legMas(legHoy(), -12), M = ((MIPYV && MIPYV.visitas) || []).filter(v => v.cod === cod && del(v.sitio) && legIso(v.fecha) >= desde); if (M.length) B.push({ t: 'h', x: 'Intervenciones de los últimos 12 meses (' + M.length + ')' }, { t: 'tabla', a: [58, 110, 90, 128, 90], f: [['Fecha', 'Sector', 'Plaga', 'Motivo', 'Resultado']].concat(M.map(v => [f(v.fecha), sd(v.sector), sd(v.plaga), sd(v.motivo), sd(v.resultado)])) }); }
     A.push({ n: p.n, t: p.t, p: p, filas: l, bloques: B, archivos: una(arch) }); });
   return { anexos: A, falla: falla, nombre: nomL };
 }
@@ -73,7 +73,7 @@ async function legaHacer(cod, L, F, A) {
   const doc = await pide('p_docest_crear', { cod: cod, titulo: titulo, pie: titulo + ' · Versión 0 · ' + fechaTxt(legHoy()),
     datos: [nom + (L.central ? '' : ' · depende del ' + (e ? e.nombre : cod)), 'Dirección: ' + (L.central ? sd(d.DIRECCION) : 's/d') + ' · Localidad: ' + sd(d.LOCALIDAD), 'Director/a: ' + (L.central ? sd(d.DIRECTOR) : 's/d'), 'Servicio de Higiene y Seguridad Laboral · Armado el ' + fechaTxt(legHoy()) + ' · Versión 0'],
     bloques: [{ t: 'h', x: 'Índice' }, { t: 'tabla', a: [26, 172, 62, 62, 56, 98], f: [['N.º', 'Punto', 'Fecha', 'Vence', 'Estado', 'Responsable']].concat(V.map(x => { const p = LEG_P[x.p - 1]; return [String(p.n), p.t + (x.t ? ' · ' + x.t : '') + (p.nac ? '' : ' (solo guía de Buenos Aires)') + (hay.has(p.n) ? ' · ver Anexo ' + p.n : ''), x.f ? fechaTxt(x.f) : 's/d', x.v ? fechaTxt(x.v) : '—', LEG_EST[x.e] || '—', legResp(x) + (x.resp ? ' · ' + x.resp : '')]; })) },
-      { t: 'p', x: 'Estructura según la guía «Legajo técnico de higiene y seguridad» de la Provincia de Buenos Aires (enero de 2026).' }] });
+      { t: 'p', x: 'Estructura basada en la guía «Legajo técnico de higiene y seguridad» de la Provincia de Buenos Aires (enero de 2026).' }] });
   const poner = B => pide('p_docest_anexar', { doc: doc.doc, bloques: B });
   for (const a of A) { paso('Anexo ' + a.n + ': ' + a.t.toLowerCase() + '…');
     await poner([{ t: 'anexo', x: 'Anexo ' + a.n + '. ' + a.t }, { t: 'p', x: 'Norma: ' + a.p.norma + '.' }].concat(a.filas.map(x => ({ t: 'p', x: [x.t, legDet(x) || 'Sin documento ni fecha', x.obs].filter(Boolean).join(' · ') })), a.bloques));
