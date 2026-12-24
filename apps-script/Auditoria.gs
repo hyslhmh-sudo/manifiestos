@@ -408,3 +408,37 @@ function instalarAuditoriaPorCategoria() {
   audHojaA_();   // agrega CATEGORIA, MODALIDAD y CRITICOS_OK a AUDITORIAS si faltan
   Logger.log(res.join(' · ')); return res.join(' · ');
 }
+// ------------------------------------------------------------------ Prueba de punta a punta (ejecutar desde el editor · 24/12/2026, pedido de Belén)
+// Hace una auditoría interna de prueba en el HMH y otra en el HZT, igual que desde el celular, y comprueba que cada dato quede en su hoja
+// y la foto en la carpeta del establecimiento. Al final borra solo sus propias filas y manda su carpeta a la papelera.
+function probarAuditoriaInterna() {
+  const DOT = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  const ids = sh => sh.getLastRow() > 5 ? sh.getRange(6, 1, sh.getLastRow() - 5, 1).getValues().map(r => String(r[0])).filter(Boolean).length : 0;
+  const hojas = () => [audHojaA_(), audHojaR_(), audHojaH_()], bien = (t, ok, d) => Logger.log((ok ? 'BIEN · ' : 'MAL · ') + t + (d ? ' · ' + d : ''));
+  Logger.log('Planilla: ' + pDG_().getName() + ' · ' + pDG_().getUrl());
+  ['HMH', 'HZT'].forEach(cod => {
+    const antes = hojas().map(ids), pedir = (a, x) => audRed_({ accion: a, est: cod, _yo: {}, datos: Object.assign({ persona: { nombre: 'PRUEBA', funcion: 'Profesional / técnico HyS' } }, x) });
+    let id = '', dir = null;
+    try {
+      const lugar = pedir('a_opciones', {}).lugares[0], c = pedir('a_crear', { auditor: 'PRUEBA (se borra)', lugares: [lugar] }); id = c.id || '';
+      if (!id) return bien(cod + ' crear', false, JSON.stringify(c));
+      const P = pedir('a_abrir', { id: id }).puntos; bien(cod + ' ' + id, P.length > 0, lugar + ' · ' + P.length + ' preguntas');
+      const f = pedir('a_foto', { id: id, codigo: P[0].codigo, base64: DOT }), arch = f.ok ? DriveApp.getFileById(f.url.match(/[-\w]{25,}/)[0]) : null;
+      if (arch) { const ruta = []; dir = arch.getParents().next(); let p = dir; for (let i = 0; p && i < 6; i++) { ruta.unshift(p.getName()); const it = p.getParents(); p = it.hasNext() ? it.next() : null; }
+        const est = est_(cod) || {}, suya = dir.getName() === id && dir.getParents().next().getParents().next().getId() === String(est.carpeta || '');
+        bien(cod + ' foto en su carpeta', suya, ruta.join(' › ') + ' · ' + arch.getName()); } else bien(cod + ' foto', false, JSON.stringify(f));
+      const g = pedir('a_responder', { id: id, respuestas: P.map((p, i) => ({ codigo: p.codigo, lugar: p.lugar, respuesta: p.soloObs ? 'Obs' : i ? 'C' : 'NC', nota: i && !p.soloObs ? '' : 'PRUEBA', foto: i ? '' : f.url })) });
+      const e = pedir('a_enviar', { id: id });
+      const A = audLeer_(audHojaA_(), AUD_H).find(a => a.ID_AUD === id), R = audLeer_(audHojaR_(), AUD_R_H).filter(r => r.ID_AUD === id), H = audLeer_(audHojaH_(), AUD_HA_H).filter(h => h.ID_AUD === id);
+      bien(cod + ' AUDITORIAS', A && A.ESTABLECIMIENTO === cod && A.TIPO === 'Interna' && A.ESTADO === 'Con hallazgos' && A.FECHA === audHoy_(), [A.ESTABLECIMIENTO, A.TIPO, A.ORIGEN, A.FECHA, A.AUDITOR, A.ESTADO, A.CUMPLIMIENTO].join(' | '));
+      bien(cod + ' AUD_RESPUESTAS', g.ok && R.length === P.length && R[0].FOTO === f.url, R.length + ' de ' + P.length + ' filas, con el enlace de la foto');
+      bien(cod + ' AUD_HALLAZGOS', e.ok && H.length === 1 + P.filter(p => p.soloObs).length && H.some(h => h.EVIDENCIA === f.url), H.map(h => h.CODIGO + ' ' + h.CLASIFICACION).join(', '));
+      bien(cod + ' aviso del mes', audInternaMes_(cod, audHoy_().slice(0, 7)) === 'hecha');
+    } catch (err) { bien(cod, false, err.message); }
+    finally {
+      if (id) conLock_(() => hojas().forEach((sh, k) => { const col = k === 2 ? 2 : 1; for (let r = sh.getLastRow(); r > 5; r--) if (String(sh.getRange(r, col).getValue()) === id && String(sh.getRange(r, 1).getValue()).indexOf(id) === 0) sh.deleteRow(r); }));
+      if (dir && dir.getName() === id) dir.setTrashed(true);
+      SpreadsheetApp.flush(); const desp = hojas().map(ids); bien(cod + ' prueba borrada', desp.join() === antes.join(), 'filas antes ' + antes.join(', ') + ' · después ' + desp.join(', '));
+    }
+  });
+}
