@@ -75,9 +75,34 @@ function anotarTodo_(ss, tipo, data, links) {
   try {
     if (!TODO_QUE[tipo]) return;
     const sh = todoHoja_(ss || SpreadsheetApp.getActiveSpreadsheet()), fila = todoFila_(tipo, data, links);
+    if (!fila[8] && fila[9]) fila[8] = (todoFotosDe_(ss || SpreadsheetApp.getActiveSpreadsheet())[fila[9]] || []).join(SEPARADOR_LINKS);   // 24/12/2026: edificios, tanques, cierres y solicitudes guardan sus fotos en su propia hoja
     if (fila[9] && sh.getLastRow() > 1 && sh.getRange(2, 10, sh.getLastRow() - 1, 1).createTextFinder(fila[9]).matchEntireCell(true).findNext()) return;   // ya estaba
     sh.appendRow(fila);
   } catch (e) { console.log("TODO LO CARGADO: " + e); }
+}
+
+// Fotos ya guardadas de los registros que tienen hoja propia: { id: [enlaces] } (relevamientos de edificios, cierres, solicitudes y tanques de la BASE COMÚN)
+function todoFotosDe_(ss) {
+  const out = {}, urls = (t) => String(t || "").split(/[\s,|(]+/).filter(u => /^https?:/.test(u)).map(u => u.replace(/[).;]+$/, ""));
+  const mirar = (libro, hoja, filaH, cols, ids) => { const sh = libro.getSheetByName(hoja); if (!sh || sh.getLastRow() <= filaH) return;
+    const v = sh.getRange(filaH, 1, sh.getLastRow() - filaH + 1, sh.getLastColumn()).getValues(), H = v[0].map(h => String(h).trim());
+    v.slice(1).forEach(r => { const L = [].concat.apply([], cols.map(c => H.indexOf(c) < 0 ? [] : urls(r[H.indexOf(c)]))); if (L.length) ids(r, H).forEach(id => { if (id && !out[id]) out[id] = L; }); }); };
+  const primera = (r) => [String(r[0]).trim()];
+  mirar(ss, "relevamiento_edificio", 1, ["fotos_agua", "fotos_desagues", "fotos_canaletas", "fotos_techos", "fotos_riesgos"], primera);
+  mirar(ss, "cierres_casos", 1, ["foto_url"], primera);
+  mirar(ss, "solicitudes", 1, ["foto_url"], primera);
+  try { const bc = SpreadsheetApp.openById(TQ_BC_ID), deTanque = (r, H) => [String(r[0]).trim(), String(r[0]).trim().replace(/^INS-/, "")].concat((String(r[H.indexOf("OBSERVACIONES")] || "").match(/\[(TQ\d+)\]/g) || []).map(x => x.slice(1, -1)));
+    mirar(bc, "AGUA_INSPECCIONES", 5, ["FOTOS"], deTanque); mirar(bc, "AGUA_LIMPIEZAS", 5, ["ARCHIVO"], deTanque); } catch (e) { console.log("Fotos de tanques: " + e); }
+  return out;
+}
+
+// Completa la columna «fotos» donde está vacía, sin tocar nada más. Se puede correr las veces que haga falta.
+function completarFotosTodo() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = todoHoja_(ss), n = sh.getLastRow() - 1; if (n < 1) return 0;
+  const F = todoFotosDe_(ss), v = sh.getRange(2, 9, n, 3).getValues(); let k = 0, fotos = 0; const por = {};
+  v.forEach((r, i) => { const L = F[String(r[1]).trim()]; if (String(r[0]).trim() || !L) return; sh.getRange(i + 2, 9).setValue(L.join(SEPARADOR_LINKS)); k++; fotos += L.length; por[r[2]] = (por[r[2]] || 0) + 1; });
+  console.log("Fotos completadas en " + k + " registros (" + fotos + " enlaces): " + JSON.stringify(por) + " · filas en la hoja: " + n);
+  return k;
 }
 
 // Arma la hoja de cero con todo lo que hay en el libro (y los tanques cargados desde la app en la BASE COMÚN)

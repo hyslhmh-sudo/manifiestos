@@ -239,6 +239,19 @@ function accArchivo_(cod, arch, fecha, nombre) {
   return dir.createFile(Utilities.newBlob(Utilities.base64Decode(String(arch.base64).replace(/^data:[^,]+,/, '')), tipo, nombre + (/pdf/.test(tipo) ? '.pdf' : '.jpg'))).getUrl();
 }
 
+// Si un siniestro se corrigió de establecimiento, su denuncia queda en la carpeta anterior: la pasa a la que corresponde (24/12/2026, con ok de Belén).
+// Se ejecuta a mano desde el editor. Solo mueve (el enlace no cambia); no borra ni toca la planilla. El registro muestra solo el ID.
+function accOrdenarArchivos() {
+  const base = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(MOD4.P_FOTOS)), sh = accLibro_().getSheetByName('SINIESTROS');
+  if (sh.getLastRow() < 6) return; const V = sh.getRange(5, 1, sh.getLastRow() - 4, sh.getLastColumn()).getValues(), H = V[0].map(String); let n = 0;
+  V.slice(1).forEach(r => { const id = String(r[0]), cod = String(r[H.indexOf('ESTABLECIMIENTO')]).trim(), f = r[H.indexOf('FECHA_ACCIDENTE')]; if (!id || !cod) return;
+    const anio = f instanceof Date ? Utilities.formatDate(f, TZ, 'yyyy') : (String(f).match(/\d{4}/) || [''])[0], vieja = audCarpetaEst_(miGrupo_(cod).dueno) || audCarpetaEst_(cod); if (!anio || !vieja) return Logger.log('REVISAR · ' + id + ': sin año o sin carpeta');
+    (String(r[H.indexOf('DENUNCIA')]).match(/[-\w]{25,}/g) || []).forEach(k => { const a = DriveApp.getFileById(k), p = a.getParents().next(), est = p.getParents().next();
+      if (est.getName() === vieja.getName()) return;
+      const dir = carpeta_(carpeta_(base, vieja.getName()), anio); a.moveTo(dir); n++; Logger.log('Movido · ' + id + ': ' + est.getName() + ' › ' + p.getName() + ' → ' + vieja.getName() + ' › ' + dir.getName()); }); });
+  Logger.log('FIN · ' + n + ' archivos movidos');
+}
+
 // ------------------------------------------------------------------ Estado de un siniestro a partir de sus novedades
 // Devuelve { ok, estado, dias, ultima, error }. Se usa para calcular y para revisar que una novedad nueva tenga sentido.
 function accSimular_(nov, hoy) {
