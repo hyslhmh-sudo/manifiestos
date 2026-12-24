@@ -3,111 +3,17 @@
 // obligatorias (panorámica con el entorno, marbete y N.º de inventario). Alarma: 3 meses sin control.
 // Se carga desde portal.html (<script src>). Para el portal de respaldo, herramientas/armar_respaldo.py lo junta en un solo archivo.
 let INCT = null, INCD = {}, INCF = { sitio: '', ver: 'todos', q: '' }, INCNL = null;
-const INC_CARGA = { vencida: ['Vencida', 'er'], porvencer: ['Vence pronto', 'wa'], aldia: ['Al día', 'ok'], sd: ['Sin dato', 'gr'], nc: ['No corresponde', 'gr'] };
 // Hidrantes y pulsadores de alarma (24/11/2026, Incendio.gs › INC_EQ): mismo inventario, columna EQUIPO. Por ahora solo en el HMH.
 const incEqDe = e => (e && e.EQUIPO) || 'Extintor';
 const incEqCfg = (D, q) => ((D && D.listas && D.listas.equipos) || {})[q] || null;
 const incEqNroP = (D, e) => { const C = incEqCfg(D, incEqDe(e)); return C && e.NRO_EXTINTOR ? C.letra + '-' + e.NRO_EXTINTOR : e.NRO_EXTINTOR; };
 const incEqTxt = (D, e) => incEqDe(e) === 'Extintor' ? (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR : e.ID) : (incEqDe(e) === 'Hidrante' ? '🚒 Hidrante ' : '🔔 Pulsador ') + (incEqNroP(D, e) || e.ID);
-const INC_CTRL = { aldia: ['Al día', 'ok'], atrasado: ['Control vencido', 'er'], sin: ['Sin control', 'gr'] };
-const incChip = (m, k, extra) => { const x = m[k] || ['s/d', 'gr']; return '<span class="chip ' + x[1] + '">' + x[0] + '</span>' + (extra ? '<div class="mu peq">' + extra + '</div>' : ''); };
-const incChipEst = e => '<span class="chip ' + (/^Operativo/.test(e) ? 'ok' : /Baja/.test(e) ? 'gr' : /^s\/d/.test(e || 's/d') ? 'gr' : 'er') + '">' + esc(e || 's/d (revisar)') + '</span>';
 const incLink = (u, t) => u ? '<a class="link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + ' ↗</a>' : '';
 const incPend = e => /^pendiente/i.test(e.VERIFICACION || '');
 const incNom = c => { const f = (RES && RES.filas || []).find(x => x.cod === c); return f ? f.nombre : c; };
 function incNoInstalado(hash, r) {
   return marco(hash, '<div class="cab"><div><span class="mu peq">7 · Protección contra incendios</span><h1>Protección contra incendios</h1></div></div><div class="aviso ' + (r && r.instalado === false ? '' : 'error') + '">' + esc((r && (r.mensaje || r.error)) || 'No se pudo leer el módulo.') + '</div>' +
     (r && r.instalado === false ? '<section class="card"><h2>Cómo se instala</h2><ol class="peq"><li>En el editor de Apps Script del «Sistema HyS», elegí la función <b>construirModuloIncendio</b> y tocá «Ejecutar» (una sola vez).</li><li>Después elegí <b>importarExtintoresIncendio</b> y tocá «Ejecutar»: trae los extintores de la planilla «Inventario de Extintores».</li><li>Volvé acá y tocá «Actualizar».</li></ol></section>' : ''));
-}
-
-// ------------------------------------------------------------------ Tablero de la red · con pestañas (08/11/2026, pedido de Belén: «da listas muy largas y no me deja ver la sección de QR»)
-// Arriba los números (se tocan y llevan a la pestaña que corresponde). Debajo, 4 pestañas: Por lugar · Requiere atención · Notas por vencidos · Etiquetas QR.
-// La pestaña queda en la dirección (#inc/lugares, #inc/atencion, #inc/notas, #inc/qr) para volver a ella al recargar o desde el menú.
-// En «Por lugar» cada establecimiento es un grupo plegable con su resumen; se puede buscar un lugar y ver solo los que tienen algo para resolver.
-const INC_TABS = [['lugares', '📍 Por lugar'], ['atencion', '⚠️ Requiere atención'], ['notas', '📄 Notas por vencidos'], ['qr', '🏷️ Etiquetas QR']];
-Object.assign(INCF, { tab: 'lugares', solo: false, ql: '', abiertos: null, nivel: '' });
-const incResolver = r => (r.cargaVencida || 0) + (r.porVencer || 0) + (r.conObs || 0) + (r.controlAtrasado || 0) + (r.paraVerificar || 0);
-async function incTablero(fresco) {
-  if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } }
-  const sub = (location.hash.split('/')[1] || '').toLowerCase(); INCF.tab = INC_TABS.some(t => t[0] === sub) ? sub : 'lugares';   // #inc solo (desde el menú) abre «Por lugar»
-  if (!INCT || fresco) { cargando('#inc', 'Armando el tablero de incendio…'); try { INCT = await api('p_inc_tablero', { fresco: !!fresco }, 180000); } catch (e) { return; } }
-  if (!INCT.ok) { const r = INCT; INCT = null; return incNoInstalado('#inc', r); }
-  const T = INCT.totales, avisos = INCT.avisos || [];
-  const kpi = (t, v, s, col, tab) => '<a class="kpi2" href="#inc/' + tab + '" data-ictab="' + tab + '"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></a>';
-  const grupos = {}; INCT.lugares.forEach(L => (grupos[L.cod] = grupos[L.cod] || []).push(L));
-  const codigos = Object.keys(grupos).sort((a, b) => a === 'HMH' ? -1 : b === 'HMH' ? 1 : a.localeCompare(b));
-  if (!INCF.abiertos) INCF.abiertos = new Set(codigos.length === 1 ? codigos : []);
-  const urg = avisos.filter(a => a.nivel === 'er').length;
-  const tabTxt = k => (INC_TABS.find(t => t[0] === k) || [])[1] + '<span class="chip mini ' + (k === 'atencion' ? (urg ? 'er' : avisos.length ? 'wa' : 'ok') : 'gr') + '" id="icB_' + k + '" style="margin-left:6px' + (k === 'lugares' || k === 'atencion' ? '' : ';display:none') + '">' + (k === 'lugares' ? INCT.lugares.length : k === 'atencion' ? avisos.length : '') + '</span>';
-  marco('#inc', '<div class="cab"><div><span class="mu peq">7 · Protección contra incendios</span><h1>Extintores de la red</h1><span class="mu peq">Inventario, vencimientos y control mensual (en el HMH, también hidrantes y pulsadores de alarma). Red Trelew y HSST con sus CAPS · Dto. 351/79, cap. 18 y Anexo VII.</span></div>' +
-    '<div class="filtros">' + incLink(INCT.libro, 'Planilla del módulo') + ' ' + incLink(INCT.carpeta, 'Carpeta de fotos') + '<button class="btn sec" id="icAct">Actualizar</button></div></div>' +
-    '<div class="tb5">' + kpi('Extintores', T.total, 'en uso (sin contar bajas)' + (T.equipos && (T.equipos.Hidrante.total || T.equipos.Pulsador.total) ? ' · además ' + T.equipos.Hidrante.total + ' hidrantes y ' + T.equipos.Pulsador.total + ' pulsadores' : ''), '', 'lugares') + kpi('Carga vencida', T.cargaVencida, T.porVencer + ' vencen en 30 días', T.cargaVencida ? 'var(--er)' : '', 'notas') +
-    kpi('Con observación', T.conObs, 'sobrecarga, recargar o fuera de servicio', T.conObs ? 'var(--er)' : '', 'atencion') + kpi('Controlados', T.controlAlDia, (T.sinControl + T.controlAtrasado) + ' sin control en los últimos 3 meses', T.controlAtrasado ? 'var(--wa)' : '', 'atencion') +
-    kpi('Prueba hidráulica', T.pruebaVencida, (T.pruebaPorVencer ? T.pruebaPorVencer + ' vencen en 30 días · ' : '') + T.pruebaSd + ' sin dato (revisar)', T.pruebaVencida ? 'var(--er)' : '', 'notas') + '</div>' +
-    '<div class="tabs" role="tablist" style="margin:14px 0">' + INC_TABS.map(t => '<button class="btn ' + (t[0] === INCF.tab ? 'pri' : 'sec') + '" role="tab" data-ictab="' + t[0] + '" aria-selected="' + (t[0] === INCF.tab) + '">' + tabTxt(t[0]) + '</button>').join('') + '</div>' +
-    '<section class="card" data-icpan="lugares" style="min-width:0"></section>' +
-    '<section class="card" data-icpan="atencion" style="min-width:0"></section>' +
-    '<section class="card" data-icpan="notas" id="icNotas" style="min-width:0"><span class="mu peq">Buscando extintores vencidos para las notas…</span></section>' +
-    '<section class="card" data-icpan="qr" id="icEtiq" style="min-width:0"><span class="mu peq">Buscando etiquetas para imprimir…</span></section>' +
-    '<details class="peq mu" style="margin-top:12px"><summary style="cursor:pointer">¿Cómo funcionan los avisos y los vencimientos?</summary><p>Los vencimientos (carga y prueba hidráulica) avisan 30 días antes. El control es mensual; la alarma por falta de control aparece a los 3 meses. Los extintores nunca controlados avisan desde el 14/01/2027 (3 meses después de empezar el módulo).</p><p>Extintores con problemas: un solo correo por día (6 h) con todos, a SOMI y Mantenimiento, y cada 3 días mientras queden sin resolver.</p></details>');
-  const panel = k => document.querySelector('[data-icpan="' + k + '"]');
-  const mostrar = k => { INCF.tab = k; history.replaceState(null, '', '#inc/' + k);
-    document.querySelectorAll('[data-icpan]').forEach(p => p.style.display = p.dataset.icpan === k ? '' : 'none');
-    document.querySelectorAll('.tabs [data-ictab]').forEach(b => { const on = b.dataset.ictab === k; b.className = 'btn ' + (on ? 'pri' : 'sec'); b.setAttribute('aria-selected', on); }); };
-  document.querySelectorAll('[data-ictab]').forEach(b => b.onclick = ev => { ev.preventDefault(); mostrar(b.dataset.ictab); });
-  $('icAct').onclick = () => incTablero(true);
-
-  // ---- Pestaña «Por lugar»: un grupo plegable por establecimiento, con buscador y «solo con algo para resolver»
-  const fila = L => { const r = L.r, h = '#incest/' + encodeURIComponent(L.cod) + '/' + encodeURIComponent(L.sitio);
-    return '<tr class="cl" data-h="' + esc(h) + '"><td><b>' + esc(L.sitio) + '</b>' + (r.paraVerificar ? ' <span class="chip wa mini">' + r.paraVerificar + ' para verificar</span>' : '') + '<div class="mu peq">' + esc(L.tipo || '') + (L.obs ? ' · ' + esc(L.obs) : '') + '</div></td><td class="peq">' + esc(L.responsables || 's/d') + '</td>' +
-      '<td>' + (r.total || '<span class="mu">Sin cargar</span>') + (r.equipos && r.equipos.Hidrante.total ? ' <span class="chip gr mini">🚒 ' + r.equipos.Hidrante.total + ' hidrantes</span>' : '') + (r.equipos && r.equipos.Pulsador.total ? ' <span class="chip gr mini">🔔 ' + r.equipos.Pulsador.total + ' pulsadores</span>' : '') + '</td>' +
-      '<td>' + (r.cargaVencida ? '<span class="chip er">' + r.cargaVencida + '</span>' : r.total ? '<span class="mu">0</span>' : '—') + (r.porVencer ? ' <span class="chip wa mini">' + r.porVencer + ' por vencer</span>' : '') + (r.cargaSd ? ' <span class="chip gr mini">' + r.cargaSd + ' sin dato</span>' : '') + '</td>' +
-      '<td>' + (r.conObs ? '<span class="chip er">' + r.conObs + '</span>' : r.total ? '<span class="mu">0</span>' : '—') + '</td>' +
-      '<td>' + (L.ultimoControl ? fechaTxt(L.ultimoControl) : '<span class="mu">Nunca</span>') + (r.controlAtrasado ? ' <span class="chip er mini">' + r.controlAtrasado + ' con más de 3 meses</span>' : '') + '</td></tr>'; };
-  const pintarLugares = () => { const q = sinTildesJs(INCF.ql);
-    const visibles = c => grupos[c].filter(L => (!INCF.solo || incResolver(L.r)) && (!q || sinTildesJs(L.sitio + ' ' + (L.tipo || '')).indexOf(q) >= 0));
-    const suma = (arr, k) => arr.reduce((s, L) => s + (L.r[k] || 0), 0);
-    const bloques = codigos.map(c => { const V = visibles(c), G = grupos[c]; if (!V.length && (INCF.solo || q)) return '';
-      const venc = suma(G, 'cargaVencida'), obs = suma(G, 'conObs'), atr = suma(G, 'controlAtrasado'), ver = suma(G, 'paraVerificar'), sinC = G.filter(L => !L.r.total).length;
-      const abierto = INCF.abiertos.has(c) || !!q;
-      return '<details class="atg" data-iccod="' + esc(c) + '"' + (abierto ? ' open' : '') + ' style="border-top:1px solid var(--ln);padding:10px 0"><summary><span style="flex:1"><b style="color:var(--az)">' + esc(incNom(c)) + '</b><small>' + G.length + (G.length > 1 ? ' lugares' : ' lugar') + ' · ' + suma(G, 'total') + ' extintores' + (sinC ? ' · ' + sinC + ' sin cargar' : '') + ((INCF.solo || q) && V.length !== G.length ? ' · se muestran ' + V.length : '') + '</small></span>' +
-        '<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + (venc ? '<span class="chip er mini">' + venc + ' vencidos</span>' : '') + (obs ? '<span class="chip er mini">' + obs + ' con observación</span>' : '') + (atr ? '<span class="chip wa mini">' + atr + ' sin control 3 meses</span>' : '') + (ver ? '<span class="chip wa mini">' + ver + ' para verificar</span>' : '') + (!venc && !obs && !atr && !ver ? '<span class="chip ok mini">Sin pendientes</span>' : '') + '</span></summary>' +
-        '<div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>Lugar</th><th>Controlan</th><th>Extintores</th><th>Carga vencida</th><th>Con observación</th><th>Último control</th></tr></thead><tbody>' +
-        (V.length ? V.map(fila).join('') : '<tr><td colspan="6" class="mu">Ningún lugar coincide.</td></tr>') + '</tbody></table></div></details>'; }).join('');
-    const p = panel('lugares');
-    p.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between"><div><h2>Por lugar</h2><span class="mu peq">Tocá un establecimiento para desplegar sus lugares, y un lugar para ver sus extintores y cargar el control.</span></div>' +
-      '<div class="filtros"><label class="f">Buscar lugar<input class="c" id="icQL" value="' + esc(INCF.ql) + '" placeholder="ej.: CAPS Amaya, Guardia"></label>' +
-      '<label class="peq" style="display:flex;gap:6px;align-items:center;min-height:38px"><input type="checkbox" id="icSolo"' + (INCF.solo ? ' checked' : '') + '>Solo con algo para resolver</label>' +
-      '<button class="btn sec" id="icAbrir">' + (INCF.abiertos.size >= codigos.length ? 'Plegar todos' : 'Desplegar todos') + '</button></div></div>' +
-      (bloques || '<div class="mu" style="margin-top:10px">' + (INCF.solo ? 'Ningún lugar tiene algo para resolver. 👍' : 'Ningún lugar coincide con la búsqueda.') + '</div>');
-    p.querySelectorAll('details[data-iccod]').forEach(d => d.ontoggle = () => { d.open ? INCF.abiertos.add(d.dataset.iccod) : INCF.abiertos.delete(d.dataset.iccod); });
-    p.querySelectorAll('tr.cl[data-h]').forEach(tr => tr.onclick = () => location.hash = tr.dataset.h);
-    $('icQL').oninput = e => { INCF.ql = e.target.value; clearTimeout(pintarLugares.t); pintarLugares.t = setTimeout(() => { pintarLugares(); const i = $('icQL'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); };
-    $('icSolo').onchange = e => { INCF.solo = e.target.checked; if (INCF.solo) INCF.abiertos = new Set(codigos); pintarLugares(); };
-    $('icAbrir').onclick = () => { INCF.abiertos = INCF.abiertos.size >= codigos.length ? new Set() : new Set(codigos); pintarLugares(); };
-  };
-
-  // ---- Pestaña «Requiere atención»: agrupado por establecimiento, con filtro Urgente / Pronto
-  const pintarAtencion = () => { const A = avisos.filter(a => !INCF.nivel || a.nivel === INCF.nivel), por = {};
-    A.forEach(a => (por[a.cod] = por[a.cod] || []).push(a));
-    const item = a => '<a class="at" href="' + (a.h || '#incest/' + encodeURIComponent(a.cod) + '/' + encodeURIComponent(a.sitio)) + '"><span class="tag ' + a.nivel + '">' + (a.nivel === 'er' ? 'Urgente' : a.nivel === 'wa' ? 'Pronto' : 'Aviso') + '</span><span><b>' + esc(a.sitio) + ': ' + esc(a.texto) + '</b></span></a>';
-    const niv = [['', 'Todos (' + avisos.length + ')'], ['er', 'Urgente (' + urg + ')'], ['wa', 'Pronto (' + avisos.filter(a => a.nivel === 'wa').length + ')']];
-    const p = panel('atencion');
-    p.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between"><div><h2>Requiere atención</h2><span class="mu peq">Vencimientos, observaciones, controles atrasados y extintores para verificar, por establecimiento. Tocá un aviso para abrir ese lugar.</span></div>' +
-      '<div class="filtros">' + niv.map(n => '<button class="btn ' + (n[0] === INCF.nivel ? 'pri' : 'sec') + '" data-icniv="' + n[0] + '">' + n[1] + '</button>').join('') + '</div></div>' +
-      (A.length ? Object.keys(por).sort((a, b) => a === 'HMH' ? -1 : b === 'HMH' ? 1 : a.localeCompare(b)).map((c, i) => { const X = por[c], u = X.filter(a => a.nivel === 'er').length;
-        return '<details class="atg"' + (i === 0 || Object.keys(por).length === 1 ? ' open' : '') + ' style="border-top:1px solid var(--ln);padding:10px 0"><summary><span style="flex:1"><b style="color:var(--az)">' + esc(incNom(c)) + '</b></span>' + (u ? '<span class="chip er mini">' + u + ' urgentes</span>' : '') + '<span class="chip gr mini">' + X.length + (X.length > 1 ? ' avisos' : ' aviso') + '</span></summary>' +
-          '<div style="max-height:420px;overflow:auto;margin-top:4px">' + X.map(item).join('') + '</div></details>'; }).join('') : '<div class="mu" style="margin-top:10px">Nada pendiente.</div>') +
-      '<p class="mu peq" style="margin-top:10px">Extintores con problemas: un solo correo por día (6 h) con todos, a SOMI y Mantenimiento, y cada 3 días mientras queden sin resolver. <button class="link" id="icResumen">Mandar el correo ahora</button></p>';
-    p.querySelectorAll('[data-icniv]').forEach(b => b.onclick = () => { INCF.nivel = b.dataset.icniv; pintarAtencion(); });
-    $('icResumen').onclick = async () => { if (!confirm('¿Mandar ahora el correo con todos los extintores con problemas abiertos?')) return; const r = await api('p_inc_resumen', {}, 180000); toast(r.ok ? (r.enviados && r.enviados.length ? r.enviados.join(' · ') : 'No hay extintores con problemas para avisar.') : (r.mensaje || 'No se pudo mandar.')); };
-  };
-
-  pintarLugares(); pintarAtencion(); mostrar(INCF.tab);
-  // Notas y etiquetas se cargan en segundo plano; al llegar, el número de pendientes aparece en su pestaña
-  const badge = (k, n, col) => { const b = $('icB_' + k); if (!b) return; b.textContent = n; b.className = 'chip mini ' + (n ? col : 'ok'); b.style.display = ''; };
-  incNotasPintar('icNotas', null, null, !!fresco).then(() => { if (INCNL && INCNL.ok) badge('notas', INCNL.grupos.filter(g => g.sinNota).length, 'er'); });
-  if (typeof incqPintar === 'function') incqPintar('icEtiq', !!fresco).then(() => { if (INCQT && INCQT.ok) badge('qr', INCQT.lugares.reduce((s, L) => s + (L.pend || 0), 0), 'wa'); });   // etiquetas QR (incendio-etiquetas.js, 07/11/2026)
 }
 
 // ------------------------------------------------------------------ Notas internas por extintores vencidos (IncendioNotas.gs, 07/11/2026)
@@ -151,76 +57,6 @@ async function incNotasPintar(idCaja, cod, sitio, fresco) {
       '<p class="mu peq" style="margin:0">La nota pide la recarga de los ' + g.ext.length + ' vencidos y, además, la adquisición de lo que pongas acá (hasta 3 tipos de extintor). Por cada extintor nuevo se piden solos su chapa baliza y su soporte; abajo, las chapas baliza de reposición (rotas o faltantes). También pide los equipos de reserva mientras dura la recarga (IRAM 3517-2, 3.4.3). Ej.: 1 · HCFC 123 · ABC · 5.</p>'); });
 }
 
-// ------------------------------------------------------------------ Extintores de un establecimiento (o de un lugar)
-async function incEst(a, fresco) {
-  if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } }
-  const [cod, sitio] = String(a || '').split('/').map(decodeURIComponent);
-  if (!cod) return location.hash = '#inc';
-  if (sitio !== undefined) INCF.sitio = sitio || '';
-  if (!INCD[cod] || fresco) { cargando('#incest', 'Abriendo los extintores de ' + incNom(cod) + '…'); try { INCD[cod] = await api('p_inc_detalle', { cod: cod }, 180000); } catch (e) { return; } }
-  const D = INCD[cod]; if (!D.ok) { delete INCD[cod]; return incNoInstalado('#incest', D); }
-  const q = sinTildesJs(INCF.q), L = D.extintores.filter(e => (!INCF.sitio || e.SITIO === INCF.sitio) && (INCF.ver === 'todos' || (INCF.ver === 'eq_Extintor' && incEqDe(e) === 'Extintor') || (INCF.ver === 'eq_Hidrante' && incEqDe(e) === 'Hidrante') || (INCF.ver === 'eq_Pulsador' && incEqDe(e) === 'Pulsador') || (INCF.ver === 'vencida' && e.est.carga === 'vencida') || (INCF.ver === 'verificar' && incPend(e)) || (INCF.ver === 'falla' && e.falla) || (INCF.ver === 'porvencer' && (e.est.carga === 'porvencer' || e.est.prueba === 'porvencer')) || (INCF.ver === 'obs' && e.est.conObs) || (INCF.ver === 'sinctl' && e.est.control !== 'aldia') || (INCF.ver === 'baja' && e.est.baja))
-    && (!q || sinTildesJs([e.ID, e.NRO_EXTINTOR, e.NRO_INVENTARIO, e.SECTOR, e.UBICACION, e.PLANTA].join(' ')).indexOf(q) >= 0));
-  const ult = id => D.controles.find(c => c.ID_EXTINTOR === id);
-  // 09/12/2026 (pedido de Belén): extintores, hidrantes y pulsadores por separado, cada grupo ordenado por lugar y N.º de cartel (1, 2, 3… no 1, 10, 11).
-  const incNum = e => { const n = parseInt(String(e.NRO_EXTINTOR || '').trim(), 10); return isNaN(n) ? 1e6 : n; };
-  const incOrden = (a, b) => (INCF.sitio ? 0 : String(a.SITIO || '').localeCompare(String(b.SITIO || ''), 'es')) || incNum(a) - incNum(b) || String(a.ID).localeCompare(String(b.ID));
-  const fila = (e, esExt) => { const c = ult(e.ID), i = D.extintores.indexOf(e);
-    return '<tr><td><b>' + esc(incEqTxt(D, e)) + '</b><div class="mu peq">' + esc(e.ID) + (INCF.sitio ? '' : ' · ' + esc(e.SITIO)) + '</div></td>' +
-      '<td>' + esc([e.PLANTA ? 'Planta ' + e.PLANTA.toLowerCase() : '', e.SECTOR].filter(Boolean).join(' · ')) + '<div class="mu peq">' + esc(e.UBICACION || '') + '</div></td>' +
-      '<td>' + esc([e.TIPO, e.AGENTE].filter(x => x && x !== 'No corresponde').join(' · ') || 's/d') + '<div class="mu peq">' + esc(e.CAPACIDAD_KG && e.CAPACIDAD_KG !== 'No corresponde' ? String(e.CAPACIDAD_KG).replace('.', ',') + ' kg' : '') + '</div></td>' +
-      (esExt ? '<td class="peq">' + esc(e.NRO_INVENTARIO || 's/d') + '</td>' +
-      '<td>' + incChip(INC_CARGA, e.est.carga, e.VTO_CARGA ? fechaTxt(e.VTO_CARGA) : '') + '</td>' +
-      '<td>' + incChip(INC_CARGA, INC_CARGA[e.est.prueba] ? e.est.prueba : 'sd', /^\d{4}-/.test(e.PRUEBA_HIDRAULICA_VENCE || '') ? fechaTxt(e.PRUEBA_HIDRAULICA_VENCE) : '') + '</td>' : '') +
-      '<td>' + incChipEst(e.ESTADO) + '</td>' +
-      '<td>' + incChip(INC_CTRL, e.est.control, e.ULTIMO_CONTROL ? fechaTxt(e.ULTIMO_CONTROL) + (e.RESULTADO_CONTROL ? ' · ' + esc(e.RESULTADO_CONTROL) : '') : '') +
-        (c || e.FOTO_PANORAMICA ? '<div class="peq">' + [incLink(e.FOTO_PANORAMICA, incEqDe(e) === 'Extintor' ? 'Panorámica' : 'Fotos'), incLink(e.FOTO_MARBETE, 'Marbete'), incLink(e.FOTO_INVENTARIO, 'Inventario')].filter(Boolean).join(' · ') + '</div>' : '') + '</td>' +
-      '<td class="peq" style="max-width:260px">' + esc(e.OBSERVACIONES || '') + (e.CAMBIOS ? '<div class="mu peq" style="margin-top:4px;white-space:pre-line" title="' + esc(e.CAMBIOS) + '"><b>Último cambio:</b> ' + esc(String(e.CAMBIOS).split('\n')[0]) + '</div>' : '') + '</td>' +
-      '<td style="white-space:nowrap">' + (e.falla ? '<span class="chip er" title="' + esc(e.falla.PROBLEMAS || '') + '">Problema abierto desde ' + fechaTxt(e.falla.FECHA) + '</span><div class="mu peq" style="white-space:normal;max-width:220px">' + esc(e.falla.PROBLEMAS || '') + ' · ' + (e.falla.AVISOS || 0) + ' correo(s)</div><button class="btn pri" data-resol="' + i + '" style="margin:4px 0">Marcar resuelto</button><br>' : '') + (incPend(e) ? '<span class="chip wa">Para verificar</span><br><button class="btn pri" data-verif="' + esc(e.ID) + '" style="margin:4px 0">Verificar</button><br>' : '') +
-        '<button class="btn pri" data-ctl="' + i + '">Control</button> <button class="btn sec" data-edit="' + i + '">Editar</button></td></tr>'; };
-  const pend = L.filter(incPend);
-  const GR = [['Extintor', '🧯 Extintores', 'extintor', 'extintores'], ['Hidrante', '🚒 Hidrantes', 'hidrante', 'hidrantes'], ['Pulsador', '🔔 Pulsadores de alarma', 'pulsador', 'pulsadores']]
-    .map(g => ({ q: g[0], tit: g[1], uno: g[2], varios: g[3], L: L.filter(e => incEqDe(e) === g[0]).sort(incOrden) })).filter(g => g.L.length);
-  const cuenta = GR.length ? GR.map(g => g.L.length + ' ' + (g.L.length === 1 ? g.uno : g.varios)).join(' · ') : '0 equipos';
-  const tablaGr = g => { const esExt = g.q === 'Extintor';
-    return '<section class="card tabla" id="icGr_' + g.q + '"><h2 style="margin:0 0 8px">' + g.tit + ' <span class="mu peq">(' + g.L.length + ')</span></h2><div style="overflow-x:auto"><table><thead><tr><th>' + (esExt ? 'Extintor' : g.q) + '</th><th>Ubicación</th><th>Tipo</th>' +
-      (esExt ? '<th>N.º inventario</th><th>Carga</th><th>Prueba hidráulica</th>' : '') + '<th>Estado</th><th>Último control</th><th>Observaciones</th><th></th></tr></thead><tbody>' + g.L.map(e => fila(e, esExt)).join('') + '</tbody></table></div></section>'; };
-  const hayEq = D.extintores.some(e => incEqDe(e) !== 'Extintor'), ver = [['todos', 'Todos']].concat(hayEq ? [['eq_Extintor', 'Solo extintores'], ['eq_Hidrante', 'Solo hidrantes'], ['eq_Pulsador', 'Solo pulsadores']] : []).concat([ ['falla', 'Con problema abierto'], ['verificar', 'Para verificar'], ['vencida', 'Carga vencida'], ['porvencer', 'Vence en 30 días'], ['obs', 'Con observación'], ['sinctl', 'Sin control reciente'], ['baja', 'De baja']]);
-  marco('#incest', '<div class="cab"><div><span class="mu peq"><a class="link" href="#inc">7 · Protección contra incendios</a> › ' + esc(cod) + '</span><h1>' + esc(INCF.sitio || incNom(cod)) + '</h1><span class="mu peq">' +
-    cuenta + ' en la lista · ' + D.extintores.filter(e => e.est.carga === 'vencida' && (!INCF.sitio || e.SITIO === INCF.sitio)).length + ' con la carga vencida · controlan: ' + esc(((D.sitios.find(s => s.SITIO === INCF.sitio) || D.sitios[0] || {}).RESPONSABLES_CONTROL) || 's/d') + '</span></div>' +
-    '<div class="filtros"><label class="f">Lugar<select class="c" id="icSit"><option value="">Todos los lugares</option>' + D.sitios.map(s => '<option' + (s.SITIO === INCF.sitio ? ' selected' : '') + '>' + esc(s.SITIO) + '</option>').join('') + '</select></label>' +
-    '<label class="f">Ver<select class="c" id="icVer">' + ver.map(v => '<option value="' + v[0] + '"' + (v[0] === INCF.ver ? ' selected' : '') + '>' + v[1] + '</option>').join('') + '</select></label>' +
-    '<label class="f">Buscar<input class="c" id="icQ" value="' + esc(INCF.q) + '" placeholder="N.º, inventario, sector"></label>' +
-    (pend.length ? '<button class="btn pri" id="icVerTodo">Verificar los ' + pend.length + ' pendientes</button>' : '') + '<button class="btn sec" id="icNuevo">Agregar extintor</button>' + (((D.listas.equipos || {}).disponibles || []).indexOf('Hidrante') >= 0 ? '<button class="btn sec" id="icNuevoH">Agregar hidrante</button><button class="btn sec" id="icNuevoP">Agregar pulsador</button>' : '') + '<button class="btn sec" id="icAct">Actualizar</button></div></div>' +
-    (pend.length ? '<div class="aviso">' + pend.length + (pend.length > 1 ? ' extintores fueron agregados o cambiados' : ' extintor fue agregado o cambiado') + ' desde la aplicación o MIPyV (nombre, lugar, planta, sector o ubicación). Revisalos: «Verificar» si está bien, o «Editar» para corregir (al guardar desde acá queda verificado).</div>' : '') +
-    incRchCard(D) +
-    '<section class="card" id="icNotasEst" style="display:none"></section>' +
-    (GR.length > 1 ? '<p class="peq" style="margin:0 0 10px">Ir a: ' + GR.map(g => '<a class="link" href="javascript:void(0)" data-irgr="' + g.q + '">' + g.tit + ' (' + g.L.length + ')</a>').join(' · ') + '</p>' : '') +
-    (GR.length ? GR.map(tablaGr).join('') : '<section class="card"><p class="mu">' + (D.extintores.length ? 'Ningún equipo coincide con el filtro.' : 'Todavía no hay extintores cargados en este lugar. Usá «Agregar extintor».') + '</p></section>') +
-    '<p class="mu peq">Control: 5 verificaciones y 3 fotos obligatorias (panorámica con el entorno, marbete y N.º de inventario). Todo se puede corregir también en la planilla del módulo.</p>');
-  const recargar = () => incEst(encodeURIComponent(cod));
-  $('icSit').onchange = e => { INCF.sitio = e.target.value; location.hash = '#incest/' + encodeURIComponent(cod) + '/' + encodeURIComponent(INCF.sitio); };
-  $('icVer').onchange = e => { INCF.ver = e.target.value; recargar(); };
-  $('icQ').onchange = e => { INCF.q = e.target.value; recargar(); };
-  $('icAct').onclick = () => incEst(encodeURIComponent(cod), true);
-  $('icNuevo').onclick = () => incExtForm(D, null);
-  if ($('icNuevoH')) { $('icNuevoH').onclick = () => incEqForm(D, null, 'Hidrante'); $('icNuevoP').onclick = () => incEqForm(D, null, 'Pulsador'); }
-  // Cargas que no entraron (10/12/2026): «Listo» saca el aviso
-  const rchVisto = async ids => { const r = await api('p_inc_rechazo_visto', { ids: ids }, 60000); if (!r.ok) return toast(r.mensaje || 'No se pudo marcar.'); incRecargar(D, 'Listo: el aviso ya no aparece.'); };
-  document.querySelectorAll('[data-rchvisto]').forEach(b => b.onclick = () => rchVisto(b.dataset.rchvisto.split(',')));
-  const verificar = async ids => { const r = await api('p_inc_verificar', { ids: ids }, 120000); if (!r.ok) return toast(r.mensaje || 'No se pudo verificar.'); incRecargar(D, r.verificados + (r.verificados === 1 ? ' extintor verificado.' : ' extintores verificados.')); };
-  if ($('icVerTodo')) $('icVerTodo').onclick = () => verificar(pend.map(e => e.ID));
-  document.querySelectorAll('[data-resol]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.resol];
-    modal('Problema resuelto · ' + (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR : e.ID), [['RESOLUCION', 'Qué se hizo (opcional)', null, 1]], {}, async out => {
-      const r = await api('p_inc_resolver', { ID_EXTINTOR: e.ID, RESOLUCION: out.RESOLUCION || '' }, 120000); if (!r.ok) return r.mensaje || 'No se pudo guardar.';
-      incRecargar(D, 'Problema marcado como resuelto.' + (r.aviso ? ' ' + r.aviso : '')); return '';
-    }, '<p class="mu peq" style="margin:0">Problemas: ' + esc(e.falla.PROBLEMAS || '') + '. Detectado el ' + fechaTxt(e.falla.FECHA) + ' por ' + esc(e.falla.DETECTO || 's/d') + '. Al marcarlo resuelto deja de ir en el correo y el cierre se avisa en el próximo correo.</p>'); });
-  document.querySelectorAll('[data-irgr]').forEach(a => a.onclick = () => { const x = $('icGr_' + a.dataset.irgr); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  document.querySelectorAll('[data-verif]').forEach(b => b.onclick = () => { b.disabled = true; verificar([b.dataset.verif]); });
-  document.querySelectorAll('[data-ctl]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.ctl]; incEqDe(e) === 'Extintor' ? incControlForm(D, e) : incEqControlForm(D, e); });
-  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.edit]; incEqDe(e) === 'Extintor' ? incExtForm(D, e) : incEqForm(D, e, incEqDe(e)); });
-  if (D.extintores.some(e => (!INCF.sitio || e.SITIO === INCF.sitio) && (e.est.carga === 'vencida' || e.est.prueba === 'vencida'))) { $('icNotasEst').style.display = ''; incNotasPintar('icNotasEst', cod, INCF.sitio || null, !!fresco); }
-}
 // 10/12/2026 (pedido de Belén: «que cuando no permita cargar un extintor muestre por qué»): intentos de agregar o corregir un equipo que el
 // sistema rechazó desde «Mi establecimiento» o la app MIP (Incendio.gs › RECHAZOS_INC): quién, cuándo, qué escribió, por qué no entró y con
 // qué equipo chocó. Se marcan «✓ Visto». También avisan en «Requiere atención».
