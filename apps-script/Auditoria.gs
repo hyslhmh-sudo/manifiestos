@@ -357,6 +357,10 @@ function audInternaMes_(cod, mes) {
   return L.some(audTerminada_) ? 'hecha' : L.length ? 'en curso' : '';
 }
 // Le toca a los establecimientos con alguien activo, nombrado para ese código, que tenga «Auditoría» en ACCESOS
+// La primera es en la semana del 18/01/2027 (Belén, 24/12/2026): antes no se avisa ni se reclama ningún mes anterior.
+// Se cambia sin tocar código en BASE COMÚN › HABILITACION, fila «Aviso de la auditoría interna», columna HABILITADO_DESDE.
+const AUD_INTERNA_DESDE = '2027-01-18';
+function audInternaDesde_() { const h = (accHabilitacion_() || []).find(o => /^aviso de la auditor/i.test(o.modulo)); return (h && h.desde) || AUD_INTERNA_DESDE; }
 const audInternaToca_ = cod => accesosLeer_().some(p => p.activo && p.ests.indexOf(cod) >= 0 && p.modulos.indexOf('Auditoría') >= 0);
 function audRed_(d) {
   const cod = limpio_(d.est), x = d.datos || {};
@@ -485,13 +489,14 @@ function vcModulo_(titulo, reMod, libros) {
         if (conId && id) { if (ids[id]) rep.push(id); ids[id] = 1; } if (jE >= 0 && !String(r[jE]).trim()) sinEst++;
         r.forEach((c, j) => { const tx = String(c) + ' ' + F[i][j] + ' ' + (T[i][j] ? T[i][j].getRuns().map(u => u.getLinkUrl() || '').join(' ') : ''), vis = {};
           (tx.match(/https:\/\/(?:drive|docs)\.google\.com\/[^\s"|,)]+/g) || []).forEach(u => { const k = (u.match(/[-\w]{25,}/) || [])[0]; if (k && !vis[k]) { vis[k] = 1; L.push({ fila: i + 1, id: id, est: jE >= 0 ? String(r[jE]).trim() : '', col: H[j] || '', k: k }); } }); }); });
-      const C = {}, mal = [], donde = {}; let n = 0;
+      const C = {}, mal = [], donde = {}, pares = {}; let n = 0;
       for (const x of L) { if (Date.now() - t0 > 320000) break; n++; let e = 'bien', p = '', f = null; try { f = DriveApp.getFileById(x.k); } catch (e1) { try { f = DriveApp.getFolderById(x.k); } catch (e2) {} }
-        if (!f) e = 'no se abre'; else if (f.isTrashed()) e = 'en la papelera'; else { p = ruta(f); const enEst = p.split(' › ').some(c => c === x.est || c.indexOf(x.est + ' · ') === 0); if (!reMod.test(p)) e = 'fuera de la carpeta del módulo'; else if (ests.indexOf(x.est) >= 0 && !enEst) e = 'otro establecimiento'; const d = p.split(' › ').slice(-4).join(' › '); donde[d] = (donde[d] || 0) + 1; }
+        if (!f) e = 'no se abre'; else if (f.isTrashed()) e = 'en la papelera'; else { p = ruta(f); const enEst = p.split(' › ').some(c => c === x.est || c.indexOf(x.est + ' · ') === 0); if (!reMod.test(p)) e = 'fuera de la carpeta del módulo'; else if (ests.indexOf(x.est) >= 0 && !enEst) e = 'otro establecimiento'; if (x.est && ests.indexOf(x.est) < 0) { const q = x.est + ' → ' + p.split(' › ').slice(-2)[0]; pares[q] = (pares[q] || 0) + 1; } const d = p.split(' › ').slice(-4).join(' › '); donde[d] = (donde[d] || 0) + 1; }
         C[e] = (C[e] || 0) + 1; if (e !== 'bien' && mal.length < 25) mal.push('fila ' + x.fila + ' ' + x.id + (x.est ? ' (' + x.est + ')' : '') + ' ' + x.col + ': ' + e + (p ? ' → ' + p : '')); }
       if (!L.length && !rep.length && !sinEst) return Logger.log(titulo + ' · ' + nom + ' › ' + sh.getName() + ' · ' + filas + ' filas · sin archivos');
       Logger.log((mal.length || rep.length || sinEst || n < L.length ? 'REVISAR · ' : 'BIEN · ') + titulo + ' · ' + nom + ' › ' + sh.getName() + ' · ' + filas + ' filas · ' + n + ' de ' + L.length + ' archivos mirados · ' + JSON.stringify(C) + (rep.length ? ' · IDs repetidos: ' + rep.slice(0, 8).join(', ') : '') + (sinEst ? ' · sin establecimiento: ' + sinEst : ''));
       mal.forEach(m => Logger.log('   ' + m)); if (n) Logger.log('   carpetas: ' + Object.keys(donde).slice(0, 12).map(d => d + ' (' + donde[d] + ')').join(' | '));
+      if (Object.keys(pares).length) Logger.log('   establecimiento de la fila → carpeta: ' + Object.keys(pares).map(q => q + ' (' + pares[q] + ')').join(' | '));
     }); });
   Logger.log('FIN ' + titulo + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }

@@ -360,7 +360,7 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
     if (!c.PROXIMA_REVISION) pend('wa', 'plagas', c.CASO + ': falta la intervención', c.PLAGA + ' · ' + c.SECTOR, 'plagas_intervencion');
     else if (d <= 0) pend(d < 0 ? 'er' : 'wa', 'plagas', c.CASO + ': revisión de eficacia ' + (d < 0 ? 'atrasada' : 'hoy'), c.PLAGA + ' · ' + c.SECTOR, 'plagas_seguimiento'); });
   // Residuos: auditoría interna del mes (Auditoria.gs · 24/12/2026, Belén: una vez por mes, ella o Macarena)
-  try { if (audInternaToca_(cod)) { const e = audInternaMes_(cod, hoy.slice(0, 7));
+  try { if (hoy >= audInternaDesde_() && audInternaToca_(cod)) { const e = audInternaMes_(cod, hoy.slice(0, 7));
     if (e !== 'hecha') pend('wa', 'residuos', e ? 'Auditoría interna del mes sin terminar' : 'Auditoría interna del mes sin hacer', e ? 'Seguí donde la dejaste' : 'Recorrida corta de residuos, desde el celular', 'auditoria'); } } catch (e) {}
   // Residuos: manifiestos sin foto (recordatorio; desde 2027 bloquea la carga pasado el día límite)
   try { const mesHoy = hoy.slice(0, 7);
