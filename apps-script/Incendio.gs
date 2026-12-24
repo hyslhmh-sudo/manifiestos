@@ -458,7 +458,7 @@ function incTablero_(fresco) {
   try {   // cargas que no entraron desde «Mi establecimiento» o MIPyV, sin revisar (10/12/2026)
     const rr = incRechazos_('', false), por = {}; rr.forEach(r => (por[r.ESTABLECIMIENTO] = por[r.ESTABLECIMIENTO] || []).push(r));
     Object.keys(por).forEach(c => { const l = por[c], u = l[0]; avisos.unshift({ nivel: 'av', cod: c, sitio: u.SITIO || c, rechazos: l.length,
-      texto: l.length + (l.length > 1 ? ' cargas de equipos que no entraron' : ' carga de un equipo que no entró') + ' (la última: ' + u.QUIEN + ', ' + u.FECHA.slice(8, 10) + '/' + u.FECHA.slice(5, 7) + ' · ' + String(u.MOTIVO).slice(0, 140) + '). Se revisan en la lista del establecimiento.' }); });
+      texto: l.length + (l.length > 1 ? ' cargas de equipos que no entraron' : ' carga de un equipo que no entró') + ' (la última: ' + u.QUIEN + ', ' + u.FECHA.slice(8, 10) + '/' + u.FECHA.slice(5, 7) + '). Se ven en la lista del establecimiento.' }); });
   } catch (e) {}   // novedades de la recorrida de seguridad (IncendioServicios.gs)
   const out = { ok: true, hoy: hoy, lugares: lugares, avisos: avisos, totales: incResumen_(D.ext, hoy), libro: pInc_().getUrl(),
     carpeta: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getUrl() };
@@ -611,11 +611,23 @@ function incRechazo_(res, x, quien, cod, accion, esMipyv) {
   return res;
 }
 // Sin revisar (o todos los de los últimos 60 días, si todos = true) de un establecimiento, o de todos (cod vacío); lo más nuevo primero
+// 24/12/2026 (Belén): el aviso se va solo cuando el dato ya quedó cargado. Vale para los que chocaban por el N.º de puesto o de inventario:
+// si hoy hay un equipo en uso con ese puesto, ese lugar y ese inventario, no queda nada por hacer (se marca «Visto» en la planilla).
+function incRchResuelto_(r, E) {
+  if (!/^(puesto|inventario)$/.test(r.CODIGO) || !r.NRO) return false;
+  const ig = (a, b) => sinTildes_(limpio_(a)) === sinTildes_(limpio_(b)), num = v => String(Number(limpio_(v))), inv = incSinNro_(r.INVENTARIO), conInv = !!inv && !/^s\/?d/.test(inv), q = incEq_(r);
+  return E.some(e => limpio_(e.ESTABLECIMIENTO) === r.ESTABLECIMIENTO && incEq_(e) === q && !/baja/i.test(e.ESTADO || '') && num(e.NRO_EXTINTOR) === num(r.NRO) && ig(e.SITIO, r.SITIO) &&
+    (!r.SECTOR || ig(e.SECTOR, r.SECTOR)) && (q === 'Extintor' && conInv ? incSinNro_(e.NRO_INVENTARIO) === inv : q !== 'Extintor' && ig(e.UBICACION, r.UBICACION)));
+}
 function incRechazos_(cod, todos) {
   const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return [];
   const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), TZ, 'yyyy-MM-dd');
-  return pTabla_(sh, INC_H_RCH.length).map(r => { const o = { fila: r.fila }; INC_H_RCH.forEach((h, i) => o[h] = r.v[i] instanceof Date ? Utilities.formatDate(r.v[i], TZ, 'yyyy-MM-dd HH:mm') : limpio_(r.v[i])); return o; })
+  const L = pTabla_(sh, INC_H_RCH.length).map(r => { const o = { fila: r.fila }; INC_H_RCH.forEach((h, i) => o[h] = r.v[i] instanceof Date ? Utilities.formatDate(r.v[i], TZ, 'yyyy-MM-dd HH:mm') : limpio_(r.v[i])); return o; })
     .filter(o => o.ID && (!cod || o.ESTABLECIMIENTO === limpio_(cod)) && (todos ? o.FECHA >= desde : o.ESTADO !== 'Visto')).reverse();
+  if (todos || !L.length) return L;
+  const E = incLeer_('EXTINTORES', INC.H_EXT), listos = L.filter(r => incRchResuelto_(r, E));
+  listos.forEach(r => { try { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ' · Sistema: el dato ya está cargado']]); } catch (e) {} });
+  return L.filter(r => listos.indexOf(r) < 0);
 }
 function incRechazoVisto_(ids, quien) {
   const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return { ok: false, mensaje: 'Todavía no hay cargas rechazadas.' };

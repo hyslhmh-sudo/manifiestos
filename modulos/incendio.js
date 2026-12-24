@@ -205,10 +205,9 @@ async function incEst(a, fresco) {
   $('icAct').onclick = () => incEst(encodeURIComponent(cod), true);
   $('icNuevo').onclick = () => incExtForm(D, null);
   if ($('icNuevoH')) { $('icNuevoH').onclick = () => incEqForm(D, null, 'Hidrante'); $('icNuevoP').onclick = () => incEqForm(D, null, 'Pulsador'); }
-  // Cargas que no entraron (10/12/2026): «✓ Visto» de a una o todas
-  const rchVisto = async ids => { const r = await api('p_inc_rechazo_visto', { ids: ids }, 60000); if (!r.ok) return toast(r.mensaje || 'No se pudo marcar.'); incRecargar(D, r.marcados === 1 ? 'Marcada como vista.' : r.marcados + ' marcadas como vistas.'); };
-  document.querySelectorAll('[data-rchvisto]').forEach(b => b.onclick = () => rchVisto([b.dataset.rchvisto]));
-  if ($('icRchTodo')) $('icRchTodo').onclick = () => rchVisto((D.rechazos || []).map(x => x.ID));
+  // Cargas que no entraron (10/12/2026): «Listo» saca el aviso
+  const rchVisto = async ids => { const r = await api('p_inc_rechazo_visto', { ids: ids }, 60000); if (!r.ok) return toast(r.mensaje || 'No se pudo marcar.'); incRecargar(D, 'Listo: el aviso ya no aparece.'); };
+  document.querySelectorAll('[data-rchvisto]').forEach(b => b.onclick = () => rchVisto(b.dataset.rchvisto.split(',')));
   const verificar = async ids => { const r = await api('p_inc_verificar', { ids: ids }, 120000); if (!r.ok) return toast(r.mensaje || 'No se pudo verificar.'); incRecargar(D, r.verificados + (r.verificados === 1 ? ' extintor verificado.' : ' extintores verificados.')); };
   if ($('icVerTodo')) $('icVerTodo').onclick = () => verificar(pend.map(e => e.ID));
   document.querySelectorAll('[data-resol]').forEach(b => b.onclick = () => { const e = D.extintores[+b.dataset.resol];
@@ -225,16 +224,27 @@ async function incEst(a, fresco) {
 // 10/12/2026 (pedido de Belén: «que cuando no permita cargar un extintor muestre por qué»): intentos de agregar o corregir un equipo que el
 // sistema rechazó desde «Mi establecimiento» o la app MIP (Incendio.gs › RECHAZOS_INC): quién, cuándo, qué escribió, por qué no entró y con
 // qué equipo chocó. Se marcan «✓ Visto». También avisan en «Requiere atención».
+// 24/12/2026 (Belén no entendía la tabla): una frase con qué pasó y otra con qué hacer. Los intentos repetidos sobre los mismos equipos van juntos.
+function incRchGrupos(R) {
+  const G = {};
+  R.forEach(r => { const id = (/[A-Z]{3}-[A-Z]+-\d+/.exec(r.ACCION || '') || [''])[0], ch = String(r.CHOCA_CON || '').split(' · '), k = ch[0] ? [id || r.QUIEN + r.NRO, ch[0]].sort().join('|') : r.ID; (G[k] = G[k] || []).push(r); });
+  return Object.values(G);
+}
+function incRchTexto(l) {
+  const r = l[0], q = String(r.EQUIPO || 'Extintor').toLowerCase(), alta = !/^Correcci/.test(r.ACCION || ''), quien = r.QUIEN || 'Alguien', ch = String(r.CHOCA_CON || '').split(' · ').slice(1);
+  const otro = ch.length ? (/^puesto/.test(ch[0]) ? 'el del ' : 'el ') + ch[0] + (ch.length > 1 ? ' (' + ch.slice(1).join(', ') + ')' : '') : 'otro equipo';
+  const este = 'el ' + q + (r.NRO ? (q === 'extintor' ? ' del puesto ' : ' N.º ') + r.NRO : '') + (r.SECTOR ? ' (' + [r.PLANTA, r.SECTOR, r.UBICACION].filter(Boolean).join(', ') + ')' : r.SITIO ? ' (' + r.SITIO + ')' : '');
+  const que = quien + ' quiso ' + (alta ? 'agregar ' : 'corregir ') + este + (r.CODIGO === 'inventario' && r.INVENTARIO ? ' con el inventario ' + r.INVENTARIO : '') + '. ';
+  if (!ch.length) return { que: que + 'No entró: ' + String(r.MOTIVO || 's/d').replace(/^No se (guardó|agregó): /, ''), hacer: 'Avisale a ' + quien + ' que lo cargue de nuevo.' };
+  return { que: que + 'No entró porque ese número ya lo tiene ' + otro + '.', hacer: 'Hay que mirar ' + (r.CODIGO === 'inventario' ? 'la chapita' : 'el cartel') + ' de los dos. Si están cambiados de lugar, ' + quien + ' lo corrige en «Mi establecimiento» › «Corregir o mover un equipo» › «Se intercambió de lugar con otro equipo». Si fue un error de número, no hay que hacer nada: tocá «Listo».' };
+}
 function incRchCard(D) {
   const R = D.rechazos || []; if (!R.length) return '';
-  const f = t => String(t || '').slice(8, 10) + '/' + String(t || '').slice(5, 7) + ' ' + String(t || '').slice(11, 16);
-  return '<section class="card tabla" style="border-left:5px solid var(--er)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">⛔ Cargas que no entraron <span class="mu peq">(' + R.length + ' sin revisar)</span></h2>' +
-    (R.length > 1 ? '<button class="btn sec" id="icRchTodo">✓ Marcar todas como vistas</button>' : '') + '</div>' +
-    '<p class="mu peq" style="margin:6px 0 8px">Alguien quiso agregar o corregir un equipo desde «Mi establecimiento» o la app MIP y el sistema no lo dejó. Ves lo que escribió y el motivo, tal como lo vio. Si es el mismo equipo cambiado de lugar, corregí el que ya está; si fue un error de número, avisale para que lo cargue de nuevo. También está en la planilla, hoja RECHAZOS_INC.</p>' +
-    '<div style="overflow-x:auto"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué quiso cargar</th><th>Por qué no entró</th><th>Choca con</th><th></th></tr></thead><tbody>' +
-    R.map(r => '<tr><td class="peq">' + esc(f(r.FECHA)) + '</td><td>' + esc(r.QUIEN || 's/d') + '<br><span class="mu peq">' + esc(r.ORIGEN || '') + '</span></td>' +
-      '<td>' + esc(r.ACCION) + ' · ' + esc(r.EQUIPO || 'Extintor') + (r.NRO ? ' · N.º ' + esc(r.NRO) : '') + (r.INVENTARIO ? ' · inv. ' + esc(r.INVENTARIO) : '') + '<br><span class="mu peq">' + esc([r.SITIO, r.PLANTA, r.SECTOR, r.UBICACION].filter(Boolean).join(' · ') || 's/d') + '</span></td>' +
-      '<td class="peq">' + esc(r.MOTIVO) + '</td><td class="peq">' + esc(r.CHOCA_CON || '—') + '</td><td><button class="btn sec" data-rchvisto="' + esc(r.ID) + '">✓ Visto</button></td></tr>').join('') + '</tbody></table></div></section>';
+  const f = t => String(t || '').slice(8, 10) + '/' + String(t || '').slice(5, 7), G = incRchGrupos(R);
+  return '<section class="card" style="border-left:5px solid var(--er)"><h2 style="margin:0">' + (G.length > 1 ? G.length + ' cargas no entraron' : 'Una carga no entró') + '</h2>' +
+    G.map(l => { const t = incRchTexto(l); return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--ln);margin-top:10px;padding-top:10px"><div style="flex:1;min-width:240px"><b>' + esc(t.que) + '</b><div style="margin-top:4px">' + esc(t.hacer) + '</div>' +
+      '<div class="mu peq" style="margin-top:4px">' + f(l[0].FECHA) + (l.length > 1 ? ' · ' + l.length + ' intentos' : '') + ' · ' + esc(l[0].ORIGEN || '') + '</div></div><button class="btn sec" data-rchvisto="' + esc(l.map(r => r.ID).join(',')) + '">Listo</button></div>'; }).join('') +
+    '<p class="mu peq" style="margin:10px 0 0">El aviso se va solo cuando el dato queda cargado.</p></section>';
 }
 function incRecargar(D, msg) { if (msg) toast(msg); INCT = null; TB = null; INCNL = null; delete INCD[D.cod]; incEst(encodeURIComponent(D.cod), true); }
 
