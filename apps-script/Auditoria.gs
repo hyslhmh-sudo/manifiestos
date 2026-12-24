@@ -442,3 +442,27 @@ function probarAuditoriaInterna() {
     }
   });
 }
+
+// ------------------------------------------------------------------ Control de lo ya cargado (solo lee · ejecutar desde el editor · 24/12/2026, pedido de Belén)
+// Manifiestos y certificados: que cada carga de la aplicación esté en el libro del establecimiento y en el libro general.
+// Fotos de residuos, incendio y relevamiento de CAPS: que el archivo exista y esté dentro de la carpeta que le corresponde. Empieza por lo más nuevo y corta a los 5 minutos.
+function verificarCargasMi() {
+  const t0 = Date.now(), padres = {}, G = SpreadsheetApp.openById(CFG.GENERAL), id_ = u => (String(u).match(/[-\w]{25,}/) || [''])[0];
+  const padre = id => { if (!(id in padres)) { let p = null; try { const it = DriveApp.getFolderById(id).getParents(); p = it.hasNext() ? it.next().getId() : null; } catch (e) {} padres[id] = p; } return padres[id]; };
+  const estado = (url, raiz) => { const id = id_(url); if (!id || !raiz) return 'sin enlace'; let f; try { f = DriveApp.getFileById(id); } catch (e) { try { f = DriveApp.getFolderById(id); } catch (e2) { return 'no se abre'; } }
+    if (f.isTrashed()) return 'en la papelera'; const it = f.getParents(); let p = it.hasNext() ? it.next().getId() : null; for (let i = 0; p && i < 8; i++) { if (p === raiz) return 'bien'; p = padre(p); } return 'en otra carpeta'; };
+  const fotos = (t, L) => { const C = {}, mal = []; let n = 0; for (const x of L) { if (Date.now() - t0 > 300000) break; n++; const e = estado(x.url, x.raiz); C[e] = (C[e] || 0) + 1; if (e !== 'bien' && mal.length < 12) mal.push(x.id + ': ' + e); }
+    Logger.log((mal.length ? 'REVISAR · ' : 'BIEN · ') + t + ' · ' + n + ' de ' + L.length + ' fotos miradas · ' + JSON.stringify(C) + (mal.length ? ' · ' + mal.join(' | ') : '')); };
+  const app = v => (/app:([\w-]+)/.exec(String(v)) || [])[1], datos = (ss, h) => { const sh = ss.getSheetByName(h); return sh ? sh.getDataRange().getValues() : []; };
+  const cuenta = V => { const m = {}; V.forEach(r => { const k = app(r.join(' ')); if (k) m[k] = (m[k] || 0) + 1; }); return m; };
+  ['MANIFIESTOS', 'CERTIFICADOS'].forEach(h => { const gen = cuenta(datos(G, h)), F = [];
+    Object.keys(CFG.EST).forEach(cod => { const E = est_(cod), V = datos(SpreadsheetApp.openById(E.libro), h), loc = cuenta(V), ks = Object.keys(loc), dif = ks.filter(k => gen[k] !== loc[k]);
+      Logger.log((dif.length ? 'REVISAR · ' : 'BIEN · ') + h + ' ' + cod + ' · ' + ks.length + ' cargas de la aplicación · ' + (ks.length - dif.length) + ' iguales en el libro general' + (dif.length ? ' · distintas: ' + dif.slice(0, 5).join(', ') : ''));
+      V.slice().reverse().forEach(r => { const t = r.join(' '), u = (/https:\/\/drive\.google\.com\/[^\s·]+/.exec(t) || [])[0]; if (app(t) && u) F.push({ id: cod + ' ' + (h === 'MANIFIESTOS' ? r[5] : r[3]), url: u, raiz: E.carpeta }); }); });
+    fotos('fotos de ' + h.toLowerCase(), F); });
+  const tabla = (sh, col) => { const V = sh.getDataRange().getValues(), H = (V[4] || []).map(String), js = H.map((x, j) => /^FOTO/.test(x) ? j : -1).filter(j => j >= 0), e = H.indexOf(col); return e < 0 ? [] : [].concat.apply([], V.slice(5).reverse().map(r => js.map(j => ({ id: String(r[0]) + ' ' + H[j], est: String(r[e]), url: String(r[j]) })))).filter(x => /^http/.test(x.url)); };
+  try { const R = tabla(capsLibro_().getSheetByName('RELEVAMIENTOS'), 'CAPS').concat(tabla(capsLibro_().getSheetByName('LOCALES'), 'CAPS')), it = DriveApp.getFolderById(RGRL.CARPETA_M8).getFoldersByName('Relevamiento de CAPS'), raiz = it.hasNext() ? it.next().getId() : '';
+    fotos('fotos del relevamiento de CAPS', R.map(x => Object.assign(x, { raiz: raiz }))); } catch (e) { Logger.log('REVISAR · relevamiento de CAPS · ' + e.message); }
+  const dirs = {}, raizInc = c => { if (!(c in dirs)) { let d = ''; try { const it = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getFoldersByName('Establecimientos').next().getFolders(); while (it.hasNext()) { const f = it.next(); if (f.getName() === c || f.getName().indexOf(c + ' · ') === 0) d = f.getId(); } } catch (e) {} dirs[c] = d; } return dirs[c]; };
+  pInc_().getSheets().filter(sh => sh.getLastRow() > 5).forEach(sh => { const L = tabla(sh, 'ESTABLECIMIENTO'); if (L.length) fotos('incendio › ' + sh.getName(), L.map(x => Object.assign(x, { raiz: raizInc(x.est) }))); });
+}
