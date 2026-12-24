@@ -110,6 +110,6 @@ function accpCalendario(D) {
   if (!L) return cab + '<span class="peq">No está la hoja HABILITACION en la BASE COMÚN: todos los módulos están habilitados para la clave común.</span></section>';
   return cab + '<table><thead><tr><th>Módulo</th><th>Desde</th><th>Hoy</th><th>Observaciones</th></tr></thead><tbody>' +
     L.map(o => '<tr><td><b>' + esc(o.modulo) + '</b></td><td>' + (o.desde ? esc(fF(o.desde)) : '<span class="mu">Sin fecha</span>') + '</td><td>' +
-      ((D.soloPersonal || []).indexOf(o.modulo) >= 0 ? '<span class="chip">Solo clave personal</span>' : hab[o.modulo] ? '<span class="chip ok">Habilitado</span>' : '<span class="chip">Todavía no</span>') +
+      (/^aviso/i.test(o.modulo) ? '<span class="mu">Fecha de un aviso</span>' : (D.soloPersonal || []).indexOf(o.modulo) >= 0 ? '<span class="chip">Solo clave personal</span>' : hab[o.modulo] ? '<span class="chip ok">Habilitado</span>' : '<span class="chip">Todavía no</span>') +
       '</td><td class="peq">' + esc(o.obs || '') + '</td></tr>').join('') + '</tbody></table></section>';
 }
