@@ -48,6 +48,8 @@ const HER_LIBROS = () => [
   { modulo: '2 · Agua', tipo: 'Carpeta', nombre: 'Subir informes de agua', url: AGUA_INF.subir },
   { modulo: '12 · Ergonomía', tipo: 'Libro', nombre: 'Planilla de ergonomía', url: 'https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit' }
 ];
+// Palabras con las que también se busca cada módulo
+const HER_PAL = { '1': 'manifiestos impeesa', '2': 'tanques analisis muestreo', '3': 'mip mipyv saneamiento', '4': 'carnets alimentos', '5': 'dosimetros rayos', '6': 'edificios rgrl mediciones', '7': 'extintores hidrantes matafuegos', '8': 'accidentes siniestros trabajadores', '9': 'cursos certificados', '10': 'notas informes' };
 const herId = u => (String(u || '').match(/[-\w]{25,}/) || [u])[0];
 const herNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Nombre para leer: sin «· Sistema HyS» ni todo en mayúsculas; las carpetas generales del módulo dicen «Carpeta del módulo»
@@ -84,7 +86,7 @@ const herChip = x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener
 function herCuerpo() {
   const q = herNorm(HER.q).split(/\s+/).filter(Boolean), libros = herLibros();
   if (q.length) {
-    const deLib = libros.map(x => [herNombre(x), String(x.modulo).replace(/^\d+ · /, '') + ' · ' + (x.tipo === 'Carpeta' ? 'carpeta de Drive' : 'planilla'), x.url, x.tipo === 'Carpeta' ? 'folder' : 'table_view', x.nombre + ' ' + x.tipo + ' planilla']);
+    const deLib = libros.map(x => [herNombre(x), String(x.modulo).replace(/^\d+ · /, '') + ' · ' + (x.tipo === 'Carpeta' ? 'carpeta de Drive' : 'planilla'), x.url, x.tipo === 'Carpeta' ? 'folder' : 'table_view', x.nombre + ' ' + x.tipo + ' planilla ' + (HER_PAL[libNum(x.modulo)] || '')]);
     const ya = new Set(), R = herApps().concat(herForm(), herPantallas(), deLib, herGuardadas(), herAyuda()).filter(x => { if (!x[2] || ya.has(x[2])) return false; const t = herNorm(x[0] + ' ' + x[1] + ' ' + x[4]); if (!q.every(p => t.indexOf(p) >= 0)) return false; ya.add(x[2]); return true; });
     return '<section class="herS"><h2 aria-live="polite">' + (R.length ? hoyPl(R.length, 'resultado', 'resultados') : 'No hay nada con ese nombre') + '</h2>' + (R.length ? '<div class="herG">' + R.slice(0, 60).map(herCard).join('') + '</div>' : '<p class="mu" style="margin:0">Probá con otra palabra o borrá la búsqueda para ver todo.</p>') + '</section>';
   }
