@@ -463,6 +463,35 @@ function verificarCargasMi() {
   const tabla = (sh, col) => { const V = sh.getDataRange().getValues(), H = (V[4] || []).map(String), js = H.map((x, j) => /^FOTO/.test(x) ? j : -1).filter(j => j >= 0), e = H.indexOf(col); return e < 0 ? [] : [].concat.apply([], V.slice(5).reverse().map(r => js.map(j => ({ id: String(r[0]) + ' ' + H[j], est: String(r[e]), url: String(r[j]) })))).filter(x => /^http/.test(x.url)); };
   try { const R = tabla(capsLibro_().getSheetByName('RELEVAMIENTOS'), 'CAPS').concat(tabla(capsLibro_().getSheetByName('LOCALES'), 'CAPS')), it = DriveApp.getFolderById(RGRL.CARPETA_M8).getFoldersByName('Relevamiento de CAPS'), raiz = it.hasNext() ? it.next().getId() : '';
     fotos('fotos del relevamiento de CAPS', R.map(x => Object.assign(x, { raiz: raiz }))); } catch (e) { Logger.log('REVISAR · relevamiento de CAPS · ' + e.message); }
-  const dirs = {}, raizInc = c => { if (!(c in dirs)) { let d = ''; try { const it = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getFoldersByName('Establecimientos').next().getFolders(); while (it.hasNext()) { const f = it.next(); if (f.getName() === c || f.getName().indexOf(c + ' · ') === 0) d = f.getId(); } } catch (e) {} dirs[c] = d; } return dirs[c]; };
+  const dirs = {}, raizInc = c => { if (!(c in dirs)) { let d = ''; try { const it = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getFoldersByName('Establecimientos').next().getFolders(); while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf(c + ' · ') === 0 || (!d && f.getName() === c)) d = f.getId(); } } catch (e) {} dirs[c] = d; } return dirs[c]; };
   pInc_().getSheets().filter(sh => sh.getLastRow() > 5).forEach(sh => { const L = tabla(sh, 'ESTABLECIMIENTO'); if (L.length) fotos('incendio › ' + sh.getName(), L.map(x => Object.assign(x, { raiz: raizInc(x.est) }))); });
+}
+
+// Lo mismo para agua, plagas, cocina y accidentes (solo lee). Mira cada enlace a Drive de sus planillas: que se abra, que no esté en la papelera
+// y que la carpeta sea la del módulo y el establecimiento. También, IDs repetidos y filas sin establecimiento. En accidentes solo muestra el ID de la fila.
+function verificarCargasAgua() { vcModulo_('Agua', /MÓDULO 3 · AGUA|(^| › )Agua( › |$)/, [['BASE COMÚN', () => pBC_(), /^(RESERVORIOS|PUNTOS_MUESTREO|AGUA_LIMPIEZAS|AGUA_ANALISIS|AGUA_INSPECCIONES)$/], ['Libro de agua', () => SpreadsheetApp.openById(AGUA_LAB_ID), /./], ['Diagnóstico de agua', () => vcLibro_('DIAG_AGU_ID'), /./]]); }
+function verificarCargasPlagas() { vcModulo_('Plagas', /MÓDULO 5 · PLAGAS|MIPyV|(^| › )Plagas( › |$)/, [['BASE COMÚN', () => pBC_(), /^PLAGAS_/], ['Registro MIPyV', () => plagMipyvLibro_(), /./], ['Diagnóstico de plagas', () => vcLibro_('DIAG_PLG_ID'), /./]]); }
+function verificarCargasCocina() { vcModulo_('Cocina', /(^| › )Cocina( › |$)/, [['Diagnóstico de cocinas', () => vcLibro_('DIAG_COC_ID'), /./]]); }
+function verificarCargasAccidentes() { vcModulo_('Accidentes', /Accidentes/i, [['Libro de accidentes', () => accLibro_(), /./]]); }
+const vcLibro_ = p => { const id = PropertiesService.getScriptProperties().getProperty(p); return id ? SpreadsheetApp.openById(id) : null; };
+function vcModulo_(titulo, reMod, libros) {
+  const t0 = Date.now(), rutas = {}, ests = Object.keys(librosMapa_());
+  const ruta = f => { const it = f.getParents(); if (!it.hasNext()) return ''; const p = it.next(), id = p.getId(); if (!(id in rutas)) { const arriba = ruta(p); rutas[id] = (arriba ? arriba + ' › ' : '') + p.getName(); } return rutas[id]; };
+  libros.forEach(([nom, abrir, re]) => { let ss = null; try { ss = abrir(); } catch (e) { return Logger.log('REVISAR · ' + nom + ' · no se abre: ' + e.message); } if (!ss) return Logger.log(nom + ' · no instalado');
+    ss.getSheets().filter(sh => re.test(sh.getName()) && sh.getLastRow() > 1).forEach(sh => {
+      const R = sh.getDataRange(), V = R.getValues(), F = R.getFormulas(), T = R.getRichTextValues(), iH = V.slice(0, 8).findIndex(r => r.some(c => /^(id|caso|establecimiento|codigo_tanque|c[oó]digo)/i.test(String(c)))), H = (V[iH] || []).map(String);
+      const jE = H.findIndex(h => /^(establecimiento|establecimiento_id|codigo)$/i.test(h)), conId = iH >= 0 && /^(ID|CASO|CODIGO_TANQUE|CODIGO_PUNTO|id)$/.test(H[0]), L = [], ids = {}; let filas = 0, sinEst = 0; const rep = [];
+      V.forEach((r, i) => { if (i <= iH || !r.some(c => c !== '')) return; filas++; const id = String(r[0]).slice(0, 40);
+        if (conId && id) { if (ids[id]) rep.push(id); ids[id] = 1; } if (jE >= 0 && !String(r[jE]).trim()) sinEst++;
+        r.forEach((c, j) => { const tx = String(c) + ' ' + F[i][j] + ' ' + (T[i][j] ? T[i][j].getRuns().map(u => u.getLinkUrl() || '').join(' ') : ''), vis = {};
+          (tx.match(/https:\/\/(?:drive|docs)\.google\.com\/[^\s"|,)]+/g) || []).forEach(u => { const k = (u.match(/[-\w]{25,}/) || [])[0]; if (k && !vis[k]) { vis[k] = 1; L.push({ fila: i + 1, id: id, est: jE >= 0 ? String(r[jE]).trim() : '', col: H[j] || '', k: k }); } }); }); });
+      const C = {}, mal = [], donde = {}; let n = 0;
+      for (const x of L) { if (Date.now() - t0 > 320000) break; n++; let e = 'bien', p = '', f = null; try { f = DriveApp.getFileById(x.k); } catch (e1) { try { f = DriveApp.getFolderById(x.k); } catch (e2) {} }
+        if (!f) e = 'no se abre'; else if (f.isTrashed()) e = 'en la papelera'; else { p = ruta(f); const enEst = p.split(' › ').some(c => c === x.est || c.indexOf(x.est + ' · ') === 0); if (!reMod.test(p)) e = 'fuera de la carpeta del módulo'; else if (ests.indexOf(x.est) >= 0 && !enEst) e = 'otro establecimiento'; const d = p.split(' › ').slice(-4).join(' › '); donde[d] = (donde[d] || 0) + 1; }
+        C[e] = (C[e] || 0) + 1; if (e !== 'bien' && mal.length < 25) mal.push('fila ' + x.fila + ' ' + x.id + (x.est ? ' (' + x.est + ')' : '') + ' ' + x.col + ': ' + e + (p ? ' → ' + p : '')); }
+      if (!L.length && !rep.length && !sinEst) return Logger.log(titulo + ' · ' + nom + ' › ' + sh.getName() + ' · ' + filas + ' filas · sin archivos');
+      Logger.log((mal.length || rep.length || sinEst || n < L.length ? 'REVISAR · ' : 'BIEN · ') + titulo + ' · ' + nom + ' › ' + sh.getName() + ' · ' + filas + ' filas · ' + n + ' de ' + L.length + ' archivos mirados · ' + JSON.stringify(C) + (rep.length ? ' · IDs repetidos: ' + rep.slice(0, 8).join(', ') : '') + (sinEst ? ' · sin establecimiento: ' + sinEst : ''));
+      mal.forEach(m => Logger.log('   ' + m)); if (n) Logger.log('   carpetas: ' + Object.keys(donde).slice(0, 12).map(d => d + ' (' + donde[d] + ')').join(' | '));
+    }); });
+  Logger.log('FIN ' + titulo + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
