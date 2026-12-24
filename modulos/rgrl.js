@@ -103,7 +103,7 @@ async function medicionesPantalla() {
 }
 function medForm(m) {
   const tipos = RG.tiposMed.map(t => t[0]), v = Object.assign({ TIPO: tipos[0], AVISAR_A: RG.correoDefecto, ESTADO: 'Vigente', ESTABLECIMIENTO: RGL.est || '' }, m || {}), arch = {};
-  modal(m ? 'Medición · ' + m.TIPO : 'Cargar medición', [['ESTABLECIMIENTO', 'Establecimiento (código)', (RES ? RES.filas : []).map(f => f.cod)], ['LUGAR', 'Lugar (edificio, CAPS, sede…; vacío = todo el establecimiento)'], ['TIPO', 'Tipo de medición', tipos],
+  modal(m ? 'Medición · ' + m.TIPO : 'Cargar medición', [['ESTABLECIMIENTO', 'Establecimiento (código)', estActivos(v.ESTABLECIMIENTO).map(f => f.cod)], ['LUGAR', 'Lugar (edificio, CAPS, sede…; vacío = todo el establecimiento)'], ['TIPO', 'Tipo de medición', tipos],
     ['FECHA_MEDICION', 'Fecha de la medición', 'date'], ['VENCE', 'Vence (vacío = fecha + 12 meses)', 'date'], ['PROFESIONAL', 'Profesional que firma el protocolo'], ['RESULTADO', 'Resultado', RG.resultados],
     ['AVISAR_A', 'Recordatorio de los jueves a (correos separados por coma)'], ['ESTADO', 'Estado', RG.estadosMed], ['OBSERVACIONES', 'Observaciones', null, 1]], v,
     async out => {

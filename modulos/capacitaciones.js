@@ -1123,37 +1123,24 @@ function capCvPintar(caja, recargar) {
     if (!confirm('Vuelve el valor de ANTES en los cambios directos de ' + l.length + ' persona(s) o jefatura(s). ¿Seguís?')) return;
     enviar(e.target, l.map(g => ({ dni: g.dni, claves: g.items.filter(i => i.tipo === 'Cambio directo').map(i => i.clave), decision: 'deshacer' })), 'Volver a lo anterior'); };
 }
-// En el Tablero principal: la lista completa (si hay algo). En el tablero de capacitaciones: una banda que lleva a la lista.
+// En «Hoy»: una tarea (si hay algo). En el tablero de capacitaciones: una banda que lleva a la lista.
 let CAPV_N = null, CAPV_T = 0;
 async function capAvisoValidar(activo) {
   if (activo !== '#cap' && activo !== '#inicio') return; const h0 = location.hash;
   const m = $('main'); if (!m) return;
   if (activo === '#inicio') {
-    // una sola lectura aunque el tablero se pinte varias veces; se espera a que termine de cargar la pantalla
-    let V; try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
-    for (let i = 0; i < 40 && ($('main').querySelector('.cargando') || !$('main').querySelector('.cab')) && location.hash === h0; i++) await new Promise(ok => setTimeout(ok, 1000));
-    const m = $('main');
-    if (!V || !V.ok || location.hash !== h0 || !m || m.querySelector('#cvBanda') || m.querySelector('.cargando')) return;
-    if (!(V.grupos || []).length) {   // 18/10/2026: aunque no haya nada, se ve dónde está
-      const d0 = document.createElement('a'); d0.id = 'cvBanda'; d0.href = '#capval'; d0.className = 'card'; d0.style.cssText = 'display:flex;gap:10px;align-items:center;margin:0 0 14px;text-decoration:none;color:inherit;border-left:4px solid #1E6B42';
-      d0.innerHTML = '<span class="ms" aria-hidden="true" style="color:#1E6B42">fact_check</span><span><b>Para validar</b> · no hay nada pendiente de la secretaría. <span class="mu peq">Cuando Melani cargue altas o cambios, aparecen acá para aceptarlos de a varios.</span></span>';
-      const c0 = m.querySelector('.cab'); if (c0) c0.after(d0); else m.prepend(d0); return;
-    }
-    const d = document.createElement('section'); d.id = 'cvBanda'; d.style.cssText = 'margin:0 0 14px';
-    const n = V.cuenta || {};
-    d.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px"><h2 style="margin:0;font-size:17px">Para validar · ' + (n.personas || V.grupos.length) + ' persona(s)' + (n.revision ? ' <span class="mu peq" style="font-weight:400">(' + n.revision + ' con «Requiere revisión»)</span>' : '') + '</h2>' +
-      '<div class="cpn"><button class="btn sec" id="cvActI" style="min-height:32px;padding:4px 12px;font-size:12.5px">Actualizar</button><a class="btn sec" href="' + esc(V.libro) + '" target="_blank" rel="noopener" style="min-height:32px;padding:4px 12px;font-size:12.5px">Libro ↗</a></div></div><div id="cvCajaI"></div>';
-    const cab = m.querySelector('.cab'); if (cab) cab.after(d); else m.prepend(d);
-    const pintar = () => capCvPintar($('cvCajaI'), async () => { try { await capCvLeer(true); } catch (e) {} if ($('cvCajaI') && CAPV && (CAPV.grupos || []).length) pintar(); else if ($('cvBanda')) $('cvBanda').remove(); });
-    $('cvActI').onclick = async () => { try { await capCvLeer(true); } catch (e) { return toast(capMsg(e)); } pintar(); };
-    pintar(); return;
+    // 24/12/2026: lo que espera validación es una tarea de «Hoy» (modulos/hoy.js); acá solo se lee, una vez cada 5 minutos, y se vuelve a pintar si cambió
+    const n0 = CAPV && CAPV.grupos ? CAPV.grupos.length : 0; let V;
+    try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
+    if (V && V.ok && (V.grupos || []).length !== n0 && location.hash === h0 && $('ov').hidden) inicio();
+    return;
   }
   if (CAPV_N == null || Date.now() - CAPV_T > 300000) { try { const r = await api('p_cv_cuenta', {}, 90000); if (!r || !r.ok) return; CAPV_N = r; CAPV_T = Date.now(); } catch (e) { return; } }
   const N = CAPV_N, n = (N.altas || 0) + (N.propuestas || 0) + (N.cambios || 0) + (N.avisos || 0);
   if (!n || location.hash !== h0 || m.querySelector('#cvBanda') || m.querySelector('.cargando')) return;
   const partes = [[N.altas, 'alta(s) nueva(s)'], [N.propuestas, 'cambio(s) propuesto(s)'], [N.cambios, 'cambio(s) directo(s)'], [N.avisos, 'aviso(s)']].filter(p => p[0]).map(p => p[0] + ' ' + p[1]).join(' · ');
-  const d = document.createElement('a'); d.id = 'cvBanda'; d.href = '#inicio'; d.className = 'aviso'; d.style.cssText = 'display:block;margin:0 0 12px;font-weight:700;text-decoration:none';
-  d.textContent = 'Para validar de la secretaría: ' + partes + '. Está en el Tablero principal →';
+  const d = document.createElement('a'); d.id = 'cvBanda'; d.href = '#capval'; d.className = 'aviso'; d.style.cssText = 'display:block;margin:0 0 12px;font-weight:700;text-decoration:none';
+  d.textContent = 'Para validar de la secretaría: ' + partes + '. Abrir →';
   const cab = m.querySelector('.cab'); if (cab) cab.after(d); else m.prepend(d);
 }
 

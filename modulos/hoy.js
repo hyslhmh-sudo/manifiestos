@@ -1,0 +1,200 @@
+// ------------------------------------------------------------------ Portal simplificado (24/12/2026)
+// Belén: «QUIERO QUE REVISEMOS A FONDO MI PORTAL PARA MEJORAR SIMPLIFICAR, OPERATIVIZAR». Aprobó: inicio = lista corta de tareas, menú de 16 entradas,
+// solo HMH, HZT, HSST y sus CAPS a la vista, y pantallas unidas sin borrar datos.
+// Acá están: el menú (NAVM), las pestañas de cada módulo, «Hoy» (tareas), «Lugares» y «Más opciones».
+// Las tareas salen de los mismos avisos que cuenta el mapa (tcHallazgos, modulos/tablero-control.js): cada aviso urgente o pronto cae en una sola tarea.
+// No cambia el Apps Script. Las pantallas que salieron del menú siguen andando: están en Ajustes › Más opciones.
+
+// ---- Menú: [ruta, ícono, nombre, pestañas [[ruta, nombre, subpestañas]], botones [[ruta o dirección, nombre]]]
+const NAVM = [
+  ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar'], ['#ges/bandeja', 'Sugeridos']]],
+  ['#est', 'apartment', 'Lugares', []],
+  ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación']], [['#resinf', 'Hacer informe']]],
+  ['#agua', 'water_drop', 'Agua', [], [[() => AGUA_INF.tablero, 'Libro de agua']]],
+  ['#plagas', 'pest_control', 'Plagas', [], [[() => API_URL + '?p=mipyv', 'Registro MIPyV']]],
+  ['#cocper', 'soup_kitchen', 'Cocinas', [['#cocper', 'Personas'], ['#coc', 'Tablero'], ['#cocdiag', 'Relevamiento']]],
+  ['#rad', 'radiology', 'Radiaciones', [['#rad', 'Tablero'], ['#radest', 'Personas, dosis y equipos']], [['#radform', 'Formularios del dosímetro']]],
+  ['#m8', 'domain', 'Infraestructura', [['#m8', 'Tablero'], ['#m8serv', 'Edificios y servicios'], ['#medic', 'Mediciones'], ['#rgrl', 'RGRL'], ['#edif', 'Relevamiento de edificios'], ['#rcaps', 'Relevamiento de CAPS']], [['#m8rel/nuevo', 'Nuevo relevamiento']]],
+  ['#inc', 'fire_extinguisher', 'Incendio', [['#inc', 'Tablero'], ['#incest/HMH', 'HMH'], ['#incest/HZT', 'HZT y CAPS'], ['#incest/HSST', 'HSST y CAPS'], ['#incnov', 'Novedades']], [['#inc/qr', 'Etiquetas QR']]],
+  ['#sin', 'badge', 'Personal y siniestros', [['#sin', 'Siniestros'], ['#sinest', 'Estadísticas'], ['#trab', 'Personas', [['#trab', 'Buscar'], ['#bandeja', 'Para revisar'], ['#nte', 'NTE · expuestos'], ['#importar', 'Importar base'], ['#modelos', 'Modelos']]]]],
+  ['#cap', 'school', 'Capacitaciones', [['#cap', 'Tablero'], ['#capcump', 'Cumplimiento', [['#capcump', 'Por servicio'], ['#capmat', 'Matriz']]], ['#capdic', 'Clases', [['#capdic', 'Dictados'], ['#capag', 'Agenda'], ['#capcat', 'Catálogo'], ['#capfir', 'Firmantes']]],
+    ['#capper', 'Personas', [['#capper', 'Personas y certificados'], ['#capcont', 'Contactos']]], ['#capinv', 'Correos', [['#capinv', 'Invitar'], ['#capcorreo', 'Bandeja']]]], [['#capinf', 'Hacer informe']]],
+  ['#notas', 'folder_open', 'Documentos', [['#notas', 'Notas'], ['#docs', 'Informes'], ['#docest', 'De los establecimientos'], ['#bib', 'Biblioteca']], [[() => NOTA_URL, 'Nueva nota'], [() => SEG_URL, 'Envío y respuesta'], [() => REC_URL, 'Nota recibida'], [() => ANTE_URL, 'Antecedentes']]],
+  ['#ges', 'task_alt', 'Plan de acción', [['#ges', 'Acciones'], ['#ges/hallazgos', 'Hallazgos'], ['#ges/inversion', 'Inversión'], ['#mapa', 'Mapa e indicadores']]],
+  ['#equipo', 'groups', 'Equipo HyS', [['#equipo', 'Tareas'], ['#plghs', 'Horas']]],
+  ['#carteles', 'campaign', 'Carteles', []],
+  ['#accesos', 'settings', 'Ajustes', [['#accesos', 'Accesos'], ['#ges/reglas', 'Reglas'], ['#ges/alcance', 'Alcance'], ['#datos', 'Datos'], ['#libros', 'Planillas y carpetas'], ['#imprimir', 'Hojas para imprimir'], ['#mas', 'Más opciones']]]
+];
+// Pantallas de detalle: se marcan en la pestaña de la que dependen
+const NAV_ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#plan': '#ges', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8rel': '#m8serv', '#m8plan': '#m8',
+  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#mas', '#aguadiag': '#mas', '#plgdiag': '#mas', '#m8libros': '#mas', '#incubic': '#mas', '#tablero': '#mas', '#ergo': '#mas', '#ergop': '#mas', '#ergomed': '#mas', '#acciones': '#mas' };
+
+// Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/bandeja), después la ruta sin argumento
+function navDonde(activo) {
+  const base = String(activo || '#inicio').split('/')[0], h = location.hash || '#inicio';
+  let cand = [NAV_ALIAS[base] || base];
+  if (h.split('/')[0] === base) cand = [h.split('/').slice(0, 2).join('/')].concat(cand);
+  for (const c of cand) for (const m of NAVM) {
+    for (const t of m[3]) { for (const s of t[2] || []) if (s[0] === c) return { m: m, t: t, s: s }; if (t[0] === c) return { m: m, t: t, s: null }; }
+    if (m[0] === c) return { m: m, t: null, s: null };
+  }
+  return { m: null, t: null, s: null };
+}
+const navCuenta = r => { let n = 0;
+  if (r === '#capval') n = typeof CAPV !== 'undefined' && CAPV && CAPV.grupos ? CAPV.grupos.length : 0;
+  if (r === '#ges/bandeja') n = typeof GESD !== 'undefined' && GESD && GESD.ok ? GESD.hallazgos.filter(x => x.ESTADO === 'Sugerido').length : 0;
+  return n ? ' <span class="nvN">' + n + '</span>' : ''; };
+function navMenu(activo) {
+  const d = navDonde(activo);
+  return NAVM.map((m, i) => (i === 2 ? '<div class="titu mod">Módulos</div>' : i === 12 ? '<div class="titu mod">Gestión</div>' : '') +
+    '<a href="' + m[0] + '" class="' + (d.m === m ? 'on' : '') + '"' + (d.m === m ? ' aria-current="page"' : '') + '><span class="ms" aria-hidden="true">' + m[1] + '</span>' + m[2] + '</a>').join('');
+}
+function navTabs(activo) {
+  const d = navDonde(activo); if (!d.m || (!d.m[3].length && !(d.m[4] || []).length)) return '';
+  const a = (r, t, on) => '<a href="' + r + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' + t + navCuenta(r) + '</a>';
+  const bot = (d.m[4] || []).map(b => { const ext = typeof b[0] === 'function', u = ext ? b[0]() : b[0]; return '<a class="nvB" href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + b[1] + (ext ? ' ↗' : '') + '</a>'; }).join('');
+  return '<div class="nvT"><nav aria-label="' + esc(d.m[2]) + '">' + d.m[3].map(t => a(t[0], t[1], d.t === t)).join('') + '</nav>' + (bot ? '<span class="nvBs">' + bot + '</span>' : '') + '</div>' +
+    (d.t && d.t[2] ? '<nav class="nvS" aria-label="' + esc(d.t[1]) + '">' + d.t[2].map(s => a(s[0], s[1], d.s === s)).join('') + '</nav>' : '');
+}
+(function () {
+  const s = document.createElement('style'); s.id = 'hoyCss';
+  s.textContent = 'main>.cab>div>span.mu.peq:first-child:not(:only-child){display:none}#main>.nvT+.cab,#main>.nvS+.cab{margin-top:0}.nvT{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--ln)}.nvT nav{display:flex;flex-wrap:wrap;gap:0 4px}.nvT nav a{padding:10px 12px;text-decoration:none;color:var(--mu);font-weight:600;font-size:14.5px;border-bottom:3px solid transparent;margin-bottom:-1px}.nvT nav a:hover{color:var(--az)}.nvT nav a.on{color:var(--az);border-bottom-color:var(--az);font-weight:700}' +
+    '.nvBs{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 0}.nvB{font-weight:700;font-size:13.5px}.nvS{display:flex;flex-wrap:wrap;gap:6px;margin-top:-10px}.nvS a{padding:7px 13px;border-radius:999px;border:1px solid var(--ln);background:#fff;text-decoration:none;font-size:13.5px;font-weight:600}.nvS a.on{background:var(--az);border-color:var(--az);color:#fff}' +
+    '.nvN{display:inline-block;background:var(--erbg);color:var(--er);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 7px}' +
+    '.hyF{display:flex;gap:8px;flex-wrap:wrap}.hyL{display:flex;flex-direction:column;gap:8px}.hyT{background:#fff;border:1px solid var(--ln);border-radius:12px}.hyT>summary{list-style:none;cursor:pointer;display:flex;gap:6px 14px;align-items:center;padding:14px 18px}.hyT>summary::-webkit-details-marker{display:none}.hyT>summary>span:first-child{flex:1;min-width:0}.hyT b{display:block;font-size:15.5px;color:var(--az);line-height:1.3}.hyT small{display:block;font-size:13.5px;color:var(--mu);margin-top:3px}.hyT>summary:hover b{text-decoration:underline;text-underline-offset:3px}' +
+    '.hyC{padding:0 18px 16px}.hyC a.l{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #EEF2F4;text-decoration:none;color:inherit;font-size:14px}.hyC a.l:hover{color:var(--pa)}.hyC a.l span:last-child{white-space:nowrap;color:var(--mu);font-size:13px}.hyA{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #EEF2F4}' +
+    '.lgT td,.lgT th{padding:9px 12px}.lgT td:first-child{font-weight:600}@media(max-width:640px){.hyT>summary{padding:12px 14px;align-items:flex-start}.hyC{padding:0 14px 14px}.lgT table,.lgT tbody,.lgT tr,.lgT td{display:block}.lgT thead{display:none}.lgT tr{border-top:1px solid var(--ln);padding:8px 0}.lgT td{border:0;padding:3px 14px}.lgT td[data-l]::before{content:attr(data-l) ": ";color:var(--mu);font-size:13px}}';
+  document.head.appendChild(s);
+})();
+
+// ------------------------------------------------------------------ Hoy: los avisos agrupados en tareas
+const HOY = { dep: '', abiertas: new Set(), t0: Date.now() };
+const hoyRed = cod => /HSST/.test(cod || '') ? 'R' : 'T';
+const hoyUn = l => Array.from(new Set(l.filter(Boolean)));
+const hoyLista = (l, n) => { l = hoyUn(l); n = n || 4; return l.length > n ? l.slice(0, n).join(', ') + ' y ' + (l.length - n) + ' más' : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''; };
+const hoyCod = x => x.cod || String(x.col || '').split('·')[0];
+const hoySuma = L => L.reduce((s, x) => s + (x.k || 0), 0);
+const hoyPl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+// Meses seguidos: «jul, sep y oct 2026» en lugar de repetir el año
+const hoyMeses = l => { const y = {}; hoyUn(l).forEach(m => { const p = m.split(' '); (y[p[1] || ''] = y[p[1] || ''] || []).push(p[0]); }); return Object.keys(y).map(k => (y[k].length > 1 ? y[k].slice(0, -1).join(', ') + ' y ' + y[k][y[k].length - 1] : y[k][0]) + ' ' + k).join(', '); };
+const hoyHosp = L => hoyUn(L.map(hoyCod));
+const hoyPedir = (que, L) => 'Me dirijo a usted a fin de solicitar ' + que + ':\n' + hoyUn(L).map(x => '- ' + x).join('\n');
+// Cada grupo: orden, de quién depende, título, detalle y (si corresponde) el pedido para copiar. L = avisos del grupo sin los del plan; P = acciones del plan que tratan lo mismo
+const HOY_G = {
+  na: { o: 0, dep: 'hys', t: L => 'Resolver el agua NO APTA de ' + hoyLista(L.map(x => x.s)), d: (L, P, sr) => (L[0].fecha ? 'Hasta el ' + fechaTxt(L[0].fecha) + '. ' : '') + (sr ? 'La acción no tiene responsable.' : '') },
+  plan: { o: 1, t: L => L.length > 1 ? 'Reclamar a ' + hoyQuien(L[0].resp) + ' ' + L.length + ' acciones del ' + hoyLista(L.map(hoyCod)) : tcCorto(L[0].que, 95), d: L => { const v = L.filter(x => x.n === 'er').length; return L.length > 1 ? hoyPl(v, 'vencida', 'vencidas') + (L.length - v ? ' y ' + hoyPl(L.length - v, 'vence', 'vencen') + ' esta semana' : '') + '. ' + hoyLista(L.map(x => tcCorto(x.que, 45)), 2) : (L[0].n === 'er' ? 'Venció el ' : 'Vence el ') + fechaTxt(L[0].fecha) + (L[0].resp ? ' · ' + L[0].resp : '') + ' · ' + hoyCod(L[0]); },
+    p: L => L[0].dep === 'inst' && L[0].resp ? hoyPedir('la resolución de las siguientes acciones', L.map(x => String(x.que).trim() + (x.donde && x.donde !== x.cod ? ' (' + x.donde + ')' : '') + ' · plazo ' + fechaTxt(x.fecha))) : '' },
+  ext: { o: 2, dep: 'inst', t: L => 'Pedir la recarga de ' + hoyPl(hoySuma(L), 'extintor', 'extintores') + ' del ' + hoyLista(L.map(hoyCod)), d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.', p: L => hoyPedir('la recarga de los siguientes extintores', L.map(x => x.s + ': ' + x.t.replace(/^[^:]*: /, ''))) },
+  inv: { o: 3, dep: 'hys', t: L => 'Cerrar ' + hoyPl(hoySuma(L), 'investigación de siniestro', 'investigaciones de siniestros'), d: L => hoyLista(L.map(x => x.k + ' del ' + hoyCod(x))) + '.' },
+  ret: { o: 4, dep: 'hys', porRed: 1, t: (L, r) => 'Averiguar qué pasó con los retiros de ' + (r === 'R' ? 'Rawson' : 'la red Trelew y el HMH'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'sitio', 'sitios') + ' sin retiro o sin manifiestos cargados. En cada uno: no hubo retiro, falta cargarlo o ya no corresponde.', p: L => 'Me dirijo a usted a fin de solicitar que confirme, para cada sitio, si hubo retiro de residuos y falta cargar el manifiesto, o si no hubo retiro:\n' + hoyUn(L.filter(x => x.dias).map(x => '- ' + x.s + ': ' + x.dias + ' días sin retiro registrado')).join('\n') },
+  cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s)))) },
+  mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => 'Pedir los muestreos de agua de ' + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
+  tan: { o: 7, dep: 'hys', t: L => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes del muestreo.'; } },
+  inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
+  incx: { o: 9, dep: 'inst', t: L => 'Resolver ' + hoyPl(L.length, 'problema', 'problemas') + ' de extintores y equipos de incendio', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  desv: { o: 10, dep: 'hys', t: () => 'Verificar los desvíos del recorrido de residuos', d: L => hoyLista(L.map(x => x.t)) + '.' },
+  nov: { o: 11, dep: 'inst', t: () => 'Resolver las novedades de residuos', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  coc: { o: 12, dep: 'inst', t: () => 'Pedir los carnets y libretas de cocina que faltan', d: L => L.map(x => hoyCod(x) + ': ' + x.t).join('; ') + '.' },
+  pla: { o: 13, dep: 'hys', t: L => 'Cerrar ' + hoyPl(L.length, 'caso de plagas', 'casos de plagas'), d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  san: { o: 14, dep: 'hys', t: L => 'Cerrar ' + hoyPl(L.length, 'trabajo', 'trabajos') + ' de saneamiento', d: L => hoyLista(L.map(x => x.s || hoyCod(x))) + '. Figuran abiertos en la app de los operarios.' },
+  dos: { o: 15, dep: 'hys', t: () => 'Pedir el informe de dosimetría que falta', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.s)) + '.', p: L => hoyPedir('el informe de dosimetría', L.map(x => hoyCod(x) + ' · ' + x.s)) },
+  rad: { o: 16, t: L => 'Resolver ' + hoyPl(L.length, 'tema', 'temas') + ' de radiaciones', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.t), 2) + '.' },
+  inf: { o: 17, dep: 'inst', t: () => 'Renovar mediciones y RGRL', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.t), 3) + '.' },
+  doc: { o: 18, t: L => 'Renovar ' + hoyPl(L.length, 'documento', 'documentos'), d: L => hoyLista(L.map(x => (hoyCod(x) ? hoyCod(x) + ': ' : '') + x.t), 3) + '.' },
+  aud: { o: 19, dep: 'hys', t: L => 'Verificar ' + hoyPl(L.length, 'auditoría interna', 'auditorías internas'), d: L => hoyLista(L.map(hoyCod)) + '.' },
+  tinv: { o: 20, dep: 'hys', t: L => 'Cargar el inventario de tanques de ' + hoyLista(L.map(hoyCod)), d: () => 'Sin inventario no se sabe qué tanque hay que limpiar.' },
+  err: { o: 21, dep: 'hys', t: () => 'No se pudo leer el libro de agua', d: () => 'Los análisis no se muestran. Tocá «Actualizar».' },
+  sr: { o: 22, dep: 'hys', t: L => 'Asignar responsable a ' + hoyPl(hoySuma(L), 'acción', 'acciones') + ' del plan', d: L => hoyLista(L.map(hoyCod)) + '.' },
+  otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista(L.map(x => x.s)) + '.' },
+  sug: { o: 25, dep: 'hys', t: L => 'Decidir ' + hoyPl(L.length, 'sugerido', 'sugeridos') + ' del sistema', d: () => 'Confirmar crea la acción; descartar pide un motivo.' },
+  val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' }
+};
+const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la institución';
+// Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea (si es del mismo hospital)
+const HOY_ABS = [['ext', /recarg|extintor/i], ['cert', /certificado/i], ['ret', /manifiesto/i], ['coc', /carnet|libreta/i], ['dos', /dos[ií]metr|informe de dosis/i], ['tan', /limpi.*tanque|tanque.*limpi/i], ['mue', /muestreo/i], ['na', /no apta/i]];
+
+function hoyTareas(H) {
+  const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
+  const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
+  resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', '', x));
+  const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
+  const quedan = [];
+  plan.forEach(x => { const a = HOY_ABS.find(r => r[1].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
+  quedan.forEach(x => meter('plan', x.dep === 'inst' && x.resp ? hoyCod(x) + '·' + hoyQuien(x.resp) : x.id, x));
+  sr.forEach(x => { const z = G['na|']; if (z && (x.que || []).every(q => /agua|apta|muestr|tanque|grifer/i.test(q)) && z.L.some(y => y.col === x.col)) { z.P.push(x); z.sr = true; } else meter('sr', '', x); });
+  return Object.values(G).map(z => { const D = HOY_G[z.g], red = z.k.split('|')[1], T = z.L.concat(z.P);
+    return { k: z.k, o: D.o, n: T.some(x => x.n === 'er') ? 'er' : 'wa', dep: D.dep || (T.every(x => x.dep === 'inst') ? 'inst' : 'hys'), t: D.t(z.L, red), d: D.d(z.L, z.P, z.sr), p: D.p ? D.p(z.L) : '', L: T }; })
+    .sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n] || a.o - b.o || b.L.length - a.L.length);
+}
+// Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, sugeridos y altas para validar
+function hoyExtras() {
+  const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
+  const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
+  if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
+  if (tcGesListo()) GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').forEach(h => x('sug', tcCorto(h.DESCRIPCION, 110) + ' · ' + h.ESTABLECIMIENTO, '#ges/bandeja', { fecha: '' }));
+  if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
+  return E;
+}
+function hoyPintar(ctx) {
+  tcEstilos(); tcPedirExtras();
+  const { TB } = ctx, cols = tcColumnas(), X = tcHallazgos({ TB: TB, cols: cols });
+  tcGuardarDia(TB, X.H.filter(x => x.n));
+  const T = hoyTareas(X.H.concat(hoyExtras())), av = X.H.filter(x => x.n === 'av');
+  const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;
+  const cuenta = d => T.filter(t => !d || t.dep === d).length, V = T.filter(t => !HOY.dep || t.dep === HOY.dep), nE = T.filter(t => t.n === 'er').length;
+  const linea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
+  const tarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
+    t.L.slice().sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n]).map(linea).join('') + (t.p ? '<div class="hyA"><button class="btn pri" type="button" data-hyp="' + esc(t.k) + '">Copiar el pedido</button></div>' : '') + '</div></details>';
+  marco('#inicio', '<div class="cab"><div><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><h1>' + (TB.vacio ? 'Armando la lista…' : T.length ? hoyPl(T.length, 'tarea', 'tareas') + (nE ? ', ' + hoyPl(nE, 'urgente', 'urgentes') : '') : falta.length ? 'Armando la lista…' : 'Nada pendiente') + '</h1></div><div class="filtros"><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
+    (falta.length ? '<div class="aviso" id="hyFalta">' + (tarde ? 'No llegaron los datos de ' : 'Todavía faltan los datos de ') + esc(hoyLista(falta, 9)) + '. La lista puede crecer.' + (tarde ? ' Tocá «Actualizar».' : '') + '</div>' : '') +
+    '<div class="hyF" role="group" aria-label="De quién depende">' + [['', 'Todas'], ['hys', 'Depende de HyS'], ['inst', 'Depende de la institución']].map(d => '<button type="button" class="fchip' + (HOY.dep === d[0] ? ' on' : '') + '" aria-pressed="' + (HOY.dep === d[0]) + '" data-hyd="' + d[0] + '">' + d[1] + ' (' + cuenta(d[0]) + ')</button>').join('') + '</div>' +
+    '<div class="hyL">' + (V.map(tarea).join('') || '<div class="card mu">Nada pendiente con los datos cargados.</div>') + '</div>' +
+    (av.length ? '<details class="hyT" data-hy="av"' + (HOY.abiertas.has('av') ? ' open' : '') + '><summary><span><b>Para saber</b><small>' + hoyPl(av.length, 'aviso que no pide', 'avisos que no piden') + ' nada hoy.</small></span></summary><div class="hyC">' + av.map(linea).join('') + '</div></details>' : '') +
+    '<p class="mu peq" style="margin:0">Una tarea sale sola de la lista cuando se carga lo que falta. Datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ', actualizando…' : '') + '.</p>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+  document.querySelectorAll('[data-hyd]').forEach(b => b.onclick = () => { HOY.dep = b.dataset.hyd; inicio(); });
+  document.querySelectorAll('[data-hy]').forEach(d => d.addEventListener('toggle', () => HOY.abiertas[d.open ? 'add' : 'delete'](d.dataset.hy)));
+  document.querySelectorAll('[data-hyp]').forEach(b => b.onclick = async () => { const t = T.find(z => z.k === b.dataset.hyp); try { await navigator.clipboard.writeText(t.p); toast('Pedido copiado: pegalo en tu correo o nota y revisalo.'); } catch (e) { prompt('Copiá el pedido:', t.p); } });
+  $('tbAct').onclick = () => { HOY.t0 = Date.now(); tcActualizar(); };
+}
+
+// ------------------------------------------------------------------ Lugares: HMH, HZT, HSST y sus CAPS en una sola pantalla
+function lugFilas(cod) {
+  const nom = {}, F = {}, caps = (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod);
+  caps.forEach(c => c.nombres.forEach(n => nom[tcNorm(n)] = c.nombres[0]));
+  const f = (s, caps) => { s = String(s || cod).split(' · ')[0].trim(); const k = tcNorm(s), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k), kk = central ? '' : tcNorm(nom[k] || s); return F[kk] = F[kk] || { s: central ? cod : nom[k] || s, central: central, caps: !!nom[k] || tcEsCaps(s) || caps }; };
+  caps.forEach(c => f(c.nombres[0], true));
+  const E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null;
+  (E && E.sitios || []).forEach(s => { const x = f(s.sitio); if (s.dias != null && (x.dias == null || s.dias < x.dias)) { x.dias = s.dias; x.atr = s.atrasado; } });
+  ((TB && TB.puntos) || []).filter(p => p.cod === cod).forEach(p => { const x = f(p.sitio), o = ['noapta', 'vencida', 'sin', 'porvencer', 'esperando', 'aldia']; if (!x.agua || o.indexOf(p.estado) < o.indexOf(x.agua)) x.agua = p.estado; });
+  ((INCT && INCT.lugares) || []).filter(l => l.cod === cod && l.r).forEach(l => { const x = f(l.sitio, /^caps$/i.test(l.tipo || '')); x.ext = (x.ext || 0) + (l.r.total || 0); x.extV = (x.extV || 0) + (l.r.cargaVencida || 0); });
+  return Object.values(F).sort((a, b) => b.central - a.central || (b.caps ? 1 : 0) - (a.caps ? 1 : 0) || a.s.localeCompare(b.s, 'es'));
+}
+async function lugares() {
+  if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } else { cargando('#est', 'Buscando los lugares…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } } }
+  if (!TB) TB = LS.get('tab', null); if (!TCI.d) TCI.d = LS.get('tcInd', null);
+  tcEstilos(); tcPedirExtras(); if (!TB || !TB.puntos) tbDetras(() => { if (location.hash === '#est') lugares(); });
+  if (!REST) api('p_res_tablero', {}, 180000).then(r => { if (r && r.ok) { REST = r; LS.set('resTab', r); if (location.hash === '#est') lugares(); } }).catch(() => {});
+  const AG = { noapta: ['er', 'NO APTA'], vencida: ['wa', 'Muestreo vencido'], sin: ['wa', 'Sin análisis'], porvencer: ['wa', 'Vence pronto'], esperando: ['pa', 'Esperando resultado'], aldia: ['ok', 'Al día'] };
+  const chip = (c, t) => '<span class="chip ' + c + '">' + t + '</span>', sd = '<span class="mu">s/d</span>';
+  const orden = ['HMH', 'HZT', 'HSST'], E = estActivos().sort((a, b) => (orden.indexOf(a.cod) + 9) % 9 - (orden.indexOf(b.cod) + 9) % 9);
+  marco('#est', '<div class="cab"><div><h1>Lugares</h1><span class="mu peq">Los tres hospitales y sus CAPS. Tocá un lugar para ver la ficha del hospital.</span></div></div>' + E.map(e => { const L = lugFilas(e.cod);
+    return '<section class="card tabla lgT"><div class="sec-tit" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>' + esc(e.nombre) + '</h2><span class="mu peq">' + Number(e.trabajadores || 0).toLocaleString('es-AR') + ' trabajadores · <a href="#ficha/' + encodeURIComponent(e.cod) + '"><b>Abrir la ficha</b></a></span></div>' +
+      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (x.ext == null ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
+    '<p class="mu peq" style="margin:0">s/d: no hay ningún dato cargado de ese lugar. Los otros ' + (RES.filas.length - E.length) + ' establecimientos de la provincia siguen guardados: están en <a href="#est/provincia">la matriz provincial</a> y en Capacitaciones.</p>');
+  document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod));
+}
+
+// ------------------------------------------------------------------ Más opciones: lo que salió del menú y los enlaces sueltos
+function masPantalla() {
+  const en = RES && RES.enlaces || {}, web = API_URL;
+  const f = (h, t, s, ext) => h ? '<a class="at" href="' + esc(h) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span><b>' + t + (ext ? ' ↗' : '') + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span></a>' : '';
+  marco('#mas', '<div class="cab"><div><h1>Más opciones</h1><span class="mu peq">Lo que salió del menú sigue guardado acá.</span></div></div><div class="tb3">' +
+    '<section class="card"><h2>Pantallas que salieron del menú</h2>' + f('#diag', 'Diagnóstico de residuos') + f('#aguadiag', 'Diagnóstico de agua') + f('#plgdiag', 'Diagnóstico de plagas') + f('#tablero', 'Problemáticas') + f('#m8libros', 'Libros para la red') + f('#incubic', 'Revisión de ubicaciones del HMH') + f('#ergo', 'Ergonomía') + f('#ergomed', 'Ergonomía · medidas') + f('#est/provincia', 'Matriz provincial', 'Todos los establecimientos') + '</section>' +
+    '<section class="card"><h2>Aplicaciones del equipo</h2>' + f(APP_URL, 'Mi establecimiento', '', 1) + f('https://hyslhmh-sudo.github.io/manifiestos/desvios/', 'Desvíos', 'Carga de los operarios de Star Union', 1) + f(web + '?p=mipyv', 'MIPyV', 'Registro de plagas', 1) + '</section>' +
+    '<section class="card"><h2>Planillas generales</h2>' + f(en.general, 'Libro general de residuos', '', 1) + f(en.baseComun, 'Base común', '', 1) + f(en.baseTrabajadores, 'Base de trabajadores', '', 1) + f(M8_LINKS.planilla, 'Planilla de infraestructura', '', 1) + f(M8_LINKS.campo, 'Listas de campo', '', 1) + f(CAP_LIBRO, 'Libro de capacitaciones', '', 1) + f(AGUA_INF.trelew, 'Informes de agua · red Trelew', '', 1) + f(AGUA_INF.rawson, 'Informes de agua · red Rawson', '', 1) +
+      f('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla de ergonomía', '', 1) + f('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)', '', 1) + '</section>' +
+    '<section class="card"><h2>Si GitHub no anda</h2>' + (RESPALDO ? '<p class="mu">Estás en el portal de respaldo.</p>' : f(web + '?p=portal', 'Portal de respaldo', '', 1)) + f(web + '?p=app', 'Mi establecimiento · respaldo', '', 1) + f(web + '?p=diagnostico', 'Referentes · respaldo', '', 1) + '</section></div>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+}

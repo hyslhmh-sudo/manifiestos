@@ -96,7 +96,7 @@ function tcEstilos() {
 // Pide (una sola vez por sesión, sin bloquear) lo que el tablero necesita además de p_tablero; al llegar, redibuja si se sigue en el inicio
 function tcPedirExtras() {
   if (!REST) REST = LS.get('resTab', null);
-  const otra = () => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); };
+  const otra = () => { if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); };
   // 27/11/2026: se vuelven a pedir si pasaron más de 5 minutos (antes, una sola vez por sesión)
   const vence = k => !TC[k] || (typeof TC[k] === 'number' && Date.now() - TC[k] > 300000);
   if (vence('rad')) { TC.rad = Date.now(); api('p_rad_tablero', {}, 180000).then(r => { if (r && r.ok) { RADT = r; otra(); } }).catch(() => {}); }
@@ -109,6 +109,7 @@ function tcPedirExtras() {
    TC.ergo = true; ergCargar().then(() => otra()).catch(() => {}); }   // 12 · Ergonomía (09/11/2026)
   if (!TCI.pidio || Date.now() - TCI.pidio > 300000) { TCI.pidio = Date.now(); api('p_ind_tabla', {}, 60000).then(r => { if (r && r.ok) { TCI.d = r; TCI.falta = false; LS.set('tcInd', r); } else TCI.falta = true; otra(); }).catch(() => {}); }   // indicadores (30/11/2026)
   if (vence('histPidio')) { TC.histPidio = Date.now(); api('p_tc_hist', {}, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; else { TC.hist = []; TC.histFalta = true; } otra(); }).catch(() => { TC.hist = []; TC.histFalta = true; }); }
+  if (vence('eqPidio')) { TC.eqPidio = Date.now(); api('p_eq_datos', {}, 60000).then(r => { if (r && r.ok) { TC.eq = r; otra(); } }).catch(() => {}); }   // trabajos vencidos del equipo, para «Hoy»
   if (!TC.cap && typeof capApi === 'function') { TC.cap = true; if (!CAPT) CAPT = LS.get('capt', null);
     if (!CAPT || !CAPT.calculado || Date.now() - Date.parse(CAPT.calculado) > 3600000) capApi('c_tablero', {}, 180000).then(r => { if (r) { CAPT = r; LS.set('capt', r); otra(); } }).catch(() => {}); }
 }
@@ -116,7 +117,7 @@ function tcPedirExtras() {
 // Arma la lista única de hallazgos del tablero (eje × columna)
 function tcHallazgos(ctx) {
   const { TB, cols } = ctx, H = [], has = {}, okT = {}, enCol = {}; cols.forEach(c => enCol[c.k] = true); TC_CAPSSET = null; tcCapsSet();
-  const add = (eje, col, n, t, h, dep, fecha) => H.push({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '' });
+  const add = (eje, col, n, t, h, dep, fecha, g, x) => H.push(Object.assign({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '', g: g || '' }, x));   // g y x: a qué tarea de «Hoy» va y sus datos (modulos/hoy.js)
   const hay = (eje, col, txt) => { (has[eje] = has[eje] || {})[col] = true; if (txt != null) (okT[eje] = okT[eje] || {})[col] = txt; };
   const ficha = (cod, t) => '#ficha/' + encodeURIComponent(cod) + (t ? '/' + t : '');
   const hoy = new Date().toISOString().slice(0, 10);
@@ -125,71 +126,71 @@ function tcHallazgos(ctx) {
   const minD = {};
   if (REST && REST.ok) (REST.establecimientos || []).forEach(e => {
     (e.sitios || []).forEach(s => { const k = tcCol(e.cod, s.sitio); hay('1', k); if (s.dias != null) minD[k] = Math.min(minD[k] == null ? 1e9 : minD[k], s.dias);
-      if (s.atrasado) add('1', k, s.dias > 30 ? 'er' : 'wa', (s.sitio === e.cod ? '' : s.sitio + ': ') + s.dias + ' días sin retiro', ficha(e.cod), 'inst'); });
-    (e.sinCert || []).forEach(c => add('1', e.cod, c.nivel, 'Falta el certificado de tratamiento de ' + tcMesTxt(c.mes), '#res', 'inst'));
+      if (s.atrasado) add('1', k, s.dias > 30 ? 'er' : 'wa', (s.sitio === e.cod ? '' : s.sitio + ': ') + s.dias + ' días sin retiro', ficha(e.cod), 'inst', '', 'ret', { s: s.sitio, dias: s.dias, cod: e.cod }); });
+    (e.sinCert || []).forEach(c => add('1', e.cod, c.nivel, 'Falta el certificado de tratamiento de ' + tcMesTxt(c.mes), '#res', 'inst', '', 'cert', { s: tcMesTxt(c.mes) }));
   });
-  else (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst'); });
+  else (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst', '', 'ret', { s: f.cod, dias: f.diasSinRetiro }); });
   Object.keys(minD).forEach(k => hay('1', k, 'Al día · último retiro hace ' + minD[k] + ' días'));
   const RM = TB.remision || {};
-  if (RM.activa) (RM.avisos || []).filter(x => !x.silenciado).forEach(x => add('1', tcCol(x.cod, x.sitio), 'wa', x.sitio + ': sin manifiestos cargados de las últimas 2 semanas', ficha(x.cod), 'inst', ''));
+  if (RM.activa) (RM.avisos || []).filter(x => !x.silenciado).forEach(x => add('1', tcCol(x.cod, x.sitio), 'wa', x.sitio + ': sin manifiestos cargados de las últimas 2 semanas', ficha(x.cod), 'inst', '', 'ret', { s: x.sitio, cod: x.cod }));
   (RM.observaciones || []).filter(o => o.fecha >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).forEach(o => add('1', tcCol(o.cod, o.sitio), 'av', o.sitio + ': no se recibieron manifiestos (semana del ' + fechaTxt(o.semana) + ')', ficha(o.cod), 'inst'));
-  (TB.resnov || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#resnov', 'inst'));
-  (TB.desvacc || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#desvacc', 'inst'));
+  (TB.resnov || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#resnov', 'inst', '', 'nov'));
+  (TB.desvacc || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#desvacc', 'inst', '', 'desv'));
 
   // 2 · Agua: muestreos del laboratorio (por lugar), tanques y canillas (por establecimiento), sin inventario
   (TB.lab || []).filter(y => y.grupo !== 'Otros').forEach(y => { const k = tcCol(y.cod, y.lugar); hay('2', k);
-    if (/urgente|vencido/i.test(y.aviso)) add('2', k, 'er', (/^URGENTE/.test(y.que) ? 'Agua NO APTA · ' : 'Muestreo vencido · ') + y.lugar, '#agua', 'hys', y.limite);
-    else if (/pedir/i.test(y.aviso)) add('2', k, 'wa', 'Pedir muestreo ' + (/COMPLETO/.test(y.que) ? 'completo' : 'parcial') + ' · ' + y.lugar, '#agua', 'hys', y.limite); });
+    if (/urgente|vencido/i.test(y.aviso)) add('2', k, 'er', (/^URGENTE/.test(y.que) ? 'Agua NO APTA · ' : 'Muestreo vencido · ') + y.lugar, '#agua', 'hys', y.limite, /^URGENTE/.test(y.que) ? 'na' : 'mue', { s: y.lugar, cod: y.cod });
+    else if (/pedir/i.test(y.aviso)) add('2', k, 'wa', 'Pedir muestreo ' + (/COMPLETO/.test(y.que) ? 'completo' : 'parcial') + ' · ' + y.lugar, '#agua', 'hys', y.limite, 'mue', { s: y.lugar, cod: y.cod }); });
   const tq = TB.tanques || [];
   // 08/11/2026: tanques y canillas traen el SITIO (Tablero.gs), así los de los CAPS van en su columna
   const colAg = t => tcCol(t.cod, t.sitio), kAg = Array.from(new Set(tq.map(colAg)));
   kAg.forEach(k => { hay('2', k); const cod = k.split('·')[0], deK = l => l.filter(t => colAg(t) === k && t.estado === 'vencida');
     const tv = deK(tq), lug = l => Array.from(new Set(l.map(t => t.sitio).filter(x => x && x !== cod))).join(', ');
-    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys'); });
-  if (TB.labError) cols.filter(c => !c.caps).forEach(c => add('2', c.k, 'wa', 'No se pudo leer el libro de agua: los análisis no se muestran', '#agua', 'hys'));
-  if (!(TB.lab || []).length) (TB.noApta || []).forEach(a => add('2', tcCol(a.cod, a.sitio), 'er', 'Agua NO APTA en ' + a.punto + (a.sitio && a.sitio !== a.cod ? ' · ' + a.sitio : ''), ficha(a.cod), 'hys', a.limite));
-  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques', ficha(c.cod, 'agua'), 'hys'); });
+    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys', '', 'tan', { k: tv.length, s: lug(tv), cod: cod }); });
+  if (TB.labError) cols.filter(c => !c.caps).forEach(c => add('2', c.k, 'wa', 'No se pudo leer el libro de agua: los análisis no se muestran', '#agua', 'hys', '', 'err'));
+  if (!(TB.lab || []).length) (TB.noApta || []).forEach(a => add('2', tcCol(a.cod, a.sitio), 'er', 'Agua NO APTA en ' + a.punto + (a.sitio && a.sitio !== a.cod ? ' · ' + a.sitio : ''), ficha(a.cod), 'hys', a.limite, 'na', { s: a.sitio || a.cod, cod: a.cod }));
+  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques', ficha(c.cod, 'agua'), 'hys', '', 'tinv'); });
   cols.forEach(c => { if (has['2'] && has['2'][c.k]) hay('2', c.k, 'Tanques y análisis al día'); });
 
   // 3 · Plagas: casos abiertos y revisiones (plan único, origen Plagas)
-  (TB.acciones || []).filter(tcEsPlagas).forEach(a => add('3', tcCol(a.cod, a.donde), a.vencida ? 'er' : 'wa', String(a.que || 'Caso de plagas').replace(/^Caso abierto: /, 'Caso abierto · ') + (a.donde && a.donde !== a.cod ? ' · ' + a.donde : ''), '#plagas', 'hys', a.limite));
+  (TB.acciones || []).filter(tcEsPlagas).forEach(a => add('3', tcCol(a.cod, a.donde), a.vencida ? 'er' : 'wa', String(a.que || 'Caso de plagas').replace(/^Caso abierto: /, 'Caso abierto · ') + (a.donde && a.donde !== a.cod ? ' · ' + a.donde : ''), '#plagas', 'hys', a.limite, /saneamiento/i.test(a.que || '') ? 'san' : 'pla', { s: a.donde, cod: a.cod }));
   cols.forEach(c => hay('3', c.k, 'Sin casos abiertos'));
 
   // 4 · Cocinas: carnets y libretas (los CAPS no tienen cocina)
-  (TB.cocina || []).forEach(c => { if (c.vencidos) add('4', c.cod, 'er', c.vencidos + (c.vencidos > 1 ? ' personas' : ' persona') + ' sin carnet o libreta vigente', '#cocper/' + encodeURIComponent(c.cod), 'inst');
-    if (c.porVencer) add('4', c.cod, 'wa', c.porVencer + (c.porVencer > 1 ? ' carnets o libretas vencen' : ' carnet o libreta vence') + ' en 60 días', '#cocper/' + encodeURIComponent(c.cod), 'inst'); });
+  (TB.cocina || []).forEach(c => { if (c.vencidos) add('4', c.cod, 'er', c.vencidos + (c.vencidos > 1 ? ' personas' : ' persona') + ' sin carnet o libreta vigente', '#cocper/' + encodeURIComponent(c.cod), 'inst', '', 'coc');
+    if (c.porVencer) add('4', c.cod, 'wa', c.porVencer + (c.porVencer > 1 ? ' carnets o libretas vencen' : ' carnet o libreta vence') + ' en 60 días', '#cocper/' + encodeURIComponent(c.cod), 'inst', '', 'coc'); });
   cols.filter(c => !c.caps).forEach(c => hay('4', c.k, 'Sin vencimientos'));
 
   // 5 · Radiaciones
   if (RADT && RADT.ok) RADT.establecimientos.filter(e => enCol[e.cod]).forEach(e => { const r = e.r, h = '#radest/' + encodeURIComponent(e.cod); if (!(r.personas || r.equipos)) return;
     hay('5', e.cod, (r.activos || 0) + ' con dosímetro · al día');
-    if (r.anormalesAbiertos) add('5', e.cod, 'er', r.anormalesAbiertos + ' registro(s) anormal(es) de dosimetría', h + '/eve', 'hys');
-    if (r.extraviados) add('5', e.cod, 'er', r.extraviados + ' dosímetro(s) extraviado(s)', h + '/per', 'inst');
-    if (r.habVencidas) add('5', e.cod, 'er', r.habVencidas + ' habilitación(es) de rayos X vencida(s)', h + '/sal', 'inst');
-    if (r.invAbiertas) add('5', e.cod, 'wa', r.invAbiertas + ' investigación(es) de dosis abierta(s)', h + '/inv', 'hys');
-    if ((r.faltanMeses || []).length) add('5', e.cod, 'wa', 'Falta el informe de dosimetría ' + r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', '), h + '/con', 'hys'); });
+    if (r.anormalesAbiertos) add('5', e.cod, 'er', r.anormalesAbiertos + ' registro(s) anormal(es) de dosimetría', h + '/eve', 'hys', '', 'rad');
+    if (r.extraviados) add('5', e.cod, 'er', r.extraviados + ' dosímetro(s) extraviado(s)', h + '/per', 'inst', '', 'rad');
+    if (r.habVencidas) add('5', e.cod, 'er', r.habVencidas + ' habilitación(es) de rayos X vencida(s)', h + '/sal', 'inst', '', 'rad');
+    if (r.invAbiertas) add('5', e.cod, 'wa', r.invAbiertas + ' investigación(es) de dosis abierta(s)', h + '/inv', 'hys', '', 'rad');
+    if ((r.faltanMeses || []).length) add('5', e.cod, 'wa', 'Falta el informe de dosimetría ' + r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', '), h + '/con', 'hys', '', 'dos', { s: r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', ') }); });
 
   // 6 · Infraestructura: mediciones con vencimiento y RGRL
   (TB.mediciones || []).forEach(m => { const k = tcCol(m.cod, m.lugar); hay('6', k);
-    if (m.estado === 'vencida') add('6', k, 'er', m.tipo + ' vencida' + (m.lugar && m.lugar !== m.cod ? ' · ' + m.lugar : ''), '#medic', 'inst', m.vence);
-    else if (m.estado === 'porvencer') add('6', k, 'wa', m.tipo + ' vence el ' + fechaTxt(m.vence), '#medic', 'inst', m.vence); });
+    if (m.estado === 'vencida') add('6', k, 'er', m.tipo + ' vencida' + (m.lugar && m.lugar !== m.cod ? ' · ' + m.lugar : ''), '#medic', 'inst', m.vence, 'inf');
+    else if (m.estado === 'porvencer') add('6', k, 'wa', m.tipo + ' vence el ' + fechaTxt(m.vence), '#medic', 'inst', m.vence, 'inf'); });
   (TB.rgrl || []).forEach(r => { const k = tcCol(r.cod, r.lugar), h = '#rgrl/' + encodeURIComponent(r.id); hay('6', k);
-    if (r.estadoVto === 'vencida') add('6', k, 'wa', 'RGRL vencido' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence);
+    if (r.estadoVto === 'vencida') add('6', k, 'wa', 'RGRL vencido' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence, 'inf');
     else if (r.vence) add('6', k, null, 'RGRL vence' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence);   // solo para «Próximos 30 días»
-    if (r.noVencidas) add('6', k, 'er', r.noVencidas + ' condición(es) del RGRL sin regularizar en fecha', h, 'inst'); });
-  cols.forEach(c => { if (has['6'] && has['6'][c.k]) hay('6', c.k, 'RGRL y mediciones al día'); });
+    if (r.noVencidas) add('6', k, 'er', r.noVencidas + ' condición(es) del RGRL sin regularizar en fecha', h, 'inst', '', 'inf'); });
+  cols.forEach(c => { if (has['6'] && has['6'][c.k]) hay('6', c.k, (TB.rgrl || []).some(r => tcCol(r.cod, r.lugar) === c.k) ? 'RGRL y mediciones al día' : 'Mediciones al día · RGRL sin cargar'); });
 
   // 7 · Incendio: extintores por lugar
   if (INCT && INCT.lugares) INCT.lugares.forEach(L => { if (L.r && L.r.total) hay('7', tcCol(L.cod, L.sitio, L.tipo), 'Extintores al día'); });
   ((TB.incendio || {}).avisos || []).forEach(x => { const k = tcCol(x.cod, x.sitio); hay('7', k, 'Extintores al día');
-    if (x.nivel === 'er' || x.nivel === 'wa' || x.nivel === 'av') add('7', k, x.nivel, (x.sitio === x.cod ? '' : x.sitio + ': ') + String(x.texto).split(' (')[0], x.h || '#incest/' + encodeURIComponent(x.cod) + '/' + encodeURIComponent(x.sitio), /control|verificar/i.test(x.texto) ? 'hys' : 'inst'); });
+    if (x.nivel === 'er' || x.nivel === 'wa' || x.nivel === 'av') add('7', k, x.nivel, (x.sitio === x.cod ? '' : x.sitio + ': ') + String(x.texto).split(' (')[0], x.h || '#incest/' + encodeURIComponent(x.cod) + '/' + encodeURIComponent(x.sitio), /control|verificar/i.test(x.texto) ? 'hys' : 'inst', '', /recarg|carga (vencida|por vencer)/i.test(x.texto) ? 'ext' : /control mensual/i.test(x.texto) ? 'inct' : 'incx', { s: x.sitio, cod: x.cod, k: parseInt(x.texto, 10) || 0 }); });
 
   // 8 · Personal y RAR: siniestros de los últimos 6 meses (investigaciones e ILT) y altas propuestas para la base
   if (TC.sin && TC.sin.ok) { const pend = {}, ilt = {};
     (TC.sin.lista || []).forEach(s => { if (!enCol[s.est]) return; hay('8', s.est, 'Sin pendientes');
       if (['Rechazado', 'Inculpable'].indexOf(s.estado) < 0 && s.inv === 'Sin investigar') { const d = -tcDias(s.fecha); (pend[s.est] = pend[s.est] || { n: 0, viejas: 0 }).n++; if (d > 15) pend[s.est].viejas++; }
       if (s.estado === 'En ILT') ilt[s.est] = (ilt[s.est] || 0) + 1; });
-    Object.keys(pend).forEach(c => { const p = pend[c]; add('8', c, p.viejas ? 'er' : 'wa', p.n + (p.n > 1 ? ' investigaciones de siniestro pendientes' : ' investigación de siniestro pendiente') + (p.viejas ? ' (' + p.viejas + ' con más de 15 días)' : ''), '#sin', 'hys'); });
+    Object.keys(pend).forEach(c => { const p = pend[c]; add('8', c, p.viejas ? 'er' : 'wa', p.n + (p.n > 1 ? ' investigaciones de siniestro pendientes' : ' investigación de siniestro pendiente') + (p.viejas ? ' (' + p.viejas + ' con más de 15 días)' : ''), '#sin', 'hys', '', 'inv', { k: p.n }); });
     Object.keys(ilt).forEach(c => add('8', c, 'av', ilt[c] + (ilt[c] > 1 ? ' personas en ILT' : ' persona en ILT'), '#sin', 'inst'));
     cols.filter(c => !c.caps).forEach(c => hay('8', c.k, (has['8'] && has['8'][c.k]) ? 'Sin pendientes' : 'Sin siniestros en 6 meses')); }
   const P = (TB.modulos || {}).personal || {}, altas = P.altasPersonas != null ? P.altasPersonas : (P.bandeja || 0);
@@ -201,27 +202,27 @@ function tcHallazgos(ctx) {
   (((TB.modulos || {}).capacitaciones || {}).lista || []).forEach(t => add('9', '', null, 'Capacitación: ' + t.cap + (t.hora ? ' · ' + t.hora : ''), '#capag', 'hys', t.fecha));
 
   // 10 · Documentos: de los establecimientos y de HyS (biblioteca)
-  ((TB.docsEst || {}).avisos || []).forEach(d => add('10', d.cod, d.estado === 'vencido' ? 'er' : 'wa', (d.codigo || 'Documento') + (d.estado === 'vencido' ? ' vencido' : ' vence el ' + fechaTxt(d.vence)), '#docest/' + encodeURIComponent(d.cod), 'inst', d.vence));
-  (TB.docsRevisar || []).forEach(d => add('10', '', d.dias < 0 ? 'er' : 'wa', d.codigo + (d.dias < 0 ? ': revisión vencida' : ': llega a su revisión'), '#bib', 'hys', d.revision));
+  ((TB.docsEst || {}).avisos || []).forEach(d => add('10', d.cod, d.estado === 'vencido' ? 'er' : 'wa', (d.codigo || 'Documento') + (d.estado === 'vencido' ? ' vencido' : ' vence el ' + fechaTxt(d.vence)), '#docest/' + encodeURIComponent(d.cod), 'inst', d.vence, 'doc'));
+  (TB.docsRevisar || []).forEach(d => add('10', '', d.dias < 0 ? 'er' : 'wa', d.codigo + (d.dias < 0 ? ': revisión vencida' : ': llega a su revisión'), '#bib', 'hys', d.revision, 'doc'));
   cols.filter(c => !c.caps).forEach(c => hay('10', c.k, 'Sin vencimientos'));
 
   // 11 · Plan de acción (desde el 09/11/2026 lee el Plan de acción, #ges, en lugar de los planes de cada informe) y auditorías para verificar
   if (tcGesListo()) {
     const pc = {}, depA = a => a.resp ? (tcEsHys(a.resp) ? 'hys' : 'inst') : 'hys';
-    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, ver: 0, eleva: 0, hys: 0 };
+    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), xp = { id: a.id, cod: a.cod, que: a.que, resp: a.resp, donde: a.donde }, x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, srL: [], ver: 0, eleva: 0, hys: 0 };
       if (a.verificar) { x.ver++; return; }
-      x.t++; if (depA(a) === 'hys') x.hys++; if (!a.resp) x.sr++; if (a.sinRespuesta) x.eleva++;
+      x.t++; if (depA(a) === 'hys') x.hys++; if (!a.resp) { x.sr++; x.srL.push((a.modulo || '') + ' ' + a.que); } if (a.sinRespuesta) x.eleva++;
       // 24/11/2026: una línea por acción vencida o que vence esta semana (antes una sola línea «2 acciones vencidas de 12», que el gráfico por eje contaba como 1)
-      if (a.vencida) { x.v++; add('11', k, 'er', 'Vencida ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite); }
-      else if (d != null && d >= 0 && d <= 7) { x.p++; add('11', k, 'wa', 'Vence esta semana ' + a.id + ': ' + tcCorto(a.que, 60), '#ges', depA(a), a.limite); }
+      if (a.vencida) { x.v++; add('11', k, 'er', 'Vencida ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite, 'plan', xp); }
+      else if (d != null && d >= 0 && d <= 7) { x.p++; add('11', k, 'wa', 'Vence esta semana ' + a.id + ': ' + tcCorto(a.que, 60), '#ges', depA(a), a.limite, 'plan', xp); }
       else if (d != null && d >= 0) add('11', k, null, 'Vence ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite); });   // solo para «Próximos 30 días»
     Object.keys(pc).forEach(k => { const x = pc[k], enPlazo = x.t - x.v;
       hay('11', k, enPlazo ? enPlazo + (enPlazo > 1 ? ' acciones abiertas en plazo' : ' acción abierta en plazo') : 'Sin acciones abiertas');
-      if (x.sr) add('11', k, 'wa', x.sr + (x.sr > 1 ? ' acciones sin responsable' : ' acción sin responsable'), '#ges', 'hys');
+      if (x.sr) add('11', k, 'wa', x.sr + (x.sr > 1 ? ' acciones sin responsable' : ' acción sin responsable'), '#ges', 'hys', '', 'sr', { k: x.sr, que: x.srL });
       if (x.eleva) add('11', k, 'av', x.eleva + ' elevada(s) a la Dirección sin respuesta', '#ges', 'inst');
       if (x.ver) add('11', k, 'av', x.ver + (x.ver > 1 ? ' acciones hechas' : ' acción hecha') + ': verificar la eficacia', '#ges', 'hys'); });
   }
-  ((TB.auditorias || {}).paraVerificar || []).forEach(a => add('11', a.cod, 'wa', 'Auditoría interna para verificar · ' + a.id, '#audr/' + encodeURIComponent(a.id), 'hys'));
+  ((TB.auditorias || {}).paraVerificar || []).forEach(a => add('11', a.cod, 'wa', 'Auditoría interna para verificar · ' + a.id, '#audr/' + encodeURIComponent(a.id), 'hys', '', 'aud'));
   if (tcGesListo()) cols.forEach(c => { if (!(has['11'] && has['11'][c.k])) hay('11', c.k, 'Sin acciones abiertas'); });   // sin el Plan de acción todavía: «Cargando…»
 
   // 12 · Ergonomía (09/11/2026): puestos y medidas del Protocolo de Ergonomía (Res. SRT 886/15), con los datos de modulos/ergonomia.js (ERG)
@@ -269,7 +270,7 @@ function tcCelda(eje, c, X) {
 // Historial (TableroHistorial.gs › TC_HISTORIAL): una foto por día de toda la red, cuando ya llegaron todos los datos
 function tcGuardarDia(TB, conNivel) {
   const hoy = new Date().toISOString().slice(0, 10); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
-  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
+  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
   TC.guardado = hoy; const ejes = {}; TC_EJES.forEach(e => ejes[e[0]] = conNivel.filter(x => x.eje === e[0] && (x.n === 'er' || x.n === 'wa')).length);
   const foto = { fecha: hoy, er: conNivel.filter(x => x.n === 'er').length, wa: conNivel.filter(x => x.n === 'wa').length, av: conNivel.filter(x => x.n === 'av').length, ejes: ejes };
   api('p_tc_hist', { guardar: foto }, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; }).catch(() => { TC.guardado = ''; });
@@ -281,11 +282,16 @@ function tcBarras(vals, etiquetas, color, aria) {
     '<div class="tcBarL" aria-hidden="true">' + etiquetas.map(e => '<span>' + esc(e) + '</span>').join('') + '</div>';
 }
 
+// Columnas del mapa: los hospitales activos y, aparte, sus CAPS (también las usa «Hoy», modulos/hoy.js)
+function tcColumnas() {
+  const cols = []; estActivos().forEach(f => cols.push({ k: f.cod, t: f.cod, nombre: f.nombre, cod: f.cod }));
+  Object.keys(TC_CAPS).forEach(cod => { if (cols.some(c => c.cod === cod)) cols.push({ k: cod + '·CAPS', t: TC_CAPS[cod], nombre: TC_CAPS[cod], cod: cod, caps: true }); });
+  return cols;
+}
 function tcPintar(ctx) {
   tcEstilos(); tcPedirExtras();
   const { TB } = ctx;
-  const cols = []; estActivos().forEach(f => cols.push({ k: f.cod, t: f.cod, nombre: f.nombre, cod: f.cod }));
-  Object.keys(TC_CAPS).forEach(cod => { if (cols.some(c => c.cod === cod)) cols.push({ k: cod + '·CAPS', t: TC_CAPS[cod], nombre: TC_CAPS[cod], cod: cod, caps: true }); });
+  const cols = tcColumnas();
   if (TC.ver && !cols.some(c => c.k === TC.ver)) TC.ver = '';
   const X = tcHallazgos({ TB: TB, cols: cols }), conNivel = X.H.filter(x => x.n);
   tcGuardarDia(TB, conNivel);
@@ -304,27 +310,15 @@ function tcPintar(ctx) {
   // 2) Números clave
   const kpi = (h, t, v, s, col, uf) => '<a class="kpi2" href="' + h + '"' + (uf ? ' data-tcdep="' + uf + '"' : '') + '><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></a>';
   const nums = '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:14px">' +
-    kpi('#tcHoy', 'URGENTE', nEr, 'vencido o con riesgo: resolver primero', nEr ? '#B4361F' : '') + kpi('#tcHoy', 'PRONTO', nWa, 'vence en 30 días o hay que verificar', nWa ? '#8A5200' : '') +
+    kpi('#inicio', 'URGENTE', nEr, 'vencido o con riesgo: resolver primero', nEr ? '#B4361F' : '') + kpi('#inicio', 'PRONTO', nWa, 'vence en 30 días o hay que verificar', nWa ? '#8A5200' : '') +
     kpi('#tcMapa', 'EJES AL DÍA', alDia + ' / ' + TC_EJES.length, 'sin nada urgente ni próximo', '#1E6B42') + (tcGesListo() ? kpi('#ges', 'PLAN DE ACCIÓN', planV + ' / ' + plan.length, 'acciones vencidas de las abiertas', planV ? '#B4361F' : '') : kpi('#ges', 'PLAN DE ACCIÓN', '…', 'cargando el Plan de acción', '#5B6B73')) +
-    kpi('#tcHoy', 'DEPENDE DE HyS', dHys, 'de lo urgente y próximo · el resto, de la institución', '', 'hys') + '</div>';
+    kpi('#inicio', 'DEPENDE DE HyS', dHys, 'de lo urgente y próximo · el resto, de la institución', '', 'hys') + '</div>';
   // 3) Mapa ejes × establecimientos
   const mapa = '<section class="card" id="tcMapa" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:17px">Mapa de la gestión · ' + TC_EJES.length + ' ejes × establecimientos</h2><span class="mu peq">Cada casilla dice qué pasa · tocala para ir al detalle</span></div>' +
     '<div class="tcMapa"><table><thead><tr><th>Eje</th>' + cols.map(c => '<th' + (TC.ver === c.k ? ' class="sel"' : '') + ' title="' + esc(c.nombre) + '">' + (c.caps ? esc(c.t) : '<a href="#ficha/' + encodeURIComponent(c.cod) + '">' + esc(c.t) + '</a>') + '</th>').join('') + '</tr></thead><tbody>' +
     TC_EJES.map(e => { const s = estEje(e[0]); return '<tr><td class="eje"><a href="' + e[3] + '"><span class="ms" aria-hidden="true">' + e[2] + '</span><span>' + e[0] + ' · ' + esc(e[1]) + '<small style="color:' + ({ er: '#B4361F', wa: '#8A5200', ok: '#1E6B42', ld: '#5B6B73' }[s]) + '">' + ({ er: 'Urgente', wa: 'Pronto', ok: 'Al día', ld: 'Cargando…' }[s]) + '</small></span></a></td>' + cols.map(c => tcCelda(e[0], c, X)).join('') + '</tr>'; }).join('') +
     '</tbody></table></div><div class="tcLey"><span><span class="ms" aria-hidden="true" style="color:#B4361F">error</span>Urgente: vencido o con riesgo</span><span><span class="ms" aria-hidden="true" style="color:#8A5200">schedule</span>Pronto: vence en 30 días o a verificar</span><span><span class="ms" aria-hidden="true" style="color:#2E5E70">info</span>Aviso</span><span><span class="ms" aria-hidden="true" style="color:#1E6B42">check_circle</span>Al día</span><span><span class="ms" aria-hidden="true" style="color:#5B6B73">remove</span>s/d, no corresponde o se ve en el hospital</span></div></section>';
-  // 4) Hoy, primero esto
-  const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };
-  let lista = urg.concat(V.filter(x => x.n === 'av')).sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n] || (a.fecha || '9').localeCompare(b.fecha || '9'));
-  // 24/11/2026: los botones cuentan lo urgente y pronto, igual que el número «DEPENDE DE HyS» y la frase de arriba; los avisos van aparte, al final de la lista
-  const urgL = lista.filter(x => x.n !== 'av'), nAv = lista.length - urgL.length;
-  const cuentaDep = { '': urgL.length, hys: urgL.filter(x => x.dep === 'hys').length, inst: urgL.filter(x => x.dep !== 'hys').length };
-  if (TC.dep) lista = lista.filter(x => TC.dep === 'hys' ? x.dep === 'hys' : x.dep !== 'hys');
-  const verN = TC.todos ? lista.length : 6;
-  const hoyHtml = '<section class="card tcHoy" id="tcHoy" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h2 style="font-size:17px">Hoy, primero esto</h2>' + (lista.length > 6 ? '<button class="link" id="tcTodos">' + (TC.todos ? 'Ver menos' : 'Ver las ' + lista.length) + '</button>' : '') + '</div>' +
-    '<div class="tcCols" role="group" aria-label="Filtrar por de quién depende">' + [['', 'Todo'], ['hys', 'Depende de HyS'], ['inst', 'Institución']].map(d => '<button data-tcd="' + d[0] + '" class="' + (TC.dep === d[0] ? 'on' : '') + '" aria-pressed="' + (TC.dep === d[0]) + '">' + d[1] + ' (' + cuentaDep[d[0]] + ')</button>').join('') + '</div>' +
-    (nAv ? '<span class="mu peq">Los números cuentan lo urgente y pronto. Al final de la lista van además ' + nAv + (nAv > 1 ? ' avisos' : ' aviso') + '.</span>' : '') +
-    (lista.length ? lista.slice(0, verN).map(x => '<a class="fila" href="' + x.h + '"><span class="ms" aria-hidden="true" style="color:' + ({ er: '#B4361F', wa: '#8A5200', av: '#2E5E70' }[x.n]) + '">' + (TC_EJES.find(e => e[0] === x.eje) || [])[2] + '</span><span style="flex:1;min-width:0"><b>' + esc(colN(x.col)) + ' · ' + esc(x.t) + '</b><small>' + ({ er: 'Urgente', wa: 'Pronto', av: 'Aviso' }[x.n]) + ' · ' + x.eje + ' · ' + esc(ejeN(x.eje)) + (x.fecha ? ' · ' + fechaTxt(x.fecha) : '') + '</small><i style="color:' + (x.dep === 'hys' ? 'var(--az)' : 'var(--pa)') + '">' + (x.dep === 'hys' ? 'Depende de HyS' : 'Depende de la institución') + '</i></span><span class="ms" aria-hidden="true" style="color:var(--pa)">chevron_right</span></a>').join('')
-      : '<div class="mu">Nada pendiente con los datos cargados.</div>') + '</section>';
+  const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };   // 24/12/2026: la lista «Hoy, primero esto» pasó a #inicio (modulos/hoy.js)
   // 5) Próximos 30 días
   const hoyS = new Date().toISOString().slice(0, 10), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   const ag = X.H.filter(x => x.fecha && /^\d{4}-\d{2}-\d{2}/.test(x.fecha) && x.fecha.slice(0, 10) >= hoyS && x.fecha.slice(0, 10) <= lim && enVer(x)).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -353,17 +347,18 @@ function tcPintar(ctx) {
   const acc = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="btn sec" href="' + NOTA_URL + '" target="_blank" rel="noopener">Nueva nota ↗</a><a class="btn sec" href="' + SEG_URL + '" target="_blank" rel="noopener">Envío y respuesta ↗</a><a class="btn sec" href="' + REC_URL + '" target="_blank" rel="noopener">Nota recibida ↗</a><a class="btn sec" href="#notas">Notas enviadas y recibidas</a></div>';
   const pie = '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>';
 
-  marco('#inicio', '<div class="cab"><div><span class="mu peq">Inicio</span><h1>Tablero de control</h1><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (TB.vacio ? ' · cargando datos…' : ' · datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ' · <b>actualizando…</b>' : '')) + '</span></div>' +
+  marco('#mapa', '<div class="cab"><div><h1>Mapa e indicadores</h1><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (TB.vacio ? ' · cargando datos…' : ' · datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ' · <b>actualizando…</b>' : '')) + '</span></div>' +
     '<div class="filtros" style="align-items:center"><div class="tcCols" role="group" aria-label="Ver un establecimiento">' + [{ k: '', t: 'Toda la red' }].concat(cols).map(c => '<button data-tcv="' + esc(c.k) + '" class="' + (TC.ver === c.k ? 'on' : '') + '" aria-pressed="' + (TC.ver === c.k) + '">' + esc(c.caps ? c.t.replace(' (Rawson)', '') : c.t) + '</button>').join('') + '</div><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
-    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + hoyHtml + agHtml + '</div></div>' + tciHtml(cols) + tend + acc + pie);
+    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + agHtml + '</div></div>' + tciHtml(cols) + tend + acc + pie);
   document.querySelectorAll('[data-tcv]').forEach(b => b.onclick = () => { TC.ver = b.dataset.tcv; inicio(); });
   document.querySelectorAll('[data-tci]').forEach(b => b.onclick = () => { TCI.sel = TCI.sel === b.dataset.tci ? '' : b.dataset.tci; inicio(); setTimeout(() => { const l = $('tciDet'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50); });
-  document.querySelectorAll('[data-tcd]').forEach(b => b.onclick = () => { TC.dep = b.dataset.tcd; inicio(); });
-  document.querySelectorAll('[data-tcdep]').forEach(a => a.onclick = e => { e.preventDefault(); TC.dep = a.dataset.tcdep; inicio(); setTimeout(() => { const l = $('tcHoy'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
-  document.querySelectorAll('a[href="#tcHoy"],a[href="#tcMapa"]').forEach(a => a.onclick = e => { e.preventDefault(); const l = $(a.getAttribute('href').slice(1)); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  if ($('tcTodos')) $('tcTodos').onclick = () => { TC.todos = !TC.todos; inicio(); };
+  document.querySelectorAll('[data-tcdep]').forEach(a => a.addEventListener('click', () => { HOY.dep = a.dataset.tcdep; }));
+  document.querySelectorAll('a[href="#tcMapa"]').forEach(a => a.onclick = e => { e.preventDefault(); const l = $(a.getAttribute('href').slice(1)); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // 24/11/2026: «Actualizar» también vuelve a leer el Plan de acción y Ergonomía, y la fecha dice «actualizando…» hasta que llegan los datos nuevos
-  $('tbAct').onclick = () => { CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TCI.pidio = 0; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
-    if (typeof ergCargar === 'function') ergCargar(true).then(() => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }).catch(() => {}); inicio(true); };
+  $('tbAct').onclick = tcActualizar;
+}
+function tcActualizar() {
+ CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TCI.pidio = 0; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
+    if (typeof ergCargar === 'function') ergCargar(true).then(() => { if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }).catch(() => {}); inicio(true);
 }
 const sinTil = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

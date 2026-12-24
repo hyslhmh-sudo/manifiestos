@@ -8,8 +8,7 @@ const GESHF = { cod: '', mod: '', estado: '', origen: '', q: '' };
 const gesNom = c => ((GESD && GESD.establecimientos.find(e => e.cod === c)) || {}).nombre || c;
 const gesMod = m => String(m || '').replace(/^(\d+) · /, '$1 · ');
 const gesCab = (t, s, extra) => '<div class="cab"><div><span class="mu peq">11 · Gestión</span><h1>' + t + '</h1><span class="mu peq">' + s + '</span></div><div class="filtros">' + (extra || '') + '</div></div>';
-const gesTabs = act => '<div class="filtros" style="flex-wrap:wrap;gap:6px;margin:0 0 12px">' + [['plan', 'Plan de acción'], ['hallazgos', 'Hallazgos'], ['bandeja', 'Bandeja de sugeridos'], ['inversion', 'Necesidades de inversión'], ['reglas', 'Reglas'], ['alcance', 'Alcance']]
-  .map(([k, t]) => '<a class="btn ' + (k === act ? 'pri' : 'sec') + ' peq" href="#ges/' + k + '">' + t + (k === 'bandeja' && GESD ? ' · ' + GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').length : '') + '</a>').join('') + '</div>';
+const gesTabs = () => '';   // 24/12/2026: las pestañas son las del portal (modulos/hoy.js › NAVM)
 const gesKpi = (t, v, s, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></div>';
 const gesTieneResp = a => { const s = String((a && a.RESPONSABLE) || '').trim(); return !!s && !/^s\/d/i.test(s); };   // 08/11/2026: «s/d» no cuenta como responsable
 const gesOpt = (v, t, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -200,18 +199,19 @@ async function gesAlcance(fresco) {
   const nivel = (e, m) => (C[e + '|' + m] || {}).NIVEL || 'Sin habilitar';
   const peso = e => M.reduce((s, m) => s + ({ A: 2, B: 1 }[nivel(e.cod, m)] || 0), 0);
   const areas = Array.from(new Set(GESA.establecimientos.map(e => e.area))).sort();
-  const E = GESA.establecimientos.filter(e => !gesAlcance.area || e.area === gesAlcance.area).sort((a, b) => peso(b) - peso(a) || a.area.localeCompare(b.area) || a.nombre.localeCompare(b.nombre));
+  const E = GESA.establecimientos.filter(e => (gesAlcance.todos || !RES || estActivos().some(f => f.cod === e.cod)) && (!gesAlcance.area || e.area === gesAlcance.area)).sort((a, b) => peso(b) - peso(a) || a.area.localeCompare(b.area) || a.nombre.localeCompare(b.nombre));
   const celda = (e, m) => { const n = nivel(e.cod, m), c = C[e.cod + '|' + m];
     return '<td style="text-align:center;cursor:pointer" data-cel="' + esc(e.cod) + '|' + esc(m) + '" title="' + esc(m + ' · ' + n + (c && c.DESDE ? ' desde ' + fechaTxt(c.DESDE) : '')) + '">' + (n === 'A' ? '<span class="tag ok">A</span>' : n === 'B' ? '<span class="tag av">B</span>' : '<span class="mu">—</span>') + '</td>'; };
   const cuenta = n => GESA.celdas.filter(c => c.NIVEL === n).length;
   marco('#ges', gesCab('Alcance por establecimiento', 'Cada cruce establecimiento × módulo tiene su nivel: A (programa de seguridad), B (lineamientos provinciales) o sin habilitar. Escalar a la provincia es cambiar una celda.', '') + gesTabs('alcance') +
     '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + gesKpi('Nivel A', new Set(GESA.celdas.filter(c => c.NIVEL === 'A').map(c => c.ESTABLECIMIENTO)).size, 'establecimientos · ' + cuenta('A') + ' módulos') + gesKpi('Nivel B', new Set(GESA.celdas.filter(c => c.NIVEL === 'B').map(c => c.ESTABLECIMIENTO)).size, 'establecimientos · ' + cuenta('B') + ' módulos') + '</div>' +
-    '<div class="filtros" style="margin:12px 0"><label class="f">Área programática<select class="c" id="alA">' + gesOpt('', 'Todas', gesAlcance.area || '') + areas.map(a => gesOpt(a, a, gesAlcance.area || '')).join('') + '</select></label></div>' +
+    '<div class="filtros" style="margin:12px 0"><label class="f">Área programática<select class="c" id="alA">' + gesOpt('', 'Todas', gesAlcance.area || '') + areas.map(a => gesOpt(a, a, gesAlcance.area || '')).join('') + '</select></label><label style="display:flex;gap:6px;align-items:center;font-size:13px;min-height:42px"><input type="checkbox" id="alT"' + (gesAlcance.todos ? ' checked' : '') + '> Ver toda la provincia</label></div>' +
     '<section class="card tabla" style="overflow-x:auto"><table><thead><tr><th>Establecimiento</th>' + M.map(m => '<th class="peq" style="text-align:center" title="' + esc(m) + '">' + esc(m.split(' · ')[0]) + '<div class="mu" style="font-weight:400;font-size:10px">' + esc(m.split(' · ')[1].split(' ')[0]) + '</div></th>').join('') + '</tr></thead><tbody>' +
       E.map(e => '<tr><td><b>' + esc(e.nombre) + '</b><div class="mu peq">' + esc(e.cod) + ' · ' + esc(e.area.replace('Área Programática ', 'AP ')) + '</div></td>' + M.map(m => celda(e, m)).join('') + '</tr>').join('') + '</tbody></table></section>' +
     '<section class="card tabla" style="margin-top:12px"><div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Empresas contratistas</h2><a class="btn sec peq" href="#datos">Editar en «Datos · editar todo» › BASE COMÚN › GES_EMPRESAS</a></div><table><thead><tr><th>Establ.</th><th>Empresa</th><th>Módulo</th><th>Qué le toca</th><th>Referencia</th></tr></thead><tbody>' +
       (GESA.empresas.length ? GESA.empresas.map(x => '<tr><td><b>' + esc(x.ESTABLECIMIENTO) + '</b></td><td>' + esc(x.EMPRESA) + '</td><td class="peq">' + esc(x.MODULO) + '</td><td class="peq">' + esc(x.QUE_LE_TOCA) + '</td><td class="peq">' + esc(x.REFERENCIA_CONTRATO) + '</td></tr>').join('') : '<tr><td colspan="5" class="mu">Sin empresas cargadas.</td></tr>') + '</tbody></table></section>' +
     '<p class="mu peq">Tocá una celda para cambiar el nivel. Datos en BASE COMÚN › GES_ALCANCE; cada cambio queda en el historial.</p>');
+  $('alT').onchange = e => { gesAlcance.todos = e.target.checked; gesAlcance(); };
   $('alA').onchange = e => { gesAlcance.area = e.target.value; gesAlcance(); };
   document.querySelectorAll('[data-cel]').forEach(td => td.onclick = () => { const [cod, m] = td.dataset.cel.split('|'), c = C[cod + '|' + m] || {};
     modal(gesNomA(cod) + ' · ' + m, [['nivel', 'Nivel', GESA.niveles], ['desde', 'Desde', 'date'], ['obs', 'Observaciones', null, 1]], { nivel: c.NIVEL || 'Sin habilitar', desde: c.DESDE || '', obs: c.OBSERVACIONES || '' }, async o => {
