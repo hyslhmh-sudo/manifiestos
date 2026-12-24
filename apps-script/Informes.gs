@@ -414,7 +414,7 @@ function menuGenerarInforme() {
 // Se usa cuando el diagnóstico tiene el cuestionario de línea de base (puntos MAN, LEG, DOC, ACO, PSN, DAT).
 // Sin plan de mejora: situación, brechas, hallazgos críticos, datos a relevar e indicadores. El plan se arma en la fase 2, con toda la red.
 const LB_BOLSA_DM3 = { 'Chica (40 × 60 cm)': 25, 'Mediana (60 × 90 cm)': 70, 'Grande (90 × 120 cm)': 130 }; // volumen aproximado de bolsa llena
-const LB_KG_DM3 = 0.25; // OMS 2014, residuos contaminados (criterio adoptado para la DDJJ)
+// 24/12/2026 (Belén: no hay balanzas): los indicadores van en dm³. Kg solo si el establecimiento declara que pesa. La conversión a kg es solo para la DDJJ.
 const lbEsLineaBase_ = R => R.some(r => /^(MAN|LEG|DOC|ACO|PSN|DAT)\d\d$/.test(r.item));
 const lbMay_ = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 const lbNum_ = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return String(v == null ? '' : v).trim() === '' || isNaN(n) ? null : n; };
@@ -427,17 +427,17 @@ const lbBloque_ = s => '«' + s + '»';
 
 function lbIndicadores_(X) {
 const v = id => { const r = X.R.find(x => x.item === id && !x.sitio); return r ? String(r.valor || r.resp || '') : ''; };
-const fuente = v('DAT01'); let kg = null, origen = 's/d';
-if (/^Pesado/.test(fuente)) { kg = lbNum_(v('DAT02')); origen = 'pesado'; }
-else if (/^Volumen/.test(fuente)) { const d = lbNum_(v('DAT02')); kg = d == null ? null : d * LB_KG_DM3; origen = 'volumen de manifiesto × ' + String(LB_KG_DM3).replace('.', ',') + ' kg/dm³'; }
-else if (/^Estimado/.test(fuente)) { const n = lbNum_(v('DAT03')), vol = LB_BOLSA_DM3[v('DAT04')]; kg = n == null || !vol ? null : n * 4.33 * vol * LB_KG_DM3; origen = 'estimado por bolsas (' + (n == null ? 's/d' : n) + ' por semana, ' + (minus(v('DAT04')) || 's/d') + ')'; }
+const fuente = v('DAT01'); let cant = null, uni = 'dm³', origen = 's/d';
+if (/^Pesado/.test(fuente)) { cant = lbNum_(v('DAT02')); uni = 'kg'; origen = 'pesado'; }
+else if (/^Volumen/.test(fuente)) { cant = lbNum_(v('DAT02')); origen = 'volumen de los manifiestos'; }
+else if (/^Estimado/.test(fuente)) { const n = lbNum_(v('DAT03')), vol = LB_BOLSA_DM3[v('DAT04')]; cant = n == null || !vol ? null : n * 4.33 * vol; origen = 'estimado por bolsas (' + (n == null ? 's/d' : n) + ' por semana, ' + (minus(v('DAT04')) || 's/d') + ')'; }
 const camas = lbNum_(v('PRF03')), consultas = lbNum_(v('DGN01'));
 const trab = ['DGN02', 'DGN03', 'DGN04', 'DGN05'].map(id => lbNum_(v(id))), totTrab = trab.some(n => n != null) ? trab.reduce((a, n) => a + (n || 0), 0) : null;
 const acc = lbNum_(v('PSN15'));
 return {
-kgMes: kg, origen: origen,
-kgCamaDia: kg != null && camas ? kg / (camas * 30) : null,
-kgConsulta: kg != null && consultas ? kg / consultas : null, conCamas: !!camas,
+cantMes: cant, uni: uni, origen: origen,
+cantCamaDia: cant != null && camas ? cant / (camas * 30) : null,
+cantConsulta: cant != null && consultas ? cant / consultas : null, conCamas: !!camas,
 capLimpieza: v('PSN02') || 's/d', capAsist: v('PSN06') || 's/d',
 accidentes: v('PSN14') || 's/d', tasaAcc: acc != null && totTrab ? 100 * acc / totTrab : null, trabajadores: totTrab
 };
@@ -585,9 +585,9 @@ if (nose.length) P('Los siguientes datos no se conocían al momento del relevami
 else P('No quedaron datos sin conocer.');
 H3('4.5 Indicadores de la línea de base');
 TAB([['Indicador', 'Valor', 'Fuente o criterio'],
-['Biopatogénicos por mes', I.kgMes == null ? 's/d' : lbFmt_(I.kgMes, 0) + ' kg', I.origen],
-['kg por cama ocupada y día', I.kgCamaDia == null ? 's/d' : lbFmt_(I.kgCamaDia, 2), 'Camas en uso del último mes'],
-['kg por consulta', I.conCamas ? 'No corresponde' : I.kgConsulta == null ? 's/d' : lbFmt_(I.kgConsulta, 3), I.conCamas ? 'Se usa el indicador por cama' : 'Consultas promedio por mes'],
+['Biopatogénicos por mes', I.cantMes == null ? 's/d' : lbFmt_(I.cantMes, 0) + ' ' + I.uni, I.origen],
+[I.uni + ' por cama ocupada y día', I.cantCamaDia == null ? 's/d' : lbFmt_(I.cantCamaDia, 2), 'Camas en uso del último mes'],
+[I.uni + ' por consulta', I.conCamas ? 'No corresponde' : I.cantConsulta == null ? 's/d' : lbFmt_(I.cantConsulta, 3), I.conCamas ? 'Se usa el indicador por cama' : 'Consultas promedio por mes'],
 ['Personal de limpieza capacitado (12 meses)', lbMay_(minus(I.capLimpieza)), 'Declarado'],
 ['Personal asistencial capacitado (12 meses)', lbMay_(minus(I.capAsist)), 'Declarado'],
 ['Accidentes cortopunzantes (12 meses)', lbMay_(minus(I.accidentes)) + (I.tasaAcc == null ? '' : ' · ' + lbFmt_(I.tasaAcc, 1) + ' cada 100 trabajadores'), I.trabajadores ? I.trabajadores + ' trabajadores declarados' : 'Declarado']], [190, 120, 160]);

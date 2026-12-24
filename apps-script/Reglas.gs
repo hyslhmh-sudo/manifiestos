@@ -20,14 +20,14 @@ function M_(i) { return GES.MODULOS[i - 1]; }   // se arma al usarse (Gestion.gs
 // [ID, módulo, regla, cómo se detecta, entra, prioridad, plazo, ¿Dirección?, acción, fuente, parámetros, activa, motor]
 function gregSemilla_() { return [
   ['RES-01', M_(1), 'Acopio de residuos biopatogénicos por encima del tiempo máximo de su categoría (generador grande o mediano)',
-    'Con los manifiestos de los últimos 12 meses calcula la categoría de cada sitio (promedio de kg por día de Y1; los dm³ se pasan a kg con 0,25 kg/dm³). Compara el tiempo máximo de acopio sin frío (grande: 48 h; mediano: 72 h) con la frecuencia del contrato (BASE COMÚN › SITIOS) y con los intervalos reales entre retiros de los últimos 90 días. Separa los intervalos que se explican por feriados nacionales (Impeesa no retira; BASE COMÚN › FERIADOS) de los que no. Un hallazgo por sitio. No aplica a los sitios con cámara fría.',
+    'Con los manifiestos de los últimos 12 meses toma los retiros de Y1 de cada sitio. La categoría la fija Higiene y Seguridad en PARAMETROS › categoria (24/12/2026: no se calcula en kg, porque no hay balanzas). Compara el tiempo máximo de acopio sin frío (grande: 48 h; mediano: 72 h) con la frecuencia del contrato (BASE COMÚN › SITIOS) y con los intervalos reales entre retiros de los últimos 90 días. Separa los intervalos que se explican por feriados nacionales (Impeesa no retira; BASE COMÚN › FERIADOS) de los que no. Un hallazgo por sitio. No aplica a los sitios con cámara fría.',
     'Directo', 'Actuar ya', 30, 'Sí', 'Ajustar la frecuencia de retiro del contrato al tiempo máximo de acopio, o instalar cámara fría (3 a 8 °C, con grupo electrógeno)',
     'Res. MSN 134/2016, punto 9.6.1 y Tabla N.º 4 (criterio técnico); Código Ambiental de Chubut, Ley XI N.º 35, art. 85 (24 h sin tratamiento adicional)',
-    'meses=12; dias=90; kg_dm3=0,25; veces=1; contar_feriados=Sí; camara_fria=; categoria=', 'Sí', 'Programada'],
-  ['RES-02', M_(1), 'Pequeño generador: acopio de más de 30 días o de más de 20 kg',
-    'Mismo cálculo que RES-01 para los sitios de menos de 10 kg por día: intervalo entre retiros de más de 30 días o un retiro de más de 20 kg.',
-    'Sugerido', 'Resolver rápido', 90, 'No', 'Acordar retiros más frecuentes para no superar 30 días ni 20 kg acopiados', 'Res. MSN 134/2016, punto 9.6.1 y Tabla N.º 4',
-    'meses=12; dias=90; kg_dm3=0,25; dias_max=30; kg_max=20', 'Sí', 'Programada'],
+    'meses=12; dias=90; veces=1; contar_feriados=Sí; camara_fria=; categoria=HMH:grande, HZT Central:grande, HSST:grande', 'Sí', 'Programada'],
+  ['RES-02', M_(1), 'Pequeño generador: acopio de más de 30 días',
+    'Sitios que no figuran como grande o mediano en RES-01 › PARAMETROS › categoria: intervalo entre retiros de más de 30 días. El límite de 20 kg de la norma no se controla: los residuos no se pesan (24/12/2026).',
+    'Sugerido', 'Resolver rápido', 90, 'No', 'Acordar retiros más frecuentes para no superar 30 días de acopio', 'Res. MSN 134/2016, punto 9.6.1 y Tabla N.º 4',
+    'meses=12; dias=90; dias_max=30', 'Sí', 'Programada'],
   ['RES-03', M_(1), 'Retiros sin certificado de tratamiento o disposición final',
     'Meses de los últimos 12 con retiros y sin certificado cargado en el libro general, salvo el mes anterior (todavía en plazo). Un hallazgo por establecimiento.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir a la empresa los certificados de tratamiento faltantes y cargarlos', 'Ley 24.051 y Dto. 831/93 (certificado de tratamiento y disposición final); contrato con la empresa', '', 'Sí', 'Programada'],
@@ -160,10 +160,10 @@ function gregDetectar_(RG, fresco) {
 
   // 1 · Residuos: categoría de generador y acopio (RES-01, RES-02)
   corre(['RES-01', 'RES-02'], 'Residuos (categoría y acopio)', () => {
-    const p = Object.assign({ meses: 12, dias: 90, kg_dm3: 0.25, veces: 1, dias_max: 30, kg_max: 20 }, (RG['RES-01'] || {}).p || {});
-    const p2 = Object.assign({ dias_max: 30, kg_max: 20 }, (RG['RES-02'] || {}).p || {});
+    const p = Object.assign({ meses: 12, dias: 90, veces: 1 }, (RG['RES-01'] || {}).p || {});
+    const p2 = Object.assign({ dias_max: 30 }, (RG['RES-02'] || {}).p || {});
     const frio = String(p.camara_fria || '').split(',').map(sinTildes_).filter(String);
-    const forz = {}; String(p.categoria || '').split(',').forEach(s => { const k = s.split(':'); if (k.length === 2) forz[sinTildes_(k[0])] = sinTildes_(k[1]); });
+    const forz = {}; String(p.categoria || 'HMH:grande, HZT Central:grande, HSST:grande').split(',').forEach(s => { const k = s.split(':'); if (k.length === 2) forz[sinTildes_(k[0])] = sinTildes_(k[1]); });
     const porNombre = {}; pEstablecimientos_().filas.forEach(f => { const c = limpio_(f.v[0]); if (c) porNombre[sinTildes_(f.v[1])] = c; });
     const frec = {}; try { pTabla_(pBC_().getSheetByName('SITIOS'), 7).forEach(r => frec[limpio_(r.v[0]) + '|' + sinTildes_(r.v[1])] = limpio_(r.v[6])); } catch (e) {}
     const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })(), desdeV = sumaD(hoy, -p.dias);
@@ -171,9 +171,9 @@ function gregDetectar_(RG, fresco) {
     if (n > 0) gm.getRange(6, 1, n, 11).getValues().forEach(r => {
       if (!/Y1/.test(String(r[7]))) return; const cod = porNombre[sinTildes_(r[0])]; if (!cod) return;
       const f = resFecha_(r[3]); if (!f || f < desde || f > hoy) return;
-      const uni = sinTildes_(r[10]), cant = Number(String(r[9]).replace(',', '.')) || 0, kg = /^kg/.test(uni) ? cant : cant * p.kg_dm3;
-      const sitio = limpio_(r[1]) || cod, k = cod + '|' + sitio, s = S[k] = S[k] || { cod: cod, sitio: sitio, kg: 0, primero: f, fechas: {} };
-      s.kg += kg; if (f < s.primero) s.primero = f; s.fechas[f] = (s.fechas[f] || 0) + kg;
+      // 24/12/2026 (Belén: no hay balanzas): solo cuentan las fechas de retiro. Los kg salen únicamente en la DDJJ, con su fórmula de conversión.
+      const sitio = limpio_(r[1]) || cod, k = cod + '|' + sitio, s = S[k] = S[k] || { cod: cod, sitio: sitio, fechas: {} };
+      s.fechas[f] = true;
     });
     // Intervalo máximo según el contrato (días entre retiros)
     const FER = gregFeriados_(), cuentaFer = !/^no/i.test(String(p.contar_feriados || 'Sí'));
@@ -187,11 +187,10 @@ function gregDetectar_(RG, fresco) {
       return { feriado: fer.length > 0 && g.d - fer.length <= lim, faltan: [], fer: fer }; };
     const contrato = fr => { const t = sinTildes_(fr); return !t || /^s\/d/.test(t) ? null : /diari/.test(t) ? (/sab/.test(t) ? 2 : /vier|lun a vie/.test(t) ? 3 : 1) : /3 dias/.test(t) ? 3 : /2 dias/.test(t) ? 4 : /seman/.test(t) ? 7 : /quinc/.test(t) ? 15 : /mensu/.test(t) ? 30 : null; };
     Object.keys(S).forEach(k => {
-      const s = S[k], F = Object.keys(s.fechas).sort(), periodo = Math.max(1, Math.min(dias(desde, hoy), dias(s.primero, hoy) + 1)), prov = dias(s.primero, hoy) + 1 < dias(desde, hoy) - 31;
-      const prom = s.kg / periodo, f0 = forz[sinTildes_(s.sitio)];
-      const cat = f0 ? (/grand/.test(f0) ? 'Grande' : /median/.test(f0) ? 'Mediano' : 'Pequeño') : prom > 50 ? 'Grande' : prom >= 10 ? 'Mediano' : 'Pequeño';
+      const s = S[k], F = Object.keys(s.fechas).sort(), f0 = forz[sinTildes_(s.sitio)] || '';
+      const cat = /grand/.test(f0) ? 'Grande' : /median/.test(f0) ? 'Mediano' : 'Pequeño';
       if (frio.indexOf(sinTildes_(s.sitio)) >= 0) return;
-      const fr = frec[s.cod + '|' + sinTildes_(s.sitio)] || '', ic = contrato(fr), catTxt = 'generador ' + cat.toLowerCase() + (f0 ? ' (corregido a mano)' : '') + ': promedio de ' + prom.toFixed(1).replace('.', ',') + ' kg por día de biopatogénicos (Y1)' + (prov ? ' con menos de 12 meses de datos (categoría provisoria)' : ' en los últimos ' + p.meses + ' meses');
+      const fr = frec[s.cod + '|' + sinTildes_(s.sitio)] || '', ic = contrato(fr), catTxt = 'generador ' + cat.toLowerCase();
       const gaps = []; F.filter(f => f >= sumaD(desdeV, -40)).forEach((f, i, A) => { if (i && f >= desdeV) gaps.push({ a: A[i - 1], b: f, d: dias(A[i - 1], f) }); });
       if (cat !== 'Pequeño') {
         const max = cat === 'Grande' ? 2 : 3, horas = max * 24, ds = diasSem(fr), lim = Math.max(max, ic || 0);
@@ -214,11 +213,10 @@ function gregDetectar_(RG, fresco) {
             : porFer.length && !sinExp.length ? 'Acordar con Impeesa un retiro en los fines de semana largos por feriado, o prever cámara fría (3 a 8 °C, con grupo electrógeno)' : sinExp.length && !porFer.length ? 'Reclamar a Impeesa, por la Secretaría de Salud, los retiros pactados que no hizo (o cargar los manifiestos que falten)' : '',
           ref: 'Manifiestos ' + txt(desde) + ' a ' + txt(hoy), origen: 'Regla automática' });
       } else {
-        const largos = gaps.filter(g => g.d > p2.dias_max), pesados = F.filter(f => f >= desdeV && s.fechas[f] > p2.kg_max);
-        if (!largos.length && !pesados.length) return;
+        const largos = gaps.filter(g => g.d > p2.dias_max);
+        if (!largos.length) return;
         push({ regla: 'RES-02', cod: s.cod, sitio: s.sitio, clave: 'REG|RES-02|' + s.cod + '|' + s.sitio,
-          desc: s.sitio + ': ' + catTxt + '.' + (largos.length ? ' ' + largos.length + ' intervalo(s) de más de ' + p2.dias_max + ' días entre retiros (el mayor, ' + largos.sort((a, b) => b.d - a.d)[0].d + ' días).' : '') +
-            (pesados.length ? ' ' + pesados.length + ' retiro(s) de más de ' + p2.kg_max + ' kg (el mayor, ' + Math.max.apply(null, pesados.map(f => s.fechas[f])).toFixed(0) + ' kg el ' + txt(pesados[0]) + ').' : ''),
+          desc: s.sitio + ': ' + catTxt + '.' + ' ' + largos.length + ' intervalo(s) de más de ' + p2.dias_max + ' días entre retiros (el mayor, ' + largos.sort((a, b) => b.d - a.d)[0].d + ' días).',
           ref: 'Manifiestos de los últimos ' + p.dias + ' días', origen: 'Regla automática' });
       }
     });
