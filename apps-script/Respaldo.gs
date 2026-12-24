@@ -136,7 +136,8 @@ function respLimpiar_() {
 }
 
 // Prueba de recuperación: abre las copias más nuevas como planilla de Google, las compara hoja por hoja con la original y borra lo que abrió.
-// Compara los valores que se ven. Una diferencia puede ser un cambio hecho después de la copia: por eso conviene correrla enseguida.
+// La copia abierta se pone en la zona horaria de la original: si no, todas las fechas parecen distintas aunque se vean iguales.
+// Separa las celdas cargadas a mano de las que se calculan con fórmula (pueden cambiar solas). También puede haber cambios hechos después de la copia: conviene correrla enseguida.
 function probarRespaldo() {
   const ids = [pBC_().getId(), PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID'), CFG.GENERAL, '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM', '1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI', '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0'];
   const F = [], it = respRaiz_().getFolders(); while (it.hasNext()) { const f = it.next(); if (/^\d{4}-\d{2}-\d{2}$/.test(f.getName()) && !f.isTrashed()) F.push(f); }
@@ -150,15 +151,17 @@ function probarRespaldo() {
       if (r.getResponseCode() !== 200) return a.getName() + ': NO SE PUDO ABRIR (' + r.getResponseCode() + ')';
       tmp = JSON.parse(r.getContentText()).id;
       const O = SpreadsheetApp.openById(id), C = SpreadsheetApp.openById(tmp); let hojas = 0, celdas = 0; const dif = [];
+      C.setSpreadsheetTimeZone(O.getSpreadsheetTimeZone()); SpreadsheetApp.flush();
       O.getSheets().forEach(s => {
         if (s.getName() === RESP.HOJA) return;   // cambia durante la misma copia
         const c = C.getSheetByName(s.getName()) || C.getSheetByName(s.getName().slice(0, 31)); if (!c) { dif.push(s.getName() + ': falta la hoja'); return; }
-        const nf = s.getLastRow(), nc = s.getLastColumn(); hojas++; if (!nf || !nc) return;
-        if (c.getMaxRows() < nf || c.getMaxColumns() < nc) { dif.push(s.getName() + ': más chica que la original'); return; }
-        const x = s.getRange(1, 1, nf, nc).getValues(), y = c.getRange(1, 1, nf, nc).getValues(); let d = 0, ej = '';
+        const nf0 = s.getLastRow(), nf = Math.min(nf0, c.getMaxRows()), nc = s.getLastColumn(); hojas++; if (!nf || !nc) return;
+        if (nf < nf0) dif.push(s.getName() + ': ' + (nf0 - nf) + ' filas menos que la original');
+        if (c.getMaxColumns() < nc) { dif.push(s.getName() + ': menos columnas que la original'); return; }
+        const x = s.getRange(1, 1, nf, nc).getValues(), y = c.getRange(1, 1, nf, nc).getValues(); let d = 0, calc = 0, ej = '', fo = null;
         const n = v => v instanceof Date ? Math.round(v.getTime() / 60000) : typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : String(v).replace(/\r/g, '').trim();
-        x.forEach((fila, i) => fila.forEach((v, j) => { celdas++; if (n(v) !== n(y[i][j])) { d++; if (!ej) ej = s.getRange(i + 1, j + 1).getA1Notation(); } }));
-        if (d) dif.push(s.getName() + ': ' + d + ' celdas distintas (primera, ' + ej + ')');
+        x.forEach((fila, i) => fila.forEach((v, j) => { celdas++; if (n(v) !== n(y[i][j])) { if (!fo) fo = s.getRange(1, 1, nf, nc).getFormulas(); if (fo[i][j]) { calc++; return; } d++; if (!ej) ej = s.getRange(i + 1, j + 1).getA1Notation() + ', ' + respTipo_(v) + ' → ' + respTipo_(y[i][j]); } }));
+        if (d || calc) dif.push(s.getName() + ': ' + (d ? d + ' cargadas distintas (primera, ' + ej + ')' : '') + (d && calc ? ' y ' : '') + (calc ? calc + ' calculadas' : ''));
       });
       return a.getName() + ': ' + hojas + ' hojas, ' + celdas + ' celdas, ' + (dif.length ? 'DIFERENCIAS → ' + dif.join(' | ') : 'todo igual');
     } catch (x) { return a.getName() + ': ERROR ' + x.message; }
@@ -166,3 +169,4 @@ function probarRespaldo() {
   });
   const t = carp.getName() + '\n' + out.join('\n'); Logger.log(t); return t;
 }
+const respTipo_ = v => v instanceof Date ? 'fecha' : v === '' ? 'vacía' : typeof v === 'number' ? 'número' : typeof v === 'boolean' ? 'casilla' : 'texto';
