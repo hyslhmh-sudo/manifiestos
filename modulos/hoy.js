@@ -1,14 +1,15 @@
 // ------------------------------------------------------------------ Portal simplificado (24/12/2026)
 // Belén: «QUIERO QUE REVISEMOS A FONDO MI PORTAL PARA MEJORAR SIMPLIFICAR, OPERATIVIZAR». Aprobó: inicio = lista corta de tareas, menú de 16 entradas,
 // solo HMH, HZT, HSST y sus CAPS a la vista, y pantallas unidas sin borrar datos.
-// Acá están: el menú (NAVM), las pestañas de cada módulo, «Hoy» (tareas), «Lugares» y «Más opciones».
+// Acá están: el menú (NAVM), las pestañas de cada módulo, «Hoy» (tareas), y «Lugares».
 // Las tareas salen de los mismos avisos que cuenta el mapa (tcHallazgos, modulos/tablero-control.js): cada aviso urgente o pronto cae en una sola tarea.
-// No cambia el Apps Script. Las pantallas que salieron del menú siguen andando: están en Ajustes › Más opciones.
+// No cambia el Apps Script. Las pantallas que salieron del menú siguen andando: están en «Mis herramientas» (modulos/herramientas.js).
 
 // ---- Menú: [ruta, ícono, nombre, pestañas [[ruta, nombre, subpestañas]], botones [[ruta o dirección, nombre]]]
 const NAVM = [
   ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar']]],
   ['#est', 'apartment', 'Lugares', []],
+  ['#herr', 'apps', 'Mis herramientas', []],
   ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación']], [['#resinf', 'Hacer informe']]],
   ['#agua', 'water_drop', 'Agua', [], [[() => AGUA_INF.tablero, 'Libro de agua']]],
   ['#plagas', 'pest_control', 'Plagas', [], [[() => API_URL + '?p=mipyv', 'Registro MIPyV']]],
@@ -23,11 +24,11 @@ const NAVM = [
   ['#ges', 'task_alt', 'Plan de acción', [['#ges', 'Acciones'], ['#ges/hallazgos', 'Hallazgos'], ['#ges/inversion', 'Inversión'], ['#mapa', 'Mapa e indicadores']]],
   ['#equipo', 'groups', 'Equipo HyS', [['#equipo', 'Tareas'], ['#plghs', 'Horas']]],
   ['#carteles', 'campaign', 'Carteles', []],
-  ['#accesos', 'settings', 'Ajustes', [['#accesos', 'Accesos'], ['#ges/reglas', 'Reglas'], ['#ges/alcance', 'Alcance'], ['#datos', 'Datos'], ['#libros', 'Planillas y carpetas'], ['#imprimir', 'Hojas para imprimir'], ['#mas', 'Más opciones']]]
+  ['#accesos', 'settings', 'Ajustes', [['#accesos', 'Accesos'], ['#ges/reglas', 'Reglas'], ['#ges/alcance', 'Alcance'], ['#datos', 'Datos']]]
 ];
 // Pantallas de detalle: se marcan en la pestaña de la que dependen
 const NAV_ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#plan': '#ges', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8rel': '#m8serv', '#m8plan': '#m8',
-  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#mas', '#aguadiag': '#mas', '#plgdiag': '#mas', '#m8libros': '#mas', '#incubic': '#mas', '#tablero': '#mas', '#ergo': '#mas', '#ergop': '#mas', '#ergomed': '#mas', '#acciones': '#mas' };
+  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#herr', '#aguadiag': '#herr', '#plgdiag': '#herr', '#m8libros': '#herr', '#incubic': '#herr', '#tablero': '#herr', '#ergo': '#herr', '#ergop': '#herr', '#ergomed': '#herr', '#acciones': '#herr', '#libros': '#herr', '#imprimir': '#herr' };
 
 // Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/hallazgos), después la ruta sin argumento
 function navDonde(activo) {
@@ -45,7 +46,7 @@ const navCuenta = r => { let n = 0;
   return n ? ' <span class="nvN">' + n + '</span>' : ''; };
 function navMenu(activo) {
   const d = navDonde(activo);
-  return NAVM.map((m, i) => (i === 2 ? '<div class="titu mod">Módulos</div>' : i === 12 ? '<div class="titu mod">Gestión</div>' : '') +
+  return NAVM.map(m => (m[0] === '#res' ? '<div class="titu mod">Módulos</div>' : m[0] === '#ges' ? '<div class="titu mod">Gestión</div>' : '') +
     '<a href="' + m[0] + '" class="' + (d.m === m ? 'on' : '') + '"' + (d.m === m ? ' aria-current="page"' : '') + '><span class="ms" aria-hidden="true">' + m[1] + '</span>' + m[2] + '</a>').join('');
 }
 function navTabs(activo) {
@@ -195,17 +196,4 @@ async function lugares() {
       '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (!x.ext ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
     '<p class="mu peq" style="margin:0">s/d: no hay ningún dato cargado de ese lugar. Los otros ' + (RES.filas.length - E.length) + ' establecimientos de la provincia siguen guardados: están en <a href="#est/provincia">la matriz provincial</a> y en Capacitaciones.</p>');
   document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod));
-}
-
-// ------------------------------------------------------------------ Más opciones: lo que salió del menú y los enlaces sueltos
-function masPantalla() {
-  const en = RES && RES.enlaces || {}, web = API_URL;
-  const f = (h, t, s, ext) => h ? '<a class="at" href="' + esc(h) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span><b>' + t + (ext ? ' ↗' : '') + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span></a>' : '';
-  marco('#mas', '<div class="cab"><div><h1>Más opciones</h1><span class="mu peq">Lo que salió del menú sigue guardado acá.</span></div></div><div class="tb3">' +
-    '<section class="card"><h2>Pantallas que salieron del menú</h2>' + f('#diag', 'Diagnóstico de residuos') + f('#aguadiag', 'Diagnóstico de agua') + f('#plgdiag', 'Diagnóstico de plagas') + f('#tablero', 'Problemáticas') + f('#m8libros', 'Libros para la red') + f('#incubic', 'Revisión de ubicaciones del HMH') + f('#ergo', 'Ergonomía') + f('#ergomed', 'Ergonomía · medidas') + f('#est/provincia', 'Matriz provincial', 'Todos los establecimientos') + '</section>' +
-    '<section class="card"><h2>Aplicaciones del equipo</h2>' + f(APP_URL, 'Mi establecimiento', '', 1) + f('https://hyslhmh-sudo.github.io/manifiestos/desvios/', 'Desvíos', 'Carga de los operarios de Star Union', 1) + f(web + '?p=mipyv', 'MIPyV', 'Registro de plagas', 1) + '</section>' +
-    '<section class="card"><h2>Planillas generales</h2>' + f(en.general, 'Libro general de residuos', '', 1) + f(en.baseComun, 'Base común', '', 1) + f(en.baseTrabajadores, 'Base de trabajadores', '', 1) + f(M8_LINKS.planilla, 'Planilla de infraestructura', '', 1) + f(M8_LINKS.campo, 'Listas de campo', '', 1) + f(CAP_LIBRO, 'Libro de capacitaciones', '', 1) + f(AGUA_INF.trelew, 'Informes de agua · red Trelew', '', 1) + f(AGUA_INF.rawson, 'Informes de agua · red Rawson', '', 1) +
-      f('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla de ergonomía', '', 1) + f('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)', '', 1) + '</section>' +
-    '<section class="card"><h2>Si GitHub no anda</h2>' + (RESPALDO ? '<p class="mu">Estás en el portal de respaldo.</p>' : f(web + '?p=portal', 'Portal de respaldo', '', 1)) + f(web + '?p=app', 'Mi establecimiento · respaldo', '', 1) + f(web + '?p=diagnostico', 'Referentes · respaldo', '', 1) + '</section></div>' +
-    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
 }
