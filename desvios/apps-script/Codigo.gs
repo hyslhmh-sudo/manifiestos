@@ -10,7 +10,7 @@
  *  - Recibe cada carga desde la página de GitHub (o desde la planilla).
  *  - Guarda las fotos en Drive (FOTOS / año-mes).
  *  - Agrega la fila en REGISTROS.
- *  - Manda un aviso inmediato a la secretaría HyS y, si CONFIG › AVISO_SUPERVISORES = Sí,
+ *  - Manda un aviso inmediato a Higiene y Seguridad (CONFIG › CORREO_AVISO, o el suplente entre dos fechas) y, si CONFIG › AVISO_SUPERVISORES = Sí,
  *    a los supervisores de Star Union (CORREO_SUPERVISOR), sin la evaluación de HyS (25/10/2026).
  *  - Entrega al portal la lista de registros (con clave de lectura).
  *
@@ -19,6 +19,8 @@
  */
 // 27/11/2026 (Belén): «detener todos los mails hasta nuevo aviso». Mientras PAUSA_CORREOS sea true no sale ningún correo
 // de este proyecto (queda anotado como «pausado»). Para volver a enviar: poner false, guardar e implementar nueva versión.
+// 24/12/2026 (Belén): única excepción, el aviso de cada desvío nuevo a Higiene y Seguridad. Se prende y se apaga en la planilla,
+// CONFIG › AVISO_DESVIOS (Sí / No). Los correos a los supervisores de Star Union siguen en pausa.
 var PAUSA_CORREOS = true;
 
 
@@ -244,7 +246,7 @@ function guardarCarga_(d) {
     lock.releaseLock();
   }
 
-  // 3.6 Aviso inmediato a la secretaría
+  // 3.6 Aviso inmediato a Higiene y Seguridad (o a quien la reemplaza)
   var estado = enviarAviso_(fila, urgente, cfg);
   // 3.7 Aviso inmediato a los supervisores de Star Union (Belén, 25/10/2026): CONFIG › CORREO_SUPERVISOR y AVISO_SUPERVISORES = Sí.
   //     Va sin la evaluación de HyS (gravedad según reglas y origen sugerido).
@@ -311,11 +313,45 @@ function guardarFoto_(f, id, n, cfg) {
 }
 
 // ---------------------------------------------------------------
-// 4. Aviso por correo a la secretaría HyS
+// 4. Aviso por correo a Higiene y Seguridad
 // ---------------------------------------------------------------
 
+// Fecha de CONFIG como aaaa-mm-dd: sirve escrita 16/01/2027 o con formato de fecha. Si no se entiende, devuelve ''.
+function fechaCfg_(v) {
+  v = String(v || '').trim();
+  var m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  var d = v && v !== 's/d' ? new Date(v) : null;
+  return d && !isNaN(d.getTime()) ? Utilities.formatDate(d, ZONA, 'yyyy-MM-dd') : '';
+}
+
+// 24/12/2026 (Belén): el aviso es para CORREO_AVISO. Entre SUPLENTE_DESDE y SUPLENTE_HASTA (los dos días incluidos)
+// va solo a SUPLENTE_CORREO. Si falta el correo o una fecha, sigue yendo a CORREO_AVISO.
+function destinoAviso_(cfg, hoy) {
+  hoy = hoy || Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd');
+  var sup = String(cfg.SUPLENTE_CORREO || '').trim(), desde = fechaCfg_(cfg.SUPLENTE_DESDE), hasta = fechaCfg_(cfg.SUPLENTE_HASTA);
+  return sup.indexOf('@') > 0 && desde && hasta && hoy >= desde && hoy <= hasta ? sup : cfg.CORREO_AVISO;
+}
+
+// Las fotos están en una carpeta privada: van adjuntas para que las vea quien recibe el aviso (hasta 15 MB en total).
+function fotosAdjuntas_(urls) {
+  var out = [], total = 0;
+  String(urls || '').split(', ').forEach(function (u, i) {
+    var m = u.match(/\/d\/([\w-]+)/);
+    if (!m) return;
+    try {
+      var b = DriveApp.getFileById(m[1]).getBlob(), n = b.getBytes().length;
+      if (total + n > 15 * 1024 * 1024) return;
+      total += n; out.push(b.setName('Foto ' + (i + 1) + '.jpg'));
+    } catch (e) {}
+  });
+  return out;
+}
+
 function enviarAviso_(f, urgente, cfg, empresa) {
-  var para = empresa ? cfg.CORREO_SUPERVISOR : cfg.CORREO_AVISO;   // empresa = copia para los supervisores de Star Union
+  if (empresa && typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) return 'No · correos pausados';
+  if (!empresa && cfg.AVISO_DESVIOS !== 'Sí') return 'No · aviso apagado en CONFIG';
+  var para = empresa ? cfg.CORREO_SUPERVISOR : destinoAviso_(cfg);   // empresa = copia para los supervisores de Star Union
   if (!para || para === 's/d') return 'Sin correo configurado';
   var asunto = (urgente ? 'URGENTE · ' : '') + 'Desvío en residuos ' + f.ID + ' · ' +
     f.SERVICIO + ' · ' + f.HORA + ' h';
@@ -356,7 +392,7 @@ function enviarAviso_(f, urgente, cfg, empresa) {
   var texto = filas.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
   var opciones = { htmlBody: html, name: 'Higiene y Seguridad Laboral · HMH' };
   if (cfg.REMITENTE && cfg.REMITENTE !== 's/d') opciones.from = cfg.REMITENTE;
-  if (typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) return 'No · correos pausados';
+  if (!empresa) { var fotos = fotosAdjuntas_(f.FOTOS); if (fotos.length) opciones.attachments = fotos; }
   try {
     GmailApp.sendEmail(para, asunto, texto, opciones);
     return 'Sí · ' + Utilities.formatDate(new Date(), ZONA, 'dd/MM HH:mm');
@@ -482,7 +518,7 @@ function ayudaUsuarios() {
     'si no había lugar en ningún contenedor, el problema es la falta de contenedores, no la práctica.\n' +
     '• En «Segregación incorrecta» y «Bolsa incorrecta» la página recuerda que todo lo que sale de un aislamiento por enfermedad infectocontagiosa, ' +
     'incluida la comida, es biopatogénico (bolsa roja), y pregunta si venía de un aislamiento (columna AISLAMIENTO). En el aislamiento inverso o protector se separa como siempre.\n' +
-    '• Cada carga manda un aviso al correo de la secretaría HyS.',
+    '• Cada carga manda un aviso por correo a Higiene y Seguridad.',
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
@@ -494,6 +530,7 @@ function ayudaAdmin() {
     '• TIPOS_DESVIO: la columna PREGUNTA_CAUSA «Sí» hace que la página pregunte por qué pasó (p. ej. contenedor lleno).\n' +
     '• TIPOS_DESVIO: la columna AVISO_AISLAMIENTO «Sí» muestra el aviso de aislamiento y la pregunta «¿Venía de una habitación con aislamiento?».\n' +
     '• CAUSAS: las respuestas posibles y el origen que sugiere cada una (se pueden agregar o desactivar con ACTIVO «No»).\n' +
+    '• CONFIG › AVISO_DESVIOS «Sí»: cada desvío nuevo llega a CORREO_AVISO. Entre SUPLENTE_DESDE y SUPLENTE_HASTA llega solo a SUPLENTE_CORREO, y después vuelve solo.\n' +
     '• CONFIG: correo de aviso, remitente, horarios de turno, clave del portal.\n' +
     '• Columnas grises de REGISTROS (ORIGEN_HYS a FECHA_REVISION): revisión de HyS.\n' +
     '• Si se cambia el código, volver a implementar la aplicación web (Implementar > Administrar implementaciones > Editar > Versión nueva).',
@@ -508,7 +545,7 @@ function probarAviso() {
     TIPO_RESIDUO: '-', TIPOS_DESVIO: '-', DESCRIPCION: 'Mensaje de prueba del registro de desvíos.',
     GRAVEDAD_INFORMANTE: '-', LESION: 'No', DETALLE_LESION: '', REITERADO: '-', ORIGEN_SUGERIDO: '-', FOTOS: 'Sin foto' };
   var r = enviarAviso_(f, false, cfg);
-  SpreadsheetApp.getUi().alert('Resultado del envío de prueba: ' + r);
+  SpreadsheetApp.getUi().alert('Resultado del envío de prueba a ' + destinoAviso_(cfg) + ': ' + r);
 }
 
 function recalcularReiterados() {
