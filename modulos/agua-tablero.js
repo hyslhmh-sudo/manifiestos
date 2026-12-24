@@ -2,7 +2,8 @@
 // Responde, en este orden: dónde se puede tomar el agua, qué hay que hacer ahora y, lugar por lugar, por qué y con qué pasos.
 // «Vencido» no es «no apta»: con el análisis vencido no se sabe cómo está el agua. Por eso hay tres respuestas: sí, no y no se sabe.
 // Lee TB.lab (Tablero.gs › AguaLab.gs, del libro de agua). Solo escribe los pedidos al DPSB (aglPedir y aglGuardar, en agua-plagas.js).
-const AGT = { red: '', filas: {}, grupos: { no: true }, extra: false, pedViejos: false, lugar: '' };
+// 24/12/2026 (Belén: «tiene que estar por ciudad»): se ve una ciudad por vez, Trelew o Rawson, y nunca se suman. El HMH es de Trelew.
+const AGT = { red: LS.get('agRed', '') === 'Rawson' ? 'Rawson' : 'Trelew', filas: {}, grupos: { no: true }, extra: false, pedViejos: false, lugar: '' };
 const AGT_G = [['no', 'No se puede tomar', 'er', 'No apta'], ['ns', 'No se sabe: falta un análisis al día', 'wa', 'No se sabe'], ['si', 'Se puede tomar', 'ok', 'Apta']];
 const agIso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '');
 const agF = v => agIso(v) ? fechaTxt(v) : 's/d';
@@ -40,7 +41,8 @@ function agPorque(x) {
 }
 function agEstilos() {
   capTbEstilos(); if ($('agtCss')) return; const s = document.createElement('style'); s.id = 'agtCss';
-  s.textContent = '.agK{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.agK button{font:inherit;text-align:left;cursor:pointer;background:#fff;color:inherit;border:1px solid var(--ln);border-top:5px solid var(--c);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start}.agK button:hover b{text-decoration:underline}.agK span{display:block;font-weight:700;font-size:15px}.agK b{display:block;font-size:30px;line-height:1.2;color:var(--az)}.agK b small{font-size:15px;font-weight:400;color:var(--mu)}.agK em{display:block;font-style:normal;color:var(--mu);font-size:13.5px;line-height:1.4}' +
+  s.textContent = '.agC{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.agC button{font:inherit;text-align:left;cursor:pointer;background:#fff;color:inherit;border:2px solid var(--ln);border-radius:12px;padding:12px 16px}.agC button.on{background:var(--az);border-color:var(--az);color:#fff}.agC b{display:block;font-size:19px}.agC span{font-size:13.5px;opacity:.9}.agC em{font-style:normal;font-weight:700}' +
+    '.agK{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.agK button{font:inherit;text-align:left;cursor:pointer;background:#fff;color:inherit;border:1px solid var(--ln);border-top:5px solid var(--c);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start}.agK button:hover b{text-decoration:underline}.agK span{display:block;font-weight:700;font-size:15px}.agK b{display:block;font-size:30px;line-height:1.2;color:var(--az)}.agK b small{font-size:15px;font-weight:400;color:var(--mu)}.agK em{display:block;font-style:normal;color:var(--mu);font-size:13.5px;line-height:1.4}' +
     '.agR{border-top:1px solid #EEF2F4}.agR>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.2fr) 110px minmax(0,1.5fr);gap:4px 18px;align-items:center;padding:11px 2px;font-size:14.5px}.agR>summary::-webkit-details-marker{display:none}.agR>summary b{color:var(--az)}.agR>summary:hover b{text-decoration:underline}.agR small{display:block;color:var(--mu);font-size:13px}.agX{background:var(--bg);border-radius:10px;padding:14px 16px;margin:0 0 12px;font-size:14.5px}.agX>p{margin:0 0 10px}.agX ol{margin:0 0 12px;padding-left:20px}.agX li{margin:5px 0}.agX .hecho{color:var(--mu)}.agX details.plg>summary{font-size:14.5px;padding:10px 2px}.agM{display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 0;border-top:1px solid #E3EAED;font-size:14px}.agM b{min-width:150px}' +
     '#agPed{display:flex;flex-direction:column;gap:12px}#agPed .aviso{margin:0}.agP{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.agP label.f{margin:0;min-width:0;flex:0 1 340px}.agP input.c,.agP select.c{width:100%}.agP label.f:has(input){flex-basis:200px}.agP>.peq{align-self:center}.agM button.link{margin-left:auto;background:none;border:0;padding:4px;font:inherit;color:var(--mu);text-decoration:underline;cursor:pointer}#agPed .agM>b{flex:0 1 300px}' +
     '@media(max-width:640px){.agP label.f,.agP label.f:has(input){flex:1 1 100%}.agP .btn{width:100%}#agPed .agM>b{flex-basis:100%}.agK{grid-template-columns:minmax(0,1fr);gap:8px}.agK button{padding:11px 14px}.agR>summary{grid-template-columns:minmax(0,1fr) auto}.agR>summary>span:last-child{grid-column:1/-1}.agX{padding:12px}}';
@@ -70,12 +72,11 @@ function agPedFila(x, p, conLugar) {
 const agTipos = t => [['parcial', 'De 6 meses (solo bacteriológico)'], ['completo', 'Completo (también físico-químico)']].map(o => '<option value="' + o[0] + '"' + (o[0] === t ? ' selected' : '') + '>' + o[1] + '</option>').join('');
 // Tarjeta «Pedidos al DPSB»: pedir para cualquier lugar, guardar un pedido ya hecho y ver qué se espera
 function agPedidos() {
-  const c = $('agPed'); if (!c) return; const L = agLugares(), T = [];
+  const c = $('agPed'); if (!c) return; const L = agLugares().filter(x => x.red === AGT.red), T = [];
   L.forEach(x => (x.pedidos || []).forEach(p => T.push([x, p]))); T.sort((a, b) => a[1].fecha < b[1].fecha ? 1 : a[1].fecha > b[1].fecha ? -1 : 0);
   const E = T.filter(z => agEspera(z[0], z[1])), V = T.filter(z => !agEspera(z[0], z[1])), x = L.find(y => y.lugar === AGT.lugar), pend = x && (x.pedidos || []).find(p => agEspera(x, p)), pl = x && aguaPaso(x);
-  const op = (t, A) => A.length ? '<optgroup label="' + t + '">' + A.map(y => '<option' + (y === x ? ' selected' : '') + '>' + esc(y.lugar) + '</option>').join('') + '</optgroup>' : '';
-  c.innerHTML = '<h2 style="margin:0">Pedidos de análisis al DPSB</h2>' +
-    '<div class="agP"><label class="f">Lugar<select class="c" id="agPl"><option value="">Elegí un lugar</option>' + op('Red Trelew', L.filter(y => y.red === 'Trelew')) + op('Red Rawson', L.filter(y => y.red === 'Rawson')) + '</select></label>' +
+  c.innerHTML = '<h2 style="margin:0">Pedidos de análisis al DPSB · ' + AGT.red + '</h2>' +
+    '<div class="agP"><label class="f">Lugar<select class="c" id="agPl"><option value="">Elegí un lugar</option>' + L.map(y => '<option' + (y === x ? ' selected' : '') + '>' + esc(y.lugar) + '</option>').join('') + '</select></label>' +
     (x ? '<label class="f">Análisis<select class="c" id="agPt">' + agTipos(aglTipo(x)) + '</select></label>' : '') + '</div>' +
     (x ? (pend ? '<div class="aviso">Ya hay un pedido del ' + fechaTxt(pend.fecha) + ' en espera.</div>' : pl.comp && pl.k !== 'pedir' ? '<div class="aviso">Para el completo, primero hay que limpiar los tanques: sin la limpieza el DPSB no toma la muestra.</div>' : '') +
       '<div class="agP"><button type="button" class="btn pri" id="agPa">' + (pend ? 'Volver a abrir el formulario' : 'Pedir el análisis') + ' ↗</button><span class="mu peq">' + (pend ? 'La fecha guardada no cambia.' : 'Abre el formulario del DPSB con los datos puestos y guarda la fecha de hoy.') + '</span></div>' +
@@ -112,17 +113,17 @@ function agDetalle(x) {
 }
 function agFila(x) {
   const g = AGT_G.find(z => z[0] === aguaResp(x)), p = agPasoTxt(x), ab = AGT.filas[x.lugar];
-  return '<details class="agR" data-agl="' + esc(x.lugar) + '"' + (ab ? ' open' : '') + '><summary><span><b>' + esc(x.lugar) + '</b><small>Red ' + esc(x.red) + (agIso(x.ultimo) ? ' · último análisis ' + fechaTxt(x.ultimo) : ' · sin análisis') + '</small></span><span><span class="chip ' + g[2] + '">' + g[3] + '</span></span><span>' + esc(p[0]) + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</span></summary><div class="agX">' + (ab ? agDetalle(x) : '') + '</div></details>';
+  return '<details class="agR" data-agl="' + esc(x.lugar) + '"' + (ab ? ' open' : '') + '><summary><span><b>' + esc(x.lugar) + '</b><small>' + (agIso(x.ultimo) ? 'Último análisis ' + fechaTxt(x.ultimo) : 'Sin análisis') + '</small></span><span><span class="chip ' + g[2] + '">' + g[3] + '</span></span><span>' + esc(p[0]) + (p[1] ? '<small>' + esc(p[1]) + '</small>' : '') + '</span></summary><div class="agX">' + (ab ? agDetalle(x) : '') + '</div></details>';
 }
 function agLista() {
-  const c = $('agLug'); if (!c) return; const L = agLugares().filter(x => !AGT.red || x.red === AGT.red);
-  c.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:6px"><div><h2 style="margin:0">Cada lugar</h2><span class="mu peq">Tocá un lugar para ver por qué y qué pasos siguen.</span></div><div class="cpn">' + [['', 'Todos'], ['Trelew', 'Red Trelew'], ['Rawson', 'Red Rawson']].map(r => '<button type="button" class="fchip' + (AGT.red === r[0] ? ' on' : '') + '" aria-pressed="' + (AGT.red === r[0]) + '" data-agr="' + r[0] + '">' + r[1] + '</button>').join('') + '</div></div>' +
+  const c = $('agLug'); if (!c) return; const L = agLugares().filter(x => x.red === AGT.red);
+  c.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:6px"><div><h2 style="margin:0">Cada lugar · ' + AGT.red + '</h2><span class="mu peq">Tocá un lugar para ver por qué y qué pasos siguen.</span></div></div>' +
     AGT_G.map(g => { const V = L.filter(x => aguaResp(x) === g[0]); return V.length ? '<details class="plg" data-agg="' + g[0] + '"' + (AGT.grupos[g[0]] ? ' open' : '') + '><summary>' + g[1] + ' <span class="mu">(' + V.length + ')</span></summary><div>' + V.map(agFila).join('') + '</div></details>' : ''; }).join('');
-  c.querySelectorAll('[data-agr]').forEach(b => b.onclick = () => { AGT.red = b.dataset.agr; agLista(); });
   c.querySelectorAll('details[data-agg]').forEach(d => d.ontoggle = () => { AGT.grupos[d.dataset.agg] = d.open; });
   c.querySelectorAll('details[data-agl]').forEach(d => d.ontoggle = () => { AGT.filas[d.dataset.agl] = d.open; const z = d.lastElementChild; if (d.open && !z.innerHTML) z.innerHTML = agDetalle(AGL.lab.find(x => x.lugar === d.dataset.agl)); });
 }
 const aguaRuta = x => '#agua/' + encodeURIComponent(x.lugar);
+const agCiudad = r => { if (AGT.red !== r) AGT.lugar = ''; AGT.red = r; LS.set('agRed', r); };
 async function agua(fresco) {
   const R = '#agua', aca = () => location.hash.split('/')[0] === R && $('ov').hidden;
   if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } else { cargando(R, 'Leyendo establecimientos…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } } }
@@ -130,26 +131,30 @@ async function agua(fresco) {
   if (!TB || TB.vacio || fresco === true) { cargando(R, 'Leyendo el libro de agua…'); try { tbDetras.t = Date.now(); const n = await api('p_tablero', { fresco: fresco === true }, 240000); if (n && n.ok !== false) { TB = n; LS.set('tab', TB); } } catch (e) { if (!TB || TB.vacio) return; } }
   if (!aca()) return;
   agEstilos(); AGL.lab = Array.isArray(TB.lab) ? TB.lab : [];
-  const L = agLugares(), de = r => L.filter(x => aguaResp(x) === r), no = de('no'), ns = de('ns'), nunca = ns.filter(x => !agIso(x.ultimo)).length, sc = ns.filter(x => agIso(x.ultimo) && x.sinConclusion > 0).length, viejo = ns.length - nunca - sc;
+  // #agua/<lugar>: desde Hoy se llega directo al lugar, en su ciudad. #agua/Trelew y #agua/Rawson abren esa ciudad.
+  const W = agLugares(), q = decodeURIComponent(location.hash.split('/').slice(1).join('/') || ''), y = q && W.find(x => x.lugar === q), nuevo = agua.visto !== location.hash;
+  if (nuevo && (y || /^(Trelew|Rawson)$/.test(q))) agCiudad(y ? y.red : q);
+  const L = W.filter(x => x.red === AGT.red), de = r => L.filter(x => aguaResp(x) === r), no = de('no'), ns = de('ns'), nunca = ns.filter(x => !agIso(x.ultimo)).length, sc = ns.filter(x => agIso(x.ultimo) && x.sinConclusion > 0).length, viejo = ns.length - nunca - sc;
   // Los datos nuevos que llegan por detrás no cierran lo que está abierto ni mueven la pantalla
-  const refrescar = () => { if (aca()) { const y = window.scrollY; agua(); window.scrollTo(0, y); } }, X = hoyDelModulo('2', location.hash, refrescar);
+  const refrescar = () => { if (aca()) { const y = window.scrollY; agua(); window.scrollTo(0, y); } }, X = hoyDelModulo(x => (x.eje === '2' || String(x.mod || '').split(' ')[0] === '2') && hoyRed(hoyCod(x)) === AGT.red[0], location.hash, refrescar);
+  const ciudad = r => { const V = W.filter(x => x.red === r), n = z => V.filter(x => aguaResp(x) === z).length; return '<button type="button" class="' + (AGT.red === r ? 'on' : '') + '" aria-pressed="' + (AGT.red === r) + '" data-agr="' + r + '"><b>' + r + '</b><span>' + (r === 'Trelew' ? 'HMH, HZT y sus CAPS' : 'HSST y sus CAPS') + ' · ' + hoyPl(V.length, 'lugar', 'lugares') + (n('no') ? ' · <em>' + n('no') + ' no apta</em>' : '') + '</span></button>'; };
   const b = (u, t) => '<a class="btn sec" href="' + u + '" target="_blank" rel="noopener">' + t + ' ↗</a>', k = (g, c, t, n, d) => '<button type="button" style="--c:' + c + '" data-agk="' + g + '"><span>' + t + '</span><b>' + n + ' <small>' + (n === 1 ? 'lugar' : 'lugares') + '</small></b><em>' + d + '</em></button>';
   marco(R, '<div class="cab"><div><h1>Agua</h1></div><div class="filtros">' + b(AGUA_INF.subir, 'Subir un informe') + '<button class="btn sec" id="agAct">Actualizar</button></div></div>' +
-    (!L.length || TB.labError ? '<div class="aviso error">No se pudo leer el libro de agua' + (TB.labError ? ': ' + esc(TB.labError) : '') + '. Tocá «Actualizar». Mientras tanto, los análisis están en el <a href="' + AGUA_INF.tablero + '" target="_blank" rel="noopener">libro ↗</a>.</div>' : '') +
-    (L.length ? '<section style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">¿Dónde se puede tomar el agua?</h2><div class="agK">' +
+    (W.length ? '<div class="agC" role="group" aria-label="Ciudad">' + ciudad('Trelew') + ciudad('Rawson') + '</div>' : '') +
+    (!W.length || TB.labError ? '<div class="aviso error">No se pudo leer el libro de agua' + (TB.labError ? ': ' + esc(TB.labError) : '') + '. Tocá «Actualizar». Mientras tanto, los análisis están en el <a href="' + AGUA_INF.tablero + '" target="_blank" rel="noopener">libro ↗</a>.</div>' : '') +
+    (L.length ? '<section style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">¿Dónde se puede tomar el agua en ' + AGT.red + '?</h2><div class="agK">' +
       k('no', 'var(--er)', 'No', no.length, no.length ? no.map(x => esc(x.lugar) + (agMal(x).length ? ': dio mal en ' + esc(hoyLista(agMal(x).map(m => m.toLowerCase()), 3)) : '')).join('. ') + '.' : 'Ningún análisis dio no apta.') +
       k('ns', '#C98A1B', 'No se sabe', ns.length, [viejo ? hoyPl(viejo, 'tiene', 'tienen') + ' el análisis vencido' : '', nunca ? hoyPl(nunca, 'nunca tuvo', 'nunca tuvieron') + ' análisis' : '', sc ? hoyPl(sc, 'quedó', 'quedaron') + ' sin conclusión' : ''].filter(Boolean).join(', ') + (ns.length ? '. No quiere decir que el agua esté mal.' : 'Todos tienen el análisis al día.')) +
       k('si', '#2E7D4F', 'Sí', de('si').length, 'El análisis está al día y dio apta.') + '</div></section>' : '') + '<div id="agHacer">' + X.html + '</div>' + (L.length ? '<section class="card" id="agPed"></section><section class="card" id="agLug"></section>' : '') +
     '<section class="card" style="padding:0"><details class="ctD" id="agMas"' + (AGT.extra ? ' open' : '') + '><summary>Formularios, carpetas y reglas</summary><div>' +
-      '<div class="cpn">' + b(AGUA_INF.dpsb, 'Formulario del DPSB en blanco') + b('https://hyslhmh-sudo.github.io/manifiestos/mipyv/F-AGU-01-T.pdf', 'F-AGU-01 · Limpieza de tanques') + b(AGUA_INF.trelew, 'Informes red Trelew') + b(AGUA_INF.rawson, 'Informes red Rawson') + b(AGUA_INF.normativa, 'Normativa y POE del DPSB') + b(AGUA_INF.tablero, 'Libro de agua') + '<a class="btn sec" href="#modelos" id="invModelo">Modelo para relevar tanques</a><a class="btn sec" href="#edif">Relevamiento de edificios</a></div>' +
+      '<div class="cpn">' + b(AGUA_INF.dpsb, 'Formulario del DPSB en blanco') + b('https://hyslhmh-sudo.github.io/manifiestos/mipyv/F-AGU-01-T.pdf', 'F-AGU-01 · Limpieza de tanques') + (AGT.red === 'Rawson' ? b(AGUA_INF.rawson, 'Informes red Rawson') : b(AGUA_INF.trelew, 'Informes red Trelew')) + b(AGUA_INF.normativa, 'Normativa y POE del DPSB') + b(AGUA_INF.tablero, 'Libro de agua') + '<a class="btn sec" href="#modelos" id="invModelo">Modelo para relevar tanques</a><a class="btn sec" href="#edif">Relevamiento de edificios</a></div>' +
       '<div><h3>Cada cuánto</h3><p style="margin:0">Cada 6 meses, análisis bacteriológico. Una vez por año, el completo (también físico-químico), con los tanques limpios. Si da no apta: limpiar y analizar de nuevo en 15 días hábiles. Dto. 351/79, art. 57, y POE del DPSB.</p></div>' +
       '<div><h3>Quién hace qué</h3><p style="margin:0">HyS: limpieza de tanques, pedido al DPSB y seguimiento. El establecimiento: dar acceso el día de la muestra y hacer las reparaciones.</p></div>' +
       '<div><h3>Si el formulario del DPSB aparece vacío</h3><p style="margin:0">Es un borrador viejo que guardó Google. Abajo de todo tocá «Borrar formulario» y volvé a tocar «Pedir el análisis». Revisalo antes de enviarlo.</p></div></div></details></section>');
   X.enlazar(); agPedidos(); agLista(); $('agPed') && [$('agPed'), $('agLug')].forEach(z => z.addEventListener('click', e => { const q = e.target.closest('[data-agz]'); if (q) agQuitar(q); })); $('agAct').onclick = () => agua(true); $('agMas').ontoggle = e => { AGT.extra = e.target.open; }; $('invModelo').onclick = () => { MOD.tipo = 'INVENTARIO_AGUA'; };
   const abrir = g => { AGT.grupos[g] = true; agLista(); };
-  document.querySelectorAll('[data-agk]').forEach(z => z.onclick = () => { AGT.red = ''; abrir(z.dataset.agk); const d = document.querySelector('[data-agg="' + z.dataset.agk + '"]'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-  // #agua/<lugar>: desde Hoy se llega directo al lugar
-  const q = decodeURIComponent(location.hash.split('/').slice(1).join('/') || ''), y = q && L.find(x => x.lugar === q);
-  if (y && agua.visto !== location.hash) { AGT.red = ''; AGT.filas[q] = true; abrir(aguaResp(y)); const d = Array.from(document.querySelectorAll('[data-agl]')).find(z => z.dataset.agl === q); if (d) d.scrollIntoView({ block: 'center' }); }
+  document.querySelectorAll('[data-agk]').forEach(z => z.onclick = () => { abrir(z.dataset.agk); const d = document.querySelector('[data-agg="' + z.dataset.agk + '"]'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  document.querySelectorAll('[data-agr]').forEach(z => z.onclick = () => { agCiudad(z.dataset.agr); agua(); });
+  if (y && nuevo) { AGT.filas[q] = true; abrir(aguaResp(y)); const d = Array.from(document.querySelectorAll('[data-agl]')).find(z => z.dataset.agl === q); if (d) d.scrollIntoView({ block: 'center' }); }
   agua.visto = location.hash;
 }

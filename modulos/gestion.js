@@ -243,18 +243,18 @@ const GES_MOD_RUTA = { '#res': '1 · Residuos', '#agua': '2 · Agua', '#plagas':
 let GES_T = 0;
 async function gesInyectar(activo) {
   const base = String(activo || '').split('/')[0]; if (!(base in GES_MOD_RUTA)) return;
-  const h0 = location.hash, partes = h0.replace(/^#/, '').split('/'), cod = partes[1] ? decodeURIComponent(partes[1]) : '', mod = GES_MOD_RUTA[base];
+  const h0 = location.hash, partes = h0.replace(/^#/, '').split('/'), cod = partes[1] && base !== '#agua' ? decodeURIComponent(partes[1]) : '', mod = GES_MOD_RUTA[base];
   if (base === '#ficha' && !cod) return;
   const m = $('main'); if (!m || m.querySelector('.cargando')) return;
   if (!GESD || Date.now() - GES_T > 300000) { try { const r = await api('p_ges_datos', {}, 180000); if (r && r.ok) { GESD = r; GES_T = Date.now(); } } catch (e) { return; } }
   if (!GESD || !GESD.ok || location.hash !== h0) return;
   const mm = $('main'); if (!mm || mm.querySelector('#gesCaja')) return;
-  const L = GESD.acciones.filter(a => a.abierta && (!mod || a.MODULO === mod) && (!cod || a.ESTABLECIMIENTO === cod))
+  const L = GESD.acciones.filter(a => a.abierta && (!mod || a.MODULO === mod) && (!cod || a.ESTABLECIMIENTO === cod) && (base !== '#agua' || typeof AGT === 'undefined' || hoyRed(a.ESTABLECIMIENTO) === AGT.red[0]))
     .sort((a, b) => (b.vencida - a.vencida) || String(a.FECHA_LIMITE || '9999').localeCompare(String(b.FECHA_LIMITE || '9999')));
   const venc = L.filter(a => a.vencida).length, ver = L.filter(a => a.verificar).length;
   const caja = document.createElement('section'); caja.className = 'card'; caja.id = 'gesCaja'; caja.style.marginTop = '14px';
   caja.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="margin:0;font-size:16px">Acciones abiertas · plan de acción</h2><a href="#ges" id="gesCajaIr" class="peq" style="font-weight:700">Ver en el plan</a></div>' +
-    '<span class="mu peq">' + (mod ? esc(mod) : esc(gesNom(cod))) + (cod && mod ? ' · ' + esc(gesNom(cod)) : '') + ' · ' + L.length + ' abierta(s)' + (venc ? ' · <b style="color:#B4361F">' + venc + ' vencida(s)</b>' : '') + (ver ? ' · ' + ver + ' a verificar' : '') + '</span>' +
+    '<span class="mu peq">' + (mod ? esc(mod) : esc(gesNom(cod))) + (cod && mod ? ' · ' + esc(gesNom(cod)) : '') + (base === '#agua' && typeof AGT !== 'undefined' ? ' · ' + AGT.red : '') + ' · ' + L.length + ' abierta(s)' + (venc ? ' · <b style="color:#B4361F">' + venc + ' vencida(s)</b>' : '') + (ver ? ' · ' + ver + ' a verificar' : '') + '</span>' +
     (L.length ? '<div style="display:flex;flex-direction:column;margin-top:8px">' + L.slice(0, 6).map(a => '<a class="at" href="#ges" data-gca="' + esc(a.ID) + '">' + gesTag(a) + '<span><b>' + esc(a.ACCION) + '</b><small>' + esc((cod ? a.MODULO : a.ESTABLECIMIENTO) + (a.RESPONSABLE ? ' · ' + a.RESPONSABLE : ' · sin responsable') + ' · ' + fechaTxt(a.FECHA_LIMITE)) + '</small></span></a>').join('') + '</div>' + (L.length > 6 ? '<span class="mu peq">Y ' + (L.length - 6) + ' más.</span>' : '')
       : '<div class="mu peq" style="margin-top:6px">No hay acciones abiertas.</div>');
   mm.appendChild(caja);

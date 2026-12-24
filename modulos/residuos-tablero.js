@@ -31,13 +31,14 @@ function resAnualHtml(E) {
   const anio = anios.indexOf(RESF.anio) >= 0 ? RESF.anio : anios[0], hoy = REST.hoy, enCurso = anio === hoy.slice(0, 4);
   const L = E.filter(e => e.anual && e.anual[anio]).map(e => ({ e: e, A: e.anual[anio] })).sort((a, b) => b.A.y1 - a.A.y1);
   const u1 = L.map(x => x.e.unidadY1).find(Boolean) || 'dm³', u3 = L.map(x => x.e.unidadY3).find(Boolean) || u1;
-  const tot = L.reduce((a, x) => ({ y1: a.y1 + x.A.y1, y3: a.y3 + x.A.y3, ret: a.ret + x.A.ret }), { y1: 0, y3: 0, ret: 0 });
+  // 24/12/2026 (Belén: «tiene que estar por ciudad»): Trelew (HMH y HZT) y Rawson (HSST) no se suman
+  const suma = l => l.reduce((a, x) => ({ y1: a.y1 + x.A.y1, y3: a.y3 + x.A.y3, ret: a.ret + x.A.ret }), { y1: 0, y3: 0, ret: 0 }), ciu = [['T', 'Trelew'], ['R', 'Rawson']].map(c => ({ n: c[1], l: L.filter(x => hoyRed(x.e.cod) === c[0]) })).filter(c => c.l.length);
   const pct = (v, t) => t ? '<br><span class="mu peq">' + Math.round(100 * v / t) + ' %</span>' : '';
   const cant = (v, u) => '<span style="white-space:nowrap">' + resNum(v) + ' ' + esc(u) + '</span>';
   // TIPO de BASE COMÚN › SITIOS: «Edificio» = el hospital; «Dispositivo» = dependencia (consultorios, PROSATE…); «CAPS»
   const sitioNom = (e, s) => { let t = s.tipo; if (/edificio/i.test(t)) t = 'Hospital'; else if (/dispositivo/i.test(t)) t = 'Dependencia';
     else if (!t) t = s.sitio === e.cod || /central/i.test(s.sitio) ? 'Hospital' : /^caps/i.test(s.sitio) ? 'CAPS' : 's/d'; return { t: t, o: RES_TIPO_ORDEN(t) }; };
-  const filas = L.map(x => { const e = x.e, A = x.A, ab = !!RESF.abiertos[e.cod];
+  const filas = (l, tot) => l.map(x => { const e = x.e, A = x.A, ab = !!RESF.abiertos[e.cod];
     const S = A.sitios.map(s => Object.assign({ k: sitioNom(e, s) }, s)).sort((a, b) => a.k.o - b.k.o || b.y1 - a.y1);
     return '<tr class="ra" data-ra="' + esc(e.cod) + '" style="cursor:pointer"><td><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">' + (ab ? 'expand_less' : 'expand_more') + '</span> <b>' + esc(e.nombre) + '</b><div class="mu peq">' + esc(e.cod) + ' · ' + A.sitios.length + ' sitio' + (A.sitios.length === 1 ? '' : 's') + '</div></td>' +
       '<td><b>' + cant(A.y1, e.unidadY1 || u1) + '</b>' + pct(A.y1, tot.y1) + '</td><td>' + (A.y3 ? '<b>' + cant(A.y3, e.unidadY3 || u3) + '</b>' + pct(A.y3, tot.y3) : '—') + '</td><td>' + A.ret + '</td></tr>' +
@@ -45,8 +46,8 @@ function resAnualHtml(E) {
   return '<section class="card tabla"><div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between"><div><h2>Total anual por hospital</h2><span class="mu peq">Y1 y Y3 retirados en el año ' + (enCurso ? '(en curso, hasta hoy)' : 'calendario') + ', según los manifiestos cargados. Tocá un hospital para ver cada sitio: el hospital, sus CAPS y demás dependencias.</span></div>' +
     '<label class="f">Año<select class="c" id="rsAnio">' + anios.map(a => '<option' + (a === anio ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></label></div>' +
     '<div style="overflow-x:auto"><table><thead><tr><th>Hospital</th><th>Y1 · biopatogénicos</th><th>Y3 · farmacéuticos</th><th>Retiros</th></tr></thead><tbody>' +
-    (L.length ? filas + '<tr style="border-top:2px solid var(--ln)"><td><b>Total</b></td><td><b>' + cant(tot.y1, u1) + '</b></td><td><b>' + cant(tot.y3, u3) + '</b></td><td><b>' + tot.ret + '</b></td></tr>' : '<tr><td colspan="4" class="mu">Sin manifiestos cargados en ' + anio + '.</td></tr>') +
-    '</tbody></table></div><p class="mu peq" style="padding:0 18px 12px;margin:0">Y3 incluye los retiros cargados como mezcla «Y48+Y3». El porcentaje debajo de cada cantidad es la parte de cada hospital en el total (y de cada sitio en su hospital). Tipo de sitio: BASE COMÚN › SITIOS › TIPO.</p></section>';
+    (L.length ? ciu.map(c => { const tot = suma(c.l); return '<tr style="background:#EAF2F5;border-top:2px solid var(--ln)"><td colspan="4"><b>' + c.n + '</b></td></tr>' + filas(c.l, tot) + (c.l.length > 1 ? '<tr style="border-top:2px solid var(--ln)"><td><b>Total ' + c.n + '</b></td><td><b>' + cant(tot.y1, u1) + '</b></td><td><b>' + cant(tot.y3, u3) + '</b></td><td><b>' + tot.ret + '</b></td></tr>' : ''); }).join('') : '<tr><td colspan="4" class="mu">Sin manifiestos cargados en ' + anio + '.</td></tr>') +
+    '</tbody></table></div><p class="mu peq" style="padding:0 18px 12px;margin:0">Y3 incluye los retiros cargados como mezcla «Y48+Y3». El porcentaje debajo de cada cantidad es la parte de cada hospital en el total de su ciudad (y de cada sitio en su hospital). Tipo de sitio: BASE COMÚN › SITIOS › TIPO.</p></section>';
 }
 // 16.05 · 24/12/2026 (Belén: «el tablero de control de cada módulo está mal diseñado y no muestra lo útil»). Dos cosas: qué hay que hacer (las mismas tareas de Hoy)
 // y la grilla de retiros por lugar y mes, con el certificado de cada hospital. El total del año queda plegado. Las matrices de Nación pasaron a #resmat (Evaluación).
