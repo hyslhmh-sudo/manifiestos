@@ -30,6 +30,10 @@
  *   tanques y cisternas en uso hay y cuántos se limpiaron en los últimos N días («Días de validez de la limpieza (completo)»,
  *   pestaña «Formulario DPSB»), para mostrar en el portal «Tanques limpios · listo para pedir el muestreo completo».
  *   El aviso «Solicitado el …» lo calcula la columna R del libro (fórmula) con la columna U.
+ * 24/12/2026 · Pedidos al DPSB (Belén: «permitir pedir desde el portal y guardar fechas de solicitudes»): cada pedido queda en un renglón
+ *   de la pestaña «Solicitudes» de este libro, y no se pierde el anterior. La columna U («Solicitado el») sigue mostrando el último.
+ *   p_agl_solicitar guarda un pedido; p_agl_anular lo marca «Anulado» (no se borra). La pestaña se crea sola con el primer pedido y
+ *   copia las fechas que ya estaban en la columna U.
  * No envía correos.
  */
 const AGUA_LAB_ID = '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM';   // Drive › MÓDULO 3 · AGUA › INFORMES DE LABORATORIO · Agua
@@ -63,6 +67,7 @@ function aguaLab_() {
   let RES = []; try { if (typeof miLeer_ === 'function') RES = aguaLabRes_(); } catch (e) {}
   const dias = Number(rem.diasLimpieza) || 30, desde = Utilities.formatDate(new Date(Date.now() - dias * 864e5), TZ, 'yyyy-MM-dd');
   const f = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'yyyy-MM-dd') : String(x == null ? '' : x).trim();
+  const SOL = aguaLabSolicitudes_(ss);   // 24/12/2026: todos los pedidos al DPSB
   const REG = aguaLabRegistros_(ss);   // 03/11/2026: resultado de cada muestra (pestañas «Registro Trelew» y «Registro Rawson»)
   [['Tablero Trelew', 'Trelew'], ['Tablero Rawson', 'Rawson']].forEach(([hoja, red]) => {
     const sh = ss.getSheetByName(hoja); if (!sh) return;
@@ -89,6 +94,8 @@ function aguaLab_() {
       // 02/11/2026: «Solicitado el» (columna U, la completa HyS al pedir el muestreo). Si es posterior al último muestreo,
       // el pedido ya está hecho: el aviso pasa a «Solicitado el …» y deja de figurar como acción abierta.
       const x = out[out.length - 1], ult = aguaLabIso_(r[2]);
+      x.pedidos = aguaLabPedidos_(SOL[red + '|' + lugar], x.solicitado, REG[red + '|' + lugar]);
+      if (x.pedidos.length) x.solicitado = x.pedidos[0].fecha;
       if (x.solicitado && (!ult || x.solicitado > ult) && /urgente|vencido|pedir/i.test(x.aviso)) x.aviso = 'Solicitado el ' + x.solicitado.split('-').reverse().join('/') + ' · esperando el resultado';
       else if (/^Solicitado el/i.test(x.aviso) && !/esperando/.test(x.aviso)) x.aviso += ' · esperando el resultado';
     });
@@ -155,17 +162,84 @@ function aguaLabRemitente_(ss) {
   return o;
 }
 
-// Acción p_agl_solicitar: anota en la columna U («Solicitado el») la fecha del pedido al DPSB. Datos: { red, lugar, fecha (aaaa-mm-dd) }.
-function aguaLabSolicitar_(x) {
-  const red = String(x.red || ''), lugar = String(x.lugar || '').trim(), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(x.fecha || ''));
-  if (!/^(Trelew|Rawson)$/.test(red) || !lugar || !m) return { ok: false, mensaje: 'Faltan la red, el establecimiento o la fecha.' };
-  const sh = SpreadsheetApp.openById(AGUA_LAB_ID).getSheetByName('Tablero ' + red); if (!sh) return { ok: false, mensaje: 'No está la pestaña Tablero ' + red + '.' };
-  const n = sh.getLastRow() - 8; if (n < 1) return { ok: false, mensaje: 'El tablero está vacío.' };
-  const i = sh.getRange(9, 2, n, 1).getDisplayValues().findIndex(r => String(r[0]).trim() === lugar);
-  if (i < 0) return { ok: false, mensaje: 'No encontré «' + lugar + '» en el Tablero ' + red + '.' };
-  sh.getRange(9 + i, 21).setValue(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).setNumberFormat('dd/mm/yyyy');
+// ---------- Pedidos al DPSB (24/12/2026): pestaña «Solicitudes», un renglón por pedido ----------
+const AGUA_SOL_H = ['SOLICITADO EL', 'RED', 'LUGAR', 'ANÁLISIS', 'NOTA', 'ESTADO', 'CARGADO EL'];
+const AGUA_SOL_TIPO = { completo: 'Completo', parcial: 'De 6 meses' };
+// { 'Trelew|CAPS La Loma': [{ fecha, tipo, nota, anulado, fila }] }. Sin la pestaña devuelve vacío.
+function aguaLabSolicitudes_(ss) {
+  const o = {}, sh = ss.getSheetByName('Solicitudes'); if (!sh || sh.getLastRow() < 2) return o;
+  sh.getRange(2, 1, sh.getLastRow() - 1, AGUA_SOL_H.length).getValues().forEach((r, i) => {
+    const fecha = aguaLabIso_(r[0]), k = String(r[1]).trim() + '|' + String(r[2]).trim(); if (!fecha || k.length < 3) return;
+    (o[k] = o[k] || []).push({ fecha: fecha, tipo: String(r[3]).trim() || 's/d', nota: String(r[4]).trim(), anulado: /^anulad/i.test(String(r[5]).trim()), fila: i + 2 }); });
+  return o;
+}
+// Pedidos vigentes de un lugar, del más nuevo al más viejo. Suma la fecha de la columna U si se escribió a mano y no está en la pestaña.
+// muestra: fecha de la primera muestra tomada desde ese pedido y antes del siguiente ('' = todavía no llegó).
+function aguaLabPedidos_(sol, colU, reg) {
+  const todos = sol || [], L = todos.filter(p => !p.anulado).map(p => ({ fecha: p.fecha, tipo: p.tipo, nota: p.nota }));
+  if (colU && !todos.some(p => p.fecha === colU)) L.push({ fecha: colU, tipo: 's/d', nota: '' });
+  L.sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
+  const M = Array.from(new Set((reg || []).map(m => m.fecha).filter(Boolean))).sort();
+  L.forEach((p, i) => { const sig = i ? L[i - 1].fecha : ''; p.muestra = M.find(f => f >= p.fecha && (!sig || f < sig)) || ''; });
+  return L;
+}
+function aguaLabSolHoja_(ss) {
+  let sh = ss.getSheetByName('Solicitudes'); if (sh) return sh;
+  sh = ss.insertSheet('Solicitudes', ss.getSheets().length);
+  const F = [];   // los pedidos que ya estaban anotados en la columna U
+  ['Trelew', 'Rawson'].forEach(red => { const t = ss.getSheetByName('Tablero ' + red), n = t ? t.getLastRow() - 8 : 0; if (n < 1) return;
+    t.getRange(9, 1, n, 21).getValues().forEach(r => { const f = aguaLabIso_(r[20]), l = String(r[1]).trim(); if (f && l) F.push([aguaLabFecha_(f), red, l, 's/d', 'Copiado de la columna «Solicitado el»', 'Vigente', new Date()]); }); });
+  sh.getRange(1, 1, 1, AGUA_SOL_H.length).setValues([AGUA_SOL_H]).setFontWeight('bold').setBackground('#0D313F').setFontColor('#FFFFFF');
+  sh.getRange(1, 1).setNote('Un renglón por cada pedido de análisis al DPSB. Se carga desde el portal (2 · Agua) o a mano. Para sacar un pedido, escribir «Anulado» en ESTADO y corregir «Solicitado el» en el Tablero de la red.');
+  if (F.length) sh.getRange(2, 1, F.length, AGUA_SOL_H.length).setValues(F);
+  sh.getRange('A2:A').setNumberFormat('dd/mm/yyyy'); sh.getRange('G2:G').setNumberFormat('dd/mm/yyyy hh:mm');
+  sh.setFrozenRows(1); [110, 80, 300, 110, 300, 90, 130].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  SpreadsheetApp.flush();
+  return sh;
+}
+const aguaLabFecha_ = iso => { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+// Fila del lugar en el Tablero de su red, con los datos revisados. Devuelve { error } si algo falta.
+function aguaLabFila_(x) {
+  const red = String(x.red || ''), lugar = String(x.lugar || '').trim(), fecha = String(x.fecha || '');
+  if (!/^(Trelew|Rawson)$/.test(red) || !lugar || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: 'Faltan la red, el lugar o la fecha.' };
+  if (fecha > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) return { error: 'La fecha del pedido no puede ser futura.' };
+  const ss = SpreadsheetApp.openById(AGUA_LAB_ID), sh = ss.getSheetByName('Tablero ' + red); if (!sh) return { error: 'No está la pestaña Tablero ' + red + '.' };
+  const n = sh.getLastRow() - 8, i = n < 1 ? -1 : sh.getRange(9, 2, n, 1).getDisplayValues().findIndex(r => String(r[0]).trim() === lugar);
+  return i < 0 ? { error: 'No encontré «' + lugar + '» en el Tablero ' + red + '.' } : { ss: ss, sh: sh, fila: 9 + i, red: red, lugar: lugar, k: red + '|' + lugar, fecha: fecha };
+}
+// Deja en la columna U el último pedido vigente, comprueba que quedó y devuelve la lista del lugar
+function aguaLabSolCierre_(d) {
+  SpreadsheetApp.flush();
+  const V = aguaLabPedidos_(aguaLabSolicitudes_(d.ss)[d.k], '', aguaLabRegistros_(d.ss)[d.k]), c = d.sh.getRange(d.fila, 21), u = V.length ? V[0].fecha : '';
+  if (u) c.setValue(aguaLabFecha_(u)).setNumberFormat('dd/mm/yyyy'); else c.clearContent();
+  SpreadsheetApp.flush(); AGUA_LAB_MEMO = null;
   try { CacheService.getScriptCache().remove('p_tablero'); } catch (e) {}
-  return { ok: true, fecha: m[3] + '/' + m[2] + '/' + m[1] };
+  if (aguaLabIso_(c.getValue()) !== u) return { ok: false, mensaje: 'El pedido quedó en «Solicitudes», pero no se pudo actualizar «Solicitado el» en el Tablero ' + d.red + '.' };
+  return { ok: true, fecha: d.fecha.split('-').reverse().join('/'), solicitado: u, pedidos: V };
+}
+// Acción p_agl_solicitar: guarda un pedido de análisis al DPSB. Datos: { red, lugar, fecha (aaaa-mm-dd), tipo (completo o parcial), nota }.
+// Si ese lugar ya tiene un pedido con la misma fecha, se actualiza ese renglón: no se repite.
+function aguaLabSolicitar_(x) {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, mensaje: 'El sistema está ocupado. Probá de nuevo en un minuto.' };
+  try {
+    const d = aguaLabFila_(x); if (d.error) return { ok: false, mensaje: d.error };
+    const h = aguaLabSolHoja_(d.ss), ya = (aguaLabSolicitudes_(d.ss)[d.k] || []).find(p => p.fecha === d.fecha);
+    const tipo = AGUA_SOL_TIPO[x.tipo] || (ya && ya.tipo) || 's/d', nota = String(x.nota || (ya && !ya.anulado && ya.nota) || '').trim().replace(/^[=+\-@]/, "'$&").slice(0, 300);
+    h.getRange(ya ? ya.fila : h.getLastRow() + 1, 1, 1, AGUA_SOL_H.length).setValues([[aguaLabFecha_(d.fecha), d.red, d.lugar, tipo, nota, 'Vigente', new Date()]]);
+    return aguaLabSolCierre_(d);
+  } finally { lock.releaseLock(); }
+}
+// Acción p_agl_anular: marca un pedido como «Anulado» (no se borra). Datos: { red, lugar, fecha }.
+function aguaLabAnular_(x) {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, mensaje: 'El sistema está ocupado. Probá de nuevo en un minuto.' };
+  try {
+    const d = aguaLabFila_(x); if (d.error) return { ok: false, mensaje: d.error };
+    const h = aguaLabSolHoja_(d.ss), P = (aguaLabSolicitudes_(d.ss)[d.k] || []).filter(p => p.fecha === d.fecha && !p.anulado);
+    if (P.length) P.forEach(p => h.getRange(p.fila, 6).setValue('Anulado'));
+    else if (aguaLabIso_(d.sh.getRange(d.fila, 21).getValue()) === d.fecha) h.getRange(h.getLastRow() + 1, 1, 1, AGUA_SOL_H.length).setValues([[aguaLabFecha_(d.fecha), d.red, d.lugar, 's/d', 'Copiado de la columna «Solicitado el»', 'Anulado', new Date()]]);
+    else return { ok: false, mensaje: 'No encontré ese pedido. Tocá «Actualizar».' };
+    return aguaLabSolCierre_(d);
+  } finally { lock.releaseLock(); }
 }
 
 // Acción p_agl_aviso: borrador en Gmail avisando al establecimiento (y al Área Externa si es CAPS Trelew) que se pidió el muestreo.

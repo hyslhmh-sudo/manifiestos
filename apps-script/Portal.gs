@@ -98,6 +98,7 @@ function portalAccion_(d) {
   if (/^p_ind_/.test(d.accion)) return typeof indPortal_ === 'function' ? indPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Indicadores.gs.' };   // indicadores de gestión (30/11/2026)
   if (/^p_ges_/.test(d.accion)) return typeof gesPortal_ === 'function' ? gesPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Gestion.gs.' };   // 11 · Gestión (14.60)
   if (d.accion === 'p_agl_aviso') return typeof aguaLabAviso_ === 'function' ? aguaLabAviso_(x) : { ok: false, mensaje: 'Falta actualizar AguaLab.gs.' };   // 2 · Agua › borrador de aviso al establecimiento (02/11/2026)
+  if (d.accion === 'p_agl_anular') return typeof aguaLabAnular_ === 'function' ? aguaLabAnular_(x) : { ok: false, mensaje: 'Falta actualizar AguaLab.gs.' };   // 2 · Agua › quitar un pedido (24/12/2026)
   if (d.accion === 'p_agl_solicitar') return typeof aguaLabSolicitar_ === 'function' ? aguaLabSolicitar_(x) : { ok: false, mensaje: 'Falta actualizar AguaLab.gs.' };   // 2 · Agua › pedido de muestreo al DPSB (02/11/2026)
   if (/^p_dat_/.test(d.accion)) return typeof datPortal_ === 'function' ? datPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Datos.gs.' };   // editor general (14.53)
   switch (d.accion) {

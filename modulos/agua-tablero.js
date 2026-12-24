@@ -1,8 +1,8 @@
 // Portal HyS · 2 · Agua · Pantalla rehecha (16.10, 24/12/2026). Belén: «el módulo de agua es imposible de entender».
 // Responde, en este orden: dónde se puede tomar el agua, qué hay que hacer ahora y, lugar por lugar, por qué y con qué pasos.
 // «Vencido» no es «no apta»: con el análisis vencido no se sabe cómo está el agua. Por eso hay tres respuestas: sí, no y no se sabe.
-// Lee TB.lab (Tablero.gs › AguaLab.gs, del libro de agua). No escribe nada, salvo la fecha del pedido al DPSB (aglPedir, en agua-plagas.js).
-const AGT = { red: '', filas: {}, grupos: { no: true }, extra: false };
+// Lee TB.lab (Tablero.gs › AguaLab.gs, del libro de agua). Solo escribe los pedidos al DPSB (aglPedir y aglGuardar, en agua-plagas.js).
+const AGT = { red: '', filas: {}, grupos: { no: true }, extra: false, pedViejos: false, lugar: '' };
 const AGT_G = [['no', 'No se puede tomar', 'er', 'No apta'], ['ns', 'No se sabe: falta un análisis al día', 'wa', 'No se sabe'], ['si', 'Se puede tomar', 'ok', 'Apta']];
 const agIso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '');
 const agF = v => agIso(v) ? fechaTxt(v) : 's/d';
@@ -42,7 +42,8 @@ function agEstilos() {
   capTbEstilos(); if ($('agtCss')) return; const s = document.createElement('style'); s.id = 'agtCss';
   s.textContent = '.agK{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.agK button{font:inherit;text-align:left;cursor:pointer;background:#fff;color:inherit;border:1px solid var(--ln);border-top:5px solid var(--c);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start}.agK button:hover b{text-decoration:underline}.agK span{display:block;font-weight:700;font-size:15px}.agK b{display:block;font-size:30px;line-height:1.2;color:var(--az)}.agK b small{font-size:15px;font-weight:400;color:var(--mu)}.agK em{display:block;font-style:normal;color:var(--mu);font-size:13.5px;line-height:1.4}' +
     '.agR{border-top:1px solid #EEF2F4}.agR>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.2fr) 110px minmax(0,1.5fr);gap:4px 18px;align-items:center;padding:11px 2px;font-size:14.5px}.agR>summary::-webkit-details-marker{display:none}.agR>summary b{color:var(--az)}.agR>summary:hover b{text-decoration:underline}.agR small{display:block;color:var(--mu);font-size:13px}.agX{background:var(--bg);border-radius:10px;padding:14px 16px;margin:0 0 12px;font-size:14.5px}.agX>p{margin:0 0 10px}.agX ol{margin:0 0 12px;padding-left:20px}.agX li{margin:5px 0}.agX .hecho{color:var(--mu)}.agX details.plg>summary{font-size:14.5px;padding:10px 2px}.agM{display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 0;border-top:1px solid #E3EAED;font-size:14px}.agM b{min-width:150px}' +
-    '@media(max-width:640px){.agK{grid-template-columns:minmax(0,1fr);gap:8px}.agK button{padding:11px 14px}.agR>summary{grid-template-columns:minmax(0,1fr) auto}.agR>summary>span:last-child{grid-column:1/-1}.agX{padding:12px}}';
+    '#agPed{display:flex;flex-direction:column;gap:12px}#agPed .aviso{margin:0}.agP{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.agP label.f{margin:0;min-width:0;flex:0 1 340px}.agP input.c,.agP select.c{width:100%}.agP label.f:has(input){flex-basis:200px}.agP>.peq{align-self:center}.agM button.link{margin-left:auto;background:none;border:0;padding:4px;font:inherit;color:var(--mu);text-decoration:underline;cursor:pointer}#agPed .agM>b{flex:0 1 300px}' +
+    '@media(max-width:640px){.agP label.f,.agP label.f:has(input){flex:1 1 100%}.agP .btn{width:100%}#agPed .agM>b{flex-basis:100%}.agK{grid-template-columns:minmax(0,1fr);gap:8px}.agK button{padding:11px 14px}.agR>summary{grid-template-columns:minmax(0,1fr) auto}.agR>summary>span:last-child{grid-column:1/-1}.agX{padding:12px}}';
   document.head.appendChild(s);
 }
 function agPasos(x) {
@@ -57,12 +58,53 @@ function agPasos(x) {
   if (p.pide || p.k === 'na' || p.k === 'espera') li(false, 'Cuando llegue el informe, <a href="' + AGUA_INF.subir + '" target="_blank" rel="noopener">subirlo ↗</a>.');
   return '<ol>' + L.join('') + '</ol>';
 }
+// ---------- Pedidos al DPSB (24/12/2026, Belén: «permitir pedir desde el portal y guardar fechas de solicitudes») ----------
+const agEspera = (x, p) => !p.muestra && p === (x.pedidos || [])[0] && !(agIso(x.ultimo) && x.ultimo >= p.fecha);
+const agDias = f => Math.max(0, Math.round((new Date(agHoy() + 'T12:00:00') - new Date(f + 'T12:00:00')) / 864e5));
+function agPedFila(x, p, conLugar) {
+  const e = agEspera(x, p), n = agDias(p.fecha);
+  return '<div class="agM" data-agq="' + esc(x.red + '|' + x.lugar + '|' + p.fecha) + '"><b>' + (conLugar ? esc(x.lugar) : fechaTxt(p.fecha)) + '</b>' + (conLugar ? '<span>Pedido el ' + fechaTxt(p.fecha) + '</span>' : '') + (p.tipo && p.tipo !== 's/d' ? '<span>' + esc(p.tipo) + '</span>' : '') +
+    '<span' + (e ? ' style="color:var(--wa);font-weight:700"' : ' class="mu"') + '>' + (e ? 'Esperando' + (n ? ' hace ' + hoyPl(n, 'día', 'días') : ' desde hoy') : p.muestra ? 'Muestra tomada el ' + fechaTxt(p.muestra) : 'Sin muestra cargada') + '</span>' + (p.nota && !/^Copiado de/.test(p.nota) ? '<span class="mu">' + esc(p.nota) + '</span>' : '') +
+    '<button type="button" class="link" data-agz="1">Quitar</button></div>';
+}
+const agTipos = t => [['parcial', 'De 6 meses (solo bacteriológico)'], ['completo', 'Completo (también físico-químico)']].map(o => '<option value="' + o[0] + '"' + (o[0] === t ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+// Tarjeta «Pedidos al DPSB»: pedir para cualquier lugar, guardar un pedido ya hecho y ver qué se espera
+function agPedidos() {
+  const c = $('agPed'); if (!c) return; const L = agLugares(), T = [];
+  L.forEach(x => (x.pedidos || []).forEach(p => T.push([x, p]))); T.sort((a, b) => a[1].fecha < b[1].fecha ? 1 : a[1].fecha > b[1].fecha ? -1 : 0);
+  const E = T.filter(z => agEspera(z[0], z[1])), V = T.filter(z => !agEspera(z[0], z[1])), x = L.find(y => y.lugar === AGT.lugar), pend = x && (x.pedidos || []).find(p => agEspera(x, p)), pl = x && aguaPaso(x);
+  const op = (t, A) => A.length ? '<optgroup label="' + t + '">' + A.map(y => '<option' + (y === x ? ' selected' : '') + '>' + esc(y.lugar) + '</option>').join('') + '</optgroup>' : '';
+  c.innerHTML = '<h2 style="margin:0">Pedidos de análisis al DPSB</h2>' +
+    '<div class="agP"><label class="f">Lugar<select class="c" id="agPl"><option value="">Elegí un lugar</option>' + op('Red Trelew', L.filter(y => y.red === 'Trelew')) + op('Red Rawson', L.filter(y => y.red === 'Rawson')) + '</select></label>' +
+    (x ? '<label class="f">Análisis<select class="c" id="agPt">' + agTipos(aglTipo(x)) + '</select></label>' : '') + '</div>' +
+    (x ? (pend ? '<div class="aviso">Ya hay un pedido del ' + fechaTxt(pend.fecha) + ' en espera.</div>' : pl.comp && pl.k !== 'pedir' ? '<div class="aviso">Para el completo, primero hay que limpiar los tanques: sin la limpieza el DPSB no toma la muestra.</div>' : '') +
+      '<div class="agP"><button type="button" class="btn pri" id="agPa">' + (pend ? 'Volver a abrir el formulario' : 'Pedir el análisis') + ' ↗</button><span class="mu peq">' + (pend ? 'La fecha guardada no cambia.' : 'Abre el formulario del DPSB con los datos puestos y guarda la fecha de hoy.') + '</span></div>' +
+      '<div class="agP"><label class="f">¿Ya lo pediste? Fecha<input class="c" type="date" id="agPf" value="' + agHoy() + '" max="' + agHoy() + '"></label><button type="button" class="btn sec" id="agPg">Guardar la fecha</button></div>' : '') +
+    '<div><h3>Esperando el resultado <span class="mu">(' + E.length + ')</span></h3>' + (E.length ? E.map(z => agPedFila(z[0], z[1], true)).join('') : '<p class="mu" style="margin:0">No hay pedidos en espera.</p>') + '</div>' +
+    (V.length ? '<details class="plg" id="agPv"' + (AGT.pedViejos ? ' open' : '') + '><summary>Pedidos anteriores <span class="mu">(' + V.length + ')</span></summary><div>' + V.slice(0, AGT.pedViejos === 'todos' ? V.length : 20).map(z => agPedFila(z[0], z[1], true)).join('') + (V.length > 20 && AGT.pedViejos !== 'todos' ? '<button type="button" class="btn sec" id="agPm" style="margin-top:8px">Ver más (' + (V.length - 20) + ')</button>' : '') + '</div></details>' : '');
+  $('agPl').onchange = e => { AGT.lugar = e.target.value; agPedidos(); };
+  if ($('agPv')) $('agPv').ontoggle = e => { AGT.pedViejos = e.target.open && (AGT.pedViejos || true); };
+  if ($('agPm')) $('agPm').onclick = () => { AGT.pedViejos = 'todos'; agPedidos(); };
+  if (x) {
+    $('agPa').onclick = e => { e.target.disabled = true; aglPedir(AGL.lab.indexOf(x), $('agPt').value).finally(() => { e.target.disabled = false; }); };
+    $('agPg').onclick = async e => { const f = $('agPf').value; if (!agIso(f) || f > agHoy()) return toast('Elegí la fecha en que hiciste el pedido (no puede ser futura).'); e.target.disabled = true; e.target.textContent = 'Guardando…';
+      if (await aglGuardar(x, 'p_agl_solicitar', { fecha: f, tipo: $('agPt').value })) toast('Pedido guardado: ' + x.lugar + ', ' + fechaTxt(f) + '.'); else if (e.target.isConnected) { e.target.disabled = false; e.target.textContent = 'Guardar la fecha'; } };
+  }
+}
+// «Quitar» pide confirmar en el mismo botón: el pedido queda «Anulado» en la planilla, no se borra
+function agQuitar(b) {
+  if (!b.dataset.si) { b.dataset.si = 1; b.textContent = '¿Quitar este pedido? Sí'; setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.si; b.textContent = 'Quitar'; } }, 5000); return; }
+  const k = b.closest('[data-agq]').dataset.agq.split('|'), x = AGL.lab.find(y => y.red === k[0] && y.lugar === k[1]); if (!x) return;
+  b.disabled = true; b.textContent = 'Quitando…';
+  aglGuardar(x, 'p_agl_anular', { fecha: k[2] }).then(ok => { if (ok) toast('Pedido quitado: ' + k[1] + ', ' + fechaTxt(k[2]) + '.'); else if (b.isConnected) { b.disabled = false; delete b.dataset.si; b.textContent = 'Quitar'; } });
+}
 function agDetalle(x) {
   const p = aguaPaso(x), i = AGL.lab.indexOf(x), t = x.tanques || {}, q = aguaTanques(x), listo = p.k === 'pedir', can = x.canillas && x.canillas !== 's/d' ? x.canillas : 's/d', R = x.res || [];
   const res = R.map(m => '<div class="agM"><b>' + esc(m.donde) + '</b><span>' + esc(m.analisis) + '</span><span' + (/no apta/i.test(m.resultado) ? ' style="color:var(--er);font-weight:700"' : '') + '>' + esc(m.resultado) + '</span>' + (m.detalle && m.detalle !== 's/d' ? '<span class="mu" style="flex-basis:100%">' + esc(m.detalle) + '</span>' : '') + '<span class="mu">N.º ' + esc(m.nro) + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">Ver informe ↗</a>' : '') + '</div>').join('');
   const pleg = (tt, h) => '<details class="plg"><summary>' + tt + '</summary><div>' + h + '</div></details>';
   return '<p>' + esc(agPorque(x)) + '</p>' + agPasos(x) +
-    (p.k === 'nada' || (p.k === 'limpiar' && !p.pide) ? '' : '<div class="cpn" style="margin-bottom:12px"><button type="button" class="btn ' + (listo ? 'pri' : 'sec') + '" onclick="aglPedir(' + i + ')">' + (p.k === 'espera' ? 'Volver a abrir el pedido' : 'Pedir el análisis') + ' ↗</button><button type="button" class="btn sec" id="aglAv' + i + '" onclick="aglAviso(' + i + ')">Avisar al lugar (borrador)</button></div>') +
+    ('<div class="cpn" style="margin-bottom:12px"><button type="button" class="btn ' + (listo ? 'pri' : 'sec') + '" onclick="aglPedir(' + i + ')">' + (p.k === 'espera' ? 'Volver a abrir el pedido' : 'Pedir el análisis') + ' ↗</button>' + (p.k === 'nada' || (p.k === 'limpiar' && !p.pide) ? '' : '<button type="button" class="btn sec" id="aglAv' + i + '" onclick="aglAviso(' + i + ')">Avisar al lugar (borrador)</button>') + '</div>') +
+    ((x.pedidos || []).length ? pleg('Pedidos al DPSB <span class="mu">(' + x.pedidos.length + ')</span>', x.pedidos.map(q => agPedFila(x, q)).join('')) : '') +
     (R.length ? pleg('Resultados del último análisis <span class="mu">(' + R.length + ')</span>', res) : '') +
     pleg('Tanques <span class="mu">(' + (t.n ? t.limpios + ' de ' + t.n + ' con la limpieza al día' : 'sin cargar') + ')</span>', '<p style="margin:0">' + (t.n ? 'Última limpieza: ' + agF(t.ultima) + '. La limpieza vale un año.' + (q === 'na' ? ' Hay que repetirla porque el agua dio no apta.' : '') + (t.quien ? ' Limpia: ' + esc(t.quien) + '.' : '') : 'No hay tanques ni cisternas cargados.') + '</p>') +
     pleg('Fechas y canillas', '<p style="margin:0 0 6px">Último bacteriológico: ' + agF(x.bact) + '. Último físico-químico: ' + agF(x.fq) + '.</p><p style="margin:0 0 6px">Próximo de 6 meses: ' + agF(x.parcial) + '. Próximo completo: ' + (agIso(x.completo) ? agF(x.completo) : 'nunca se hizo uno') + '.</p><p style="margin:0">Canillas: ' + esc(can) + '.</p>') +
@@ -97,13 +139,13 @@ async function agua(fresco) {
     (L.length ? '<section style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">¿Dónde se puede tomar el agua?</h2><div class="agK">' +
       k('no', 'var(--er)', 'No', no.length, no.length ? no.map(x => esc(x.lugar) + (agMal(x).length ? ': dio mal en ' + esc(hoyLista(agMal(x).map(m => m.toLowerCase()), 3)) : '')).join('. ') + '.' : 'Ningún análisis dio no apta.') +
       k('ns', '#C98A1B', 'No se sabe', ns.length, [viejo ? hoyPl(viejo, 'tiene', 'tienen') + ' el análisis vencido' : '', nunca ? hoyPl(nunca, 'nunca tuvo', 'nunca tuvieron') + ' análisis' : '', sc ? hoyPl(sc, 'quedó', 'quedaron') + ' sin conclusión' : ''].filter(Boolean).join(', ') + (ns.length ? '. No quiere decir que el agua esté mal.' : 'Todos tienen el análisis al día.')) +
-      k('si', '#2E7D4F', 'Sí', de('si').length, 'El análisis está al día y dio apta.') + '</div></section>' : '') + '<div id="agHacer">' + X.html + '</div>' + (L.length ? '<section class="card" id="agLug"></section>' : '') +
+      k('si', '#2E7D4F', 'Sí', de('si').length, 'El análisis está al día y dio apta.') + '</div></section>' : '') + '<div id="agHacer">' + X.html + '</div>' + (L.length ? '<section class="card" id="agPed"></section><section class="card" id="agLug"></section>' : '') +
     '<section class="card" style="padding:0"><details class="ctD" id="agMas"' + (AGT.extra ? ' open' : '') + '><summary>Formularios, carpetas y reglas</summary><div>' +
       '<div class="cpn">' + b(AGUA_INF.dpsb, 'Formulario del DPSB en blanco') + b('https://hyslhmh-sudo.github.io/manifiestos/mipyv/F-AGU-01-T.pdf', 'F-AGU-01 · Limpieza de tanques') + b(AGUA_INF.trelew, 'Informes red Trelew') + b(AGUA_INF.rawson, 'Informes red Rawson') + b(AGUA_INF.normativa, 'Normativa y POE del DPSB') + b(AGUA_INF.tablero, 'Libro de agua') + '<a class="btn sec" href="#modelos" id="invModelo">Modelo para relevar tanques</a><a class="btn sec" href="#edif">Relevamiento de edificios</a></div>' +
       '<div><h3>Cada cuánto</h3><p style="margin:0">Cada 6 meses, análisis bacteriológico. Una vez por año, el completo (también físico-químico), con los tanques limpios. Si da no apta: limpiar y analizar de nuevo en 15 días hábiles. Dto. 351/79, art. 57, y POE del DPSB.</p></div>' +
       '<div><h3>Quién hace qué</h3><p style="margin:0">HyS: limpieza de tanques, pedido al DPSB y seguimiento. El establecimiento: dar acceso el día de la muestra y hacer las reparaciones.</p></div>' +
       '<div><h3>Si el formulario del DPSB aparece vacío</h3><p style="margin:0">Es un borrador viejo que guardó Google. Abajo de todo tocá «Borrar formulario» y volvé a tocar «Pedir el análisis». Revisalo antes de enviarlo.</p></div></div></details></section>');
-  X.enlazar(); agLista(); $('agAct').onclick = () => agua(true); $('agMas').ontoggle = e => { AGT.extra = e.target.open; }; $('invModelo').onclick = () => { MOD.tipo = 'INVENTARIO_AGUA'; };
+  X.enlazar(); agPedidos(); agLista(); $('agPed') && [$('agPed'), $('agLug')].forEach(z => z.addEventListener('click', e => { const q = e.target.closest('[data-agz]'); if (q) agQuitar(q); })); $('agAct').onclick = () => agua(true); $('agMas').ontoggle = e => { AGT.extra = e.target.open; }; $('invModelo').onclick = () => { MOD.tipo = 'INVENTARIO_AGUA'; };
   const abrir = g => { AGT.grupos[g] = true; agLista(); };
   document.querySelectorAll('[data-agk]').forEach(z => z.onclick = () => { AGT.red = ''; abrir(z.dataset.agk); const d = document.querySelector('[data-agg="' + z.dataset.agk + '"]'); if (d) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   // #agua/<lugar>: desde Hoy se llega directo al lugar

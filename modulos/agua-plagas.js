@@ -16,7 +16,7 @@ const AGUA_INF = {
 // 02/11/2026 · Pedido al DPSB con el formulario ya completo (pedido de Belén). El formulario es del DPSB y no se modifica:
 // el portal solo lo abre con las respuestas puestas (enlace «prellenado» de Google Forms) y HyS revisa y toca «Enviar».
 // Datos: remitente fijo (pestaña «Formulario DPSB» del libro) + por establecimiento columnas V a Y del Tablero de la red
-// + canillas de la columna T (una muestra por canilla, hasta 15). Al tocar el botón se anota la fecha en «Solicitado el» (columna U).
+// + canillas de la columna T (una muestra por canilla, hasta 15). Al tocar el botón se guarda el pedido en la pestaña «Solicitudes» (24/12/2026) y la última fecha en «Solicitado el» (columna U).
 // Si el DPSB cambia el formulario, hay que volver a leer los números de cada pregunta (entry) y corregirlos acá.
 const DPSB_F = {
   fecha: 1186279454, inst: 2111870154, cuit: 175538900, dir: 2024677151, loc: 2096231386, resp: 533756049, tel: 875354954, mail: 1239429880,
@@ -32,10 +32,10 @@ const DPSB_F = {
   micro: i => 'Análisis Microbiológico' + ([0, 1, 2, 4].indexOf(i) >= 0 ? '' : '.') + ' C.A.A. (recomendado por normativa cada 6 meses)',   // el DPSB lo escribió con y sin punto
   ambos: 'Ambos - Análisis Microbiológico y Análisis Fisicoquímico'
 };
-function aglUrl(x) {
+function aglUrl(x, tipo) {
   const r = x.rem || {}, f = x.form || {}, p = new URLSearchParams(), v = t => (t && !/^s\/d/i.test(t) ? t : ''), hoy = new Date();
   const fecha = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
-  const comp = /COMPLETO|URGENTE/.test(x.que);
+  const comp = tipo === 'completo';
   let can = String(x.canillas || '').split(' · ').map(c => v(c.trim())).filter(Boolean);
   if (comp) ['Salida del tanque', 'Canilla más alejada'].forEach(c => { if (!can.some(k => k.toLowerCase().indexOf(c.toLowerCase()) >= 0)) can.push(c); });
   if (!can.length) can = [''];
@@ -50,7 +50,10 @@ function aglUrl(x) {
     if (e[5]) p.append('entry.' + e[5], i < can.length - 1 ? 'Si' : 'No'); });
   return { url: AGUA_INF.dpsb + '?usp=pp_url&' + p.toString().replace(/\+/g, '%20'), fecha: fecha, n: can.length };
 }
-async function aglPedir(i) {
+const agHoy = () => { const h = new Date(); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); };
+const aglTipo = x => /COMPLETO|URGENTE/.test(x.que || '') ? 'completo' : 'parcial';
+// Abre el formulario del DPSB completo. Si ese lugar no tiene ya un pedido en espera, guarda el pedido con la fecha de hoy.
+async function aglPedir(i, tipo) {
   let x = AGL.lab[i]; if (!x) return;
   let w = null;
   if (!x.rem || !x.form) {   // datos guardados de antes de esta función: se leen de nuevo antes de abrir el formulario
@@ -58,14 +61,25 @@ async function aglPedir(i) {
     const red = x.red, lugar = x.lugar;
     try { const t = await api('p_tablero', { fresco: true }, 240000); if (t && t.ok !== false && Array.isArray(t.lab)) { TB = t; LS.set('tab', TB); AGL.lab = t.lab; x = t.lab.find(y => y.red === red && y.lugar === lugar) || x; } } catch (e) {}
   }
-  const u = aglUrl(x);
+  const t = tipo || aglTipo(x), u = aglUrl(x, t);
   if (w) w.location.href = u.url; else window.open(u.url, '_blank', 'noopener');
-  let r; try { r = await api('p_agl_solicitar', { red: x.red, lugar: x.lugar, fecha: u.fecha }, 60000); } catch (e) { return; }
-  if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo anotar la fecha: completala en la planilla, columna «Solicitado el».');
-  x.solicitado = u.fecha; x.aviso = 'Solicitado el ' + r.fecha + ' · esperando el resultado';
+  if (/^solicitado/i.test(x.aviso || '') || (x.pedidos || []).some(p => agEspera(x, p))) return toast('Formulario abierto. El pedido ya estaba guardado: la fecha no cambia.');
+  if (await aglGuardar(x, 'p_agl_solicitar', { fecha: u.fecha, tipo: t })) toast('Formulario abierto con ' + u.n + (u.n > 1 ? ' muestras' : ' muestra') + '. Revisalo y tocá «Enviar». El pedido quedó guardado con fecha de hoy; si no lo enviás, tocá «Quitar».');
+}
+// Guarda o quita un pedido y vuelve a dibujar la pantalla. Devuelve true solo si el servidor confirmó.
+async function aglGuardar(x, accion, datos) {
+  let r; try { r = await api(accion, Object.assign({ red: x.red, lugar: x.lugar }, datos), 90000); } catch (e) { toast('No se pudo confirmar. Tocá «Actualizar» y fijate si quedó.'); return false; }
+  if (!r || !r.ok) { toast((r && r.mensaje) || 'No se pudo guardar el pedido.'); return false; }
+  x = AGL.lab.find(y => y.red === x.red && y.lugar === x.lugar) || x;
+  x.pedidos = Array.isArray(r.pedidos) ? r.pedidos : x.pedidos; x.solicitado = r.solicitado == null ? datos.fecha : r.solicitado;
+  const esp = x.solicitado && (!agIso(x.ultimo) || x.solicitado > x.ultimo);
+  if (esp && x.que !== 'Nada por ahora') x.aviso = 'Solicitado el ' + fechaTxt(x.solicitado) + ' · esperando el resultado';
   try { LS.set('tab', TB); } catch (e) {}
-  if (typeof agua === 'function' && location.hash.split('/')[0] === '#agua') { const y = window.scrollY; agua(); window.scrollTo(0, y); }
-  toast('Formulario abierto con ' + u.n + (u.n > 1 ? ' muestras' : ' muestra') + '. Revisalo y tocá «Enviar» (si no aparece completo: «Borrar formulario» y volvé a tocar el botón). Quedó anotado «Solicitado el ' + r.fecha + '».');
+  const pintar = () => { if (location.hash.split('/')[0] === '#agua' && $('ov').hidden) { const y = window.scrollY; agua(); window.scrollTo(0, y); } };
+  pintar();
+  // Al quitar un pedido, el aviso de antes lo calcula el libro: se vuelve a leer
+  if (accion === 'p_agl_anular') try { const t = await api('p_tablero', { fresco: true }, 240000); if (t && t.ok !== false && Array.isArray(t.lab) && t.lab.length) { TB = t; LS.set('tab', TB); pintar(); } } catch (e) {}
+  return true;
 }
 // Borrador en Gmail (no se envía solo) avisando al establecimiento, y al Área Externa si es CAPS Trelew, que se pidió el muestreo.
 // Destinatario: columna Z del Tablero de la red. Texto, asunto, copias y firma: pestaña «Formulario DPSB» del libro.
