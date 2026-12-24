@@ -99,6 +99,7 @@ function herCuerpo() {
     herSec('Pantallas que no están en el menú', herGuardadas()) + herSec('Manuales y respaldo', herAyuda());
 }
 function herPantalla() {
+  tcEstilos();
   marco('#herr', '<div class="cab"><div><h1>Mis herramientas</h1></div></div><label class="herB"><span class="ms" aria-hidden="true">search</span><input class="c" id="herQ" type="search" autocomplete="off" placeholder="Buscar una aplicación, planilla, carpeta o pantalla" aria-label="Buscar una herramienta" value="' + esc(HER.q) + '"></label>' +
     '<div id="herC" style="display:flex;flex-direction:column;gap:26px">' + herCuerpo() + '</div>' +
     '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
