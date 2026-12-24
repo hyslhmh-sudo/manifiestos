@@ -1,5 +1,5 @@
 // Portal HyS · 11 · Gestión (fase 3 · 14.64 · 14/10/2026; 15.24 · 08/11/2026: responsable obligatorio; 15.25: 12 · Ergonomía) · servidor: Gestion.gs (acciones p_ges_…)
-// Plan de acción (antes «Plan de acción único»; nombre de Belén, 08/11/2026), hallazgos, bandeja de sugeridos, necesidades de inversión y alcance (niveles A y B).
+// Plan de acción (antes «Plan de acción único»; nombre de Belén, 08/11/2026), hallazgos, necesidades de inversión y alcance (niveles A y B).
 // Los datos viven en la BASE COMÚN (GES_ALCANCE, GES_EMPRESAS, GES_HALLAZGOS, GES_ACCIONES).
 // Se carga desde portal.html (<script src>). Para el portal de respaldo, herramientas/armar_respaldo.py lo junta en un solo archivo.
 let GESD = null, GESA = null;
@@ -11,6 +11,7 @@ const gesCab = (t, s, extra) => '<div class="cab"><div><span class="mu peq">11 �
 const gesTabs = () => '';   // 24/12/2026: las pestañas son las del portal (modulos/hoy.js › NAVM)
 const gesKpi = (t, v, s, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></div>';
 const gesTieneResp = a => { const s = String((a && a.RESPONSABLE) || '').trim(); return !!s && !/^s\/d/i.test(s); };   // 08/11/2026: «s/d» no cuenta como responsable
+const gesHalTxt = e => e === 'Sugerido' ? 'Sin acción' : e;   // en la planilla sigue como «Sugerido»
 const gesOpt = (v, t, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(t) + '</option>';
 function gesTag(a) {
   if (a.vencida) return '<span class="tag er">Vencida</span>';
@@ -21,12 +22,12 @@ function gesTag(a) {
 
 async function gestion(fresco) {
   const sub = (location.hash.split('/')[1] || 'plan');
+  if (sub === 'bandeja') { location.hash = '#inicio'; return; }   // 24/12/2026: sin bandeja de sugeridos; esos avisos están en «Hoy»
   if (sub === 'alcance') return gesAlcance(fresco);
   if (sub === 'reglas') return gesReglas(fresco);
   if (!GESD || fresco) { cargando('#ges', 'Leyendo el plan de acción…'); try { GESD = await api('p_ges_datos', {}, 180000); GES_T = Date.now(); } catch (e) { return; } }
   if (!GESD.ok) return marco('#ges', gesCab('Gestión', '') + '<div class="aviso error">' + esc(GESD.mensaje || GESD.error || 'No se pudo leer.') + (/instalar|desconocida/i.test(GESD.mensaje || GESD.error || '') ? ' Falta instalar Gestion.gs en el Sistema HyS.' : '') + '</div>');
   if (sub === 'hallazgos') return gesHallazgos();
-  if (sub === 'bandeja') return gesBandeja();
   if (sub === 'inversion') return gesInversion();
   return gesPlan();
 }
@@ -34,7 +35,7 @@ async function gesTraer() {
   cargando('#ges', 'Trayendo de los módulos (plan de residuos, infraestructura, agua, plagas y ergonomía)…');
   let r; try { r = await api('p_ges_traer', { fresco: true }, 300000); } catch (e) { return; }
   if (!r.ok) { toast(r.mensaje || 'No se pudo traer.'); return gestion(true); }
-  toast('Nuevos: ' + r.hallazgos + ' hallazgo(s) y ' + r.acciones + ' acción(es)' + (r.sugeridos ? ' · ' + r.sugeridos + ' a la bandeja' : '') + (r.cerradas ? ' · ' + r.cerradas + ' cerrada(s) en su módulo' : '') + (r.errores && r.errores.length ? ' · ⚠ ' + r.errores.join(' · ') : ''));
+  toast('Nuevos: ' + r.hallazgos + ' hallazgo(s) y ' + r.acciones + ' acción(es)' + (r.cerradas ? ' · ' + r.cerradas + ' cerrada(s) en su módulo' : '') + (r.errores && r.errores.length ? ' · ⚠ ' + r.errores.join(' · ') : ''));
   gestion(true);
 }
 
@@ -118,13 +119,13 @@ function gesHallazgos() {
   const L = GESD.hallazgos.filter(h => (!F.cod || h.ESTABLECIMIENTO === F.cod) && (!F.mod || h.MODULO === F.mod) && (!F.estado || h.ESTADO === F.estado) && (!F.origen || h.ORIGEN === F.origen) &&
     (!q || (h.ID + ' ' + h.DESCRIPCION + ' ' + h.SITIO + ' ' + h.FUENTE + ' ' + h.REFERENCIA_ORIGEN).toLowerCase().indexOf(q) >= 0)).sort((a, b) => String(b.FECHA).localeCompare(String(a.FECHA)));
   const cods = Array.from(new Set(GESD.hallazgos.map(h => h.ESTABLECIMIENTO))).sort(), cnt = e => GESD.hallazgos.filter(h => h.ESTADO === e).length;
-  const tg = e => '<span class="tag ' + ({ Sugerido: 'wa', Confirmado: 'av', Descartado: 'gr', Cerrado: 'ok' }[e] || 'gr') + '">' + esc(e) + '</span>';
+  const tg = e => '<span class="tag ' + ({ Sugerido: 'wa', Confirmado: 'av', Descartado: 'gr', Cerrado: 'ok' }[e] || 'gr') + '">' + esc(gesHalTxt(e)) + '</span>';
   marco('#ges', gesCab('Registro único de hallazgos', 'Cada hallazgo es un incumplimiento con fuente escrita que pide una acción. Lo que está por vencer o falta registrar es un recordatorio del módulo, no un hallazgo.', '<button class="btn pri" id="hNuevo">+ Nuevo hallazgo</button>') + gesTabs('hallazgos') +
-    '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + gesKpi('Confirmados', cnt('Confirmado'), 'con su acción') + gesKpi('En la bandeja', cnt('Sugerido'), 'para confirmar o descartar') + gesKpi('Cerrados', cnt('Cerrado'), 'acción eficaz') + gesKpi('Descartados', cnt('Descartado'), 'con motivo') + '</div>' +
+    '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + gesKpi('Confirmados', cnt('Confirmado'), 'con su acción') + gesKpi('Sin acción', cnt('Sugerido'), 'se ven en Hoy') + gesKpi('Cerrados', cnt('Cerrado'), 'acción eficaz') + gesKpi('Descartados', cnt('Descartado'), 'con motivo') + '</div>' +
     '<div class="filtros" style="margin:12px 0;flex-wrap:wrap">' +
       '<label class="f">Establecimiento<select class="c" id="hE">' + gesOpt('', 'Todos', F.cod) + cods.map(c => gesOpt(c, gesNom(c), F.cod)).join('') + '</select></label>' +
       '<label class="f">Módulo<select class="c" id="hM">' + gesOpt('', 'Todos', F.mod) + GESD.listas.modulos.map(m => gesOpt(m, m, F.mod)).join('') + '</select></label>' +
-      '<label class="f">Estado<select class="c" id="hS">' + gesOpt('', 'Todos', F.estado) + GESD.listas.halEstados.map(m => gesOpt(m, m, F.estado)).join('') + '</select></label>' +
+      '<label class="f">Estado<select class="c" id="hS">' + gesOpt('', 'Todos', F.estado) + GESD.listas.halEstados.map(m => gesOpt(m, gesHalTxt(m), F.estado)).join('') + '</select></label>' +
       '<label class="f">Origen<select class="c" id="hO">' + gesOpt('', 'Todos', F.origen) + GESD.listas.origenes.map(m => gesOpt(m, m, F.origen)).join('') + '</select></label>' +
       '<label class="f">Buscar<input class="c" id="hQ" value="' + esc(F.q) + '" placeholder="Palabra, norma o código"></label></div>' +
     '<section class="card tabla"><table><thead><tr><th>Estado</th><th>Fecha</th><th>Establ.</th><th>Módulo</th><th>Hallazgo</th><th>Fuente</th><th>Prioridad</th><th>Acción</th></tr></thead><tbody>' +
@@ -154,25 +155,6 @@ function gesHallazgo(id) {
     if (!r.ok) return r.mensaje || 'No se pudo guardar.';
     toast(nuevo ? 'Hallazgo ' + r.id + ' cargado' + (r.accion ? ' con la acción ' + r.accion + ' en el plan de acción.' : '.') : 'Guardado.'); gestion(true); return '';
   }, nuevo ? '<p class="mu peq" style="margin:8px 0 0">Se crea también su acción en el plan de acción, a cargo del responsable que indiques, con el plazo según la prioridad (Actuar ya 30 días, Resolver rápido 90, Planificar 180).</p>' : '');
-}
-
-// ------------------------------------------------------------------ Bandeja de sugeridos
-function gesBandeja() {
-  const L = GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').sort((a, b) => String(a.FECHA).localeCompare(String(b.FECHA)));
-  marco('#ges', gesCab('Bandeja de sugeridos', 'Hallazgos que generó el sistema y esperan tu decisión: confirmar (se crea la acción) o descartar (con motivo). En nivel B todo entra por acá.', '<button class="btn sec" id="bTraer">Traer de los módulos</button>') + gesTabs('bandeja') +
-    (L.length ? '<div style="display:flex;flex-direction:column;gap:10px">' + L.map(h => '<section class="card" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:240px"><b>' + esc(h.DESCRIPCION) + '</b>' +
-      '<div class="mu peq">' + esc(h.ID) + ' · ' + fechaTxt(h.FECHA) + ' · <b>' + esc(gesNom(h.ESTABLECIMIENTO)) + '</b> · ' + esc(h.MODULO) + (h.SITIO ? ' · ' + esc(h.SITIO) : '') + '</div><div class="mu peq">' + esc(h.ORIGEN) + (h.REFERENCIA_ORIGEN ? ' · ' + esc(h.REFERENCIA_ORIGEN) : '') + (h.FUENTE ? ' · Fuente: ' + esc(h.FUENTE) : ' · Sin fuente cargada') + (h.PRIORIDAD ? ' · ' + esc(h.PRIORIDAD) : '') + '</div></div>' +
-      '<div style="display:flex;gap:8px"><button class="btn sec" data-bd="' + esc(h.ID) + '">Descartar</button><button class="btn pri" data-bc="' + esc(h.ID) + '">Confirmar</button></div></section>').join('') + '</div>'
-      : '<section class="card mu">La bandeja está vacía. Los hallazgos sugeridos aparecen cuando el sistema detecta algo en un establecimiento de nivel B, o en los casos que la regla marca como sugeridos.</section>'));
-  $('bTraer').onclick = gesTraer;
-  document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => modal('Confirmar ' + b.dataset.bc, [['RESPONSABLE', 'Responsable de la acción (persona, servicio o empresa) · obligatorio']], {}, async o => {   // 08/11/2026: responsable obligatorio
-    if (!gesTieneResp(o)) return 'Indicá el responsable (persona, servicio o empresa).';
-    const r = await api('p_ges_bandeja', { id: b.dataset.bc, decision: 'confirmar', accion: { RESPONSABLE: o.RESPONSABLE.trim() } }, 120000);
-    if (!r.ok) return r.mensaje || 'No se pudo.'; toast('Confirmado' + (r.accion ? ': acción ' + r.accion + ' en el plan.' : '.')); gestion(true); return ''; }, '<p class="mu peq" style="margin:8px 0 0">Se crea la acción en el Plan de acción a cargo de este responsable. Plazo según la prioridad (Actuar ya 30 días, Resolver rápido 90, Planificar 180).</p>'));
-  document.querySelectorAll('[data-bd]').forEach(b => b.onclick = () => modal('Descartar ' + b.dataset.bd, [['motivo', 'Motivo del descarte', null, 1]], {}, async o => {
-    if (!o.motivo.trim()) return 'Escribí el motivo.';
-    const r = await api('p_ges_bandeja', { id: b.dataset.bd, decision: 'descartar', motivo: o.motivo.trim() }, 120000);
-    if (!r.ok) return r.mensaje || 'No se pudo.'; toast('Descartado.'); gestion(true); return ''; }));
 }
 
 // ------------------------------------------------------------------ Necesidades de inversión
@@ -290,23 +272,23 @@ async function gesReglas(fresco) {
   const L = R.filter(r => (!F.mod || r.MODULO === F.mod) && (F.ver === 'todas' || (F.ver === 'activas' ? r.ACTIVA === 'Sí' : F.ver === 'programar' ? r.MOTOR !== 'Programada' : r.ACTIVA !== 'Sí' && r.MOTOR === 'Programada')));
   const estado = r => r.MOTOR !== 'Programada' ? '<span class="tag gr">Por programar</span>' : r.ACTIVA === 'Sí' ? '<span class="tag ok">Activa</span>' : '<span class="tag wa">Apagada</span>';
   const mods = Array.from(new Set(R.map(r => r.MODULO)));
-  marco('#ges', gesCab('Reglas automáticas', 'Qué condición de cada módulo es un hallazgo, si entra directo al plan o a la bandeja, con qué prioridad, plazo y fuente. En nivel B todo entra sugerido; sin habilitar, no entra.', '<button class="btn sec" id="rTraer">Aplicar ahora</button>') + gesTabs('reglas') +
+  marco('#ges', gesCab('Reglas automáticas', 'Qué condición de cada módulo es un hallazgo, si va directo al plan o solo avisa en «Hoy», con qué prioridad, plazo y fuente. En nivel B solo avisa; sin habilitar, no entra.', '<button class="btn sec" id="rTraer">Aplicar ahora</button>') + gesTabs('reglas') +
     '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + gesKpi('Activas', act.length, 'de ' + prog.length + ' programadas') + gesKpi('Por programar', R.length - prog.length, 'figuran con su fuente') +
-      gesKpi('Hallazgos abiertos', R.reduce((a, r) => a + (r.abiertos || 0), 0), 'con acción en curso') + gesKpi('En la bandeja', R.reduce((a, r) => a + (r.sugeridos || 0), 0), 'esperan tu decisión') + '</div>' +
+      gesKpi('Hallazgos abiertos', R.reduce((a, r) => a + (r.abiertos || 0), 0), 'con acción en curso') + gesKpi('Avisos sin acción', R.reduce((a, r) => a + (r.sugeridos || 0), 0), 'se ven en Hoy') + '</div>' +
     '<div class="filtros" style="margin:12px 0"><label class="f">Módulo<select class="c" id="rM">' + gesOpt('', 'Todos', F.mod) + mods.map(m => gesOpt(m, m, F.mod)).join('') + '</select></label>' +
       '<label class="f">Ver<select class="c" id="rV">' + [['todas', 'Todas'], ['activas', 'Activas'], ['apagadas', 'Apagadas'], ['programar', 'Por programar']].map(o => gesOpt(o[0], o[1], F.ver)).join('') + '</select></label></div>' +
     '<section class="card tabla" style="overflow-x:auto"><table><thead><tr><th>Regla</th><th>Entra</th><th>Prioridad · plazo</th><th>Fuente</th><th>Estado</th><th>Última revisión</th></tr></thead><tbody>' +
       (L.length ? L.map(r => '<tr style="cursor:pointer" data-rg="' + esc(r.ID) + '"><td><b>' + esc(r.REGLA) + '</b><div class="mu peq">' + esc(r.ID) + ' · ' + esc(r.MODULO) + '</div><div class="mu peq">' + esc(r.COMO_SE_DETECTA) + '</div></td>' +
-        '<td>' + (r.ENTRA === 'Directo' ? '<span class="tag er">Directo</span>' : '<span class="tag av">Sugerido</span>') + (r.REQUIERE_DIRECCION === 'Sí' ? '<div class="mu peq">requiere Dirección</div>' : '') + '</td>' +
+        '<td>' + (r.ENTRA === 'Directo' ? '<span class="tag er">Va al plan</span>' : '<span class="tag av">Avisa en Hoy</span>') + (r.REQUIERE_DIRECCION === 'Sí' ? '<div class="mu peq">requiere Dirección</div>' : '') + '</td>' +
         '<td class="peq">' + esc(r.PRIORIDAD) + '<div class="mu">' + esc(r.PLAZO_DIAS) + ' días</div></td><td class="peq" style="min-width:220px">' + esc(r.FUENTE) + '</td><td>' + estado(r) + '</td>' +
-        '<td class="peq">' + (r.ULTIMA_REVISION ? esc(String(r.ULTIMA_REVISION).slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1')) + '<div class="mu">' + (r.DETECTADOS || 0) + ' detectado(s) · ' + (r.abiertos || 0) + ' abierto(s)' + (r.sugeridos ? ' · ' + r.sugeridos + ' en la bandeja' : '') + '</div>' : '<span class="mu">—</span>') + '</td></tr>').join('')
+        '<td class="peq">' + (r.ULTIMA_REVISION ? esc(String(r.ULTIMA_REVISION).slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1')) + '<div class="mu">' + (r.DETECTADOS || 0) + ' detectado(s) · ' + (r.abiertos || 0) + ' abierto(s)' + (r.sugeridos ? ' · ' + r.sugeridos + ' sin acción' : '') + '</div>' : '<span class="mu">—</span>') + '</td></tr>').join('')
         : '<tr><td colspan="6" class="mu">No hay reglas con ese filtro.</td></tr>') + '</tbody></table></section>' +
     '<p class="mu peq">Tocá una regla para cambiar cómo entra, la prioridad, el plazo, la acción, la fuente o para apagarla. Datos en BASE COMÚN › GES_REGLAS (también se editan desde «Datos · editar todo»); cada cambio queda en el historial. Las reglas se aplican con «Traer de los módulos» y cada mañana.</p>');
   $('rM').onchange = e => { F.mod = e.target.value; gesReglas(); }; $('rV').onchange = e => { F.ver = e.target.value; gesReglas(); };
   $('rTraer').onclick = async () => { cargando('#ges', 'Aplicando las reglas a los datos de los módulos…'); let r; try { r = await api('p_ges_traer', { fresco: true }, 300000); } catch (e) { return gesReglas(); }
-    toast(r.ok ? 'Nuevos: ' + r.hallazgos + ' hallazgo(s)' + (r.sugeridos ? ', ' + r.sugeridos + ' a la bandeja' : '') + (r.cerradas ? ' · ' + r.cerradas + ' resuelta(s) en su módulo' : '') + (r.errores && r.errores.length ? ' · ⚠ ' + r.errores.join(' · ') : '') : (r.mensaje || 'No se pudo.')); GESD = null; gesReglas(true); };
+    toast(r.ok ? 'Nuevos: ' + r.hallazgos + ' hallazgo(s)' + (r.cerradas ? ' · ' + r.cerradas + ' resuelta(s) en su módulo' : '') + (r.errores && r.errores.length ? ' · ⚠ ' + r.errores.join(' · ') : '') : (r.mensaje || 'No se pudo.')); GESD = null; gesReglas(true); };
   document.querySelectorAll('[data-rg]').forEach(tr => tr.onclick = () => { const r = R.find(x => x.ID === tr.dataset.rg);
-    const nota = '<p class="mu peq" style="margin:8px 0 0">' + esc(r.ID + ' · ' + r.MODULO) + (r.MOTOR !== 'Programada' ? ' · todavía no la aplica el sistema: queda registrada con su fuente.' : '') + ' Parámetros: clave=valor separados por «;».</p>';
+    const nota = '<p class="mu peq" style="margin:8px 0 0">' + esc(r.ID + ' · ' + r.MODULO) + (r.MOTOR !== 'Programada' ? ' · todavía no la aplica el sistema: queda registrada con su fuente.' : '') + ' Entra: «Directo» crea la acción en el plan; «Sugerido» solo avisa en «Hoy». Parámetros: clave=valor separados por «;».</p>';
     modal('Regla ' + r.ID, [['REGLA', 'Regla', null, 1], ['COMO_SE_DETECTA', 'Cómo se detecta', null, 1], ['ENTRA', 'Entra', GESR.listas.entra], ['PRIORIDAD', 'Prioridad', GESR.listas.prioridades], ['PLAZO_DIAS', 'Plazo (días)'], ['REQUIERE_DIRECCION', '¿Requiere Dirección?', ['Sí', 'No']],
       ['ACTIVA', 'Activa', ['Sí', 'No']], ['ACCION', 'Acción que propone', null, 1], ['FUENTE', 'Fuente (norma y artículo)', null, 1], ['PARAMETROS', 'Parámetros', null, 1]], r, async o => {
       if (!String(o.FUENTE || '').trim()) return 'Toda regla necesita su fuente.';

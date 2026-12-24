@@ -7,7 +7,7 @@
 
 // ---- Menú: [ruta, ícono, nombre, pestañas [[ruta, nombre, subpestañas]], botones [[ruta o dirección, nombre]]]
 const NAVM = [
-  ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar'], ['#ges/bandeja', 'Sugeridos']]],
+  ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar']]],
   ['#est', 'apartment', 'Lugares', []],
   ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación']], [['#resinf', 'Hacer informe']]],
   ['#agua', 'water_drop', 'Agua', [], [[() => AGUA_INF.tablero, 'Libro de agua']]],
@@ -29,7 +29,7 @@ const NAVM = [
 const NAV_ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#plan': '#ges', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8rel': '#m8serv', '#m8plan': '#m8',
   '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#mas', '#aguadiag': '#mas', '#plgdiag': '#mas', '#m8libros': '#mas', '#incubic': '#mas', '#tablero': '#mas', '#ergo': '#mas', '#ergop': '#mas', '#ergomed': '#mas', '#acciones': '#mas' };
 
-// Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/bandeja), después la ruta sin argumento
+// Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/hallazgos), después la ruta sin argumento
 function navDonde(activo) {
   const base = String(activo || '#inicio').split('/')[0], h = location.hash || '#inicio';
   let cand = [NAV_ALIAS[base] || base];
@@ -42,7 +42,6 @@ function navDonde(activo) {
 }
 const navCuenta = r => { let n = 0;
   if (r === '#capval') n = typeof CAPV !== 'undefined' && CAPV && CAPV.grupos ? CAPV.grupos.length : 0;
-  if (r === '#ges/bandeja') n = typeof GESD !== 'undefined' && GESD && GESD.ok ? GESD.hallazgos.filter(x => x.ESTADO === 'Sugerido').length : 0;
   return n ? ' <span class="nvN">' + n + '</span>' : ''; };
 function navMenu(activo) {
   const d = navDonde(activo);
@@ -107,7 +106,7 @@ const HOY_G = {
   sr: { o: 22, dep: 'hys', t: L => 'Asignar responsable a ' + hoyPl(hoySuma(L), 'acción', 'acciones') + ' del plan', d: L => hoyLista(L.map(hoyCod)) + '.' },
   otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista([].concat.apply([], L.map(x => String(x.s || '').split(/,\s*/)))) + '.' },
-  sug: { o: 25, dep: 'hys', t: L => 'Decidir ' + hoyPl(L.length, 'sugerido', 'sugeridos') + ' del sistema', d: () => 'Confirmar crea la acción; descartar pide un motivo.' },
+  reg: { o: 25, dep: 'hys', t: L => L.length > 1 ? 'Ver ' + L.length + ' avisos de ' + L[0].mod.replace(/^\d+ · /, '').toLowerCase() : tcCorto(L[0].que, 95), d: L => L.length > 1 ? hoyLista(L.map(x => hoyCod(x) + ': ' + tcCorto(x.que, 60)), 2) + '.' : hoyCod(L[0]) + ' · ' + L[0].mod.replace(/^\d+ · /, '') + '.' },
   val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' }
 };
 const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la institución';
@@ -117,7 +116,7 @@ const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1
 function hoyTareas(H) {
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
   const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
-  resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', '', x));
+  resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', x.regla || '', x));
   const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
   const quedan = [];
   plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
@@ -127,12 +126,23 @@ function hoyTareas(H) {
     return { k: z.k, o: D.o, n: T.some(x => x.n === 'er') ? 'er' : 'wa', dep: D.dep || (T.every(x => x.dep === 'inst') ? 'inst' : 'hys'), t: D.t(z.L, red), d: D.d(z.L, z.P, z.sr), p: D.p ? D.p(z.L) : '', L: T }; })
     .sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n] || a.o - b.o || b.L.length - a.L.length);
 }
-// Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, sugeridos y altas para validar
-function hoyExtras() {
+// 24/12/2026 (Belén: no sabe qué es confirmar o descartar, y no le sirve): no hay más bandeja de sugeridos. Lo que detecta una regla y no va directo al plan
+// se ve en la tarea que ya trata ese tema en el mismo hospital; si no hay ninguna, es una tarea más (una por regla). Se va sola cuando se resuelve en su módulo.
+const HOY_REGLA = { 'RES-03': 'cert', 'RES-07': 'ret', 'AGU-01': 'na', 'AGU-02': 'mue', 'AGU-03': 'tan', 'PLA-01': 'pla', 'COC-01': 'coc', 'RAD-02': 'rad', 'RAD-03': 'dos', 'RAD-04': 'rad', 'INF-01': 'inf', 'INC-02': 'ext', 'PER-01': 'inv', 'PER-02': 'inv', 'DOC-01': 'doc' };
+function hoyReglas(H) {
+  return (GESD.hallazgos || []).filter(h => h.ESTADO === 'Sugerido').map(h => {
+    const r = (/^[A-Z]{3}-\d{2}/.exec(h.REFERENCIA_ORIGEN || '') || [''])[0], g = HOY_REGLA[r];
+    if (g && H.some(y => y.g === g && (y.n === 'er' || y.n === 'wa') && hoyCod(y) === h.ESTABLECIMIENTO)) return null;
+    const eje = TC_EJES.find(e => e[0] === String(h.MODULO || '').split(' ')[0]);
+    return { g: 'reg', regla: r || h.ID, n: 'wa', dep: 'hys', col: '', cod: h.ESTABLECIMIENTO, mod: String(h.MODULO || 'Gestión'), que: h.DESCRIPCION, t: h.ESTABLECIMIENTO + ' · ' + tcCorto(h.DESCRIPCION, 140), h: eje ? eje[3] : '#ges/hallazgos', fecha: '' };
+  }).filter(Boolean);
+}
+// Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, avisos de las reglas y altas para validar
+function hoyExtras(H, listo) {
   const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
   const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
   if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
-  if (tcGesListo()) GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').forEach(h => x('sug', tcCorto(h.DESCRIPCION, 110) + ' · ' + h.ESTABLECIMIENTO, '#ges/bandeja', { fecha: '' }));
+  if (listo && tcGesListo()) E.push.apply(E, hoyReglas(H));   // con todos los módulos leídos: si no, parecería que falta la tarea
   if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
   return E;
 }
@@ -140,8 +150,8 @@ function hoyPintar(ctx) {
   tcEstilos(); tcPedirExtras();
   const { TB } = ctx, cols = tcColumnas(), X = tcHallazgos({ TB: TB, cols: cols });
   tcGuardarDia(TB, X.H.filter(x => x.n));
-  const T = hoyTareas(X.H.concat(hoyExtras())), av = X.H.filter(x => x.n === 'av');
   const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;
+  const T = hoyTareas(X.H.concat(hoyExtras(X.H, !falta.length || tarde))), av = X.H.filter(x => x.n === 'av');
   const cuenta = d => T.filter(t => !d || t.dep === d).length, V = T.filter(t => !HOY.dep || t.dep === HOY.dep), nE = T.filter(t => t.n === 'er').length;
   const linea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
   const tarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
