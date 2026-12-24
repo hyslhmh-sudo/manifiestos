@@ -109,6 +109,7 @@ const HOY_G = {
   otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista([].concat.apply([], L.map(x => String(x.s || '').split(/,\s*/)))) + '.' },
   reg: { o: 25, dep: 'hys', t: L => L.length > 1 ? 'Ver ' + L.length + ' avisos de ' + L[0].mod.replace(/^\d+ · /, '').toLowerCase() : tcCorto(L[0].que, 95), d: L => L.length > 1 ? hoyLista(L.map(x => hoyCod(x) + ': ' + tcCorto(x.que, 60)), 2) + '.' : hoyCod(L[0]) + ' · ' + L[0].mod.replace(/^\d+ · /, '') + '.' },
+  cla: { o: 25.5, dep: 'hys', t: L => 'Completar ' + hoyPl(L.length, 'clase que ya pasó', 'clases que ya pasaron'), d: L => hoyLista(L.map(x => x.s), 2) + '. Cargá quiénes vinieron, o suspendela si no se dio.' },
   val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' },
   cop: { o: 27, dep: 'hys', t: () => 'Revisar la copia semanal de las planillas', d: L => L[0].s }
 };
@@ -163,6 +164,7 @@ function hoyExtras(H, listo) {
   try { mnAvisos(hoy).forEach(a => x('mat', a[1] + ', ' + a[2], a[3], { n: a[0], eje: '1' })); } catch (e) {}
   if (listo && tcGesListo()) E.push.apply(E, hoyReglas(H));   // con todos los módulos leídos: si no, parecería que falta la tarea
   const cop = hoyCopiaAviso(HOY.cop, hoy); if (cop) x('cop', cop, 'https://docs.google.com/spreadsheets/d/' + HOY_BC + '/edit', { s: cop });
+  if (typeof capClasesAbiertas === 'function') capClasesAbiertas().forEach(c => { const f = String(c.fecha).slice(0, 5), i = Number(c.inscriptos) || 0; x('cla', tcCorto(c.nombre, 60) + ' del ' + f + (i ? ': ' + hoyPl(i, 'inscripto', 'inscriptos') + ' y ningún asistente' : ': ningún asistente'), '#capins/' + encodeURIComponent(c.id), { eje: '9', s: tcCorto(c.nombre, 60) + ' (' + f + (i ? ', ' + hoyPl(i, 'inscripto', 'inscriptos') : '') + ')' }); });
   if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
   return E;
 }
@@ -188,7 +190,7 @@ function hoyDelModulo(num, ruta, pintar, fresco) {
   return { html: html, tareas: T, enlazar: () => hoyEnlazar(T) };
 }
 function hoyPintar(ctx) {
-  tcEstilos(); tcPedirExtras(); hoyCopiaPedir();
+  tcEstilos(); tcPedirExtras(); hoyCopiaPedir(); if (typeof capClasesPedir === 'function') capClasesPedir();
   const { TB } = ctx, cols = tcColumnas(), X = tcHallazgos({ TB: TB, cols: cols });
   tcGuardarDia(TB, X.H.filter(x => x.n));
   const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;

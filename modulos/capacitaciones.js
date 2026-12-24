@@ -9,7 +9,7 @@ const SEG_URL = NOTA_URL + '?p=seguimiento';
 const REC_URL = NOTA_URL + '?p=recibida';
 const ANTE_URL = 'https://docs.google.com/spreadsheets/d/1OZmvW2-FypFH78tUMrxT_xSGGBtpCckGPAw8MkHyRuw/edit#gid=6';
 const CAP_LIBRO = 'https://docs.google.com/spreadsheets/d/1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI/edit';
-let CAPT = null, CAPRED = 'Red Trelew', CAPBANDA = '', CAPTODOS = false;
+let CAPT = null;
 async function capApi(accion, datos, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 120000);
   try {
@@ -53,124 +53,7 @@ function capError(e) {
     '<div class="aviso error">' + esc(txt) + '</div>' +
     '<section class="card peq">Mientras tanto, todo sigue funcionando como siempre: <a href="' + CAP_LIBRO + '" target="_blank" rel="noopener">libro CAPACITACIONES (hoja TABLERO) ↗</a> · <a href="' + esc(CAP_URL) + '" target="_blank" rel="noopener">catálogo actual ↗</a></section>';
 }
-async function capTablero(fresco) {
-  if (!CAPT) CAPT = LS.get('capt', null);
-  // 18/10/2026: lo guardado en el navegador se muestra enseguida, pero si tiene más de 10 minutos (o es de antes del libro nuevo) se actualiza solo
-  if (CAPT && !fresco && !capTablero.pidiendo && (!CAPT.calculado || Date.now() - Date.parse(CAPT.calculado) > 600000 || !/libro CAPACITACIONES/.test(CAPT.actualizadoOrigen || ''))) {
-    capTablero.pidiendo = true; setTimeout(async () => { try { if (location.hash.split('/')[0] === '#cap') await capTablero(true); } finally { capTablero.pidiendo = false; } }, 200);
-  }
-  if (!CAPT || fresco) {
-    if (!CAPT) cargando('#cap', 'Armando el tablero de capacitaciones…'); else toast('Actualizando el tablero de capacitaciones…');
-    try { CAPT = await capApi('c_tablero', { fresco: !!fresco }, 180000); LS.set('capt', CAPT); capTablero.error = ''; }
-    catch (e) { if (!CAPT) return marco('#cap', capError(e)); capTablero.error = capMsg(e); toast('No se pudo actualizar: se muestran los últimos datos guardados.'); }
-    if (location.hash.split('/')[0] !== '#cap') return;
-  }
-  const T = CAPT, K = T.kpi, hoyM = new Date().toISOString().slice(0, 7);
-  const card = (titulo, link, cuerpo) => '<section class="card" style="display:flex;flex-direction:column;gap:10px;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="margin:0;font-size:16px">' + titulo + '</h2>' + (link ? '<a href="' + link[0] + '"' + (/^http/.test(link[0]) ? ' target="_blank" rel="noopener"' : '') + ' class="peq" style="font-weight:700">' + link[1] + '</a>' : '') + '</div>' + cuerpo + '</section>';
-  const kpi = (t, v, s, col, extra) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small>' + (extra || '') + '</div>';
-  const colPct = p => p >= 80 ? '#1E6B42' : p >= 50 ? '#B7791F' : '#B4361F';
-  const tagPct = p => '<span class="tag ' + (p >= 80 ? 'ok' : p >= 50 ? 'wa' : 'er') + '">' + p + ' %</span>';
-  const nAt = T.atencion.filter(a => a.nivel !== 'av').length;
-  const meta = '<div style="height:8px;border-radius:999px;background:#EEF2F4;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:' + Math.min(100, K.matriz) + '%;background:#5894A7"></i></div>';
-  // Semáforo: servicios con al menos MIN personas; los más chicos van aparte (nombres a unificar)
-  const MINP = T.semaforo.minPersonas || 3, SS = T.semaforo.servicios.slice().sort((a, b) => (b.prioritario - a.prioritario) || (b.personal - a.personal));
-  const SG = SS.filter(s => s.personal >= MINP), SC = SS.filter(s => s.personal < MINP);
-  const chips = ['Red Trelew', 'Red Rawson', 'Otro hospital de Chubut'].map(r => '<button class="fchip' + (r === CAPRED ? ' on' : '') + '" data-red="' + esc(r) + '">' + esc(r) + '</button>').join('');
-  const BANDAS = [['ok', 'Al día', '80 % o más', s => s.pct >= 80, '#1E6B42'], ['wa', 'En camino', '50 a 79 %', s => s.pct >= 50 && s.pct < 80, '#B7791F'], ['er', 'Bajo', '20 a 49 %', s => s.pct >= 20 && s.pct < 50, '#B4361F'], ['cr', 'Crítico', 'menos de 20 %', s => s.pct < 20, '#7A1F12']];
-  const banda = BANDAS.find(b => b[0] === CAPBANDA), LF = banda ? SG.filter(banda[3]) : SG, VIS = CAPTODOS ? LF : LF.slice(0, 8);
-  const resumen = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">' + BANDAS.map(b => { const l = SG.filter(b[3]), p = l.reduce((a, s) => a + s.personal, 0), on = CAPBANDA === b[0];
-    return '<button class="capBanda" data-b="' + b[0] + '" aria-pressed="' + on + '" style="font:inherit;text-align:left;cursor:pointer;border:1px solid ' + (on ? b[4] : 'var(--ln)') + ';border-left:6px solid ' + b[4] + ';border-radius:10px;padding:8px 10px;background:' + (on ? '#F4F7F8' : '#fff') + ';color:var(--tx)"><span style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.5px;color:' + b[4] + '">' + b[1].toUpperCase() + '</span><b style="font-size:22px;color:var(--az)">' + l.length + '</b> <span class="mu" style="font-size:12px">servicios</span><span class="mu" style="display:block;font-size:12px">' + b[2] + ' · ' + p + ' personas</span></button>'; }).join('') + '</div>';
-  const fila = s => '<tr style="border-top:1px solid #EEF2F4"><td style="padding:8px"><b>' + esc(s.servicio) + '</b>' + (s.prioritario ? ' <span style="font-size:10.5px;font-weight:800;color:#B4361F;letter-spacing:.4px">PRIORITARIO</span>' : '') + '</td><td style="padding:8px;text-align:right">' + s.personal + '</td><td style="padding:8px;min-width:110px"><div style="height:10px;border-radius:999px;background:#EEF2F4;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(1, s.pct) + '%;background:' + colPct(s.pct) + '"></i></div></td><td style="padding:8px;text-align:right">' + tagPct(s.pct) + '</td><td style="padding:8px;text-align:right">' + s.alDia + '</td></tr>';
-  // Personal capacitado por hospital (18/10/2026): sale de los registros (también los históricos) y del establecimiento de cada persona; no depende de la matriz
-  const PER = ((T.semaforo && T.semaforo.porEstablecimiento) || []).filter(e => e.red === CAPRED);
-  const porHosp = PER.length ? '<div style="overflow-x:auto"><table class="peq" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;color:var(--mu);font-size:11.5px;letter-spacing:.5px"><th style="padding:6px 8px">ESTABLECIMIENTO</th><th style="padding:6px 8px;text-align:right">PERSONAS CAPACITADAS</th><th style="padding:6px 8px;text-align:right">REGISTROS</th><th style="padding:6px 8px">CAPACITACIONES (REGISTROS)</th><th></th></tr></thead><tbody>' +
-    PER.map(e => '<tr style="border-top:1px solid #EEF2F4"><td style="padding:8px"><b>' + esc(e.nombreLargo && e.nombreLargo !== e.nombre ? e.nombreLargo + ' (' + e.nombre + ')' : e.nombre) + '</b></td><td style="padding:8px;text-align:right">' + e.personas + '</td><td style="padding:8px;text-align:right">' + e.registros + '</td><td style="padding:8px">' +
-      (e.capacitaciones || []).slice(0, 4).map(c => esc(c.nombre) + ' <span class="mu">(' + c.n + ')</span>').join(' · ') + ((e.capacitaciones || []).length > 4 ? ' <span class="mu">y ' + (e.capacitaciones.length - 4) + ' más</span>' : '') + '</td>' +
-      '<td style="padding:8px;white-space:nowrap"><button class="link capEstVer" data-est="' + esc(e.nombre) + '">Ver personas</button></td></tr><tr class="capEstFila" data-estf="' + esc(e.nombre) + '" hidden><td colspan="5" style="padding:0 8px 12px"></td></tr>').join('') +
-    '</tbody></table></div><span class="mu peq">Personas de cada establecimiento que hicieron al menos una capacitación en el ciclo (incluye los registros históricos). Sale del establecimiento cargado en cada persona; no depende de la matriz.</span>'
-    : '<div class="mu peq">Todavía no hay personas de ' + esc(CAPRED) + ' con capacitaciones registradas.</div>';
-  const sem = CAPRED !== 'Red Trelew'
-    ? '<h3 style="margin:4px 0 0;font-size:14px">Personal capacitado por establecimiento</h3>' + porHosp + '<div class="mu peq">El semáforo de obligatorias (matriz) se suma cuando ' + esc(CAPRED) + ' tenga su nómina en la base de trabajadores.</div>'
-    : resumen +
-      '<div class="mu peq">' + (banda ? 'Mostrando: <b>' + banda[1].toLowerCase() + '</b> (' + banda[2] + ') · <button class="link capBanda" data-b="">ver todos los rangos</button>' : 'Tocá un rango para ver solo esos servicios.') + '</div>' +
-      (LF.length ? '<div style="overflow-x:auto"><table class="peq" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;color:var(--mu);font-size:11.5px;letter-spacing:.5px"><th style="padding:6px 8px">SERVICIO</th><th style="padding:6px 8px;text-align:right">PERSONAL</th><th style="padding:6px 8px">OBLIGATORIAS CUMPLIDAS</th><th style="padding:6px 8px;text-align:right">%</th><th style="padding:6px 8px;text-align:right">AL DÍA</th></tr></thead><tbody>' + VIS.map(fila).join('') + '</tbody></table></div>' : '<div class="mu peq">Ningún servicio en este rango.</div>') +
-      (LF.length > 8 ? '<button class="btn sec" id="capTodos" style="align-self:flex-start;min-height:36px;padding:6px 14px">' + (CAPTODOS ? 'Ver menos' : 'Ver los ' + LF.length + ' servicios') + '</button>' : '') +
-      (SC.length ? '<details class="peq"><summary style="cursor:pointer;font-weight:700;color:var(--az)">Servicios con 1 o 2 personas: ' + SC.length + ' (nombres a unificar)</summary><div class="mu" style="margin-top:6px;line-height:1.6">' + SC.map(s => esc(s.servicio) + ' (' + s.personal + ')').join(' · ') + '</div></details>' : '') +
-      '<span class="mu peq">Servicios con ' + MINP + ' personas o más, prioritarios primero (se eligen en el libro, hoja _LISTAS › SERVICIOS_PRIORITARIOS). Los estudiantes no cuentan.</span>' +
-      '<h3 style="margin:10px 0 0;font-size:14px">Personal capacitado por establecimiento</h3>' + porHosp;
-  // Requiere atención
-  const at = T.atencion.length ? '<div style="display:flex;flex-direction:column">' + T.atencion.map(x => '<div class="at"><span class="tag ' + x.nivel + '">' + ({ er: 'Urgente', wa: 'Pronto', av: 'Aviso' }[x.nivel]) + '</span><span><b>' + esc(x.titulo) + '</b><small>' + esc(x.detalle) + '</small></span></div>').join('') + '</div>' : '<div class="mu">Nada pendiente.</div>';
-  // Abiertas
-  const abiertas = T.abiertas.length ? '<div style="display:flex;flex-direction:column">' + T.abiertas.map(c => '<div class="item"><span><b style="font-size:14px">' + esc(c.codigo + ' · ' + c.nombre) + '</b><br><small class="mu">' + (c.encuentros > 1 ? c.encuentros + ' encuentros · ' : '') + c.registros + ' registros en 2026</small></span>' +
-    (c.link ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sec capCopiar" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-l="' + esc(c.link) + '">Copiar link</button>' + (c.qr ? '<a class="btn sec" style="min-height:32px;padding:4px 10px;font-size:12.5px" href="' + esc(c.qr) + '" target="_blank" rel="noopener">QR ↗</a>' : '') + '</span>' : '<span class="tag gr">sin link</span>') + '</div>').join('') + '</div>' : '<div class="mu">No hay capacitaciones abiertas.</div>';
-  // Próximos dictados
-  const mesC = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-  const dict = (T.dictados.length ? '<div style="display:flex;flex-direction:column">' + T.dictados.map(d => '<div class="item" style="justify-content:flex-start;gap:12px"><div style="flex:0 0 56px;background:var(--bg);border:1px solid var(--ln);border-radius:8px;text-align:center;padding:4px 0;line-height:1.1"><b style="display:block;font-size:19px;color:var(--az)">' + d.fecha.slice(8, 10) + '</b><span style="font-size:11px;font-weight:800;color:var(--mu)">' + mesC[Number(d.fecha.slice(5, 7)) - 1] + '</span></div><span style="min-width:0"><b style="font-size:14px">' + esc(d.nombre || 's/d') + '</b><br><small class="mu">' + esc([d.hora, d.modalidad, d.lugar, d.externa ? 'institución externa' + (d.organizador ? ' (' + d.organizador + ')' : '') : ''].filter(Boolean).join(' · ')) + '</small>' +
-    (d.abierta === false ? ' <span class="tag wa">Falta abrirla</span>' : d.inscripcion ? ' <span class="tag av">Inscripción' + (d.cupo ? ' · cupo ' + esc(d.cupo) : '') + '</span>' : '') + '</span></div>').join('') + '</div>' : '<div class="mu">No hay dictados agendados.</div>') +
-    '<span class="mu peq">' + T.libres14 + ' horario(s) libre(s) para servicios en las próximas dos semanas.</span>';
-  // Alcance por público
-  const maxP = Math.max(1, ...T.publico.map(p => p[1]));
-  const pub = grHoriz(T.publico.map((p, i) => [p[0], p[1], ['#0D313F', '#5894A7', '#8DB4C2', '#B8C4CA'][i]]), maxP) +
-    '<span class="mu peq">Hasta septiembre los estudiantes quedaron dentro de «externos» y así se mantienen. Desde octubre cada persona elige su público al registrarse.</span>';
-  // Registros por mes (ciclo febrero a enero)
-  const M = T.meses, maxM = Math.max(4, ...M.map(m => m.n)), W = 640, Hh = 210, x0 = 36, b = 180, k = 150 / maxM, paso = (W - x0 - 8) / M.length, bw = Math.min(30, paso - 10);
-  const nomM = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  let sv = ''; [0, .5, 1].forEach(f => { const v = Math.round(maxM * f), y = b - v * k; sv += '<line x1="' + x0 + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#D6DEE2"/><text x="' + (x0 - 8) + '" y="' + (y + 4) + '" font-size="11" fill="#5B6B73" text-anchor="end">' + v + '</text>'; });
-  M.forEach((m, i) => { const x = x0 + 6 + i * paso, h = m.n * k, col = m.mes >= hoyM ? '#5894A7' : '#0D313F';
-    if (m.n) sv += '<g><title>' + nomM[Number(m.mes.slice(5, 7)) - 1] + ' ' + m.mes.slice(0, 4) + ': ' + m.n + ' registros</title><rect x="' + x + '" y="' + (b - h) + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + col + '"/><text x="' + (x + bw / 2) + '" y="' + (b - h - 5) + '" font-size="11" font-weight="700" fill="#0D313F" text-anchor="middle">' + m.n + '</text></g>';
-    sv += '<text x="' + (x + bw / 2) + '" y="' + (b + 18) + '" font-size="11" fill="#5B6B73" text-anchor="middle">' + nomM[Number(m.mes.slice(5, 7)) - 1] + '</text>'; });
-  const meses = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" role="img" aria-label="Registros por mes del ciclo">' + sv + '</svg>' +
-    leyenda([['Hasta septiembre: histórico, tal como se cargó', '#0D313F'], ['Mes en curso', '#5894A7']]);
-  // Por establecimiento (18/10/2026): personas y registros de cada hospital, con sus capacitaciones (del libro nuevo)
-  const PE = (T.semaforo && T.semaforo.porEstablecimiento) || [];
-  const porEst = PE.length ? '<div style="overflow-x:auto"><table class="peq" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;color:var(--mu);font-size:11.5px;letter-spacing:.5px"><th style="padding:6px 8px">ESTABLECIMIENTO</th><th style="padding:6px 8px;text-align:right">PERSONAS</th><th style="padding:6px 8px;text-align:right">REGISTROS</th><th style="padding:6px 8px">CAPACITACIONES (REGISTROS)</th></tr></thead><tbody>' +
-    PE.map(e => '<tr style="border-top:1px solid #EEF2F4"><td style="padding:8px"><b>' + esc(e.nombre) + '</b></td><td style="padding:8px;text-align:right">' + e.personas + '</td><td style="padding:8px;text-align:right">' + e.registros + '</td><td style="padding:8px">' +
-      (e.capacitaciones || []).slice(0, 5).map(c => esc(c.nombre) + ' <span class="mu">(' + c.n + ')</span>').join(' · ') + ((e.capacitaciones || []).length > 5 ? ' <span class="mu">y ' + (e.capacitaciones.length - 5) + ' más</span>' : '') + '</td></tr>').join('') +
-    '</tbody></table></div><span class="mu peq">Sale del establecimiento de cada persona (libro CAPACITACIONES, hoja PERSONAS). «Sin establecimiento»: personas con el dato en s/d; se corrige en Personas y certificados.</span>' : '';
-  // Participación
-  const part = '<div style="overflow-x:auto"><table class="peq" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;color:var(--mu);font-size:11.5px;letter-spacing:.5px"><th style="padding:6px 8px">CAPACITACIÓN</th><th style="padding:6px 8px;text-align:right">REGISTROS</th><th style="padding:6px 8px;text-align:right">PERSONAS</th><th style="padding:6px 8px;text-align:right">APROBADOS</th></tr></thead><tbody>' +
-    T.participacion.map(p => '<tr style="border-top:1px solid #EEF2F4"><td style="padding:8px">' + esc(p.nombre) + '</td><td style="padding:8px;text-align:right">' + p.registros + '</td><td style="padding:8px;text-align:right">' + p.personas + '</td><td style="padding:8px;text-align:right">' + (p.aprobados ? p.aprobados : '—') + '</td></tr>').join('') +
-    '</tbody></table></div><span class="mu peq">Registros: asistencias y evaluaciones (en los programas, cada encuentro cuenta). «—»: sin evaluación.</span>';
-
-  marco('#cap', '<div class="cab"><div><span class="mu peq">9 · Capacitaciones</span><h1>Tablero de capacitaciones</h1><span class="mu peq">Ciclo ' + esc(T.ciclo.nombre) + ' (' + fechaTxt(T.ciclo.desde) + ' al ' + fechaTxt(T.ciclo.hasta) + ') · datos al ' + new Date(T.calculado).toLocaleString('es-AR') + '</span></div>' +
-    '<div class="filtros"><a class="btn sec" href="' + CAP_LIBRO + '" target="_blank" rel="noopener">Libro ↗</a><button class="btn sec" id="capAct">Actualizar</button></div></div>' +
-    // 18/10/2026: si lo que se ve es una copia vieja guardada en el navegador, se dice claro (y por qué no se pudo actualizar)
-    (Date.now() - Date.parse(T.calculado) > 600000 ? '<div class="aviso' + (capTablero.error ? ' error' : '') + '" style="margin:0 0 12px">Estos datos son del ' + esc(new Date(T.calculado).toLocaleString('es-AR')) + ' (copia guardada en este navegador). ' + (capTablero.error ? 'No se pudo actualizar: ' + esc(capTablero.error) + ' Tocá «Actualizar» para probar de nuevo.' : 'Actualizando…') + '</div>' : '') +
-    '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">' +
-      kpi('Personas capacitadas', K.personas, 'personas distintas') +
-      kpi('Registros', K.registros, 'asistencias y evaluaciones') +
-      kpi('Aprobación', K.aprobacion + ' %', 'de las evaluaciones rendidas') +
-      kpi('Cobertura red Trelew', K.cobertura + ' %', K.personalCon + ' de ' + K.personal + ' con al menos una', colPct(K.cobertura)) +
-      kpi('Matriz cumplida', K.matriz + ' %', 'de las obligatorias · meta al ' + fechaTxt(T.ciclo.meta), colPct(K.matriz), meta) +
-      kpi('Requiere atención', nAt, 'desde el ' + fechaTxt(T.avisosDesde), nAt ? '#B4361F' : '') + '</div>' +
-    '<div class="tb2">' + card('Semáforo por servicio', null, '<div class="cpn" id="capRed" style="gap:6px">' + chips + '</div>' + sem) + card('Requiere atención', null, at) + '</div>' +
-    '<div class="tb3" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))">' + card('Capacitaciones abiertas', ['#capcat', 'Catálogo'], abiertas) + card('Próximos dictados', [CAP_LIBRO, 'Agregar en DICTADOS ↗'], dict) + card('Alcance por público', null, pub) + '</div>' +
-    '<div class="tb3" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">' + card('Registros por mes', null, meses) + card('Participación por capacitación', null, part) + '</div>' +
-    (porEst ? card('Por establecimiento', null, porEst) : ''));
-  $('capAct').onclick = () => capTablero(true);
-  $('capRed').querySelectorAll('button').forEach(x => x.onclick = () => { CAPRED = x.dataset.red; capTablero(); });
-  document.querySelectorAll('.capEstVer').forEach(x => x.onclick = async () => {
-    const est = x.dataset.est, fila = document.querySelector('.capEstFila[data-estf="' + CSS.escape(est) + '"]'), td = fila.firstElementChild;
-    if (!fila.hidden) { fila.hidden = true; x.textContent = 'Ver personas'; return; }
-    fila.hidden = false; x.textContent = 'Ocultar'; td.innerHTML = '<div class="mu peq" style="padding:8px">Leyendo las personas de ' + esc(est) + '…</div>';
-    let r; try { r = await capApi('c_est_personas', { est: est }, 180000); } catch (e) { td.innerHTML = '<div class="aviso peq">' + esc(capMsg(e)) + '</div>'; return; }
-    const L = r.lista || [], cods = (r.capacitaciones || []).map(c => c.codigo);
-    // 23/10/2026: en la planilla van los nombres de las capacitaciones, no los códigos
-    const nomCap = {}; (r.capacitaciones || []).forEach(c => { nomCap[c.codigo] = c.nombre; });
-    const csv = () => { const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', cab = ['DNI', 'APELLIDO Y NOMBRE', 'SERVICIO', 'FUNCION', 'ULTIMA FECHA', 'CANTIDAD', 'CAPACITACIONES'];
-      const b = new Blob(['\ufeff' + [cab].concat(L.map(p => [p.dni, p.nombre, p.servicio, p.funcion, p.ultima ? fechaTxt(p.ultima) : 's/d', p.caps.length, p.caps.map(k => nomCap[k] || k).join(' · ')])).map(f => f.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = 'Capacitados ' + est + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
-    td.innerHTML = '<div style="border:1px solid var(--ln);border-radius:10px;padding:10px;background:#FAFCFD;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>' + L.length + ' persona(s) de ' + esc(r.nombre || est) + '</b><button class="btn sec capEstCsv" style="min-height:30px;padding:3px 10px;font-size:12px">Descargar planilla</button></div>' +
-      '<div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table class="peq" style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;color:var(--mu);font-size:11px"><th style="padding:4px 6px">PERSONA</th><th style="padding:4px 6px">SERVICIO · FUNCIÓN</th><th style="padding:4px 6px">CAPACITACIONES</th><th style="padding:4px 6px">ÚLTIMA</th></tr></thead><tbody>' +
-      L.map(p => '<tr style="border-top:1px solid #EEF2F4;cursor:pointer" data-dni="' + esc(p.dni) + '"><td style="padding:5px 6px"><b>' + esc(p.nombre) + '</b><div class="mu">DNI ' + esc(p.dni) + '</div></td><td style="padding:5px 6px">' + esc(p.servicio) + '<div class="mu">' + esc(p.funcion) + '</div></td><td style="padding:5px 6px">' + p.caps.map(c => '<span class="chip mini gr" style="margin:1px" title="' + esc(nomCap[c] || c) + '">' + esc(c.replace('CAP-HYS-', '')) + '</span>').join('') + '</td><td style="padding:5px 6px;white-space:nowrap">' + esc(p.ultima ? fechaTxt(p.ultima) : 's/d') + '</td></tr>').join('') +
-      '</tbody></table></div><span class="mu peq">Números de capacitación: ' + (r.capacitaciones || []).map(c => esc(c.codigo.replace('CAP-HYS-', '')) + ' = ' + esc(c.nombre)).join(' · ') + '. Tocá una persona para abrir su ficha.</span></div>';
-    td.querySelector('.capEstCsv').onclick = csv;
-    td.querySelectorAll('tr[data-dni]').forEach(t => t.onclick = () => location.hash = '#capper/' + encodeURIComponent(t.dataset.dni));
-  });
-  document.querySelectorAll('.capBanda').forEach(x => x.onclick = () => { CAPBANDA = CAPBANDA === x.dataset.b ? '' : x.dataset.b; CAPTODOS = false; capTablero(); });
-  if ($('capTodos')) $('capTodos').onclick = () => { CAPTODOS = !CAPTODOS; capTablero(); };
-  document.querySelectorAll('.capCopiar').forEach(x => x.onclick = () => { const l = x.dataset.l; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Link copiado.')).catch(() => { window.prompt('Copiá el link:', l); }); });
-}
+// El tablero (capTablero) está en modulos/capacitaciones-tablero.js
 
 // ------------------------------------------------------------------ 9 · Capacitaciones · Catálogo, alta, dictados, inscriptos y firmantes (fase 5)
 // Todo pasa por el libro «CAPACITACIONES · Sistema HyS» (CAP_API). Si el portal falla, lo mismo se hace en el libro (menú Capacitaciones HyS).
@@ -1123,25 +1006,12 @@ function capCvPintar(caja, recargar) {
     if (!confirm('Vuelve el valor de ANTES en los cambios directos de ' + l.length + ' persona(s) o jefatura(s). ¿Seguís?')) return;
     enviar(e.target, l.map(g => ({ dni: g.dni, claves: g.items.filter(i => i.tipo === 'Cambio directo').map(i => i.clave), decision: 'deshacer' })), 'Volver a lo anterior'); };
 }
-// En «Hoy»: una tarea (si hay algo). En el tablero de capacitaciones: una banda que lleva a la lista.
-let CAPV_N = null, CAPV_T = 0;
+// Lo que espera validación es una tarea de «Hoy» y del tablero de capacitaciones (modulos/hoy.js). Acá solo se lee, una vez cada 5 minutos, y se vuelve a pintar si cambió.
+let CAPV_N = null;
 async function capAvisoValidar(activo) {
-  if (activo !== '#cap' && activo !== '#inicio') return; const h0 = location.hash;
-  const m = $('main'); if (!m) return;
-  if (activo === '#inicio') {
-    // 24/12/2026: lo que espera validación es una tarea de «Hoy» (modulos/hoy.js); acá solo se lee, una vez cada 5 minutos, y se vuelve a pintar si cambió
-    const n0 = CAPV && CAPV.grupos ? CAPV.grupos.length : 0; let V;
-    try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
-    if (V && V.ok && (V.grupos || []).length !== n0 && location.hash === h0 && $('ov').hidden) inicio();
-    return;
-  }
-  if (CAPV_N == null || Date.now() - CAPV_T > 300000) { try { const r = await api('p_cv_cuenta', {}, 90000); if (!r || !r.ok) return; CAPV_N = r; CAPV_T = Date.now(); } catch (e) { return; } }
-  const N = CAPV_N, n = (N.altas || 0) + (N.propuestas || 0) + (N.cambios || 0) + (N.avisos || 0);
-  if (!n || location.hash !== h0 || m.querySelector('#cvBanda') || m.querySelector('.cargando')) return;
-  const partes = [[N.altas, 'alta(s) nueva(s)'], [N.propuestas, 'cambio(s) propuesto(s)'], [N.cambios, 'cambio(s) directo(s)'], [N.avisos, 'aviso(s)']].filter(p => p[0]).map(p => p[0] + ' ' + p[1]).join(' · ');
-  const d = document.createElement('a'); d.id = 'cvBanda'; d.href = '#capval'; d.className = 'aviso'; d.style.cssText = 'display:block;margin:0 0 12px;font-weight:700;text-decoration:none';
-  d.textContent = 'Para validar de la secretaría: ' + partes + '. Abrir →';
-  const cab = m.querySelector('.cab'); if (cab) cab.after(d); else m.prepend(d);
+  if (activo !== '#cap' && activo !== '#inicio') return; const h0 = location.hash, n0 = CAPV && CAPV.grupos ? CAPV.grupos.length : 0; let V;
+  try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
+  if (V && V.ok && (V.grupos || []).length !== n0 && location.hash === h0 && $('ov').hidden) { if (activo === '#inicio') inicio(); else if (h0 === '#cap') capTablero(); }
 }
 
 // ------------------------------------------------------------------ 9 · Capacitaciones · Gestión (14.71): lo que estaba en el panel viejo, ahora en el portal
