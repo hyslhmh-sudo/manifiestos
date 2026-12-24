@@ -400,46 +400,13 @@ function marco(activo, contenido) {
   // Pantallas que no están en el menú se marcan en el ítem del que dependen
   const ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8plan': '#m8', '#ergop': '#ergo' };
   const ruta0 = activo.split('/')[0], ruta = ALIAS[ruta0] || ruta0;
-  const it = (h, ico, t, sub) => '<a href="' + h + '" class="' + (ruta === h ? 'on' : '') + (sub ? ' sub' : '') + '"' + (ruta === h ? ' aria-current="page"' : '') + '>' + (ico ? '<span class="ms" aria-hidden="true">' + ico + '</span>' : '') + t + '</a>';
-  // Módulos desplegables: se abre solo el de la pantalla actual y los que se abran a mano en esta sesión
-  let navAb = []; try { navAb = JSON.parse(sessionStorage.getItem('navAb') || '[]'); } catch (e) {}
-  const LBN = { res: 1, agu: 2, plg: 3, coc: 4, rad: 5, m8: 6, inc: 7, per: 8, cap: 9, doc: 10, ges: 11, erg: 12 };   // 30/11/2026: «Libros y carpetas» en cada módulo
-  const grp = (id, ico, t, items) => (items = items + (LBN[id] ? it('#libros/' + LBN[id], '', 'Libros y carpetas', 1) : ''), '<details class="mod" data-m="' + id + '"' + (items.indexOf('class="on') >= 0 || navAb.indexOf(id) >= 0 ? ' open' : '') + '><summary><span class="ms" aria-hidden="true">' + ico + '</span><span class="t">' + t + '</span><span class="ms flecha" aria-hidden="true">expand_more</span></summary>' + items + '</details>');
-  const pes = t => '<div class="pes">' + t + '</div>';   // pestaña del módulo (Estado · Datos · Evaluación · Documentos)
-  const ext = (h, t) => '<a href="' + esc(h || '#') + '" target="_blank" rel="noopener" class="sub">' + t + ' ↗</a>';
-  const en = RES && RES.enlaces || {};
   const inf = (h, ico, t) => '<a href="' + h + '" class="' + (ruta === h ? 'on' : '') + '"><span class="ms" aria-hidden="true">' + ico + '</span>' + t + '</a>';
   $('raiz').innerHTML = '<div class="app"><nav class="lat" id="lat" aria-label="Menú principal"><div class="marca"><b>Portal HyS</b><span>Red provincial · Chubut</span></div>' +
     '<form class="busca" id="fBusca" role="search"><input id="qBusca" type="search" placeholder="Buscar DNI, apellido o N.º CH" aria-label="Buscar personas y siniestros" value="' + esc(BUS.q || '') + '"></form>' +
-    it('#inicio', 'dashboard', 'Tablero') +
-    // 18/10/2026 (Belén): «Para validar» arriba, junto al Tablero (antes estaba dentro de 9 · Capacitaciones), con cuántas personas esperan
-    it('#capval', 'fact_check', 'Para validar' + (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length ? ' <span class="chip mini er" style="margin-left:6px">' + CAPV.grupos.length + '</span>' : '')) +
-    it('#est', 'apartment', 'Establecimientos') +
-    '<div class="titu mod">Módulos</div>' +
-    // 14.54 · fase 1 del sistema de gestión: 10 módulos técnicos con las mismas pestañas (Estado · Datos · Evaluación · Documentos) y 11 · Gestión
-    grp('res', 'recycling', '1 · Residuos', pes('Estado') + it('#res', '', 'Tablero', 1) + it('#resinf', '', 'Informe de retiros', 1) + pes('Datos') + it('#resfrec', '', 'Frecuencias de retiro', 1) + it('#rescosto', '', 'Contrato y costos', 1) + pes('Evaluación') + it('#diag', '', 'Diagnóstico', 1) + it('#aud', '', 'Auditorías', 1) + it('#resnov', '', 'Novedades de residuos', 1) + it('#desvacc', '', 'Desvíos: acciones y seguimiento', 1)) +
-    grp('agu', 'water_drop', '2 · Agua', pes('Estado') + it('#agua', '', 'Tablero', 1) + it('#edif', '', 'Relevamiento de edificios (red Trelew)', 1) + pes('Datos') + ext(AGUA_INF.tablero, 'Informes de laboratorio') + ext(AGUA_INF.trelew, 'Carpeta red Trelew') + ext(AGUA_INF.rawson, 'Carpeta red Rawson') + pes('Evaluación') + it('#aguadiag', '', 'Diagnóstico', 1)) +
-    grp('plg', 'pest_control', '3 · Plagas', pes('Estado') + it('#plagas', '', 'Tablero', 1) + it('#plghs', '', 'Control de horas', 1) + pes('Datos') + ext(API_URL + '?p=mipyv', 'Registro MIPyV') + pes('Evaluación') + it('#plgdiag', '', 'Diagnóstico', 1)) +
-    grp('coc', 'soup_kitchen', '4 · Cocinas hospitalarias', pes('Estado') + it('#coc', '', 'Tablero', 1) + pes('Datos') + it('#cocper', '', 'Personas de cocina', 1) + pes('Evaluación') + it('#cocdiag', '', 'Relevamiento BPM / HACCP', 1)) +
-    grp('rad', 'radiology', '5 · Radiaciones ionizantes', pes('Estado') + it('#rad', '', 'Tablero', 1) + pes('Datos') + it('#radest', '', 'Por establecimiento', 1) + it('#radform', '', 'Formularios del dosímetro (F-RAD)', 1)) +
-    grp('m8', 'domain', '6 · Servicios e infraestructura', pes('Estado') + it('#m8', '', 'Tablero', 1) + it('#rcaps', '', 'Relevamiento de CAPS (red Trelew)', 1) + pes('Datos') + it('#m8serv', '', 'Edificios y servicios', 1) + it('#medic', '', 'Mediciones (puesta a tierra…)', 1) + it('#m8libros', '', 'Libros para la red', 1) + ext(M8_LINKS.planilla, 'Planilla del módulo 6 (M8)') + ext(M8_LINKS.campo, 'Listas de campo') + pes('Evaluación') + it('#rgrl', '', 'RGRL (Res. SRT 463/09)', 1) + it('#m8rel', '', 'Nuevo relevamiento', 1)) +
-    grp('inc', 'fire_extinguisher', '7 · Protección contra incendios', pes('Estado') + it('#inc', '', 'Extintores · tablero', 1) + it('#inc/qr', '', 'Etiquetas QR', 1) + pes('Datos') + it('#incest/HMH', '', 'Extintores del HMH', 1) + it('#incest/HZT', '', 'Extintores de la red HZT', 1) + pes('Evaluación') + it('#incnov', '', 'Novedades y recorridas', 1) + it('#incubic', '', 'Revisión de ubicaciones HMH', 1)) +
-    grp('per', 'badge', '8 · Personal y RAR', pes('Estado') + it('#sinest', '', 'Estadísticas de siniestros', 1) + pes('Datos') + it('#trab', '', 'Personas', 1) + it('#importar', '', 'Importar base de Personal', 1) + it('#nte', '', 'NTE · nómina de expuestos', 1) + pes('Evaluación') + it('#sin', '', 'Siniestros e investigación', 1)) +
-    grp('cap', 'school', '9 · Capacitaciones', pes('Estado') + it('#cap', '', 'Tablero', 1) + it('#capcump', '', 'Cumplimiento', 1) + it('#capmat', '', 'Matriz', 1) + pes('Datos') + it('#capcat', '', 'Catálogo', 1) + it('#capdic', '', 'Dictados e inscriptos', 1) + it('#capag', '', 'Agenda', 1) + it('#capfir', '', 'Firmantes', 1) + it('#capper', '', 'Personas y certificados', 1) + it('#capcont', '', 'Contactos y mails', 1) + pes('Salidas') + it('#capinv', '', 'Invitar (correos)', 1) + it('#capinf', '', 'Informes', 1) + it('#capcorreo', '', 'Bandeja de correos', 1) + ext(CAP_LIBRO, 'Libro CAPACITACIONES')) +
-    grp('doc', 'folder_open', '10 · Documentos', pes('Datos') + it('#notas', '', 'Notas enviadas y recibidas', 1) + it('#bib', '', 'Biblioteca HyS', 1) + it('#docest', '', 'Documentos de los establecimientos', 1) + it('#docs', '', 'Registro de informes', 1) + pes('Herramientas') + it('#modelos', '', 'Modelos para completar', 1) + it('#bandeja', '', 'Bandeja de entrada', 1) + ext(NOTA_URL, 'Nueva nota') + ext(SEG_URL, 'Envío y respuesta') + ext(REC_URL, 'Nota recibida') + ext(ANTE_URL, 'Antecedentes')) +
-    grp('ges', 'insights', '11 · Gestión', pes('Seguimiento') + it('#ges', '', 'Plan de acción', 1) + it('#ges/hallazgos', '', 'Hallazgos', 1) + it('#ges/bandeja', '', 'Bandeja de sugeridos', 1) + it('#ges/inversion', '', 'Necesidades de inversión', 1) + it('#tablero', '', 'Problemáticas', 1) + pes('Administración') + it('#ges/reglas', '', 'Reglas automáticas', 1) + it('#ges/alcance', '', 'Alcance (niveles A y B)', 1) + it('#accesos', '', 'Accesos (DNI y claves)', 1) + it('#datos', '', 'Datos · editar todo', 1)) +
-    grp('erg', 'accessibility_new', '12 · Ergonomía', pes('Estado') + it('#ergo', '', 'Tablero', 1) + it('#ergomed', '', 'Medidas y seguimiento', 1) + pes('Datos') + ext('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla del módulo 12') + ext('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)')) +   // 07/11/2026 (modulos/ergonomia.js, Ergonomia.gs)
-    '<div class="titu mod">Más</div>' +
-    it('#imprimir', 'print', 'Hojas para imprimir') +
-    it('#equipo', 'groups', 'Equipo HyS') +   // personal del Servicio: funciones, metas, trabajos y lo cargado día a día (modulos/equipo.js, 02/12/2026)
-    it('#carteles', 'campaign', 'Carteles de los lunes') +   // mensajes de seguridad (modulos/carteles.js, 30/11/2026)
-    it('#libros', 'folder_shared', 'Libros y carpetas') +   // planillas y carpetas de Drive de cada módulo (modulos/libros.js, 30/11/2026)   // en blanco y completadas (modulos/imprimir.js, 23/10/2026)
-    '<button class="it" id="btnAyudaNav" type="button"><span class="ms" aria-hidden="true">help</span>Ayuda y buscador de ayuda</button>' +
-    grp('herr', 'build', 'Herramientas', ext(en.general, 'Libro general de residuos') + ext(en.baseComun, 'Base común') + ext(en.baseTrabajadores, 'Base de trabajadores') + ext(APP_URL, 'Mi establecimiento') + ext('https://hyslhmh-sudo.github.io/manifiestos/desvios/', 'Desvíos · carga de los operarios de Star Union (HMH)') +   // 30/10/2026, pedido de Belén
-    (RESPALDO ? '<div class="pr" style="color:#fff">Estás en el portal de respaldo (servido por Google)</div>' : ext(API_URL + '?p=portal', 'Portal de respaldo (sin GitHub)')) +
-    ext(API_URL + '?p=app', 'Mi establecimiento · respaldo') + ext(API_URL + '?p=diagnostico', 'Referentes · respaldo') + ext(API_URL + '?p=mipyv', 'MIPyV · respaldo')) +
-    '<div class="pie">Coordinación HyS · <button class="link" style="color:#fff" id="btnSalir">Salir</button><div style="font-size:11px;margin-top:6px;color:#A9C6D1">Portal ' + esc(VERSION_PORTAL) + (LS.get('verSrv', '') && LS.get('verSrv', '') !== VERSION_PORTAL ? '<br><b style="color:#FFD27A">Apps Script en versión ' + esc(LS.get('verSrv', '')) + ': falta instalar o publicar algo</b>' : '') + '</div></div></nav><main id="main">' + contenido + '</main></div>' +
-    '<nav class="inf" aria-label="Menú">' + inf('#inicio', 'dashboard', 'Tablero') + inf('#est', 'apartment', 'Establec.') + inf('#ges', 'task_alt', 'Plan') + inf('#bib', 'folder_open', 'Documentos') + '<button id="btnMas"><span class="ms" aria-hidden="true">menu</span>Más</button></nav>' +
+    navMenu(activo) +   // 24/12/2026: 16 entradas; las pestañas de cada módulo van arriba de la pantalla (modulos/hoy.js)
+    '<button class="it" id="btnAyudaNav" type="button"><span class="ms" aria-hidden="true">help</span>Ayuda</button>' +
+    '<div class="pie">Coordinación HyS · <button class="link" style="color:#fff" id="btnSalir">Salir</button><div style="font-size:11px;margin-top:6px;color:#A9C6D1">Portal ' + esc(VERSION_PORTAL) + (LS.get('verSrv', '') && LS.get('verSrv', '') !== VERSION_PORTAL ? '<br><b style="color:#FFD27A">Apps Script en versión ' + esc(LS.get('verSrv', '')) + ': falta instalar o publicar algo</b>' : '') + '</div></div></nav><main id="main">' + navTabs(activo) + contenido + '</main></div>' +
+    '<nav class="inf" aria-label="Menú">' + inf('#inicio', 'checklist', 'Hoy') + inf('#est', 'apartment', 'Lugares') + inf('#ges', 'task_alt', 'Plan') + inf('#notas', 'folder_open', 'Documentos') + '<button id="btnMas"><span class="ms" aria-hidden="true">menu</span>Más</button></nav>' +
     '<button class="ayudaBtn" id="btnAyuda" aria-label="Ayuda de esta pantalla"><span class="ms" aria-hidden="true">help</span><span class="txt">Ayuda</span></button>';
   $('btnSalir').onclick = () => salir();
   $('fBusca').onsubmit = e => { e.preventDefault(); let q = $('qBusca').value.trim(); if (/^[\d.\s-]+$/.test(q)) q = q.replace(/\D/g, ''); if (q.length >= 3) location.hash = '#buscar/' + encodeURIComponent(q); else toast('Escribí al menos 3 letras o números.'); };
@@ -447,8 +414,6 @@ function marco(activo, contenido) {
   const rAy = AYUDA[ruta0] ? ruta0 : ruta;
   $('btnAyuda').onclick = () => abrirAyuda(rAy);
   $('btnAyudaNav').onclick = () => { $('lat').classList.remove('abierto'); abrirAyuda(rAy, true); };
-  // Solo se recuerdan los módulos que se abren o cierran a mano (no el que se abre solo por estar en esa pantalla)
-  document.querySelectorAll('#lat details.mod > summary').forEach(sm => sm.addEventListener('click', () => setTimeout(() => { try { const d = sm.parentElement, id = d.dataset.m; let ab = JSON.parse(sessionStorage.getItem('navAb') || '[]').filter(x => x !== id); if (d.open) ab.push(id); sessionStorage.setItem('navAb', JSON.stringify(ab)); } catch (e) {} }, 0)));
   try { if (typeof gesInyectar === 'function') setTimeout(() => gesInyectar(activo), 0); } catch (e) {}
   try { if (typeof capAvisoValidar === 'function') setTimeout(() => capAvisoValidar(activo), 0); } catch (e) {}   // 14.67: altas y cambios de la secretaría para validar   // 14.63: acciones del plan único en módulos y fichas
 }
@@ -461,7 +426,7 @@ const chipEstado = e => /^activ/i.test(e || '') ? '<span class="chip ok">Habilit
 let refrescando = false;
 async function refrescarRes() {
   if (refrescando) return; refrescando = true;
-  try { const r = await api('p_resumen', {}, 240000); if (r && r.ok) { const cambio = !RES || r.actualizado !== RES.actualizado; RES = r; LS.set('res', r); if ((cambio || CAMBIO_RES) && $('ov').hidden) { CAMBIO_RES = false; if (/^#?(inicio)?$/.test(location.hash)) inicio(); else if (location.hash === '#est') matriz(); } } } catch (e) {} finally { refrescando = false; }
+  try { const r = await api('p_resumen', {}, 240000); if (r && r.ok) { const cambio = !RES || r.actualizado !== RES.actualizado; RES = r; LS.set('res', r); if ((cambio || CAMBIO_RES) && $('ov').hidden) { CAMBIO_RES = false; if (/^#?(inicio|mapa)?$/.test(location.hash)) inicio(); else if (location.hash === '#est/provincia') matriz(); else if (location.hash === '#est') lugares(); } } } catch (e) {} finally { refrescando = false; }
 }
 function chipDiag(d) {
   if (!d || d.pct === '' || d.pct == null) return '<span class="chip gr">Sin diagnóstico</span>';
@@ -548,8 +513,10 @@ const AYUDA = {
   '#rgrl': ['RGRL · Relevamiento General de Riesgos Laborales', ['Es el formulario del Anexo I de la Res. SRT 463/09 (formulario A general, Dto. 351/79), con el mismo texto y numeración: datos generales, 161 condiciones a cumplir, planillas A (cancerígenos), B (PCB) y C (sustancias a declarar), gremios, contratistas y responsable.', 'Uno por establecimiento o sitio (red Trelew y HSST). Elegí el establecimiento y el lugar y tocá «Empezar». Se actualiza una vez al año: abrí el anterior y «Copiar para este año».', 'Cada condición: Sí, No o No aplica (tocá de nuevo para borrar). Con «No», la fecha de regularización es obligatoria para guardarlo como completo.', 'Vencido (más de 12 meses) = aviso en el tablero. Todo queda en la planilla «M8 · RGRL y mediciones» (hojas RGRL, RGRL_RESPUESTAS y RGRL_PLANILLAS) y se puede completar a mano.']],
   '#medic': ['Mediciones con vencimiento', ['Puesta a tierra y continuidad de masas (Res. SRT 900/15), iluminación (Res. SRT 84/12), ruido (Res. SRT 85/12), pararrayos y otras.', '«Cargar medición»: establecimiento, lugar, tipo, fecha y protocolo (PDF o foto). Si no cargás el vencimiento, es la fecha + 12 meses. La nueva reemplaza a la anterior del mismo tipo y lugar.', 'Vencidas o que vencen en 30 días: urgentes en el tablero de control y en esta pantalla.', 'Recordatorio por correo los jueves a las 7 h a los correos de «Recordatorio a», mientras siga vencida o por vencer. «Ver el recordatorio» muestra el texto sin enviarlo.']],
   '#m8libros': ['Libros para la red', ['Generar: elegí el establecimiento y sus servicios; el libro queda en la carpeta del módulo › LIBROS DE LA RED. Compartilo vos con el referente como editor.', 'El referente completa solo las columnas amarillas (respuesta, observación y foto) y te avisa.', 'Importar: pegá el enlace del libro completo. Se crea un relevamiento por servicio y, si lo marcás, sus hallazgos.']],
-  '#inicio': ['Tablero de control', ['Indicadores de gestión (30/11/2026), al final del tablero: una tabla con los indicadores de los 11 ejes por establecimiento (HZT, HMH y HSST). Los calcula el sistema todas las madrugadas, a las 2 h, y quedan en BASE COMÚN › INDICADORES («Abrir la hoja»). Verde = en meta, amarillo = a mirar, rojo = fuera de meta, gris = s/d (falta el dato). Tocá un valor para ver qué está fuera de meta y cómo viene en los últimos días. Si elegís un establecimiento arriba, la tabla muestra solo ese. Si falta GitHub, la misma información está en la hoja.', 'Se actualiza solo (27/11/2026): al entrar a una pantalla se muestra enseguida lo guardado en el equipo y, por detrás, el portal pide los datos nuevos y la vuelve a dibujar. Lo que se carga en el portal o en Mi establecimiento se ve al volver a la pantalla; lo que cargan Javier y Paulo en la app MIP y lo que se escribe a mano en el libro de análisis de agua, en 1 o 2 minutos. «Actualizar» sigue sirviendo para forzarlo.', 'Para saber de un vistazo cómo está todo. De arriba hacia abajo: 1) una frase con lo urgente del día y en qué ejes está; 2) los números clave (Urgente, Pronto, ejes al día, plan de acción y cuánto depende de HyS); 3) el «Mapa de la gestión»; 4) «Hoy, primero esto»; 5) «Próximos 30 días»; 6) «Cómo viene», los últimos 6 meses.', 'Mapa de la gestión: los 11 ejes (filas; desde el 30/11/2026 12 · Ergonomía no figura en el mapa porque está en pausa: el módulo y sus datos siguen en el menú. Cocinas, Radiaciones e Infraestructura, mientras no tengan datos, dicen «En armado: falta …» en celeste; 11 · Plan de acción desde el 09/11/2026 lee las mismas acciones de Gestión › Plan de acción: vencidas, que vencen en la semana, sin responsable, elevadas sin respuesta y hechas para verificar, con una línea por acción vencida o que vence en la semana; el número «Plan de acción» de arriba cuenta las vencidas de las abiertas) por establecimiento (columnas: HZT, HMH, HSST, CAPS red Trelew y CAPS HSST). Cada casilla tiene color, ícono y una frase: rojo = urgente (vencido o con riesgo), amarillo = pronto (vence en 30 días o hay que verificar), celeste = aviso, verde = al día, gris = s/d o no corresponde. Si hay varios avisos dice el más grave y «(y N más)»; dejando el dedo o el mouse encima se ven todos. Tocá la casilla para ir al detalle; tocá el nombre del hospital para abrir su ficha.', 'Los CAPS van en su propia columna cuando el dato dice el lugar: residuos, muestreos de agua, tanques (columna SITIO de RESERVORIOS), plagas, RGRL y mediciones, extintores y acciones del plan. Un tanque o canilla sin SITIO cargado cuenta en la columna del hospital. Radiaciones, Personal y RAR, Capacitaciones y Documentos se registran por establecimiento: en la columna de los CAPS dicen «Incluido en HZT» o «Incluido en HSST». En Radiaciones, la columna HMH también dice «Incluido en HZT», porque Radiología HZT y HMH se manejan como una sola unidad.', 'Arriba, los botones «Toda la red», HZT, HMH, HSST, CAPS red Trelew y CAPS HSST filtran la frase, los números, «Hoy, primero esto» y los próximos 30 días; el mapa sigue completo y resalta la columna elegida.', '«Hoy, primero esto»: lo urgente primero y después lo que vence pronto, de a 6 («Ver las N» muestra todo). Se filtra por de quién depende: HyS o la institución. Los números de esos botones cuentan lo urgente y lo pronto, igual que «Depende de HyS» de arriba; los avisos (celeste) van además al final de la lista. Depende de HyS: muestreos y tanques de agua, plagas, investigaciones de siniestros, dosimetría, RGRL, control mensual de extintores, documentos de HyS, capacitaciones y las acciones del plan a cargo de HyS. Depende de la institución: retiros, manifiestos y certificados de residuos, carnets y libretas de cocina, mediciones (puesta a tierra…), cargas y pruebas de extintores, habilitaciones de rayos X, documentos de cada establecimiento y las demás acciones del plan.', 'Próximos 30 días: fechas de todos los ejes (muestreos, mediciones, RGRL, documentos, capacitaciones agendadas, revisiones de plagas y acciones del plan).', 'Cómo viene: urgente y pronto mes a mes (el portal guarda una foto de toda la red por día en el libro general, hoja TC_HISTORIAL, desde el 08/11/2026; se puede corregir a mano), lo pendiente por eje hoy, retiros de residuos, siniestros y registros de capacitación de los últimos 6 meses.', 'Remisión semanal de manifiestos (PROT-RES-003): los sitios sin manifiestos cargados de las últimas 2 semanas aparecen en 1 · Residuos, y durante 7 días cada «No se recibieron manifiestos esta semana» que indicó el establecimiento.', 'Los datos se guardan 15 minutos; «Actualizar» los trae en el momento. Radiaciones, extintores, siniestros, capacitaciones, Plan de acción y Ergonomía llegan unos segundos después: mientras tanto el eje dice «Cargando…» (no «Al día») y el número «Plan de acción» muestra «…». Al tocar «Actualizar», junto a la fecha aparece «actualizando…» hasta que llegan los datos nuevos.']],
-  '#est': ['Establecimientos', ['La matriz de los 45 establecimientos, con estado en la aplicación, último retiro y días sin retiro (verde hasta 10, amarillo hasta 30, rojo más).', 'Tocá un establecimiento para abrir su ficha: datos, red HyS, comités, contactos, residuos, agua, plagas y documentos.', 'En el celular se ve en tarjetas.']],
+  '#inicio': ['Hoy', ['La lista de lo que hay que hacer. Los avisos de todos los módulos se juntan por tarea: por ejemplo, todos los certificados que faltan son un solo pedido.', 'Tocá una tarea para ver qué incluye. Cada renglón abre la pantalla donde se resuelve.', '«Copiar el pedido» arma un texto con lo que falta, para pegarlo en un correo o una nota. Revisalo antes de enviarlo: el portal no envía nada.', 'Una tarea sale sola de la lista cuando se carga lo que falta.', 'Los botones de arriba separan lo que depende de HyS de lo que depende de la institución.', 'Si dice que faltan datos de un módulo, la lista todavía puede crecer.', 'El mapa, los indicadores y los próximos 30 días están en Plan de acción › Mapa e indicadores.']],
+  '#mas': ['Más opciones', ['Las pantallas que salieron del menú, las aplicaciones del equipo, las planillas generales y los enlaces de respaldo. No se borró ningún dato.']],
+  '#mapa': ['Mapa e indicadores', ['Indicadores de gestión (30/11/2026), al final del tablero: una tabla con los indicadores de los 11 ejes por establecimiento (HZT, HMH y HSST). Los calcula el sistema todas las madrugadas, a las 2 h, y quedan en BASE COMÚN › INDICADORES («Abrir la hoja»). Verde = en meta, amarillo = a mirar, rojo = fuera de meta, gris = s/d (falta el dato). Tocá un valor para ver qué está fuera de meta y cómo viene en los últimos días. Si elegís un establecimiento arriba, la tabla muestra solo ese. Si falta GitHub, la misma información está en la hoja.', 'Se actualiza solo (27/11/2026): al entrar a una pantalla se muestra enseguida lo guardado en el equipo y, por detrás, el portal pide los datos nuevos y la vuelve a dibujar. Lo que se carga en el portal o en Mi establecimiento se ve al volver a la pantalla; lo que cargan Javier y Paulo en la app MIP y lo que se escribe a mano en el libro de análisis de agua, en 1 o 2 minutos. «Actualizar» sigue sirviendo para forzarlo.', 'Para saber de un vistazo cómo está todo. De arriba hacia abajo: 1) una frase con lo urgente del día y en qué ejes está; 2) los números clave (Urgente, Pronto, ejes al día, plan de acción y cuánto depende de HyS); 3) el «Mapa de la gestión»; 4) «Hoy, primero esto»; 5) «Próximos 30 días»; 6) «Cómo viene», los últimos 6 meses.', 'Mapa de la gestión: los 11 ejes (filas; desde el 30/11/2026 12 · Ergonomía no figura en el mapa porque está en pausa: el módulo y sus datos siguen en el menú. Cocinas, Radiaciones e Infraestructura, mientras no tengan datos, dicen «En armado: falta …» en celeste; 11 · Plan de acción desde el 09/11/2026 lee las mismas acciones de Gestión › Plan de acción: vencidas, que vencen en la semana, sin responsable, elevadas sin respuesta y hechas para verificar, con una línea por acción vencida o que vence en la semana; el número «Plan de acción» de arriba cuenta las vencidas de las abiertas) por establecimiento (columnas: HZT, HMH, HSST, CAPS red Trelew y CAPS HSST). Cada casilla tiene color, ícono y una frase: rojo = urgente (vencido o con riesgo), amarillo = pronto (vence en 30 días o hay que verificar), celeste = aviso, verde = al día, gris = s/d o no corresponde. Si hay varios avisos dice el más grave y «(y N más)»; dejando el dedo o el mouse encima se ven todos. Tocá la casilla para ir al detalle; tocá el nombre del hospital para abrir su ficha.', 'Los CAPS van en su propia columna cuando el dato dice el lugar: residuos, muestreos de agua, tanques (columna SITIO de RESERVORIOS), plagas, RGRL y mediciones, extintores y acciones del plan. Un tanque o canilla sin SITIO cargado cuenta en la columna del hospital. Radiaciones, Personal y RAR, Capacitaciones y Documentos se registran por establecimiento: en la columna de los CAPS dicen «Incluido en HZT» o «Incluido en HSST». En Radiaciones, la columna HMH también dice «Incluido en HZT», porque Radiología HZT y HMH se manejan como una sola unidad.', 'Arriba, los botones «Toda la red», HZT, HMH, HSST, CAPS red Trelew y CAPS HSST filtran la frase, los números, «Hoy, primero esto» y los próximos 30 días; el mapa sigue completo y resalta la columna elegida.', '«Hoy, primero esto»: lo urgente primero y después lo que vence pronto, de a 6 («Ver las N» muestra todo). Se filtra por de quién depende: HyS o la institución. Los números de esos botones cuentan lo urgente y lo pronto, igual que «Depende de HyS» de arriba; los avisos (celeste) van además al final de la lista. Depende de HyS: muestreos y tanques de agua, plagas, investigaciones de siniestros, dosimetría, RGRL, control mensual de extintores, documentos de HyS, capacitaciones y las acciones del plan a cargo de HyS. Depende de la institución: retiros, manifiestos y certificados de residuos, carnets y libretas de cocina, mediciones (puesta a tierra…), cargas y pruebas de extintores, habilitaciones de rayos X, documentos de cada establecimiento y las demás acciones del plan.', 'Próximos 30 días: fechas de todos los ejes (muestreos, mediciones, RGRL, documentos, capacitaciones agendadas, revisiones de plagas y acciones del plan).', 'Cómo viene: urgente y pronto mes a mes (el portal guarda una foto de toda la red por día en el libro general, hoja TC_HISTORIAL, desde el 08/11/2026; se puede corregir a mano), lo pendiente por eje hoy, retiros de residuos, siniestros y registros de capacitación de los últimos 6 meses.', 'Remisión semanal de manifiestos (PROT-RES-003): los sitios sin manifiestos cargados de las últimas 2 semanas aparecen en 1 · Residuos, y durante 7 días cada «No se recibieron manifiestos esta semana» que indicó el establecimiento.', 'Los datos se guardan 15 minutos; «Actualizar» los trae en el momento. Radiaciones, extintores, siniestros, capacitaciones, Plan de acción y Ergonomía llegan unos segundos después: mientras tanto el eje dice «Cargando…» (no «Al día») y el número «Plan de acción» muestra «…». Al tocar «Actualizar», junto a la fecha aparece «actualizando…» hasta que llegan los datos nuevos.']],
+  '#est': ['Lugares', ['HMH, HZT y HSST, cada uno con sus CAPS y sedes: último retiro de residuos, agua y extintores.', 's/d quiere decir que no hay ningún dato cargado de ese lugar.', 'Tocá un lugar para abrir la ficha de su hospital.', 'Los demás establecimientos de la provincia siguen guardados: están en «la matriz provincial», al pie, y en Capacitaciones.']],
   '#ficha': ['Ficha del establecimiento', ['«Estado del establecimiento» (arriba): matriz de urgencia × gravedad con los temas a atender. Actuar ya = urgente y grave; Resolver rápido = urgente y leve; Planificar = no urgente y grave; Vigilar = no urgente y leve. Usa los datos del tablero de control.', 'Los botones de temas (Residuos, Agua, Plagas, Cocina, Documentos, Personal y RAR, Infraestructura) muestran la matriz solo de ese tema, sus datos principales y accesos a sus pantallas. «Otro establecimiento» cambia de ficha sin volver a la lista.', 'Qué cuenta como urgente: agua NO APTA, limpiezas y análisis vencidos, más de 10 días sin retiro (grave si pasa de 30), acciones vencidas o que vencen en 7 días, revisiones de plagas atrasadas, carnets de cocina vencidos y documentos vencidos. Qué cuenta como grave sin ser urgente: sin diagnóstico de residuos, puntos críticos o menos de 50 % de cumplimiento, sin inventario de agua y tanques o canillas sin registro.', 'Personal y RAR (siniestros): investigación pendiente = grave, y además urgente si pasaron más de 15 días del siniestro; siniestro con avisos = urgente; persona en ILT = vigilar. Infraestructura: los hallazgos abiertos del módulo 6 siguen la misma regla que las acciones de los demás módulos (vencidos, prioridad «Actuar ya» o que vencen en 7 días = urgente). Siniestros y módulo 6 se leen después de abrir la ficha: aparecen unos segundos más tarde.', 'Datos, red HyS, comités y contactos se editan desde acá y quedan en la BASE COMÚN con historial.', '«Agua, plagas y documentos» muestra lo que carga el establecimiento en «Mi establecimiento». Los tanques, cisternas y canillas también se agregan o corrigen desde acá: «+ Agregar tanque o cisterna», «+ Agregar canilla» y «Cambiar datos» en cada fila (queda en la BASE COMÚN con historial).', '«Libro de residuos ↗» y «Carpeta y documentos ↗» abren sus archivos en Drive.', 'Remisión semanal de manifiestos (PROT-RES-003): en «Resolver rápido» aparecen los sitios sin manifiestos cargados de las últimas 2 semanas y cada «No se recibieron manifiestos esta semana» que indicó el establecimiento en el último mes, con el recordatorio del protocolo de trabajo y cuántas veces pasó.']],
   '#trab': ['Personas', ['Búsqueda, edición, altas, bajas y traslados de la base de trabajadores, de todos los establecimientos de la provincia. Cada cambio queda en el HISTORIAL.', 'Mostrar › «A confirmar el establecimiento»: personas activas que pueden estar en un establecimiento que no es el suyo. Son las que no figuran en la NTEAR de un establecimiento que la tiene cargada (HZT, HMH, HSST), no son tercerizadas y nunca se confirmaron, y las que al inscribirse a una capacitación dijeron que trabajan en otro lado (se ve en naranja: «Dice que trabaja en …»).', 'En la ficha, arriba: «Confirmar que trabaja en …» deja la fecha en ULTIMA_CONFIRMACION y la saca de «A confirmar». «Cambiar de establecimiento» tiene dos opciones: «Estaba mal cargado» (nunca trabajó ahí: pasa al establecimiento correcto ya confirmada, la fila vieja queda «Baja · mal cargado» y se corrige también el libro de capacitaciones) y «Traslado» (trabajaba ahí y se fue: la fila vieja queda «Traslado a …»). La lista de destinos tiene todos los establecimientos.', 'Al inscribirse a una capacitación, quien está en la base sin el establecimiento confirmado ve «¿Trabajás en …?». Sí: queda confirmado. No: elige dónde trabaja y te llega acá para aprobar; no se cambia nada solo.', 'Si falta GitHub: BASE DE TRABAJADORES · Sistema HyS, hoja de cada establecimiento (ULTIMA_CONFIRMACION, REVISAR, MOTIVO_REVISION, ESTADO). Nunca se borra una fila.', 'La importación de una base de Personal está en «Importar base de Personal».']],
   '#diag': ['Diagnóstico de residuos', ['Primero la pestaña Establecimiento, después cada lugar. Se cierra con la pestaña Establecimiento completa (y al menos un lugar, solo si hay puntos por lugar activos en ITEMS).', '«Generar informe» arma la línea de base a la Dirección (Google Doc y PDF con número HYSL): portada, índice, resumen ejecutivo, presentación, método, hechos, análisis, conclusión, 6. Recomendaciones (ordenadas por prioridad y plazo), firma y anexo de fotos. Las recomendaciones salen de la columna ACCION de la planilla DIAGNÓSTICO DE RESIDUOS (hoja ITEMS) y pasan solas al plan de acción y a «Acciones».']],
@@ -676,17 +643,18 @@ function tbDetras(redibujar) {
   api('p_tablero', {}, 240000).then(r => { if (r && r.ok) { TB = r; LS.set('tab', r); try { if (redibujar) redibujar(); } catch (e) {} } }).catch(() => {});
 }
 async function inicio(fresco) {
-  if (!inicio.ver) { inicio.ver = true; api('p_ping', {}, 30000).then(r => { if (r && r.ok) { const v = r.version || 'anterior a la 9'; if (v !== LS.get('verSrv', '')) { LS.set('verSrv', v); if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); } } }).catch(() => {}); }
+  if (!inicio.ver) { inicio.ver = true; api('p_ping', {}, 30000).then(r => { if (r && r.ok) { const v = r.version || 'anterior a la 9'; if (v !== LS.get('verSrv', '')) { LS.set('verSrv', v); if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); } } }).catch(() => {}); }
   if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } }
   if (!TB) TB = LS.get('tab', null);
-  if (!RES) { cargando('#inicio', 'Armando el tablero…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } }
-  if (fresco) { tbDetras.t = Date.now(); toast('Actualizando el tablero…'); api('p_tablero', { fresco: true }, 240000).then(r => { if (r && r.ok) { TB = r; LS.set('tab', r); if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {}); }
+  const enMapa = location.hash === '#mapa';   // 24/12/2026: #inicio = Hoy (tareas); #mapa = mapa e indicadores, en Plan de acción
+  if (!RES) { cargando(enMapa ? '#mapa' : '#inicio', 'Armando la lista…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } }
+  if (fresco) { tbDetras.t = Date.now(); toast('Actualizando el tablero…'); api('p_tablero', { fresco: true }, 240000).then(r => { if (r && r.ok) { TB = r; LS.set('tab', r); if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {}); }
   if (!TB) {   // sin datos guardados: se muestra el tablero con lo que hay y se completa cuando llegan
     TB = { meses: [], retiros: {}, acciones: [], noApta: [], plagas: [], tanques: [], auditorias: { ultima: '', paraVerificar: [] }, docsRevisar: [], areaDe: {}, actualizado: new Date().toISOString(), vacio: true };
-    tbDetras.t = Date.now(); api('p_tablero', {}, 240000).then(r => { if (r && r.ok) { TB = r; LS.set('tab', r); if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {});
-  } else tbDetras(() => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); });
-  if (!inicio.res) { inicio.res = true; api('p_res_tablero', {}, 180000).then(r => { if (r && r.ok) { REST = r; LS.set('resTab', r); resActualizarRes(r); if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {}); }   // retiros al día (14.22)
-  tcPintar({ TB: TB });   // tablero de control v2 (modulos/tablero-control.js, 06/11/2026): mapa de los 11 ejes × establecimientos (Ergonomía en pausa desde el 30/11/2026)
+    tbDetras.t = Date.now(); api('p_tablero', {}, 240000).then(r => { if (r && r.ok) { TB = r; LS.set('tab', r); if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {});
+  } else tbDetras(() => { if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); });
+  if (!inicio.res) { inicio.res = true; api('p_res_tablero', {}, 180000).then(r => { if (r && r.ok) { REST = r; LS.set('resTab', r); resActualizarRes(r); if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {}); }   // retiros al día (14.22)
+  if (enMapa) tcPintar({ TB: TB }); else hoyPintar({ TB: TB });   // modulos/tablero-control.js · modulos/hoy.js
 }
 let CAMBIO_RES = false;
 
@@ -1368,13 +1336,13 @@ async function cocTablero(fresco) {
   if (!COCT || fresco) cargando('#coc', 'Armando el tablero de cocinas…');
   if (!(await cocDatos(fresco))) return;
   const T = COCT.totales, A = FILTRO.area, areas = Array.from(new Set(COCT.establecimientos.map(e => e.area))).filter(Boolean).sort();
-  const E = COCT.establecimientos.filter(e => !A || e.area === A).sort((a, b) => (a.area + (a.rural ? '1' : '0') + a.nombre).localeCompare(b.area + (b.rural ? '1' : '0') + b.nombre));
+  const E = COCT.establecimientos.filter(e => (!RES || estActivos().some(f => f.cod === e.cod)) && (!A || e.area === A)).sort((a, b) => (a.area + (a.rural ? '1' : '0') + a.nombre).localeCompare(b.area + (b.rural ? '1' : '0') + b.nombre));
   const avisos = COCT.avisos.filter(v => !A || E.some(e => e.cod === v.cod));
   const nom = c => (COCT.establecimientos.find(e => e.cod === c) || { nombre: c }).nombre;
   const kpi = (h, t, v, s, col) => '<a class="kpi2" href="' + h + '"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></a>';
   marco('#coc', '<div class="cab"><div><span class="mu peq">4 · Cocinas</span><h1>Cocinas hospitalarias</h1><span class="mu peq">Buenas prácticas de manufactura (BPM) en todos los establecimientos y sistema HACCP en los no rurales · personas que manipulan alimentos.</span></div>' +
     '<div class="filtros"><label class="f">Área<select class="c" id="ccA"><option value="">Toda la provincia</option>' + areas.map(a => '<option' + (a === A ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label><button class="btn sec" id="ccAct">Actualizar</button></div></div>' +
-    '<div class="tb5">' + kpi('#cocdiag', 'Relevados', cocFrac(T.relevados, T.establecimientos), 'establecimientos con relevamiento cerrado') + kpi('#cocdiag', 'Cumplimiento promedio', T.promedio == null ? '—' : T.promedio + ' %', 'de los relevados') +
+    '<div class="tb5">' + kpi('#cocdiag', 'Relevados', cocFrac(T.relevados, E.length), 'establecimientos con relevamiento cerrado') + kpi('#cocdiag', 'Cumplimiento promedio', T.promedio == null ? '—' : T.promedio + ' %', 'de los relevados') +
     kpi('#cocdiag', 'Con puntos críticos', T.criticos, T.enviados ? T.enviados + ' enviado(s) por referentes para revisar' : 'algún punto crítico en 0', T.criticos ? 'var(--er)' : '') +
     kpi('#cocper', 'Carnet vigente', cocFrac(T.carnetVigente, T.manipuladores != null ? T.manipuladores : T.personas), T.personas ? 'carnet de manipulador · personas de cocina cargadas' : 'todavía no hay personas de cocina cargadas') +
     kpi('#cocper', 'Libreta vigente', cocFrac(T.libretaVigente, T.manipuladores != null ? T.manipuladores : T.personas), 'libreta sanitaria') + kpi('#cocper', 'Vencidos o sin documento', T.vencidos, (T.porVencer ? T.porVencer + ' vencen en 60 días · ' : '') + (T.sinDato ? T.sinDato + ' sin dato' : 'carnet o libreta'), T.vencidos ? 'var(--er)' : '') + '</div>' +
@@ -1394,7 +1362,7 @@ async function cocTablero(fresco) {
 async function cocLista() {
   if (!COCT) cargando('#cocdiag', 'Leyendo los relevamientos…');
   if (!(await cocDatos())) return;
-  const E = COCT.establecimientos.slice().sort((a, b) => (a.area + (a.rural ? '1' : '0') + a.nombre).localeCompare(b.area + (b.rural ? '1' : '0') + b.nombre));
+  const E = COCT.establecimientos.filter(e => !RES || estActivos().some(f => f.cod === e.cod)).sort((a, b) => (a.area + (a.rural ? '1' : '0') + a.nombre).localeCompare(b.area + (b.rural ? '1' : '0') + b.nombre));
   marco('#cocdiag', '<div class="cab"><div><span class="mu peq">4 · Cocinas</span><h1>Relevamiento BPM / HACCP</h1><span class="mu peq">Hospitales rurales: BPM. Zonales, subzonales y regional: BPM y HACCP. Puestos sanitarios: solo si tienen servicio de alimentación. Línea de base: el informe propone mejoras (punto 6) que pasan al plan de acción.</span></div></div>' +
     '<section class="card tabla"><table><thead><tr><th>Establecimiento</th><th>Área</th><th>Alcance</th><th>Último relevamiento</th><th>Resultado</th><th></th></tr></thead><tbody>' +
     E.map(e => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td><b>' + esc(e.nombre) + '</b><div class="mu peq">' + esc(e.cod) + '</div></td><td class="peq">' + esc(String(e.area).replace('Área Programática ', '')) + '</td><td class="peq">' + esc(e.alcance) + '</td><td>' + (e.diag ? fechaTxt(e.diag.fecha) : '—') + '</td><td>' + chipDiag(e.diag) + '</td><td><span class="link">' + (e.diag ? 'Abrir' : 'Empezar') + '</span></td></tr>').join('') +
@@ -3870,37 +3838,24 @@ function capCvPintar(caja, recargar) {
     if (!confirm('Vuelve el valor de ANTES en los cambios directos de ' + l.length + ' persona(s) o jefatura(s). ¿Seguís?')) return;
     enviar(e.target, l.map(g => ({ dni: g.dni, claves: g.items.filter(i => i.tipo === 'Cambio directo').map(i => i.clave), decision: 'deshacer' })), 'Volver a lo anterior'); };
 }
-// En el Tablero principal: la lista completa (si hay algo). En el tablero de capacitaciones: una banda que lleva a la lista.
+// En «Hoy»: una tarea (si hay algo). En el tablero de capacitaciones: una banda que lleva a la lista.
 let CAPV_N = null, CAPV_T = 0;
 async function capAvisoValidar(activo) {
   if (activo !== '#cap' && activo !== '#inicio') return; const h0 = location.hash;
   const m = $('main'); if (!m) return;
   if (activo === '#inicio') {
-    // una sola lectura aunque el tablero se pinte varias veces; se espera a que termine de cargar la pantalla
-    let V; try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
-    for (let i = 0; i < 40 && ($('main').querySelector('.cargando') || !$('main').querySelector('.cab')) && location.hash === h0; i++) await new Promise(ok => setTimeout(ok, 1000));
-    const m = $('main');
-    if (!V || !V.ok || location.hash !== h0 || !m || m.querySelector('#cvBanda') || m.querySelector('.cargando')) return;
-    if (!(V.grupos || []).length) {   // 18/10/2026: aunque no haya nada, se ve dónde está
-      const d0 = document.createElement('a'); d0.id = 'cvBanda'; d0.href = '#capval'; d0.className = 'card'; d0.style.cssText = 'display:flex;gap:10px;align-items:center;margin:0 0 14px;text-decoration:none;color:inherit;border-left:4px solid #1E6B42';
-      d0.innerHTML = '<span class="ms" aria-hidden="true" style="color:#1E6B42">fact_check</span><span><b>Para validar</b> · no hay nada pendiente de la secretaría. <span class="mu peq">Cuando Melani cargue altas o cambios, aparecen acá para aceptarlos de a varios.</span></span>';
-      const c0 = m.querySelector('.cab'); if (c0) c0.after(d0); else m.prepend(d0); return;
-    }
-    const d = document.createElement('section'); d.id = 'cvBanda'; d.style.cssText = 'margin:0 0 14px';
-    const n = V.cuenta || {};
-    d.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px"><h2 style="margin:0;font-size:17px">Para validar · ' + (n.personas || V.grupos.length) + ' persona(s)' + (n.revision ? ' <span class="mu peq" style="font-weight:400">(' + n.revision + ' con «Requiere revisión»)</span>' : '') + '</h2>' +
-      '<div class="cpn"><button class="btn sec" id="cvActI" style="min-height:32px;padding:4px 12px;font-size:12.5px">Actualizar</button><a class="btn sec" href="' + esc(V.libro) + '" target="_blank" rel="noopener" style="min-height:32px;padding:4px 12px;font-size:12.5px">Libro ↗</a></div></div><div id="cvCajaI"></div>';
-    const cab = m.querySelector('.cab'); if (cab) cab.after(d); else m.prepend(d);
-    const pintar = () => capCvPintar($('cvCajaI'), async () => { try { await capCvLeer(true); } catch (e) {} if ($('cvCajaI') && CAPV && (CAPV.grupos || []).length) pintar(); else if ($('cvBanda')) $('cvBanda').remove(); });
-    $('cvActI').onclick = async () => { try { await capCvLeer(true); } catch (e) { return toast(capMsg(e)); } pintar(); };
-    pintar(); return;
+    // 24/12/2026: lo que espera validación es una tarea de «Hoy» (modulos/hoy.js); acá solo se lee, una vez cada 5 minutos, y se vuelve a pintar si cambió
+    const n0 = CAPV && CAPV.grupos ? CAPV.grupos.length : 0; let V;
+    try { V = await (capAvisoValidar.p = capAvisoValidar.p || capCvLeer(false).finally(() => { capAvisoValidar.p = null; })); } catch (e) { return; }
+    if (V && V.ok && (V.grupos || []).length !== n0 && location.hash === h0 && $('ov').hidden) inicio();
+    return;
   }
   if (CAPV_N == null || Date.now() - CAPV_T > 300000) { try { const r = await api('p_cv_cuenta', {}, 90000); if (!r || !r.ok) return; CAPV_N = r; CAPV_T = Date.now(); } catch (e) { return; } }
   const N = CAPV_N, n = (N.altas || 0) + (N.propuestas || 0) + (N.cambios || 0) + (N.avisos || 0);
   if (!n || location.hash !== h0 || m.querySelector('#cvBanda') || m.querySelector('.cargando')) return;
   const partes = [[N.altas, 'alta(s) nueva(s)'], [N.propuestas, 'cambio(s) propuesto(s)'], [N.cambios, 'cambio(s) directo(s)'], [N.avisos, 'aviso(s)']].filter(p => p[0]).map(p => p[0] + ' ' + p[1]).join(' · ');
-  const d = document.createElement('a'); d.id = 'cvBanda'; d.href = '#inicio'; d.className = 'aviso'; d.style.cssText = 'display:block;margin:0 0 12px;font-weight:700;text-decoration:none';
-  d.textContent = 'Para validar de la secretaría: ' + partes + '. Está en el Tablero principal →';
+  const d = document.createElement('a'); d.id = 'cvBanda'; d.href = '#capval'; d.className = 'aviso'; d.style.cssText = 'display:block;margin:0 0 12px;font-weight:700;text-decoration:none';
+  d.textContent = 'Para validar de la secretaría: ' + partes + '. Abrir →';
   const cab = m.querySelector('.cab'); if (cab) cab.after(d); else m.prepend(d);
 }
 
@@ -6581,7 +6536,7 @@ async function medicionesPantalla() {
 }
 function medForm(m) {
   const tipos = RG.tiposMed.map(t => t[0]), v = Object.assign({ TIPO: tipos[0], AVISAR_A: RG.correoDefecto, ESTADO: 'Vigente', ESTABLECIMIENTO: RGL.est || '' }, m || {}), arch = {};
-  modal(m ? 'Medición · ' + m.TIPO : 'Cargar medición', [['ESTABLECIMIENTO', 'Establecimiento (código)', (RES ? RES.filas : []).map(f => f.cod)], ['LUGAR', 'Lugar (edificio, CAPS, sede…; vacío = todo el establecimiento)'], ['TIPO', 'Tipo de medición', tipos],
+  modal(m ? 'Medición · ' + m.TIPO : 'Cargar medición', [['ESTABLECIMIENTO', 'Establecimiento (código)', estActivos(v.ESTABLECIMIENTO).map(f => f.cod)], ['LUGAR', 'Lugar (edificio, CAPS, sede…; vacío = todo el establecimiento)'], ['TIPO', 'Tipo de medición', tipos],
     ['FECHA_MEDICION', 'Fecha de la medición', 'date'], ['VENCE', 'Vence (vacío = fecha + 12 meses)', 'date'], ['PROFESIONAL', 'Profesional que firma el protocolo'], ['RESULTADO', 'Resultado', RG.resultados],
     ['AVISAR_A', 'Recordatorio de los jueves a (correos separados por coma)'], ['ESTADO', 'Estado', RG.estadosMed], ['OBSERVACIONES', 'Observaciones', null, 1]], v,
     async out => {
@@ -6752,8 +6707,7 @@ const GESHF = { cod: '', mod: '', estado: '', origen: '', q: '' };
 const gesNom = c => ((GESD && GESD.establecimientos.find(e => e.cod === c)) || {}).nombre || c;
 const gesMod = m => String(m || '').replace(/^(\d+) · /, '$1 · ');
 const gesCab = (t, s, extra) => '<div class="cab"><div><span class="mu peq">11 · Gestión</span><h1>' + t + '</h1><span class="mu peq">' + s + '</span></div><div class="filtros">' + (extra || '') + '</div></div>';
-const gesTabs = act => '<div class="filtros" style="flex-wrap:wrap;gap:6px;margin:0 0 12px">' + [['plan', 'Plan de acción'], ['hallazgos', 'Hallazgos'], ['bandeja', 'Bandeja de sugeridos'], ['inversion', 'Necesidades de inversión'], ['reglas', 'Reglas'], ['alcance', 'Alcance']]
-  .map(([k, t]) => '<a class="btn ' + (k === act ? 'pri' : 'sec') + ' peq" href="#ges/' + k + '">' + t + (k === 'bandeja' && GESD ? ' · ' + GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').length : '') + '</a>').join('') + '</div>';
+const gesTabs = () => '';   // 24/12/2026: las pestañas son las del portal (modulos/hoy.js › NAVM)
 const gesKpi = (t, v, s, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></div>';
 const gesTieneResp = a => { const s = String((a && a.RESPONSABLE) || '').trim(); return !!s && !/^s\/d/i.test(s); };   // 08/11/2026: «s/d» no cuenta como responsable
 const gesOpt = (v, t, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -6944,18 +6898,19 @@ async function gesAlcance(fresco) {
   const nivel = (e, m) => (C[e + '|' + m] || {}).NIVEL || 'Sin habilitar';
   const peso = e => M.reduce((s, m) => s + ({ A: 2, B: 1 }[nivel(e.cod, m)] || 0), 0);
   const areas = Array.from(new Set(GESA.establecimientos.map(e => e.area))).sort();
-  const E = GESA.establecimientos.filter(e => !gesAlcance.area || e.area === gesAlcance.area).sort((a, b) => peso(b) - peso(a) || a.area.localeCompare(b.area) || a.nombre.localeCompare(b.nombre));
+  const E = GESA.establecimientos.filter(e => (gesAlcance.todos || !RES || estActivos().some(f => f.cod === e.cod)) && (!gesAlcance.area || e.area === gesAlcance.area)).sort((a, b) => peso(b) - peso(a) || a.area.localeCompare(b.area) || a.nombre.localeCompare(b.nombre));
   const celda = (e, m) => { const n = nivel(e.cod, m), c = C[e.cod + '|' + m];
     return '<td style="text-align:center;cursor:pointer" data-cel="' + esc(e.cod) + '|' + esc(m) + '" title="' + esc(m + ' · ' + n + (c && c.DESDE ? ' desde ' + fechaTxt(c.DESDE) : '')) + '">' + (n === 'A' ? '<span class="tag ok">A</span>' : n === 'B' ? '<span class="tag av">B</span>' : '<span class="mu">—</span>') + '</td>'; };
   const cuenta = n => GESA.celdas.filter(c => c.NIVEL === n).length;
   marco('#ges', gesCab('Alcance por establecimiento', 'Cada cruce establecimiento × módulo tiene su nivel: A (programa de seguridad), B (lineamientos provinciales) o sin habilitar. Escalar a la provincia es cambiar una celda.', '') + gesTabs('alcance') +
     '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + gesKpi('Nivel A', new Set(GESA.celdas.filter(c => c.NIVEL === 'A').map(c => c.ESTABLECIMIENTO)).size, 'establecimientos · ' + cuenta('A') + ' módulos') + gesKpi('Nivel B', new Set(GESA.celdas.filter(c => c.NIVEL === 'B').map(c => c.ESTABLECIMIENTO)).size, 'establecimientos · ' + cuenta('B') + ' módulos') + '</div>' +
-    '<div class="filtros" style="margin:12px 0"><label class="f">Área programática<select class="c" id="alA">' + gesOpt('', 'Todas', gesAlcance.area || '') + areas.map(a => gesOpt(a, a, gesAlcance.area || '')).join('') + '</select></label></div>' +
+    '<div class="filtros" style="margin:12px 0"><label class="f">Área programática<select class="c" id="alA">' + gesOpt('', 'Todas', gesAlcance.area || '') + areas.map(a => gesOpt(a, a, gesAlcance.area || '')).join('') + '</select></label><label style="display:flex;gap:6px;align-items:center;font-size:13px;min-height:42px"><input type="checkbox" id="alT"' + (gesAlcance.todos ? ' checked' : '') + '> Ver toda la provincia</label></div>' +
     '<section class="card tabla" style="overflow-x:auto"><table><thead><tr><th>Establecimiento</th>' + M.map(m => '<th class="peq" style="text-align:center" title="' + esc(m) + '">' + esc(m.split(' · ')[0]) + '<div class="mu" style="font-weight:400;font-size:10px">' + esc(m.split(' · ')[1].split(' ')[0]) + '</div></th>').join('') + '</tr></thead><tbody>' +
       E.map(e => '<tr><td><b>' + esc(e.nombre) + '</b><div class="mu peq">' + esc(e.cod) + ' · ' + esc(e.area.replace('Área Programática ', 'AP ')) + '</div></td>' + M.map(m => celda(e, m)).join('') + '</tr>').join('') + '</tbody></table></section>' +
     '<section class="card tabla" style="margin-top:12px"><div style="padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Empresas contratistas</h2><a class="btn sec peq" href="#datos">Editar en «Datos · editar todo» › BASE COMÚN › GES_EMPRESAS</a></div><table><thead><tr><th>Establ.</th><th>Empresa</th><th>Módulo</th><th>Qué le toca</th><th>Referencia</th></tr></thead><tbody>' +
       (GESA.empresas.length ? GESA.empresas.map(x => '<tr><td><b>' + esc(x.ESTABLECIMIENTO) + '</b></td><td>' + esc(x.EMPRESA) + '</td><td class="peq">' + esc(x.MODULO) + '</td><td class="peq">' + esc(x.QUE_LE_TOCA) + '</td><td class="peq">' + esc(x.REFERENCIA_CONTRATO) + '</td></tr>').join('') : '<tr><td colspan="5" class="mu">Sin empresas cargadas.</td></tr>') + '</tbody></table></section>' +
     '<p class="mu peq">Tocá una celda para cambiar el nivel. Datos en BASE COMÚN › GES_ALCANCE; cada cambio queda en el historial.</p>');
+  $('alT').onchange = e => { gesAlcance.todos = e.target.checked; gesAlcance(); };
   $('alA').onchange = e => { gesAlcance.area = e.target.value; gesAlcance(); };
   document.querySelectorAll('[data-cel]').forEach(td => td.onclick = () => { const [cod, m] = td.dataset.cel.split('|'), c = C[cod + '|' + m] || {};
     modal(gesNomA(cod) + ' · ' + m, [['nivel', 'Nivel', GESA.niveles], ['desde', 'Desde', 'date'], ['obs', 'Observaciones', null, 1]], { nivel: c.NIVEL || 'Sin habilitar', desde: c.DESDE || '', obs: c.OBSERVACIONES || '' }, async o => {
@@ -8792,7 +8747,7 @@ function tcEstilos() {
 // Pide (una sola vez por sesión, sin bloquear) lo que el tablero necesita además de p_tablero; al llegar, redibuja si se sigue en el inicio
 function tcPedirExtras() {
   if (!REST) REST = LS.get('resTab', null);
-  const otra = () => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); };
+  const otra = () => { if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); };
   // 27/11/2026: se vuelven a pedir si pasaron más de 5 minutos (antes, una sola vez por sesión)
   const vence = k => !TC[k] || (typeof TC[k] === 'number' && Date.now() - TC[k] > 300000);
   if (vence('rad')) { TC.rad = Date.now(); api('p_rad_tablero', {}, 180000).then(r => { if (r && r.ok) { RADT = r; otra(); } }).catch(() => {}); }
@@ -8805,6 +8760,7 @@ function tcPedirExtras() {
    TC.ergo = true; ergCargar().then(() => otra()).catch(() => {}); }   // 12 · Ergonomía (09/11/2026)
   if (!TCI.pidio || Date.now() - TCI.pidio > 300000) { TCI.pidio = Date.now(); api('p_ind_tabla', {}, 60000).then(r => { if (r && r.ok) { TCI.d = r; TCI.falta = false; LS.set('tcInd', r); } else TCI.falta = true; otra(); }).catch(() => {}); }   // indicadores (30/11/2026)
   if (vence('histPidio')) { TC.histPidio = Date.now(); api('p_tc_hist', {}, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; else { TC.hist = []; TC.histFalta = true; } otra(); }).catch(() => { TC.hist = []; TC.histFalta = true; }); }
+  if (vence('eqPidio')) { TC.eqPidio = Date.now(); api('p_eq_datos', {}, 60000).then(r => { if (r && r.ok) { TC.eq = r; otra(); } }).catch(() => {}); }   // trabajos vencidos del equipo, para «Hoy»
   if (!TC.cap && typeof capApi === 'function') { TC.cap = true; if (!CAPT) CAPT = LS.get('capt', null);
     if (!CAPT || !CAPT.calculado || Date.now() - Date.parse(CAPT.calculado) > 3600000) capApi('c_tablero', {}, 180000).then(r => { if (r) { CAPT = r; LS.set('capt', r); otra(); } }).catch(() => {}); }
 }
@@ -8812,7 +8768,7 @@ function tcPedirExtras() {
 // Arma la lista única de hallazgos del tablero (eje × columna)
 function tcHallazgos(ctx) {
   const { TB, cols } = ctx, H = [], has = {}, okT = {}, enCol = {}; cols.forEach(c => enCol[c.k] = true); TC_CAPSSET = null; tcCapsSet();
-  const add = (eje, col, n, t, h, dep, fecha) => H.push({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '' });
+  const add = (eje, col, n, t, h, dep, fecha, g, x) => H.push(Object.assign({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '', g: g || '' }, x));   // g y x: a qué tarea de «Hoy» va y sus datos (modulos/hoy.js)
   const hay = (eje, col, txt) => { (has[eje] = has[eje] || {})[col] = true; if (txt != null) (okT[eje] = okT[eje] || {})[col] = txt; };
   const ficha = (cod, t) => '#ficha/' + encodeURIComponent(cod) + (t ? '/' + t : '');
   const hoy = new Date().toISOString().slice(0, 10);
@@ -8821,71 +8777,71 @@ function tcHallazgos(ctx) {
   const minD = {};
   if (REST && REST.ok) (REST.establecimientos || []).forEach(e => {
     (e.sitios || []).forEach(s => { const k = tcCol(e.cod, s.sitio); hay('1', k); if (s.dias != null) minD[k] = Math.min(minD[k] == null ? 1e9 : minD[k], s.dias);
-      if (s.atrasado) add('1', k, s.dias > 30 ? 'er' : 'wa', (s.sitio === e.cod ? '' : s.sitio + ': ') + s.dias + ' días sin retiro', ficha(e.cod), 'inst'); });
-    (e.sinCert || []).forEach(c => add('1', e.cod, c.nivel, 'Falta el certificado de tratamiento de ' + tcMesTxt(c.mes), '#res', 'inst'));
+      if (s.atrasado) add('1', k, s.dias > 30 ? 'er' : 'wa', (s.sitio === e.cod ? '' : s.sitio + ': ') + s.dias + ' días sin retiro', ficha(e.cod), 'inst', '', 'ret', { s: s.sitio, dias: s.dias, cod: e.cod }); });
+    (e.sinCert || []).forEach(c => add('1', e.cod, c.nivel, 'Falta el certificado de tratamiento de ' + tcMesTxt(c.mes), '#res', 'inst', '', 'cert', { s: tcMesTxt(c.mes) }));
   });
-  else (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst'); });
+  else (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst', '', 'ret', { s: f.cod, dias: f.diasSinRetiro }); });
   Object.keys(minD).forEach(k => hay('1', k, 'Al día · último retiro hace ' + minD[k] + ' días'));
   const RM = TB.remision || {};
-  if (RM.activa) (RM.avisos || []).filter(x => !x.silenciado).forEach(x => add('1', tcCol(x.cod, x.sitio), 'wa', x.sitio + ': sin manifiestos cargados de las últimas 2 semanas', ficha(x.cod), 'inst', ''));
+  if (RM.activa) (RM.avisos || []).filter(x => !x.silenciado).forEach(x => add('1', tcCol(x.cod, x.sitio), 'wa', x.sitio + ': sin manifiestos cargados de las últimas 2 semanas', ficha(x.cod), 'inst', '', 'ret', { s: x.sitio, cod: x.cod }));
   (RM.observaciones || []).filter(o => o.fecha >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).forEach(o => add('1', tcCol(o.cod, o.sitio), 'av', o.sitio + ': no se recibieron manifiestos (semana del ' + fechaTxt(o.semana) + ')', ficha(o.cod), 'inst'));
-  (TB.resnov || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#resnov', 'inst'));
-  (TB.desvacc || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#desvacc', 'inst'));
+  (TB.resnov || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#resnov', 'inst', '', 'nov'));
+  (TB.desvacc || []).forEach(x => add('1', x.cod, x.nivel, x.texto, '#desvacc', 'inst', '', 'desv'));
 
   // 2 · Agua: muestreos del laboratorio (por lugar), tanques y canillas (por establecimiento), sin inventario
   (TB.lab || []).filter(y => y.grupo !== 'Otros').forEach(y => { const k = tcCol(y.cod, y.lugar); hay('2', k);
-    if (/urgente|vencido/i.test(y.aviso)) add('2', k, 'er', (/^URGENTE/.test(y.que) ? 'Agua NO APTA · ' : 'Muestreo vencido · ') + y.lugar, '#agua', 'hys', y.limite);
-    else if (/pedir/i.test(y.aviso)) add('2', k, 'wa', 'Pedir muestreo ' + (/COMPLETO/.test(y.que) ? 'completo' : 'parcial') + ' · ' + y.lugar, '#agua', 'hys', y.limite); });
+    if (/urgente|vencido/i.test(y.aviso)) add('2', k, 'er', (/^URGENTE/.test(y.que) ? 'Agua NO APTA · ' : 'Muestreo vencido · ') + y.lugar, '#agua', 'hys', y.limite, /^URGENTE/.test(y.que) ? 'na' : 'mue', { s: y.lugar, cod: y.cod });
+    else if (/pedir/i.test(y.aviso)) add('2', k, 'wa', 'Pedir muestreo ' + (/COMPLETO/.test(y.que) ? 'completo' : 'parcial') + ' · ' + y.lugar, '#agua', 'hys', y.limite, 'mue', { s: y.lugar, cod: y.cod }); });
   const tq = TB.tanques || [];
   // 08/11/2026: tanques y canillas traen el SITIO (Tablero.gs), así los de los CAPS van en su columna
   const colAg = t => tcCol(t.cod, t.sitio), kAg = Array.from(new Set(tq.map(colAg)));
   kAg.forEach(k => { hay('2', k); const cod = k.split('·')[0], deK = l => l.filter(t => colAg(t) === k && t.estado === 'vencida');
     const tv = deK(tq), lug = l => Array.from(new Set(l.map(t => t.sitio).filter(x => x && x !== cod))).join(', ');
-    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys'); });
-  if (TB.labError) cols.filter(c => !c.caps).forEach(c => add('2', c.k, 'wa', 'No se pudo leer el libro de agua: los análisis no se muestran', '#agua', 'hys'));
-  if (!(TB.lab || []).length) (TB.noApta || []).forEach(a => add('2', tcCol(a.cod, a.sitio), 'er', 'Agua NO APTA en ' + a.punto + (a.sitio && a.sitio !== a.cod ? ' · ' + a.sitio : ''), ficha(a.cod), 'hys', a.limite));
-  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques', ficha(c.cod, 'agua'), 'hys'); });
+    if (tv.length) add('2', k, 'er', tv.length + (tv.length > 1 ? ' limpiezas de tanque vencidas' : ' limpieza de tanque vencida') + (lug(tv) ? ' · ' + lug(tv) : ''), ficha(cod, 'agua'), 'hys', '', 'tan', { k: tv.length, s: lug(tv), cod: cod }); });
+  if (TB.labError) cols.filter(c => !c.caps).forEach(c => add('2', c.k, 'wa', 'No se pudo leer el libro de agua: los análisis no se muestran', '#agua', 'hys', '', 'err'));
+  if (!(TB.lab || []).length) (TB.noApta || []).forEach(a => add('2', tcCol(a.cod, a.sitio), 'er', 'Agua NO APTA en ' + a.punto + (a.sitio && a.sitio !== a.cod ? ' · ' + a.sitio : ''), ficha(a.cod), 'hys', a.limite, 'na', { s: a.sitio || a.cod, cod: a.cod }));
+  if (!TB.vacio) cols.filter(c => !c.caps).forEach(c => { if (!kAg.some(k => k === c.k)) add('2', c.k, 'er', 'Sin inventario de tanques', ficha(c.cod, 'agua'), 'hys', '', 'tinv'); });
   cols.forEach(c => { if (has['2'] && has['2'][c.k]) hay('2', c.k, 'Tanques y análisis al día'); });
 
   // 3 · Plagas: casos abiertos y revisiones (plan único, origen Plagas)
-  (TB.acciones || []).filter(tcEsPlagas).forEach(a => add('3', tcCol(a.cod, a.donde), a.vencida ? 'er' : 'wa', String(a.que || 'Caso de plagas').replace(/^Caso abierto: /, 'Caso abierto · ') + (a.donde && a.donde !== a.cod ? ' · ' + a.donde : ''), '#plagas', 'hys', a.limite));
+  (TB.acciones || []).filter(tcEsPlagas).forEach(a => add('3', tcCol(a.cod, a.donde), a.vencida ? 'er' : 'wa', String(a.que || 'Caso de plagas').replace(/^Caso abierto: /, 'Caso abierto · ') + (a.donde && a.donde !== a.cod ? ' · ' + a.donde : ''), '#plagas', 'hys', a.limite, /saneamiento/i.test(a.que || '') ? 'san' : 'pla', { s: a.donde, cod: a.cod }));
   cols.forEach(c => hay('3', c.k, 'Sin casos abiertos'));
 
   // 4 · Cocinas: carnets y libretas (los CAPS no tienen cocina)
-  (TB.cocina || []).forEach(c => { if (c.vencidos) add('4', c.cod, 'er', c.vencidos + (c.vencidos > 1 ? ' personas' : ' persona') + ' sin carnet o libreta vigente', '#cocper/' + encodeURIComponent(c.cod), 'inst');
-    if (c.porVencer) add('4', c.cod, 'wa', c.porVencer + (c.porVencer > 1 ? ' carnets o libretas vencen' : ' carnet o libreta vence') + ' en 60 días', '#cocper/' + encodeURIComponent(c.cod), 'inst'); });
+  (TB.cocina || []).forEach(c => { if (c.vencidos) add('4', c.cod, 'er', c.vencidos + (c.vencidos > 1 ? ' personas' : ' persona') + ' sin carnet o libreta vigente', '#cocper/' + encodeURIComponent(c.cod), 'inst', '', 'coc');
+    if (c.porVencer) add('4', c.cod, 'wa', c.porVencer + (c.porVencer > 1 ? ' carnets o libretas vencen' : ' carnet o libreta vence') + ' en 60 días', '#cocper/' + encodeURIComponent(c.cod), 'inst', '', 'coc'); });
   cols.filter(c => !c.caps).forEach(c => hay('4', c.k, 'Sin vencimientos'));
 
   // 5 · Radiaciones
   if (RADT && RADT.ok) RADT.establecimientos.filter(e => enCol[e.cod]).forEach(e => { const r = e.r, h = '#radest/' + encodeURIComponent(e.cod); if (!(r.personas || r.equipos)) return;
     hay('5', e.cod, (r.activos || 0) + ' con dosímetro · al día');
-    if (r.anormalesAbiertos) add('5', e.cod, 'er', r.anormalesAbiertos + ' registro(s) anormal(es) de dosimetría', h + '/eve', 'hys');
-    if (r.extraviados) add('5', e.cod, 'er', r.extraviados + ' dosímetro(s) extraviado(s)', h + '/per', 'inst');
-    if (r.habVencidas) add('5', e.cod, 'er', r.habVencidas + ' habilitación(es) de rayos X vencida(s)', h + '/sal', 'inst');
-    if (r.invAbiertas) add('5', e.cod, 'wa', r.invAbiertas + ' investigación(es) de dosis abierta(s)', h + '/inv', 'hys');
-    if ((r.faltanMeses || []).length) add('5', e.cod, 'wa', 'Falta el informe de dosimetría ' + r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', '), h + '/con', 'hys'); });
+    if (r.anormalesAbiertos) add('5', e.cod, 'er', r.anormalesAbiertos + ' registro(s) anormal(es) de dosimetría', h + '/eve', 'hys', '', 'rad');
+    if (r.extraviados) add('5', e.cod, 'er', r.extraviados + ' dosímetro(s) extraviado(s)', h + '/per', 'inst', '', 'rad');
+    if (r.habVencidas) add('5', e.cod, 'er', r.habVencidas + ' habilitación(es) de rayos X vencida(s)', h + '/sal', 'inst', '', 'rad');
+    if (r.invAbiertas) add('5', e.cod, 'wa', r.invAbiertas + ' investigación(es) de dosis abierta(s)', h + '/inv', 'hys', '', 'rad');
+    if ((r.faltanMeses || []).length) add('5', e.cod, 'wa', 'Falta el informe de dosimetría ' + r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', '), h + '/con', 'hys', '', 'dos', { s: r.faltanMeses.map(m => typeof radBim === 'function' ? radBim(m) : m).join(', ') }); });
 
   // 6 · Infraestructura: mediciones con vencimiento y RGRL
   (TB.mediciones || []).forEach(m => { const k = tcCol(m.cod, m.lugar); hay('6', k);
-    if (m.estado === 'vencida') add('6', k, 'er', m.tipo + ' vencida' + (m.lugar && m.lugar !== m.cod ? ' · ' + m.lugar : ''), '#medic', 'inst', m.vence);
-    else if (m.estado === 'porvencer') add('6', k, 'wa', m.tipo + ' vence el ' + fechaTxt(m.vence), '#medic', 'inst', m.vence); });
+    if (m.estado === 'vencida') add('6', k, 'er', m.tipo + ' vencida' + (m.lugar && m.lugar !== m.cod ? ' · ' + m.lugar : ''), '#medic', 'inst', m.vence, 'inf');
+    else if (m.estado === 'porvencer') add('6', k, 'wa', m.tipo + ' vence el ' + fechaTxt(m.vence), '#medic', 'inst', m.vence, 'inf'); });
   (TB.rgrl || []).forEach(r => { const k = tcCol(r.cod, r.lugar), h = '#rgrl/' + encodeURIComponent(r.id); hay('6', k);
-    if (r.estadoVto === 'vencida') add('6', k, 'wa', 'RGRL vencido' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence);
+    if (r.estadoVto === 'vencida') add('6', k, 'wa', 'RGRL vencido' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence, 'inf');
     else if (r.vence) add('6', k, null, 'RGRL vence' + (r.lugar && r.lugar !== r.cod ? ' · ' + r.lugar : ''), h, 'hys', r.vence);   // solo para «Próximos 30 días»
-    if (r.noVencidas) add('6', k, 'er', r.noVencidas + ' condición(es) del RGRL sin regularizar en fecha', h, 'inst'); });
-  cols.forEach(c => { if (has['6'] && has['6'][c.k]) hay('6', c.k, 'RGRL y mediciones al día'); });
+    if (r.noVencidas) add('6', k, 'er', r.noVencidas + ' condición(es) del RGRL sin regularizar en fecha', h, 'inst', '', 'inf'); });
+  cols.forEach(c => { if (has['6'] && has['6'][c.k]) hay('6', c.k, (TB.rgrl || []).some(r => tcCol(r.cod, r.lugar) === c.k) ? 'RGRL y mediciones al día' : 'Mediciones al día · RGRL sin cargar'); });
 
   // 7 · Incendio: extintores por lugar
   if (INCT && INCT.lugares) INCT.lugares.forEach(L => { if (L.r && L.r.total) hay('7', tcCol(L.cod, L.sitio, L.tipo), 'Extintores al día'); });
   ((TB.incendio || {}).avisos || []).forEach(x => { const k = tcCol(x.cod, x.sitio); hay('7', k, 'Extintores al día');
-    if (x.nivel === 'er' || x.nivel === 'wa' || x.nivel === 'av') add('7', k, x.nivel, (x.sitio === x.cod ? '' : x.sitio + ': ') + String(x.texto).split(' (')[0], x.h || '#incest/' + encodeURIComponent(x.cod) + '/' + encodeURIComponent(x.sitio), /control|verificar/i.test(x.texto) ? 'hys' : 'inst'); });
+    if (x.nivel === 'er' || x.nivel === 'wa' || x.nivel === 'av') add('7', k, x.nivel, (x.sitio === x.cod ? '' : x.sitio + ': ') + String(x.texto).split(' (')[0], x.h || '#incest/' + encodeURIComponent(x.cod) + '/' + encodeURIComponent(x.sitio), /control|verificar/i.test(x.texto) ? 'hys' : 'inst', '', /recarg|carga (vencida|por vencer)/i.test(x.texto) ? 'ext' : /control mensual/i.test(x.texto) ? 'inct' : 'incx', { s: x.sitio, cod: x.cod, k: parseInt(x.texto, 10) || 0 }); });
 
   // 8 · Personal y RAR: siniestros de los últimos 6 meses (investigaciones e ILT) y altas propuestas para la base
   if (TC.sin && TC.sin.ok) { const pend = {}, ilt = {};
     (TC.sin.lista || []).forEach(s => { if (!enCol[s.est]) return; hay('8', s.est, 'Sin pendientes');
       if (['Rechazado', 'Inculpable'].indexOf(s.estado) < 0 && s.inv === 'Sin investigar') { const d = -tcDias(s.fecha); (pend[s.est] = pend[s.est] || { n: 0, viejas: 0 }).n++; if (d > 15) pend[s.est].viejas++; }
       if (s.estado === 'En ILT') ilt[s.est] = (ilt[s.est] || 0) + 1; });
-    Object.keys(pend).forEach(c => { const p = pend[c]; add('8', c, p.viejas ? 'er' : 'wa', p.n + (p.n > 1 ? ' investigaciones de siniestro pendientes' : ' investigación de siniestro pendiente') + (p.viejas ? ' (' + p.viejas + ' con más de 15 días)' : ''), '#sin', 'hys'); });
+    Object.keys(pend).forEach(c => { const p = pend[c]; add('8', c, p.viejas ? 'er' : 'wa', p.n + (p.n > 1 ? ' investigaciones de siniestro pendientes' : ' investigación de siniestro pendiente') + (p.viejas ? ' (' + p.viejas + ' con más de 15 días)' : ''), '#sin', 'hys', '', 'inv', { k: p.n }); });
     Object.keys(ilt).forEach(c => add('8', c, 'av', ilt[c] + (ilt[c] > 1 ? ' personas en ILT' : ' persona en ILT'), '#sin', 'inst'));
     cols.filter(c => !c.caps).forEach(c => hay('8', c.k, (has['8'] && has['8'][c.k]) ? 'Sin pendientes' : 'Sin siniestros en 6 meses')); }
   const P = (TB.modulos || {}).personal || {}, altas = P.altasPersonas != null ? P.altasPersonas : (P.bandeja || 0);
@@ -8897,27 +8853,27 @@ function tcHallazgos(ctx) {
   (((TB.modulos || {}).capacitaciones || {}).lista || []).forEach(t => add('9', '', null, 'Capacitación: ' + t.cap + (t.hora ? ' · ' + t.hora : ''), '#capag', 'hys', t.fecha));
 
   // 10 · Documentos: de los establecimientos y de HyS (biblioteca)
-  ((TB.docsEst || {}).avisos || []).forEach(d => add('10', d.cod, d.estado === 'vencido' ? 'er' : 'wa', (d.codigo || 'Documento') + (d.estado === 'vencido' ? ' vencido' : ' vence el ' + fechaTxt(d.vence)), '#docest/' + encodeURIComponent(d.cod), 'inst', d.vence));
-  (TB.docsRevisar || []).forEach(d => add('10', '', d.dias < 0 ? 'er' : 'wa', d.codigo + (d.dias < 0 ? ': revisión vencida' : ': llega a su revisión'), '#bib', 'hys', d.revision));
+  ((TB.docsEst || {}).avisos || []).forEach(d => add('10', d.cod, d.estado === 'vencido' ? 'er' : 'wa', (d.codigo || 'Documento') + (d.estado === 'vencido' ? ' vencido' : ' vence el ' + fechaTxt(d.vence)), '#docest/' + encodeURIComponent(d.cod), 'inst', d.vence, 'doc'));
+  (TB.docsRevisar || []).forEach(d => add('10', '', d.dias < 0 ? 'er' : 'wa', d.codigo + (d.dias < 0 ? ': revisión vencida' : ': llega a su revisión'), '#bib', 'hys', d.revision, 'doc'));
   cols.filter(c => !c.caps).forEach(c => hay('10', c.k, 'Sin vencimientos'));
 
   // 11 · Plan de acción (desde el 09/11/2026 lee el Plan de acción, #ges, en lugar de los planes de cada informe) y auditorías para verificar
   if (tcGesListo()) {
     const pc = {}, depA = a => a.resp ? (tcEsHys(a.resp) ? 'hys' : 'inst') : 'hys';
-    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, ver: 0, eleva: 0, hys: 0 };
+    tcPlanGes().forEach(a => { const k = tcCol(a.cod, a.donde), d = tcDias(a.limite), xp = { id: a.id, cod: a.cod, que: a.que, resp: a.resp, donde: a.donde, mod: a.modulo }, x = pc[k] = pc[k] || { t: 0, v: 0, p: 0, sr: 0, srL: [], ver: 0, eleva: 0, hys: 0 };
       if (a.verificar) { x.ver++; return; }
-      x.t++; if (depA(a) === 'hys') x.hys++; if (!a.resp) x.sr++; if (a.sinRespuesta) x.eleva++;
+      x.t++; if (depA(a) === 'hys') x.hys++; if (!a.resp) { x.sr++; x.srL.push((a.modulo || '') + ' ' + a.que); } if (a.sinRespuesta) x.eleva++;
       // 24/11/2026: una línea por acción vencida o que vence esta semana (antes una sola línea «2 acciones vencidas de 12», que el gráfico por eje contaba como 1)
-      if (a.vencida) { x.v++; add('11', k, 'er', 'Vencida ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite); }
-      else if (d != null && d >= 0 && d <= 7) { x.p++; add('11', k, 'wa', 'Vence esta semana ' + a.id + ': ' + tcCorto(a.que, 60), '#ges', depA(a), a.limite); }
+      if (a.vencida) { x.v++; add('11', k, 'er', 'Vencida ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite, 'plan', xp); }
+      else if (d != null && d >= 0 && d <= 7) { x.p++; add('11', k, 'wa', 'Vence esta semana ' + a.id + ': ' + tcCorto(a.que, 60), '#ges', depA(a), a.limite, 'plan', xp); }
       else if (d != null && d >= 0) add('11', k, null, 'Vence ' + a.id + ': ' + tcCorto(a.que, 70), '#ges', depA(a), a.limite); });   // solo para «Próximos 30 días»
     Object.keys(pc).forEach(k => { const x = pc[k], enPlazo = x.t - x.v;
       hay('11', k, enPlazo ? enPlazo + (enPlazo > 1 ? ' acciones abiertas en plazo' : ' acción abierta en plazo') : 'Sin acciones abiertas');
-      if (x.sr) add('11', k, 'wa', x.sr + (x.sr > 1 ? ' acciones sin responsable' : ' acción sin responsable'), '#ges', 'hys');
+      if (x.sr) add('11', k, 'wa', x.sr + (x.sr > 1 ? ' acciones sin responsable' : ' acción sin responsable'), '#ges', 'hys', '', 'sr', { k: x.sr, que: x.srL });
       if (x.eleva) add('11', k, 'av', x.eleva + ' elevada(s) a la Dirección sin respuesta', '#ges', 'inst');
       if (x.ver) add('11', k, 'av', x.ver + (x.ver > 1 ? ' acciones hechas' : ' acción hecha') + ': verificar la eficacia', '#ges', 'hys'); });
   }
-  ((TB.auditorias || {}).paraVerificar || []).forEach(a => add('11', a.cod, 'wa', 'Auditoría interna para verificar · ' + a.id, '#audr/' + encodeURIComponent(a.id), 'hys'));
+  ((TB.auditorias || {}).paraVerificar || []).forEach(a => add('11', a.cod, 'wa', 'Auditoría interna para verificar · ' + a.id, '#audr/' + encodeURIComponent(a.id), 'hys', '', 'aud'));
   if (tcGesListo()) cols.forEach(c => { if (!(has['11'] && has['11'][c.k])) hay('11', c.k, 'Sin acciones abiertas'); });   // sin el Plan de acción todavía: «Cargando…»
 
   // 12 · Ergonomía (09/11/2026): puestos y medidas del Protocolo de Ergonomía (Res. SRT 886/15), con los datos de modulos/ergonomia.js (ERG)
@@ -8965,7 +8921,7 @@ function tcCelda(eje, c, X) {
 // Historial (TableroHistorial.gs › TC_HISTORIAL): una foto por día de toda la red, cuando ya llegaron todos los datos
 function tcGuardarDia(TB, conNivel) {
   const hoy = new Date().toISOString().slice(0, 10); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
-  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
+  const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
   TC.guardado = hoy; const ejes = {}; TC_EJES.forEach(e => ejes[e[0]] = conNivel.filter(x => x.eje === e[0] && (x.n === 'er' || x.n === 'wa')).length);
   const foto = { fecha: hoy, er: conNivel.filter(x => x.n === 'er').length, wa: conNivel.filter(x => x.n === 'wa').length, av: conNivel.filter(x => x.n === 'av').length, ejes: ejes };
   api('p_tc_hist', { guardar: foto }, 60000).then(r => { if (r && r.ok) TC.hist = r.filas || []; }).catch(() => { TC.guardado = ''; });
@@ -8977,11 +8933,16 @@ function tcBarras(vals, etiquetas, color, aria) {
     '<div class="tcBarL" aria-hidden="true">' + etiquetas.map(e => '<span>' + esc(e) + '</span>').join('') + '</div>';
 }
 
+// Columnas del mapa: los hospitales activos y, aparte, sus CAPS (también las usa «Hoy», modulos/hoy.js)
+function tcColumnas() {
+  const cols = []; estActivos().forEach(f => cols.push({ k: f.cod, t: f.cod, nombre: f.nombre, cod: f.cod }));
+  Object.keys(TC_CAPS).forEach(cod => { if (cols.some(c => c.cod === cod)) cols.push({ k: cod + '·CAPS', t: TC_CAPS[cod], nombre: TC_CAPS[cod], cod: cod, caps: true }); });
+  return cols;
+}
 function tcPintar(ctx) {
   tcEstilos(); tcPedirExtras();
   const { TB } = ctx;
-  const cols = []; estActivos().forEach(f => cols.push({ k: f.cod, t: f.cod, nombre: f.nombre, cod: f.cod }));
-  Object.keys(TC_CAPS).forEach(cod => { if (cols.some(c => c.cod === cod)) cols.push({ k: cod + '·CAPS', t: TC_CAPS[cod], nombre: TC_CAPS[cod], cod: cod, caps: true }); });
+  const cols = tcColumnas();
   if (TC.ver && !cols.some(c => c.k === TC.ver)) TC.ver = '';
   const X = tcHallazgos({ TB: TB, cols: cols }), conNivel = X.H.filter(x => x.n);
   tcGuardarDia(TB, conNivel);
@@ -9000,27 +8961,15 @@ function tcPintar(ctx) {
   // 2) Números clave
   const kpi = (h, t, v, s, col, uf) => '<a class="kpi2" href="' + h + '"' + (uf ? ' data-tcdep="' + uf + '"' : '') + '><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></a>';
   const nums = '<div class="tb5" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:14px">' +
-    kpi('#tcHoy', 'URGENTE', nEr, 'vencido o con riesgo: resolver primero', nEr ? '#B4361F' : '') + kpi('#tcHoy', 'PRONTO', nWa, 'vence en 30 días o hay que verificar', nWa ? '#8A5200' : '') +
+    kpi('#inicio', 'URGENTE', nEr, 'vencido o con riesgo: resolver primero', nEr ? '#B4361F' : '') + kpi('#inicio', 'PRONTO', nWa, 'vence en 30 días o hay que verificar', nWa ? '#8A5200' : '') +
     kpi('#tcMapa', 'EJES AL DÍA', alDia + ' / ' + TC_EJES.length, 'sin nada urgente ni próximo', '#1E6B42') + (tcGesListo() ? kpi('#ges', 'PLAN DE ACCIÓN', planV + ' / ' + plan.length, 'acciones vencidas de las abiertas', planV ? '#B4361F' : '') : kpi('#ges', 'PLAN DE ACCIÓN', '…', 'cargando el Plan de acción', '#5B6B73')) +
-    kpi('#tcHoy', 'DEPENDE DE HyS', dHys, 'de lo urgente y próximo · el resto, de la institución', '', 'hys') + '</div>';
+    kpi('#inicio', 'DEPENDE DE HyS', dHys, 'de lo urgente y próximo · el resto, de la institución', '', 'hys') + '</div>';
   // 3) Mapa ejes × establecimientos
   const mapa = '<section class="card" id="tcMapa" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:17px">Mapa de la gestión · ' + TC_EJES.length + ' ejes × establecimientos</h2><span class="mu peq">Cada casilla dice qué pasa · tocala para ir al detalle</span></div>' +
     '<div class="tcMapa"><table><thead><tr><th>Eje</th>' + cols.map(c => '<th' + (TC.ver === c.k ? ' class="sel"' : '') + ' title="' + esc(c.nombre) + '">' + (c.caps ? esc(c.t) : '<a href="#ficha/' + encodeURIComponent(c.cod) + '">' + esc(c.t) + '</a>') + '</th>').join('') + '</tr></thead><tbody>' +
     TC_EJES.map(e => { const s = estEje(e[0]); return '<tr><td class="eje"><a href="' + e[3] + '"><span class="ms" aria-hidden="true">' + e[2] + '</span><span>' + e[0] + ' · ' + esc(e[1]) + '<small style="color:' + ({ er: '#B4361F', wa: '#8A5200', ok: '#1E6B42', ld: '#5B6B73' }[s]) + '">' + ({ er: 'Urgente', wa: 'Pronto', ok: 'Al día', ld: 'Cargando…' }[s]) + '</small></span></a></td>' + cols.map(c => tcCelda(e[0], c, X)).join('') + '</tr>'; }).join('') +
     '</tbody></table></div><div class="tcLey"><span><span class="ms" aria-hidden="true" style="color:#B4361F">error</span>Urgente: vencido o con riesgo</span><span><span class="ms" aria-hidden="true" style="color:#8A5200">schedule</span>Pronto: vence en 30 días o a verificar</span><span><span class="ms" aria-hidden="true" style="color:#2E5E70">info</span>Aviso</span><span><span class="ms" aria-hidden="true" style="color:#1E6B42">check_circle</span>Al día</span><span><span class="ms" aria-hidden="true" style="color:#5B6B73">remove</span>s/d, no corresponde o se ve en el hospital</span></div></section>';
-  // 4) Hoy, primero esto
-  const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };
-  let lista = urg.concat(V.filter(x => x.n === 'av')).sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n] || (a.fecha || '9').localeCompare(b.fecha || '9'));
-  // 24/11/2026: los botones cuentan lo urgente y pronto, igual que el número «DEPENDE DE HyS» y la frase de arriba; los avisos van aparte, al final de la lista
-  const urgL = lista.filter(x => x.n !== 'av'), nAv = lista.length - urgL.length;
-  const cuentaDep = { '': urgL.length, hys: urgL.filter(x => x.dep === 'hys').length, inst: urgL.filter(x => x.dep !== 'hys').length };
-  if (TC.dep) lista = lista.filter(x => TC.dep === 'hys' ? x.dep === 'hys' : x.dep !== 'hys');
-  const verN = TC.todos ? lista.length : 6;
-  const hoyHtml = '<section class="card tcHoy" id="tcHoy" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h2 style="font-size:17px">Hoy, primero esto</h2>' + (lista.length > 6 ? '<button class="link" id="tcTodos">' + (TC.todos ? 'Ver menos' : 'Ver las ' + lista.length) + '</button>' : '') + '</div>' +
-    '<div class="tcCols" role="group" aria-label="Filtrar por de quién depende">' + [['', 'Todo'], ['hys', 'Depende de HyS'], ['inst', 'Institución']].map(d => '<button data-tcd="' + d[0] + '" class="' + (TC.dep === d[0] ? 'on' : '') + '" aria-pressed="' + (TC.dep === d[0]) + '">' + d[1] + ' (' + cuentaDep[d[0]] + ')</button>').join('') + '</div>' +
-    (nAv ? '<span class="mu peq">Los números cuentan lo urgente y pronto. Al final de la lista van además ' + nAv + (nAv > 1 ? ' avisos' : ' aviso') + '.</span>' : '') +
-    (lista.length ? lista.slice(0, verN).map(x => '<a class="fila" href="' + x.h + '"><span class="ms" aria-hidden="true" style="color:' + ({ er: '#B4361F', wa: '#8A5200', av: '#2E5E70' }[x.n]) + '">' + (TC_EJES.find(e => e[0] === x.eje) || [])[2] + '</span><span style="flex:1;min-width:0"><b>' + esc(colN(x.col)) + ' · ' + esc(x.t) + '</b><small>' + ({ er: 'Urgente', wa: 'Pronto', av: 'Aviso' }[x.n]) + ' · ' + x.eje + ' · ' + esc(ejeN(x.eje)) + (x.fecha ? ' · ' + fechaTxt(x.fecha) : '') + '</small><i style="color:' + (x.dep === 'hys' ? 'var(--az)' : 'var(--pa)') + '">' + (x.dep === 'hys' ? 'Depende de HyS' : 'Depende de la institución') + '</i></span><span class="ms" aria-hidden="true" style="color:var(--pa)">chevron_right</span></a>').join('')
-      : '<div class="mu">Nada pendiente con los datos cargados.</div>') + '</section>';
+  const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };   // 24/12/2026: la lista «Hoy, primero esto» pasó a #inicio (modulos/hoy.js)
   // 5) Próximos 30 días
   const hoyS = new Date().toISOString().slice(0, 10), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   const ag = X.H.filter(x => x.fecha && /^\d{4}-\d{2}-\d{2}/.test(x.fecha) && x.fecha.slice(0, 10) >= hoyS && x.fecha.slice(0, 10) <= lim && enVer(x)).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -9049,18 +8998,19 @@ function tcPintar(ctx) {
   const acc = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="btn sec" href="' + NOTA_URL + '" target="_blank" rel="noopener">Nueva nota ↗</a><a class="btn sec" href="' + SEG_URL + '" target="_blank" rel="noopener">Envío y respuesta ↗</a><a class="btn sec" href="' + REC_URL + '" target="_blank" rel="noopener">Nota recibida ↗</a><a class="btn sec" href="#notas">Notas enviadas y recibidas</a></div>';
   const pie = '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>';
 
-  marco('#inicio', '<div class="cab"><div><span class="mu peq">Inicio</span><h1>Tablero de control</h1><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (TB.vacio ? ' · cargando datos…' : ' · datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ' · <b>actualizando…</b>' : '')) + '</span></div>' +
+  marco('#mapa', '<div class="cab"><div><h1>Mapa e indicadores</h1><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (TB.vacio ? ' · cargando datos…' : ' · datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ' · <b>actualizando…</b>' : '')) + '</span></div>' +
     '<div class="filtros" style="align-items:center"><div class="tcCols" role="group" aria-label="Ver un establecimiento">' + [{ k: '', t: 'Toda la red' }].concat(cols).map(c => '<button data-tcv="' + esc(c.k) + '" class="' + (TC.ver === c.k ? 'on' : '') + '" aria-pressed="' + (TC.ver === c.k) + '">' + esc(c.caps ? c.t.replace(' (Rawson)', '') : c.t) + '</button>').join('') + '</div><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
-    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + hoyHtml + agHtml + '</div></div>' + tciHtml(cols) + tend + acc + pie);
+    frase + nums + '<div class="tcGrid"><div class="tcMain">' + mapa + '</div><div class="tcSide">' + agHtml + '</div></div>' + tciHtml(cols) + tend + acc + pie);
   document.querySelectorAll('[data-tcv]').forEach(b => b.onclick = () => { TC.ver = b.dataset.tcv; inicio(); });
   document.querySelectorAll('[data-tci]').forEach(b => b.onclick = () => { TCI.sel = TCI.sel === b.dataset.tci ? '' : b.dataset.tci; inicio(); setTimeout(() => { const l = $('tciDet'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50); });
-  document.querySelectorAll('[data-tcd]').forEach(b => b.onclick = () => { TC.dep = b.dataset.tcd; inicio(); });
-  document.querySelectorAll('[data-tcdep]').forEach(a => a.onclick = e => { e.preventDefault(); TC.dep = a.dataset.tcdep; inicio(); setTimeout(() => { const l = $('tcHoy'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
-  document.querySelectorAll('a[href="#tcHoy"],a[href="#tcMapa"]').forEach(a => a.onclick = e => { e.preventDefault(); const l = $(a.getAttribute('href').slice(1)); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  if ($('tcTodos')) $('tcTodos').onclick = () => { TC.todos = !TC.todos; inicio(); };
+  document.querySelectorAll('[data-tcdep]').forEach(a => a.addEventListener('click', () => { HOY.dep = a.dataset.tcdep; }));
+  document.querySelectorAll('a[href="#tcMapa"]').forEach(a => a.onclick = e => { e.preventDefault(); const l = $(a.getAttribute('href').slice(1)); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // 24/11/2026: «Actualizar» también vuelve a leer el Plan de acción y Ergonomía, y la fecha dice «actualizando…» hasta que llegan los datos nuevos
-  $('tbAct').onclick = () => { CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TCI.pidio = 0; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
-    if (typeof ergCargar === 'function') ergCargar(true).then(() => { if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); }).catch(() => {}); inicio(true); };
+  $('tbAct').onclick = tcActualizar;
+}
+function tcActualizar() {
+ CAMBIO_RES = true; refrescarRes(); TC.rad = TC.inc = TC.sinPidio = TC.cap = TC.ges = false; TCI.pidio = 0; TC.act = Date.now(); if (CAPT) CAPT.calculado = ''; if (typeof GES_T !== 'undefined') GES_T = 0;
+    if (typeof ergCargar === 'function') ergCargar(true).then(() => { if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }).catch(() => {}); inicio(true);
 }
 const sinTil = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 </script>
@@ -9424,6 +9374,209 @@ function eqPersona(id) {
 const EQP = { mes: '' };
 </script>
 <script>
+// ------------------------------------------------------------------ Portal simplificado (24/12/2026)
+// Belén: «QUIERO QUE REVISEMOS A FONDO MI PORTAL PARA MEJORAR SIMPLIFICAR, OPERATIVIZAR». Aprobó: inicio = lista corta de tareas, menú de 16 entradas,
+// solo HMH, HZT, HSST y sus CAPS a la vista, y pantallas unidas sin borrar datos.
+// Acá están: el menú (NAVM), las pestañas de cada módulo, «Hoy» (tareas), «Lugares» y «Más opciones».
+// Las tareas salen de los mismos avisos que cuenta el mapa (tcHallazgos, modulos/tablero-control.js): cada aviso urgente o pronto cae en una sola tarea.
+// No cambia el Apps Script. Las pantallas que salieron del menú siguen andando: están en Ajustes › Más opciones.
+
+// ---- Menú: [ruta, ícono, nombre, pestañas [[ruta, nombre, subpestañas]], botones [[ruta o dirección, nombre]]]
+const NAVM = [
+  ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar'], ['#ges/bandeja', 'Sugeridos']]],
+  ['#est', 'apartment', 'Lugares', []],
+  ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación']], [['#resinf', 'Hacer informe']]],
+  ['#agua', 'water_drop', 'Agua', [], [[() => AGUA_INF.tablero, 'Libro de agua']]],
+  ['#plagas', 'pest_control', 'Plagas', [], [[() => API_URL + '?p=mipyv', 'Registro MIPyV']]],
+  ['#cocper', 'soup_kitchen', 'Cocinas', [['#cocper', 'Personas'], ['#coc', 'Tablero'], ['#cocdiag', 'Relevamiento']]],
+  ['#rad', 'radiology', 'Radiaciones', [['#rad', 'Tablero'], ['#radest', 'Personas, dosis y equipos']], [['#radform', 'Formularios del dosímetro']]],
+  ['#m8', 'domain', 'Infraestructura', [['#m8', 'Tablero'], ['#m8serv', 'Edificios y servicios'], ['#medic', 'Mediciones'], ['#rgrl', 'RGRL'], ['#edif', 'Relevamiento de edificios'], ['#rcaps', 'Relevamiento de CAPS']], [['#m8rel/nuevo', 'Nuevo relevamiento']]],
+  ['#inc', 'fire_extinguisher', 'Incendio', [['#inc', 'Tablero'], ['#incest/HMH', 'HMH'], ['#incest/HZT', 'HZT y CAPS'], ['#incest/HSST', 'HSST y CAPS'], ['#incnov', 'Novedades']], [['#inc/qr', 'Etiquetas QR']]],
+  ['#sin', 'badge', 'Personal y siniestros', [['#sin', 'Siniestros'], ['#sinest', 'Estadísticas'], ['#trab', 'Personas', [['#trab', 'Buscar'], ['#bandeja', 'Para revisar'], ['#nte', 'NTE · expuestos'], ['#importar', 'Importar base'], ['#modelos', 'Modelos']]]]],
+  ['#cap', 'school', 'Capacitaciones', [['#cap', 'Tablero'], ['#capcump', 'Cumplimiento', [['#capcump', 'Por servicio'], ['#capmat', 'Matriz']]], ['#capdic', 'Clases', [['#capdic', 'Dictados'], ['#capag', 'Agenda'], ['#capcat', 'Catálogo'], ['#capfir', 'Firmantes']]],
+    ['#capper', 'Personas', [['#capper', 'Personas y certificados'], ['#capcont', 'Contactos']]], ['#capinv', 'Correos', [['#capinv', 'Invitar'], ['#capcorreo', 'Bandeja']]]], [['#capinf', 'Hacer informe']]],
+  ['#notas', 'folder_open', 'Documentos', [['#notas', 'Notas'], ['#docs', 'Informes'], ['#docest', 'De los establecimientos'], ['#bib', 'Biblioteca']], [[() => NOTA_URL, 'Nueva nota'], [() => SEG_URL, 'Envío y respuesta'], [() => REC_URL, 'Nota recibida'], [() => ANTE_URL, 'Antecedentes']]],
+  ['#ges', 'task_alt', 'Plan de acción', [['#ges', 'Acciones'], ['#ges/hallazgos', 'Hallazgos'], ['#ges/inversion', 'Inversión'], ['#mapa', 'Mapa e indicadores']]],
+  ['#equipo', 'groups', 'Equipo HyS', [['#equipo', 'Tareas'], ['#plghs', 'Horas']]],
+  ['#carteles', 'campaign', 'Carteles', []],
+  ['#accesos', 'settings', 'Ajustes', [['#accesos', 'Accesos'], ['#ges/reglas', 'Reglas'], ['#ges/alcance', 'Alcance'], ['#datos', 'Datos'], ['#libros', 'Planillas y carpetas'], ['#imprimir', 'Hojas para imprimir'], ['#mas', 'Más opciones']]]
+];
+// Pantallas de detalle: se marcan en la pestaña de la que dependen
+const NAV_ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#plan': '#ges', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8rel': '#m8serv', '#m8plan': '#m8',
+  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#mas', '#aguadiag': '#mas', '#plgdiag': '#mas', '#m8libros': '#mas', '#incubic': '#mas', '#tablero': '#mas', '#ergo': '#mas', '#ergop': '#mas', '#ergomed': '#mas', '#acciones': '#mas' };
+
+// Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/bandeja), después la ruta sin argumento
+function navDonde(activo) {
+  const base = String(activo || '#inicio').split('/')[0], h = location.hash || '#inicio';
+  let cand = [NAV_ALIAS[base] || base];
+  if (h.split('/')[0] === base) cand = [h.split('/').slice(0, 2).join('/')].concat(cand);
+  for (const c of cand) for (const m of NAVM) {
+    for (const t of m[3]) { for (const s of t[2] || []) if (s[0] === c) return { m: m, t: t, s: s }; if (t[0] === c) return { m: m, t: t, s: null }; }
+    if (m[0] === c) return { m: m, t: null, s: null };
+  }
+  return { m: null, t: null, s: null };
+}
+const navCuenta = r => { let n = 0;
+  if (r === '#capval') n = typeof CAPV !== 'undefined' && CAPV && CAPV.grupos ? CAPV.grupos.length : 0;
+  if (r === '#ges/bandeja') n = typeof GESD !== 'undefined' && GESD && GESD.ok ? GESD.hallazgos.filter(x => x.ESTADO === 'Sugerido').length : 0;
+  return n ? ' <span class="nvN">' + n + '</span>' : ''; };
+function navMenu(activo) {
+  const d = navDonde(activo);
+  return NAVM.map((m, i) => (i === 2 ? '<div class="titu mod">Módulos</div>' : i === 12 ? '<div class="titu mod">Gestión</div>' : '') +
+    '<a href="' + m[0] + '" class="' + (d.m === m ? 'on' : '') + '"' + (d.m === m ? ' aria-current="page"' : '') + '><span class="ms" aria-hidden="true">' + m[1] + '</span>' + m[2] + '</a>').join('');
+}
+function navTabs(activo) {
+  const d = navDonde(activo); if (!d.m || (!d.m[3].length && !(d.m[4] || []).length)) return '';
+  const a = (r, t, on) => '<a href="' + r + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' + t + navCuenta(r) + '</a>';
+  const bot = (d.m[4] || []).map(b => { const ext = typeof b[0] === 'function', u = ext ? b[0]() : b[0]; return '<a class="nvB" href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + b[1] + (ext ? ' ↗' : '') + '</a>'; }).join('');
+  return '<div class="nvT"><nav aria-label="' + esc(d.m[2]) + '">' + d.m[3].map(t => a(t[0], t[1], d.t === t)).join('') + '</nav>' + (bot ? '<span class="nvBs">' + bot + '</span>' : '') + '</div>' +
+    (d.t && d.t[2] ? '<nav class="nvS" aria-label="' + esc(d.t[1]) + '">' + d.t[2].map(s => a(s[0], s[1], d.s === s)).join('') + '</nav>' : '');
+}
+(function () {
+  const s = document.createElement('style'); s.id = 'hoyCss';
+  s.textContent = 'main>.cab>div>span.mu.peq:first-child:not(:only-child){display:none}#main>.nvT+.cab,#main>.nvS+.cab{margin-top:0}.nvT{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--ln)}.nvT nav{display:flex;flex-wrap:wrap;gap:0 4px}.nvT nav a{padding:10px 12px;text-decoration:none;color:var(--mu);font-weight:600;font-size:14.5px;border-bottom:3px solid transparent;margin-bottom:-1px}.nvT nav a:hover{color:var(--az)}.nvT nav a.on{color:var(--az);border-bottom-color:var(--az);font-weight:700}' +
+    '.nvBs{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 0}.nvB{font-weight:700;font-size:13.5px}.nvS{display:flex;flex-wrap:wrap;gap:6px;margin-top:-10px}.nvS a{padding:7px 13px;border-radius:999px;border:1px solid var(--ln);background:#fff;text-decoration:none;font-size:13.5px;font-weight:600}.nvS a.on{background:var(--az);border-color:var(--az);color:#fff}' +
+    '.nvN{display:inline-block;background:var(--erbg);color:var(--er);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 7px}' +
+    '.hyF{display:flex;gap:8px;flex-wrap:wrap}.hyL{display:flex;flex-direction:column;gap:8px}.hyT{background:#fff;border:1px solid var(--ln);border-radius:12px}.hyT>summary{list-style:none;cursor:pointer;display:flex;gap:6px 14px;align-items:center;padding:14px 18px}.hyT>summary::-webkit-details-marker{display:none}.hyT>summary>span:first-child{flex:1;min-width:0}.hyT b{display:block;font-size:15.5px;color:var(--az);line-height:1.3}.hyT small{display:block;font-size:13.5px;color:var(--mu);margin-top:3px}.hyT>summary:hover b{text-decoration:underline;text-underline-offset:3px}' +
+    '.hyC{padding:0 18px 16px}.hyC a.l{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #EEF2F4;text-decoration:none;color:inherit;font-size:14px}.hyC a.l:hover{color:var(--pa)}.hyC a.l span:last-child{white-space:nowrap;color:var(--mu);font-size:13px}.hyA{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #EEF2F4}' +
+    '.lgT td,.lgT th{padding:9px 12px}.lgT td:first-child{font-weight:600}@media(max-width:640px){.hyT>summary{padding:12px 14px;align-items:flex-start}.hyC{padding:0 14px 14px}.lgT table,.lgT tbody,.lgT tr,.lgT td{display:block}.lgT thead{display:none}.lgT tr{border-top:1px solid var(--ln);padding:8px 0}.lgT td{border:0;padding:3px 14px}.lgT td[data-l]::before{content:attr(data-l) ": ";color:var(--mu);font-size:13px}}';
+  document.head.appendChild(s);
+})();
+
+// ------------------------------------------------------------------ Hoy: los avisos agrupados en tareas
+const HOY = { dep: '', abiertas: new Set(), t0: Date.now() };
+const hoyRed = cod => /HSST/.test(cod || '') ? 'R' : 'T';
+const hoyUn = l => Array.from(new Set(l.filter(Boolean)));
+const hoyLista = (l, n) => { l = hoyUn(l); n = n || 4; return l.length > n ? l.slice(0, n).join(', ') + ' y ' + (l.length - n) + ' más' : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''; };
+const hoyCod = x => x.cod || String(x.col || '').split('·')[0];
+const hoySuma = L => L.reduce((s, x) => s + (x.k || 0), 0);
+const hoyPl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+// Meses seguidos: «jul, sep y oct 2026» en lugar de repetir el año
+const hoyMeses = l => { const y = {}; hoyUn(l).forEach(m => { const p = m.split(' '); (y[p[1] || ''] = y[p[1] || ''] || []).push(p[0]); }); return Object.keys(y).map(k => (y[k].length > 1 ? y[k].slice(0, -1).join(', ') + ' y ' + y[k][y[k].length - 1] : y[k][0]) + ' ' + k).join(', '); };
+const hoyHosp = L => hoyUn(L.map(hoyCod));
+const hoyPedir = (que, L) => 'Me dirijo a usted a fin de solicitar ' + que + ':\n' + hoyUn(L).map(x => '- ' + x).join('\n');
+// Cada grupo: orden, de quién depende, título, detalle y (si corresponde) el pedido para copiar. L = avisos del grupo sin los del plan; P = acciones del plan que tratan lo mismo
+const HOY_G = {
+  na: { o: 0, dep: 'hys', t: L => 'Resolver el agua NO APTA de ' + hoyLista(L.map(x => x.s)), d: (L, P, sr) => (L[0].fecha ? 'Hasta el ' + fechaTxt(L[0].fecha) + '. ' : '') + (sr ? 'La acción no tiene responsable.' : '') },
+  plan: { o: 1, t: L => L.length > 1 ? 'Reclamar a ' + hoyQuien(L[0].resp) + ' ' + L.length + ' acciones del ' + hoyLista(L.map(hoyCod)) : tcCorto(L[0].que, 95), d: L => { const v = L.filter(x => x.n === 'er').length; return L.length > 1 ? hoyPl(v, 'vencida', 'vencidas') + (L.length - v ? ' y ' + hoyPl(L.length - v, 'vence', 'vencen') + ' esta semana' : '') + '. ' + hoyLista(L.map(x => tcCorto(x.que, 45)), 2) : (L[0].n === 'er' ? 'Venció el ' : 'Vence el ') + fechaTxt(L[0].fecha) + (L[0].resp ? ' · ' + L[0].resp : '') + ' · ' + hoyCod(L[0]); },
+    p: L => L[0].dep === 'inst' && L[0].resp ? hoyPedir('la resolución de las siguientes acciones', L.map(x => String(x.que).trim() + (x.donde && x.donde !== x.cod ? ' (' + x.donde + ')' : '') + ' · plazo ' + fechaTxt(x.fecha))) : '' },
+  ext: { o: 2, dep: 'inst', t: L => 'Pedir la recarga de ' + hoyPl(hoySuma(L), 'extintor', 'extintores') + ' del ' + hoyLista(L.map(hoyCod)), d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.', p: L => hoyPedir('la recarga de los siguientes extintores', L.map(x => x.s + ': ' + x.t.replace(/^[^:]*: /, ''))) },
+  inv: { o: 3, dep: 'hys', t: L => 'Cerrar ' + hoyPl(hoySuma(L), 'investigación de siniestro', 'investigaciones de siniestros'), d: L => hoyLista(L.map(x => x.k + ' del ' + hoyCod(x))) + '.' },
+  ret: { o: 4, dep: 'hys', porRed: 1, t: (L, r) => 'Averiguar qué pasó con los retiros de ' + (r === 'R' ? 'Rawson' : 'la red Trelew y el HMH'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'sitio', 'sitios') + ' sin retiro o sin manifiestos cargados. En cada uno: no hubo retiro, falta cargarlo o ya no corresponde.', p: L => 'Me dirijo a usted a fin de solicitar que confirme, para cada sitio, si hubo retiro de residuos y falta cargar el manifiesto, o si no hubo retiro:\n' + hoyUn(L.filter(x => x.dias).map(x => '- ' + x.s + ': ' + x.dias + ' días sin retiro registrado')).join('\n') },
+  cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s)))) },
+  mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => 'Pedir los muestreos de agua de ' + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
+  tan: { o: 7, dep: 'hys', t: L => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes del muestreo.'; } },
+  inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
+  incx: { o: 9, dep: 'inst', t: L => 'Resolver ' + hoyPl(L.length, 'problema', 'problemas') + ' de extintores y equipos de incendio', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  desv: { o: 10, dep: 'hys', t: () => 'Verificar los desvíos del recorrido de residuos', d: L => L.map(x => String(x.t).split(' · ')[0].replace(' (se repiten o persisten)', '')).join('; ') + '.' },
+  nov: { o: 11, dep: 'inst', t: () => 'Resolver las novedades de residuos', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  coc: { o: 12, dep: 'inst', t: () => 'Pedir los carnets y libretas de cocina que faltan', d: L => L.map(x => hoyCod(x) + ': ' + x.t).join('; ') + '.' },
+  pla: { o: 13, dep: 'hys', t: L => 'Cerrar ' + hoyPl(L.length, 'caso de plagas', 'casos de plagas'), d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  san: { o: 14, dep: 'hys', t: L => 'Cerrar ' + hoyPl(L.length, 'trabajo', 'trabajos') + ' de saneamiento', d: L => hoyLista(L.map(x => x.s || hoyCod(x))) + '. Figuran abiertos en la app de los operarios.' },
+  dos: { o: 15, dep: 'hys', t: () => 'Pedir el informe de dosimetría que falta', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.s)) + '.', p: L => hoyPedir('el informe de dosimetría', L.map(x => hoyCod(x) + ' · ' + x.s)) },
+  rad: { o: 16, t: L => 'Resolver ' + hoyPl(L.length, 'tema', 'temas') + ' de radiaciones', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.t), 2) + '.' },
+  inf: { o: 17, dep: 'inst', t: () => 'Renovar mediciones y RGRL', d: L => hoyLista(L.map(x => hoyCod(x) + ': ' + x.t), 3) + '.' },
+  doc: { o: 18, t: L => 'Renovar ' + hoyPl(L.length, 'documento', 'documentos'), d: L => hoyLista(L.map(x => (hoyCod(x) ? hoyCod(x) + ': ' : '') + x.t), 3) + '.' },
+  aud: { o: 19, dep: 'hys', t: L => 'Verificar ' + hoyPl(L.length, 'auditoría interna', 'auditorías internas'), d: L => hoyLista(L.map(hoyCod)) + '.' },
+  tinv: { o: 20, dep: 'hys', t: L => 'Cargar el inventario de tanques del ' + hoyLista(L.map(hoyCod)), d: () => 'Sin inventario no se sabe qué tanque hay que limpiar.' },
+  err: { o: 21, dep: 'hys', t: () => 'No se pudo leer el libro de agua', d: () => 'Los análisis no se muestran. Tocá «Actualizar».' },
+  sr: { o: 22, dep: 'hys', t: L => 'Asignar responsable a ' + hoyPl(hoySuma(L), 'acción', 'acciones') + ' del plan', d: L => hoyLista(L.map(hoyCod)) + '.' },
+  otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
+  eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista([].concat.apply([], L.map(x => String(x.s || '').split(/,\s*/)))) + '.' },
+  sug: { o: 25, dep: 'hys', t: L => 'Decidir ' + hoyPl(L.length, 'sugerido', 'sugeridos') + ' del sistema', d: () => 'Confirmar crea la acción; descartar pide un motivo.' },
+  val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' }
+};
+const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la institución';
+// Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea, si es del mismo módulo y del mismo hospital. Ante la duda queda como tarea aparte.
+const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
+
+function hoyTareas(H) {
+  const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
+  const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
+  resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', '', x));
+  const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
+  const quedan = [];
+  plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && busca(r[0], x)); if (a) busca(a[0], x).P.push(x); else quedan.push(x); });
+  quedan.forEach(x => meter('plan', x.dep === 'inst' && x.resp ? hoyCod(x) + '·' + hoyQuien(x.resp) : x.id, x));
+  sr.forEach(x => { const z = G['na|']; if (z && (x.que || []).every(q => /agua|apta|muestr|tanque|grifer/i.test(q)) && z.L.some(y => y.col === x.col)) { z.P.push(x); z.sr = true; } else meter('sr', '', x); });
+  return Object.values(G).map(z => { const D = HOY_G[z.g], red = z.k.split('|')[1], T = z.L.concat(z.P);
+    return { k: z.k, o: D.o, n: T.some(x => x.n === 'er') ? 'er' : 'wa', dep: D.dep || (T.every(x => x.dep === 'inst') ? 'inst' : 'hys'), t: D.t(z.L, red), d: D.d(z.L, z.P, z.sr), p: D.p ? D.p(z.L) : '', L: T }; })
+    .sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n] || a.o - b.o || b.L.length - a.L.length);
+}
+// Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, sugeridos y altas para validar
+function hoyExtras() {
+  const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
+  const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
+  if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
+  if (tcGesListo()) GESD.hallazgos.filter(h => h.ESTADO === 'Sugerido').forEach(h => x('sug', tcCorto(h.DESCRIPCION, 110) + ' · ' + h.ESTABLECIMIENTO, '#ges/bandeja', { fecha: '' }));
+  if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
+  return E;
+}
+function hoyPintar(ctx) {
+  tcEstilos(); tcPedirExtras();
+  const { TB } = ctx, cols = tcColumnas(), X = tcHallazgos({ TB: TB, cols: cols });
+  tcGuardarDia(TB, X.H.filter(x => x.n));
+  const T = hoyTareas(X.H.concat(hoyExtras())), av = X.H.filter(x => x.n === 'av');
+  const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;
+  const cuenta = d => T.filter(t => !d || t.dep === d).length, V = T.filter(t => !HOY.dep || t.dep === HOY.dep), nE = T.filter(t => t.n === 'er').length;
+  const linea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
+  const tarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
+    t.L.slice().sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n]).map(linea).join('') + (t.p ? '<div class="hyA"><button class="btn pri" type="button" data-hyp="' + esc(t.k) + '">Copiar el pedido</button></div>' : '') + '</div></details>';
+  marco('#inicio', '<div class="cab"><div><span class="mu peq">' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><h1>' + (TB.vacio ? 'Armando la lista…' : T.length ? hoyPl(T.length, 'tarea', 'tareas') + (nE ? ', ' + hoyPl(nE, 'urgente', 'urgentes') : '') : falta.length ? 'Armando la lista…' : 'Nada pendiente') + '</h1></div><div class="filtros"><button class="btn sec" id="tbAct">Actualizar</button></div></div>' +
+    (falta.length ? '<div class="aviso" id="hyFalta">' + (tarde ? 'No llegaron los datos de ' : 'Todavía faltan los datos de ') + esc(hoyLista(falta, 9)) + '. La lista puede crecer.' + (tarde ? ' Tocá «Actualizar».' : '') + '</div>' : '') +
+    '<div class="hyF" role="group" aria-label="De quién depende">' + [['', 'Todas'], ['hys', 'Depende de HyS'], ['inst', 'Depende de la institución']].map(d => '<button type="button" class="fchip' + (HOY.dep === d[0] ? ' on' : '') + '" aria-pressed="' + (HOY.dep === d[0]) + '" data-hyd="' + d[0] + '">' + d[1] + ' (' + cuenta(d[0]) + ')</button>').join('') + '</div>' +
+    '<div class="hyL">' + (V.map(tarea).join('') || '<div class="card mu">Nada pendiente con los datos cargados.</div>') + '</div>' +
+    (av.length ? '<details class="hyT" data-hy="av"' + (HOY.abiertas.has('av') ? ' open' : '') + '><summary><span><b>Para saber</b><small>' + hoyPl(av.length, 'aviso que no pide', 'avisos que no piden') + ' nada hoy.</small></span></summary><div class="hyC">' + av.map(linea).join('') + '</div></details>' : '') +
+    '<p class="mu peq" style="margin:0">Una tarea sale sola de la lista cuando se carga lo que falta. Datos al ' + new Date(TB.actualizado).toLocaleString('es-AR') + (TC.act && Date.parse(TB.actualizado) < TC.act ? ', actualizando…' : '') + '.</p>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+  document.querySelectorAll('[data-hyd]').forEach(b => b.onclick = () => { HOY.dep = b.dataset.hyd; inicio(); });
+  document.querySelectorAll('[data-hy]').forEach(d => d.addEventListener('toggle', () => HOY.abiertas[d.open ? 'add' : 'delete'](d.dataset.hy)));
+  document.querySelectorAll('[data-hyp]').forEach(b => b.onclick = async () => { const t = T.find(z => z.k === b.dataset.hyp); try { await navigator.clipboard.writeText(t.p); toast('Pedido copiado: pegalo en tu correo o nota y revisalo.'); } catch (e) { prompt('Copiá el pedido:', t.p); } });
+  $('tbAct').onclick = () => { HOY.t0 = Date.now(); tcActualizar(); };
+}
+
+// ------------------------------------------------------------------ Lugares: HMH, HZT, HSST y sus CAPS en una sola pantalla
+function lugFilas(cod) {
+  const nom = {}, F = {}, caps = (TCI.d && TCI.d.caps || []).filter(c => c.cod === cod);
+  caps.forEach(c => c.nombres.forEach(n => nom[tcNorm(n)] = c.nombres[0]));
+  // El mismo lugar se escribe distinto en cada libro («Salud Mental · CIT» y «CIT»; «Centro Ocupacional Hilando Caminos» e «Hilando Caminos»)
+  const f = (s, caps) => { s = String(s || cod).trim(); const p = s.split(' · '), k = tcNorm(p[0] === cod ? cod : p[p.length - 1]).replace(/^centro (ocupacional|de rehabilitacion) /, '').replace(/ trelew$/, ''), central = k === tcNorm(cod) || /^(hzt|hsst|hmh) central$/.test(k) || /^hospital /.test(k), kk = central ? '' : tcNorm(nom[k] || k); return F[kk] = F[kk] || { s: central ? cod : nom[k] || s, central: central, caps: !!nom[k] || tcEsCaps(s) || caps }; };
+  caps.forEach(c => f(c.nombres[0], true));
+  const E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null;
+  (E && E.sitios || []).forEach(s => { const x = f(s.sitio); if (s.dias != null && (x.dias == null || s.dias < x.dias)) { x.dias = s.dias; x.atr = s.atrasado; } });
+  ((TB && TB.puntos) || []).filter(p => p.cod === cod).forEach(p => { const x = f(p.sitio), o = ['noapta', 'vencida', 'sin', 'porvencer', 'esperando', 'aldia']; if (!x.agua || o.indexOf(p.estado) < o.indexOf(x.agua)) x.agua = p.estado; });
+  ((INCT && INCT.lugares) || []).filter(l => l.cod === cod && l.r).forEach(l => { const x = f(l.sitio, /^caps$/i.test(l.tipo || '')); x.ext = (x.ext || 0) + (l.r.total || 0); x.extV = (x.extV || 0) + (l.r.cargaVencida || 0); });
+  return Object.values(F).sort((a, b) => b.central - a.central || (b.caps ? 1 : 0) - (a.caps ? 1 : 0) || a.s.localeCompare(b.s, 'es'));
+}
+async function lugares() {
+  if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } else { cargando('#est', 'Buscando los lugares…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } } }
+  if (!TB) TB = LS.get('tab', null); if (!TCI.d) TCI.d = LS.get('tcInd', null);
+  tcEstilos(); tcPedirExtras(); if (!TB || !TB.puntos) tbDetras(() => { if (location.hash === '#est') lugares(); });
+  if (!REST) api('p_res_tablero', {}, 180000).then(r => { if (r && r.ok) { REST = r; LS.set('resTab', r); if (location.hash === '#est') lugares(); } }).catch(() => {});
+  const AG = { noapta: ['er', 'NO APTA'], vencida: ['wa', 'Muestreo vencido'], sin: ['wa', 'Sin análisis'], porvencer: ['wa', 'Vence pronto'], esperando: ['pa', 'Esperando resultado'], aldia: ['ok', 'Al día'] };
+  const chip = (c, t) => '<span class="chip ' + c + '">' + t + '</span>', sd = '<span class="mu">s/d</span>';
+  const orden = ['HMH', 'HZT', 'HSST'], E = estActivos().sort((a, b) => (orden.indexOf(a.cod) + 9) % 9 - (orden.indexOf(b.cod) + 9) % 9);
+  marco('#est', '<div class="cab"><div><h1>Lugares</h1><span class="mu peq">Los tres hospitales y sus CAPS. Tocá un lugar para ver la ficha del hospital.</span></div></div>' + E.map(e => { const L = lugFilas(e.cod);
+    return '<section class="card tabla lgT"><div class="sec-tit" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>' + esc(e.nombre) + '</h2><span class="mu peq">' + Number(e.trabajadores || 0).toLocaleString('es-AR') + ' trabajadores · <a href="#ficha/' + encodeURIComponent(e.cod) + '"><b>Abrir la ficha</b></a></span></div>' +
+      '<table><thead><tr><th>Lugar</th><th>Último retiro de residuos</th><th>Agua</th><th>Extintores</th></tr></thead><tbody>' + (L.length ? L : [{ s: e.cod }]).map(x => '<tr class="cl" data-cod="' + esc(e.cod) + '"><td>' + esc(x.s) + (x.caps && !tcEsCaps(x.s) ? ' <span class="mu peq">CAPS</span>' : '') + '</td><td data-l="Retiro">' + (x.dias == null ? sd : chip(x.atr ? (x.dias > 30 ? 'er' : 'wa') : 'ok', 'hace ' + hoyPl(x.dias, 'día', 'días'))) + '</td><td data-l="Agua">' + (x.agua ? chip.apply(null, AG[x.agua] || ['gr', esc(x.agua)]) : sd) + '</td><td data-l="Extintores">' + (!x.ext ? sd : x.extV ? chip('er', x.extV + ' de ' + x.ext + ' con carga vencida') : chip('ok', x.ext + ' con carga al día')) + '</td></tr>').join('') + '</tbody></table></section>'; }).join('') +
+    '<p class="mu peq" style="margin:0">s/d: no hay ningún dato cargado de ese lugar. Los otros ' + (RES.filas.length - E.length) + ' establecimientos de la provincia siguen guardados: están en <a href="#est/provincia">la matriz provincial</a> y en Capacitaciones.</p>');
+  document.querySelectorAll('.lgT tr.cl').forEach(tr => tr.onclick = () => location.hash = '#ficha/' + encodeURIComponent(tr.dataset.cod));
+}
+
+// ------------------------------------------------------------------ Más opciones: lo que salió del menú y los enlaces sueltos
+function masPantalla() {
+  const en = RES && RES.enlaces || {}, web = API_URL;
+  const f = (h, t, s, ext) => h ? '<a class="at" href="' + esc(h) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span><b>' + t + (ext ? ' ↗' : '') + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span></a>' : '';
+  marco('#mas', '<div class="cab"><div><h1>Más opciones</h1><span class="mu peq">Lo que salió del menú sigue guardado acá.</span></div></div><div class="tb3">' +
+    '<section class="card"><h2>Pantallas que salieron del menú</h2>' + f('#diag', 'Diagnóstico de residuos') + f('#aguadiag', 'Diagnóstico de agua') + f('#plgdiag', 'Diagnóstico de plagas') + f('#tablero', 'Problemáticas') + f('#m8libros', 'Libros para la red') + f('#incubic', 'Revisión de ubicaciones del HMH') + f('#ergo', 'Ergonomía') + f('#ergomed', 'Ergonomía · medidas') + f('#est/provincia', 'Matriz provincial', 'Todos los establecimientos') + '</section>' +
+    '<section class="card"><h2>Aplicaciones del equipo</h2>' + f(APP_URL, 'Mi establecimiento', '', 1) + f('https://hyslhmh-sudo.github.io/manifiestos/desvios/', 'Desvíos', 'Carga de los operarios de Star Union', 1) + f(web + '?p=mipyv', 'MIPyV', 'Registro de plagas', 1) + '</section>' +
+    '<section class="card"><h2>Planillas generales</h2>' + f(en.general, 'Libro general de residuos', '', 1) + f(en.baseComun, 'Base común', '', 1) + f(en.baseTrabajadores, 'Base de trabajadores', '', 1) + f(M8_LINKS.planilla, 'Planilla de infraestructura', '', 1) + f(M8_LINKS.campo, 'Listas de campo', '', 1) + f(CAP_LIBRO, 'Libro de capacitaciones', '', 1) + f(AGUA_INF.trelew, 'Informes de agua · red Trelew', '', 1) + f(AGUA_INF.rawson, 'Informes de agua · red Rawson', '', 1) +
+      f('https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit', 'Planilla de ergonomía', '', 1) + f('https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'Guía de ergonomía (Res. 886)', '', 1) + '</section>' +
+    '<section class="card"><h2>Si GitHub no anda</h2>' + (RESPALDO ? '<p class="mu">Estás en el portal de respaldo.</p>' : f(web + '?p=portal', 'Portal de respaldo', '', 1)) + f(web + '?p=app', 'Mi establecimiento · respaldo', '', 1) + f(web + '?p=diagnostico', 'Referentes · respaldo', '', 1) + '</section></div>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+}
+</script>
+<script>
 // Cada cambio de pantalla deja anotada la anterior (ver NAV en marco)
 function router() {
   NAV.dejadas.add(NAV.act || NAV.ruta);
@@ -9435,7 +9588,8 @@ function routerPantalla() {
   if (!CLAVE) return ingreso();
   const [ruta, arg] = location.hash.replace(/^#/, '').split('/');
   const a = arg ? decodeURIComponent(arg) : '';
-  if (ruta === 'est') return matriz();
+  if (ruta === 'est') return a === 'provincia' ? matriz() : lugares();
+  if (ruta === 'mas') return masPantalla();
   if (ruta === 'agua') return agua('agua');
   if (ruta === 'plagas') return agua('plagas');
   if (ruta === 'plghs') return pantallaHoras();
