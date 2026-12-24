@@ -64,7 +64,7 @@ async function aglPedir(i) {
   if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo anotar la fecha: completala en la planilla, columna «Solicitado el».');
   x.solicitado = u.fecha; x.aviso = 'Solicitado el ' + r.fecha + ' · esperando el resultado';
   try { LS.set('tab', TB); } catch (e) {}
-  const b = document.getElementById('aglBox'); if (b) b.innerHTML = aglPintar();
+  if (typeof agua === 'function' && location.hash.split('/')[0] === '#agua') { const y = window.scrollY; agua(); window.scrollTo(0, y); }
   toast('Formulario abierto con ' + u.n + (u.n > 1 ? ' muestras' : ' muestra') + '. Revisalo y tocá «Enviar» (si no aparece completo: «Borrar formulario» y volvé a tocar el botón). Quedó anotado «Solicitado el ' + r.fecha + '».');
 }
 // Borrador en Gmail (no se envía solo) avisando al establecimiento, y al Área Externa si es CAPS Trelew, que se pidió el muestreo.
@@ -72,135 +72,13 @@ async function aglPedir(i) {
 async function aglAviso(i) {
   const x = AGL.lab[i]; if (!x) return;
   const b = document.getElementById('aglAv' + i); if (b) { b.disabled = true; b.textContent = 'Armando el borrador…'; }
-  let r; try { r = await api('p_agl_aviso', { red: x.red, lugar: x.lugar }, 90000); } catch (e) { if (b) { b.disabled = false; b.textContent = '✉ Generar aviso por correo (borrador)'; } return; }
-  if (!r || !r.ok) { if (b) { b.disabled = false; b.textContent = '✉ Generar aviso por correo (borrador)'; } return toast((r && r.mensaje) || 'No se pudo armar el borrador.'); }
-  if (b) b.outerHTML = '<a class="btn sec" style="margin:2px 0 8px" href="' + esc(r.url) + '" target="_blank" rel="noopener">✉ Abrir el borrador en Gmail ↗</a>';
+  let r; try { r = await api('p_agl_aviso', { red: x.red, lugar: x.lugar }, 90000); } catch (e) { if (b) { b.disabled = false; b.textContent = 'Avisar al lugar (borrador)'; } return; }
+  if (!r || !r.ok) { if (b) { b.disabled = false; b.textContent = 'Avisar al lugar (borrador)'; } return toast((r && r.mensaje) || 'No se pudo armar el borrador.'); }
+  if (b) b.outerHTML = '<a class="btn sec" style="margin:2px 0 8px" href="' + esc(r.url) + '" target="_blank" rel="noopener">Abrir el borrador en Gmail ↗</a>';
   toast('Borrador listo en Gmail' + (r.para ? ' para ' + r.para : '') + (r.cc ? ', con copia a ' + r.cc : '') + '. No se envió: revisalo y envialo desde Gmail. ' + (r.aviso || ''));
 }
-function aguaInfCard() {
-  const b = (u, t, pri) => '<a class="btn' + (pri ? '' : ' sec') + '" href="' + u + '" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 4px 0">' + t + '</a>';
-  return '<section class="card" style="grid-column:1/-1"><h2 style="margin:0 0 6px;font-size:16px">Informes de laboratorio y remitos (PDF)</h2>' +
-    '<span class="mu peq" style="display:block;margin-bottom:6px">Los informes del laboratorio provincial y los remitos del Departamento de Saneamiento Básico, por red y por establecimiento. El tablero muestra el último muestreo de cada uno, si está vigente o vencido (cada 6 meses) y el enlace a cada PDF.</span>' +
-    b(AGUA_INF.tablero, 'Tablero de análisis ↗', 1) + b(AGUA_INF.trelew, 'Red Trelew ↗') + b(AGUA_INF.rawson, 'Red Rawson ↗') + b(AGUA_INF.normativa, 'Normativa y POE del DPSB ↗') + b(AGUA_INF.subir, 'Subir informes nuevos ↗') +
-    '</section>';
-}
-// ------------------------------------------------------------------ 2 · Agua · Muestreos de laboratorio: tablero (28/10/2026, pedido de Belén: «info rápida y acciones», sin abrir Sheets)
-// Datos: TB.lab (Tablero.gs › AguaLab.gs), que lee las fórmulas del libro «Agua · Tablero de análisis de laboratorio».
-// Parcial = solo bacteriológico cada 6 meses; completo = bacteriológico + físico-químico cada 12, previa limpieza de tanques y cisternas.
-// Las reglas y los días de aviso se cambian en el libro (celdas B2, D3, F3, H3 de cada pestaña Tablero).
-// Arriba: contadores (se tocan para filtrar) y accesos directos. Abajo: «Qué hacer ahora», una línea por establecimiento (se toca para ver el detalle), y «Al día».
-let AGL = { lab: [], red: '', ver: '' };
-function aglSet(k, v) { AGL[k] = AGL[k] === v ? '' : v; const b = document.getElementById('aglBox'); if (b) b.innerHTML = aglPintar(); }
-function aglPintar() {
-  const fT = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? fechaTxt(v) : esc(v || 's/d');
-  const est = x => /^solicitado|^muestra tomada/i.test(x.aviso) ? 'sol' : /urgente/i.test(x.aviso) ? 'urg' : /vencido/i.test(x.aviso) ? 'ven' : /pedir/i.test(x.aviso) ? 'aho' : 'ok';   // 02/11/2026: «Solicitado el …» (columna U del libro)
-  const orden = { urg: 0, ven: 1, aho: 2, sol: 3, ok: 4 };
-  const L = AGL.lab.filter(x => x.grupo !== 'Otros' && (!AGL.red || x.red === AGL.red));
-  const cuenta = f => { const t = L.filter(f), r = k => AGL.lab.filter(x => x.grupo !== 'Otros' && x.red === k).filter(f).length; return [t.length, AGL.red ? '' : 'Trelew ' + r('Trelew') + ' · Rawson ' + r('Rawson')]; };
-  const kp = (ver, n, t, sub, color, bg) => '<a class="kpi2" role="button" tabindex="0" onclick="aglSet(\'ver\',\'' + ver + '\')" style="cursor:pointer' + (n && bg ? ';background:' + bg : '') + (AGL.ver === ver ? ';outline:3px solid var(--az);outline-offset:-3px' : '') + '"><span>' + t + '</span><b' + (n && color ? ' style="color:' + color + '"' : '') + '>' + n + '</b><small>' + sub + '</small></a>';
-  const ya = cuenta(x => /urg|ven/.test(est(x))), ahora = cuenta(x => est(x) === 'aho'), ok = cuenta(x => est(x) === 'ok'),
-    noAp = cuenta(x => x.noAptas > 0), sinD = cuenta(x => !/^\d{4}/.test(x.ultimo || ''));
-  const kpis = '<div class="tb5" style="margin:4px 0 14px">' +
-    kp('ya', ya[0], 'Pedir ya', ya[1] || 'vencidos o con agua no apta', 'var(--er)', 'var(--erbg)') +
-    kp('aho', ahora[0], 'Pedir ahora', ahora[1] || 'dentro del plazo de aviso', 'var(--wa)', 'var(--wabg)') +
-    kp('ok', ok[0], 'Al día', ok[1] || 'nada que pedir todavía', 'var(--az)', '') +
-    kp('noap', noAp[0], 'Con agua NO APTA', 'en el último muestreo', 'var(--er)', 'var(--erbg)') +
-    kp('sind', sinD[0], 'Sin informes', 'nunca se cargó un muestreo', 'var(--mu)', '') + '</div>';
-  const tab = (v, t) => '<button class="btn ' + (AGL.red === v ? 'pri' : 'sec') + '" onclick="aglSet(\'red\',\'' + v + '\')">' + t + '</button>';
-  const filtro = { ya: x => /urg|ven/.test(est(x)), aho: x => est(x) === 'aho', ok: x => est(x) === 'ok', noap: x => x.noAptas > 0, sind: x => !/^\d{4}/.test(x.ultimo || '') }[AGL.ver] || (x => est(x) !== 'ok');
-  const lista = L.filter(filtro).sort((a, b) => orden[est(a)] - orden[est(b)] || (a.red === b.red ? 0 : a.red === 'Trelew' ? -1 : 1) || String(a.ultimo).localeCompare(String(b.ultimo)));
-  const color = { urg: 'er', ven: 'er', aho: 'wa', sol: 'ok', ok: 'ok' };
-  // 02/11/2026: estado de los tanques (BASE COMÚN › RESERVORIOS, sitio de la columna AA del libro)
-  const tqOk = x => !!(x.tanques && x.tanques.n && x.tanques.limpios === x.tanques.n);
-  // 03/11/2026 (Belén: «no aclara lo que se solicita»): cada establecimiento dice, sin dudas, QUÉ se pide al DPSB (tipo de
-  // muestreo y análisis), DÓNDE (canillas), POR QUÉ, el PLAZO y los PASOS en orden (primero limpiar, después pedir).
-  const hoyI = new Date().toISOString().slice(0, 10);
-  const noApL = x => (x.res || []).filter(m => /no apta/i.test(m.resultado));
-  const tipoTxt = comp => comp ? 'muestreo COMPLETO: bacteriológico + físico-químico' : 'muestreo PARCIAL: solo bacteriológico';
-  const qTxt = x => {
-    const e = est(x), comp = /COMPLETO|URGENTE/.test(x.que), na = noApL(x);
-    if (e === 'sol') return 'Pedido el ' + fT(x.solicitado) + ': ' + tipoTxt(comp) + ' · falta que el DPSB tome las muestras';
-    if (/URGENTE/.test(x.que)) return '❗ Agua NO APTA' + (na.length ? ' en ' + na.map(m => m.donde).join(', ') : '') + ' (' + fT(x.ultimo) + ') · 1.º repetir la limpieza de tanques' + (tqOk(x) ? ' ✅' : '') + ' y de las griferías afectadas · 2.º pedir muestreo COMPLETO';
-    if (comp) return (tqOk(x) ? '✅ Tanques limpios · pedir ' : '1.º limpiar tanques · 2.º pedir ') + tipoTxt(true);
-    if (/PARCIAL/.test(x.que)) return 'Pedir ' + tipoTxt(false);
-    return 'Al día · próximo: ' + (x.completo && x.parcial && x.completo <= x.parcial ? 'completo' : 'parcial') + ' desde el ' + fT(x.desde);
-  };
-  const limite = x => est(x) === 'ok' ? '' : /^\d{4}-/.test(x.limite) ? (x.limite >= hoyI ? 'hasta el ' + fT(x.limite) : 'venció el ' + fT(x.limite)) : '';
-  const fila = x => {
-    const e = est(x), comp = /COMPLETO|URGENTE/.test(x.que), urg = /URGENTE/.test(x.que), i = AGL.lab.indexOf(x), na = noApL(x);
-    const cans = (x.canillas && x.canillas !== 's/d' ? x.canillas.split(' · ').map(c => c.trim()).filter(Boolean) : []);
-    const donde = (comp ? ['salida del tanque', 'canilla más alejada'] : []).concat(cans.map(c => c + (na.some(m => m.donde === c) ? ' (repetir: dio no apta)' : '')));
-    const lim = limite(x), rojo = urg || /limpiar tanques/i.test(qTxt(x));
-    const tq = x.tanques && x.tanques.n ? x.tanques : null, limpio = tqOk(x);
-    const paso = (ok, t) => '<li style="margin:3px 0">' + (ok === true ? '✅ ' : ok === 'esp' ? '⏳ ' : '⬜ ') + t + '</li>';
-    const btnPedir = '<button class="btn ' + (comp && !limpio ? 'sec' : 'pri') + '" style="margin:4px 0" onclick="aglPedir(' + i + ')">📝 ' + (e === 'sol' ? 'Volver a abrir el formulario del DPSB' : 'Pedir el ' + (comp ? 'muestreo COMPLETO' : 'muestreo PARCIAL') + ' al DPSB') + ' ↗</button>';
-    const btnAviso = '<button class="btn sec" style="margin:4px 0" id="aglAv' + i + '" onclick="aglAviso(' + i + ')">✉ Avisar al establecimiento (borrador)</button>';
-    // 1) Qué se solicita
-    const pide = e === 'ok' ? '' : '<div style="border:2px solid ' + (rojo && e !== 'sol' ? 'var(--er)' : 'var(--az)') + ';border-radius:12px;padding:10px 12px;margin:2px 0 10px;background:#fff;color:#0D313F">' +
-      '<b style="font-size:14px">' + (e === 'sol' ? 'Qué se le pidió al DPSB (' + fT(x.solicitado) + ')' : 'Qué hay que pedirle al DPSB') + '</b>' +
-      '<div style="margin-top:4px"><b>Qué:</b> ' + tipoTxt(comp) + '.</div>' +
-      '<div><b>Dónde:</b> ' + (donde.length ? esc(donde.join(' · ')) : 's/d (completar las canillas en la columna T del Tablero)') + '.</div>' +
-      '<div><b>Por qué:</b> ' + (urg ? 'el muestreo del ' + fT(x.ultimo) + ' dio NO APTA' + (na.length && na[0].recibido ? ' (resultado cargado el ' + fT(na[0].recibido) + ')' : '') + (na.length ? ' en ' + esc(na.map(m => m.donde + ' (' + (m.detalle && m.detalle !== 's/d' ? m.detalle : m.analisis) + ')').join(', ')) : '') + '. El laboratorio indica limpiar y desinfectar tanques, cisternas y cañerías y volver a muestrear. Regla de HyS para toda la red: se repite la limpieza de tanques y se limpian y desinfectan las griferías afectadas.'
-        : comp ? (/^\d{4}-/.test(x.fq || '') ? 'toca el control anual completo (último físico-químico: ' + fT(x.fq) + ').' : 'nunca se hizo un físico-químico' + (/^\d{4}-/.test(x.bact || '') ? ' y el último bacteriológico es del ' + fT(x.bact) + (x.bact < hoyI.slice(0, 4) - 1 + hoyI.slice(4) ? ' (hace más de un año)' : '') : '') + ': corresponde el muestreo completo.')
-        : 'toca el control de los 6 meses del muestreo del ' + fT(x.ultimo) + '.') + '</div>' +
-      (lim ? '<div><b>Plazo:</b> <span style="color:' + (/venció/.test(lim) ? 'var(--er)' : 'var(--wa)') + ';font-weight:700">' + lim + (urg ? ' (15 días hábiles desde que se cargó el resultado)' : '') + '</span>' + (/venció/.test(lim) && e !== 'sol' ? ': está atrasado, hacerlo cuanto antes.' : '') + '</div>' : '') +
-      // 2) Pasos en orden
-      '<div style="margin-top:6px"><b>Pasos:</b><ol style="margin:4px 0 0;padding-left:18px">' +
-      (comp ? paso(limpio, (urg ? 'Repetir la limpieza y desinfección de ' : 'Limpiar y desinfectar ') + (tq ? (tq.n === 1 ? 'el tanque' : 'los ' + tq.n + ' tanques') : 'tanques y cisternas') + (aguaTanques(x) === 'mant' ? ' (la hace el mantenimiento del lugar, no HyS: pedir el comprobante). ' : x.cod === 'HZT' ? ' (Javier y Paulo, con el F-AGU-01-T). ' : ' (la hace el establecimiento y la registra con el formulario de limpieza de tanques). ') +
-        (limpio ? 'Hecho: última limpieza ' + fT(tq.ultima) + '.' : tq && tq.antesNoApta ? '<b style="color:var(--er)">Falta: la última limpieza (' + fT(tq.ultima) + ') es anterior al muestreo no apto.</b>' : tq ? '<b style="color:var(--er)">Falta: ' + tq.limpios + ' de ' + tq.n + ' limpios' + (tq.ultima ? ' (última ' + fT(tq.ultima) + ')' : '') + '.</b>' : '<b style="color:var(--er)">Falta: no hay tanques cargados para este lugar.</b>') + ' Sin la limpieza el DPSB no toma la muestra.') : '') +
-      (urg ? paso(false, 'Limpiar y desinfectar las griferías afectadas' + (na.length ? ': <b>' + esc(na.map(m => m.donde).join(', ')) + '</b>' : '') + ' (además de los tanques).') : '') +
-      paso(e === 'sol' ? true : false, (e === 'sol' ? 'Pedido al DPSB el ' + fT(x.solicitado) + '.' : 'Pedir el ' + (comp ? 'muestreo COMPLETO' : 'muestreo PARCIAL') + ' al DPSB' + (comp && !limpio ? ' <b>después</b> de limpiar' : '') + '.')) +
-      paso(e === 'sol' ? 'esp' : false, 'El DPSB toma las muestras (lunes a viernes, 9 a 13 h; puede tardar hasta 10 días). Avisar al establecimiento.') +
-      paso(false, 'Cuando llegue el informe, subirlo (⬆ Subir informes nuevos).') + '</ol></div>' +
-      '<div style="margin-top:6px">' + btnPedir + ' ' + btnAviso + '</div>' +
-      '<small class="mu" style="display:block;margin-top:4px">Si el formulario aparece con campos vacíos o con datos de otro establecimiento, es un borrador sin enviar que guardó Google: abajo de todo tocá «Borrar formulario» y volvé a tocar el botón.</small></div>';
-    return '<details class="aglF" style="border-top:1px solid #EEF2F4"><summary style="list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 4px;align-items:center">' +
-      '<span><b style="font-size:14.5px">' + esc(x.lugar) + '</b> <span class="mu peq">· red ' + esc(x.red) + '</span><small style="display:block;color:' + (rojo && e !== 'sol' ? 'var(--er)' : '#0D313F') + ';font-weight:' + (rojo && e !== 'sol' ? '700' : '600') + '">' + esc(qTxt(x)) + '</small></span>' +
-      '<span style="text-align:right"><span class="chip ' + color[e] + '">' + esc(e === 'sol' ? 'Pedido · esperando' : x.aviso || 's/d') + '</span>' + (lim ? '<small style="display:block;margin-top:3px;font-weight:700;color:' + (/venció/.test(lim) ? 'var(--er)' : 'var(--wa)') + '">' + lim + '</small>' : '') + '</span></summary>' +
-      '<div class="mu peq" style="padding:0 4px 12px;line-height:1.55">' + pide +
-      // 3) Lo que ya se sabe: último muestreo y resultado de cada muestra
-      '<b>Último muestreo:</b> ' + fT(x.ultimo) + (x.muestras ? ' (' + x.muestras + ' muestra' + (x.muestras > 1 ? 's' : '') + (x.noAptas ? ', <b style="color:var(--er)">' + x.noAptas + ' no apta' + (x.noAptas > 1 ? 's' : '') + '</b>' : '') + ')' : '') +
-      (x.res && x.res.length ? '<span style="display:block;margin:4px 0 2px">' + x.res.map(m => { const no = /no apta/i.test(m.resultado), sc = /sin conclus/i.test(m.resultado), pe = /pendiente/i.test(m.resultado);
-        return '<span style="display:block;padding:3px 0">' + (no ? '❌' : sc ? '❔' : pe ? '⏳' : '✅') + ' <b>' + esc(m.donde) + '</b> · ' + esc(m.analisis) + ' · <b style="color:' + (no ? 'var(--er)' : sc || pe ? 'var(--wa)' : '#1E6B3A') + '">' + esc(m.resultado) + '</b>' +
-          (m.detalle && m.detalle !== 's/d' ? ' <span class="mu">(' + esc(m.detalle) + ')</span>' : '') + ' · <span class="mu">N.º ' + esc(m.nro) + '</span>' + (m.url ? ' · <a href="' + esc(m.url) + '" target="_blank" rel="noopener">Ver informe ↗</a>' : '') + '</span>'; }).join('') + '</span>' : '<br>') +
-      (x.sinConclusion ? '<b>' + x.sinConclusion + ' muestra(s) sin conclusión:</b> consultar al DPSB.<br>' : '') +
-      (urg ? '<span>Cuando el nuevo muestreo dé apta, se retoma el calendario: parcial cada 6 meses y completo cada 12.</span>'
-        : e !== 'ok' && e !== 'sol' && !(/^\d{4}-/.test(x.parcial || '') && x.parcial >= hoyI) ? '<span>Cuando llegue el informe de este muestreo, se arma el calendario: parcial cada 6 meses y completo cada 12.</span>'
-        : '<b>Calendario:</b> próximo parcial ' + fT(x.parcial) + ' · próximo completo ' + (/^\d{4}-/.test(x.completo || '') ? fT(x.completo) : 'todavía no hay ninguno hecho') + ' <span class="mu">(último bacteriológico ' + fT(x.bact) + ' · último físico-químico ' + fT(x.fq) + ')</span>') +
-      '</div></details>';
-  };
-  const titulo = { ya: 'Pedir ya', aho: 'Pedir ahora', ok: 'Al día', noap: 'Con agua NO APTA', sind: 'Sin informes' }[AGL.ver] || 'Qué hacer ahora';
-  const resto = AGL.ver ? [] : L.filter(x => est(x) === 'ok');
-  return kpis + '<div class="tabs" style="margin-bottom:8px">' + tab('', 'Todas las redes') + tab('Trelew', 'Red Trelew') + tab('Rawson', 'Red Rawson') +
-    (AGL.ver ? '<button class="link" onclick="aglSet(\'ver\',\'' + AGL.ver + '\')" style="margin-left:6px">Quitar filtro «' + titulo + '»</button>' : '') + '</div>' +
-    '<h3 style="margin:10px 0 0;font-size:15px">' + titulo + ' (' + lista.length + ')</h3><span class="mu peq">Tocá un establecimiento para ver canillas, fechas y qué hacer antes.</span>' +
-    '<div style="max-height:620px;overflow-y:auto;margin-top:4px">' + (lista.length ? lista.map(fila).join('') : '<div class="mu" style="padding:10px 4px">Nada para mostrar.</div>') + '</div>' +
-    (resto.length ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Al día (' + resto.length + ') · cuándo pedir el próximo</summary>' + resto.sort((a, b) => String(a.desde).localeCompare(String(b.desde))).map(fila).join('') + '</details>' : '');
-}
-function aguaLabCard(lab, labError) {
-  AGL.lab = Array.isArray(lab) ? lab : [];
-  const b = (u, t, pri) => '<a class="btn' + (pri ? ' pri' : ' sec') + '" href="' + u + '" target="_blank" rel="noopener" style="margin:0 6px 6px 0">' + t + '</a>';
-  const accesos = '<div style="display:flex;flex-wrap:wrap;margin-top:10px">' + b(AGUA_INF.dpsb, '📝 Pedir muestreo al DPSB (formulario) ↗', 1) + b(AGUA_INF.subir, '⬆ Subir informes nuevos', 1) + b(AGUA_INF.trelew, 'Informes red Trelew ↗') + b(AGUA_INF.rawson, 'Informes red Rawson ↗') +
-    b('https://hyslhmh-sudo.github.io/manifiestos/mipyv/F-AGU-01-T.pdf', 'Formulario de limpieza de tanques ↗') + b(AGUA_INF.normativa, 'Normativa y POE del DPSB ↗') + b(AGUA_INF.tablero, 'Planilla (respaldo) ↗') + '</div>';
-  const como = '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Cómo pedir cada muestreo</summary><div class="mu peq" style="margin-top:6px;line-height:1.5">' +
-    '<b>Muestreo completo</b> (una vez por año; también después de una muestra NO APTA): ' +
-    '1) Higiene y Seguridad hace limpiar y desinfectar tanques y cisternas (red Trelew: POE-AGU-001 propio; Javier y Paulo lo registran en la app MIP con la foto del F-AGU-01 firmado). Sin limpieza previa el DPSB no toma la muestra (Nota DPSB 34/26). ' +
-    '2) Higiene y Seguridad completa la «Solicitud de Muestreo de Agua para Análisis» (botón «Pedir muestreo al DPSB») pidiendo «Ambos» (microbiológico y fisicoquímico). Una muestra por canilla: al terminar cada una, «¿Desea agregar otra muestra?» Sí. ' +
-    '3) Puntos: salida del tanque y canilla más alejada, más las canillas de siempre. 4) La muestra llega al laboratorio refrigerada y dentro de las 24 h.<br>' +
-    '<b>Muestreo parcial de 6 meses</b>: solo bacteriológico («Análisis Microbiológico» en el formulario), en las mismas canillas del último muestreo.<br>' +
-    '<b>Más rápido</b>: tocá el establecimiento y «Pedir este muestreo al DPSB»: se abre el formulario del DPSB ya completo (remitente, dirección, una muestra por canilla, tipo de análisis y «Secretaría de Salud»). Revisalo, completá lo que falte y tocá «Enviar». El portal anota solo la fecha en «Solicitado el» y el lugar queda «Solicitado, esperando el resultado». Los datos se corrigen en la planilla: pestaña «Formulario DPSB» (CUIT, responsable, contacto, correo) y columnas V a Y del Tablero de cada red (institución, dirección, localidad, tipo de agua).<br>' +
-    '<b>Aviso al establecimiento</b>: «✉ Generar aviso por correo (borrador)» deja en Gmail un borrador (no se envía solo) para el correo del establecimiento (columna Z del Tablero) con copia al Área Externa si es un CAPS de la red Trelew, avisando que se pidió el muestreo parcial o completo, los puntos y el pedido de que avisen el día de la toma de muestras. El texto se cambia en la pestaña «Formulario DPSB».<br>' +
-    '<b>Si lo pedís con el botón general</b> (formulario en blanco): después anotá la fecha en la planilla, pestaña del Tablero de la red, columna «Solicitado el».<br>' +
-    '<b>Si sale NO APTA</b>: limpieza y desinfección y nueva muestra en no más de 15 días hábiles (POE DPSB 10.7).<br>' +
-    'Avisos: el parcial aparece para pedir 30 días antes; el completo, 45 días antes (para dar tiempo a la limpieza). ' +
-    '<b>Depende de HyS</b>: la limpieza y desinfección de tanques y cisternas, la solicitud al DPSB y el seguimiento. <b>Depende del establecimiento</b>: facilitar el acceso el día del muestreo y las reparaciones que hagan falta.<br>' +
-    'Informes nuevos: subirlos a «Subir informes nuevos»; Claude los ordena, los carga y actualiza este tablero.</div></details>';
-  const sinDatos = !AGL.lab.length;
-  return '<section class="card" style="grid-column:1/-1"><h2 style="margin:0 0 2px;font-size:17px">Muestreos de laboratorio</h2>' +
-    '<span class="mu peq" style="display:block">Parcial cada 6 meses (solo bacteriológico) · completo cada 12 (bacteriológico + físico-químico, con limpieza previa de tanques). Dto. 351/79 art. 57 y POE del DPSB. Red Trelew y red Rawson por separado. Tocá un número para filtrar.</span>' +
-    (sinDatos ? '<div class="aviso" style="margin-top:10px">' + (labError ? 'No se pudo leer el tablero de análisis: ' + esc(labError) + '. ' : 'Todavía no llegan los datos de los muestreos: tocá «Actualizar» en el Inicio. ') + 'Mientras tanto, el detalle está en la <a href="' + AGUA_INF.tablero + '" target="_blank" rel="noopener">planilla ↗</a>.</div>'
-      : '') + accesos + (sinDatos ? '' : '<div id="aglBox" style="margin-top:4px">' + aglPintar() + '</div>') + como + '</section>';
-}
+// La pantalla #agua está en agua-tablero.js (24/12/2026). AGL.lab son los lugares del libro de agua que usan aglPedir y aglAviso.
+let AGL = { lab: [] };
 // ------------------------------------------------------------------ 2 · Agua · ¿Es potable? Estado del agua por lugar (10/11/2026, pedido de Belén:
 // «que en agua tenga cuántos tienen agua potable, cuántos esperan análisis, cuántos hay que limpiar el tanque, etc.»)
 // Datos: TB.lab (Tablero.gs › AguaLab.gs), los mismos del tablero de muestreos. No hay datos nuevos ni cambios en los .gs.
@@ -303,41 +181,7 @@ function aguaEstadoCard(lab, redes, nota) {
   return '<section class="card" style="grid-column:1/-1"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline"><h2 style="margin:0;font-size:18px">Resumen del agua</h2>' +
     '<span class="mu peq">' + (nota || 'Red Trelew y red Rawson, ' + L.length + ' lugares.') + ' Tocá una tarjeta para ver qué lugares son.</span></div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:10px">' + b1 + b2 + b3 + '</div>' + det +
-    '<span class="mu peq" style="display:block;margin-top:10px">La limpieza de tanques y el pedido al DPSB dependen de HyS; las reparaciones, del establecimiento. Detalle de cada lugar en <a href="#agua">2 · Agua › Muestreos de laboratorio</a>.</span></section>';
-}
-async function agua(modo) {
-  if (modo === 'plagas') return pantallaPlagas();
-  modo = 'agua'; const R = '#' + modo;
-  if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } else { cargando(R, 'Leyendo establecimientos…'); try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) { return; } } }
-  if (!TB) TB = LS.get('tab', null);
-  if (!TB || TB.vacio) { cargando(R, 'Leyendo…'); try { tbDetras.t = Date.now(); TB = await api('p_tablero', {}, 240000); LS.set('tab', TB); } catch (e) { return; } }
-  else tbDetras(() => { if (location.hash.split('/')[0] === R && $('ov').hidden) agua(); });   // 27/11/2026: lo guardado en el equipo se actualiza solo
-  const nom = c => ((RES && RES.filas.find(f => f.cod === c)) || {}).nombre || c, hoy = new Date().toISOString().slice(0, 10);
-  const porEst = {}; TB.tanques.forEach(t => { const x = porEst[t.cod] = porEst[t.cod] || { t: 0, ok: 0 }; x.t++; if (t.aldia) x.ok++; });
-  const A = FILTRO.area, todos = RES ? RES.filas.filter(f => /^activ/i.test(f.estado) && (!A || f.area === A)) : [], areas = RES ? Array.from(new Set(RES.filas.map(f => f.area))).filter(Boolean).sort() : [];
-  const enA = c => !A || (RES && (RES.filas.find(f => f.cod === c) || {}).area === A);
-  const listaT = todos.map(f => f.cod).concat(Object.keys(porEst).filter(c => !RES || !RES.filas.some(f => f.cod === c))).sort((a, b) => (porEst[b] ? 1 : 0) - (porEst[a] ? 1 : 0) || nom(a).localeCompare(nom(b), 'es'));
-  const conInv = listaT.filter(c => porEst[c]).length;
-  const fila = (a, b, c) => '<a class="at" href="' + c + '"><span><b>' + a + '</b><small>' + b + '</small></span></a>';
-  const noApta = TB.noApta.filter(a => enA(a.cod)), plagas = TB.plagas.filter(p => enA(p.cod));
-  const pe = {}; (TB.puntos || []).filter(p => enA(p.cod)).forEach(p => { const x = pe[p.cod] = pe[p.cod] || { t: 0, aldia: 0, porvencer: 0, vencida: 0, sin: 0, noapta: 0, esperando: 0 }; x.t++; x[p.estado in x ? p.estado : 'sin']++; });
-  const ptoEst = Object.keys(pe).sort((a, b) => nom(a).localeCompare(nom(b), 'es')).map(c => [c, pe[c]]);
-  const cuerpo = modo === 'agua'
-    ? aguaEstadoCard(TB.lab, ['Trelew', 'Rawson']) + aguaLabCard(TB.lab, TB.labError) + '<section class="card"><h2 style="margin:0 0 6px;font-size:16px">Relevamiento de edificios · red Trelew</h2><span class="mu peq" style="display:block;margin-bottom:8px">Agua, desagües, canaletas y techos de cada lugar, cargados por Javier y Paulo desde la app MIP.</span><a class="btn sec" href="#edif">Ver el relevamiento</a></section>' + '<section class="card"><h2 style="margin:0 0 6px;font-size:16px">Agua NO APTA abierta</h2>' + (noApta.length ? noApta.map(a => fila(esc(nom(a.cod)) + ' · ' + esc(a.punto), 'Nueva muestra antes del ' + fechaTxt(a.limite), '#ficha/' + encodeURIComponent(a.cod) + '/agua')).join('') : '<div class="mu">' + (TB.labError ? 'No se pudo leer el libro de agua.' : 'Ninguna.') + '</div>') + '</section>' +
-      '<section class="card"><h2 style="margin:0 0 6px;font-size:16px">Tanques por establecimiento</h2><span class="mu peq" style="display:block;margin-bottom:6px">' + conInv + ' de ' + listaT.length + ' habilitados con inventario cargado' + (A ? ' en ' + esc(A) : '') + '.</span><div style="max-height:560px;overflow-y:auto">' + listaT.map(c => fila(esc(nom(c)), porEst[c] ? porEst[c].ok + ' de ' + porEst[c].t + ' con limpieza al día' : '<span style="color:#B4361F;font-weight:700">Sin inventario de tanques cargado · pendiente</span>', '#ficha/' + encodeURIComponent(c) + '/agua')).join('') + '</div><span class="mu peq" style="display:block;margin-top:8px">Solo los establecimientos habilitados en la aplicación; primero los que ya cargaron tanques. Cada uno tiene su propio inventario, por sitio (edificio, dispositivos y CAPS).</span></section>' +
-      // Lugares y su último análisis bacteriológico (cada 6 meses, Dto. 351/79): TB.puntos (Tablero.gs), del libro de agua
-      '<section class="card"><h2 style="margin:0 0 6px;font-size:16px">Análisis por establecimiento</h2>' + ((ptoEst.length || todos.length) ? '<span class="mu peq" style="display:block;margin-bottom:6px">Hospitales, dependencias y CAPS con su análisis bacteriológico (cada 6 meses), según el libro de agua. Detalle, resultados e informes en la ficha › Agua.</span>' +
-        todos.filter(f => !pe[f.cod]).map(f => fila(esc(nom(f.cod)), '<span style="color:#B4361F;font-weight:700">Sin lugares en el libro de agua · pendiente</span>', '#ficha/' + encodeURIComponent(f.cod) + '/agua')).join('') +
-        ptoEst.map(([c, x]) => fila(esc(nom(c)), x.t + (x.t > 1 ? ' lugares' : ' lugar') + ' · ' + [[x.aldia, 'al día'], [x.porvencer, 'por vencer'], [x.noapta, 'no apta'], [x.vencida, 'con el análisis vencido'], [x.esperando, 'esperando el resultado'], [x.sin, 'sin análisis']].filter(y => y[0]).map(y => y[0] + ' ' + y[1]).join(' · '), '#ficha/' + encodeURIComponent(c) + '/agua')).join('')
-        : '<div class="mu">No hay datos del libro de agua.</div>') + '<a class="btn sec" href="#modelos" id="invModelo" style="margin-top:10px;display:inline-block">Modelo para relevar el inventario de agua</a><a class="btn sec" href="https://drive.google.com/file/d/1dnesnwjfMgHOgayv_NqGjm96-SZ144qf/view" target="_blank" rel="noopener" style="margin:10px 0 0 8px;display:inline-block">Formulario F-AGU-01 de limpieza de tanques</a><span class="mu peq" style="display:block;margin-top:6px">Planilla para completar los tanques, cisternas y canillas de cualquier establecimiento. Al volver se carga desde «Bandeja de entrada». El formulario F-AGU-01 se imprime, se firma y se sube la foto en la ficha del establecimiento › Agua.</span></section>'
-    : '<section class="card" id="mipyvBox" style="grid-column:1/-1"><h2 style="margin:0 0 6px;font-size:16px">Registro MIPyV (operarios de la red Trelew)</h2><div class="mu">Leyendo…</div></section>' +
-      '<section class="card"><h2 style="margin:0 0 6px;font-size:16px">Avisos de los establecimientos (casos abiertos)</h2>' + (plagas.length ? plagas.map(p => fila(esc(nom(p.cod)) + ' · ' + esc(p.plaga), esc(p.caso) + (p.revision ? ' · revisión ' + fechaTxt(p.revision) + (p.revision < hoy ? ' (atrasada)' : '') : ' · sin intervención'), '#ficha/' + encodeURIComponent(p.cod) + '/plagas')).join('') : '<div class="mu">Ninguno.</div>') + '</section>';
-  marco(R, '<div class="cab"><div><span class="mu peq">' + (modo === 'agua' ? '2 · Agua' : '3 · Plagas') + '</span><h1>' + (modo === 'agua' ? 'Agua en la red' : 'Plagas en la red') + '</h1><span class="mu peq">' + (modo === 'agua' ? 'Los análisis se cargan solo en el libro de agua; los tanques y sus limpiezas, desde «Mi establecimiento». Detalle en la ficha de cada uno.' : 'Lo cargan los operarios desde la app MIPyV y los establecimientos desde «Mi establecimiento» (avisos).') + '</span></div>' +
-    '<div class="filtros"><label class="f">Área<select class="c" id="agA"><option value="">Toda la provincia</option>' + areas.map(a => '<option' + (a === A ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label></div></div>' +
-    '<div class="tb3">' + cuerpo + '</div>');
-  $('agA').onchange = e => { FILTRO.area = e.target.value; agua(modo); };
-  if ($('invModelo')) $('invModelo').onclick = () => { MOD.tipo = 'INVENTARIO_AGUA'; };
-  if (modo === 'plagas') mipyv();
+    '<span class="mu peq" style="display:block;margin-top:10px">La limpieza de tanques y el pedido al DPSB dependen de HyS; las reparaciones, del establecimiento. Detalle de cada lugar en <a href="#agua">Agua</a>.</span></section>';
 }
 // ------------------------------------------------------------------ 3 · Plagas (26/10/2026: tablero con gráficos, fechas y horarios claros)
 // Lee el registro MIPyV (Modulo5.gs › p_mipyv): lo cargan los operarios desde su app; acá se ve, se revisa y se cierran casos.
