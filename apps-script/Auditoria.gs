@@ -5,7 +5,9 @@
  *   AUDITORIAS       una fila por auditoría (plan, estado y resultado)
  *   AUD_RESPUESTAS   una fila por punto y lugar respondido
  *   AUD_HALLAZGOS    una fila por hallazgo; al aprobarlos pasan a PLAN_ACCION
- * Tipos: Documental (trimestral) · De campo (semestral) · Interna (la hace el referente; queda «Para verificar») ·
+ * (24/12/2026, Belén) La auditoría formal la hace ella, 3 veces por año, desde el portal. La interna es 1 vez por mes, la hace ella o Macarena
+ * desde el celular («Mi establecimiento»): ORIGEN «Mi establecimiento», queda terminada al enviarla. Si alguna vez la hace un referente, ORIGEN «Referente» y queda «Para verificar».
+ * Tipos: Documental · De campo · Interna (mensual, lista corta) ·
  *        Verificación HyS · Seguimiento · Extraordinaria.
  * Criterios: Ley XI N.º 35 (Código Ambiental del Chubut, Título VII, arts. 74 a 98) y Ley 24.051 por la adhesión del art. 66.
  * Las planillas son el sistema: todo se puede ver y corregir a mano. No envía correos.
@@ -57,6 +59,8 @@ function audLeer_(sh, H) {
   const n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = audF_(r[j])); return o; }).filter(o => o[H[0]]);
 }
+const audInt_ = A => A.TIPO === 'Interna' || A.ORIGEN === 'Referente';   // auditoría interna: preguntas simples, desde el celular
+const audTerminada_ = A => !/^(planificada|en curso)$/i.test(A.ESTADO);
 const audHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 
 // ------------------------------------------------------------------ Catálogo
@@ -159,7 +163,7 @@ function audListar_(x) {
   const ultimaCampo = A.find(a => /campo|verificaci/i.test(a.TIPO) && a.ESTADO !== 'Planificada' && a.CUMPLIMIENTO);
   const abiertas = H.filter(h => /^no conformidad/i.test(h.CLASIFICACION) && !/cumplid|descartad|cerrad/i.test(h.ESTADO));
   return { ok: true, auditorias: A, tipos: AUD_TIPOS, estados: AUD_ESTADOS,
-    kpis: { realizadas: delAnio.filter(a => a.ESTADO !== 'Planificada').length, programadas: delAnio.length,
+    kpis: { realizadas: delAnio.filter(audTerminada_).length, programadas: delAnio.length,
       cumplimiento: ultimaCampo ? ultimaCampo.CUMPLIMIENTO : '', ncAbiertas: abiertas.length,
       ncMayores: abiertas.filter(h => /mayor/i.test(h.CLASIFICACION)).length,
       paraVerificar: A.filter(a => a.ESTADO === 'Para verificar').length } };
@@ -186,7 +190,7 @@ function audCrear_(x) {
     const lugares = (d.lugares || []).filter(Boolean), ejes = (d.ejes || []).filter(Boolean), corta = d.tipo === 'Interna' || !!d.soloCorta;
     const PF = audPerfiles_(cod), puntos = audPuntos_(cod, lugares, ejes, corta, d.tipo).length, cat = (lugares.length === 1 ? audPerfilLugar_(PF, lugares[0]) : PF.Establecimiento).cat;   // categoría del lugar auditado
     const modalidad = d.modalidad || (d.tipo === 'Interna' ? 'Autoevaluación' : d.tipo === 'Verificación remota' ? 'Remota' : d.tipo === 'Documental' ? 'Documental' : 'Presencial');
-    const fila = { ID_AUD: id, ESTABLECIMIENTO: cod, TIPO: d.tipo, ORIGEN: d.origen || (d.tipo === 'Interna' ? 'Referente' : 'HyS'), LUGARES: lugares.join(' | '), EJES: ejes.join(' | '),
+    const fila = { ID_AUD: id, ESTABLECIMIENTO: cod, TIPO: d.tipo, ORIGEN: d.origen || (d.tipo === 'Interna' ? 'Mi establecimiento' : 'HyS'), LUGARES: lugares.join(' | '), EJES: ejes.join(' | '),
       SOLO_LISTA_CORTA: corta ? 'Sí' : 'No', FECHA: d.fecha || hoy, AUDITOR: d.auditor || '', AUDITADOS: d.auditados || '', ESTADO: 'Planificada', ID_AUD_PREVIA: d.previa || '',
       PUNTOS: puntos, RESPONDIDOS: 0, CREADA: hoy, ACTUALIZADO: hoy, CATEGORIA: cat + ' · ' + AUD_CATS[cat], MODALIDAD: modalidad };
     sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, AUD_H.length).setValues([AUD_H.map(h => fila[h] == null ? '' : fila[h])]);
@@ -207,7 +211,7 @@ function audAbrir_(x) {
   const lugares = A.LUGARES ? A.LUGARES.split(' | ') : [], ejes = A.EJES ? A.EJES.split(' | ') : [];
   const P = audPuntos_(A.ESTABLECIMIENTO, lugares, ejes, A.SOLO_LISTA_CORTA === 'Sí', A.TIPO), R = {};
   audLeer_(audHojaR_(), AUD_R_H).filter(r => r.ID_AUD === A.ID_AUD).forEach(r => R[r.CODIGO + '|' + r.LUGAR] = { respuesta: r.RESPUESTA, nota: r.NOTA, foto: r.FOTO, fila: r.fila });
-  const simple = A.ORIGEN === 'Referente';
+  const simple = audInt_(A);
   return { ok: true, auditoria: A, opciones: AUD_RESP, puntos: P.map(p => ({ codigo: p.it.CODIGO, eje: p.it.EJE, lugar: p.lugar, critico: audCritico_(p.it, p.perfil.cat),
     soloObs: audEsObs_(p.it), opciones: audEsObs_(p.it) ? ['Obs', 'NA'] : AUD_RESP, precarga: audPrecarga_(p.it, p.perfil),
     texto: simple && p.it.PREGUNTA_REFERENTE && p.it.PREGUNTA_REFERENTE !== '—' ? p.it.PREGUNTA_REFERENTE : p.it.PUNTO,
@@ -345,24 +349,32 @@ function audVerificar_(x) {
   });
 }
 
-// ------------------------------------------------------------------ Página para referentes (auditoría interna)
-// Acciones «a_…» con la clave del establecimiento (la misma de los manifiestos). Solo ven y editan sus propias auditorías internas.
+// ------------------------------------------------------------------ Auditoría interna desde el celular («Mi establecimiento»)
+// Acciones «a_…»: quien tiene «Auditoría» en ACCESOS › MODULOS, o la clave de HyS. Solo se ven y editan las internas del establecimiento.
+// Auditoría interna del mes de un establecimiento: 'hecha', 'en curso' o '' (Establecimiento.gs › pendientes)
+function audInternaMes_(cod, mes) {
+  const L = audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && audInt_(a) && (a.FECHA || '').slice(0, 7) === mes);
+  return L.some(audTerminada_) ? 'hecha' : L.length ? 'en curso' : '';
+}
+// Le toca a los establecimientos con alguien activo, nombrado para ese código, que tenga «Auditoría» en ACCESOS
+const audInternaToca_ = cod => accesosLeer_().some(p => p.activo && p.ests.indexOf(cod) >= 0 && p.modulos.indexOf('Auditoría') >= 0);
 function audRed_(d) {
   const cod = limpio_(d.est), x = d.datos || {};
-  const propia = id => { const A = audLeer_(audHojaA_(), AUD_H).find(a => a.ID_AUD === id); return A && A.ESTABLECIMIENTO === cod && A.ORIGEN === 'Referente' ? A : null; };
+  const propia = id => { const A = audLeer_(audHojaA_(), AUD_H).find(a => a.ID_AUD === id); return A && A.ESTABLECIMIENTO === cod && audInt_(A) ? A : null; };
+  const yo = d._yo || {}, hys = !!yo.maestra || /profesional|t[eé]cnic|administr/i.test((x.persona || {}).funcion || '');
   switch (d.accion) {
-    case 'a_listar': return { ok: true, auditorias: audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && a.ORIGEN === 'Referente')
+    case 'a_listar': return { ok: true, auditorias: audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && audInt_(a))
       .sort((a, b) => (b.FECHA || '').localeCompare(a.FECHA || '')).slice(0, 20)
-      .map(a => ({ id: a.ID_AUD, fecha: a.FECHA, lugares: a.LUGARES, estado: a.ESTADO, puntos: a.PUNTOS, respondidos: a.RESPONDIDOS, auditor: a.AUDITOR })) };
+      .map(a => ({ id: a.ID_AUD, fecha: a.FECHA, lugares: a.LUGARES, estado: a.ESTADO, puntos: a.PUNTOS, respondidos: a.RESPONDIDOS, auditor: a.AUDITOR, cumplimiento: a.CUMPLIMIENTO, resultado: a.RESULTADO })) };
     case 'a_opciones': return { ok: true, lugares: audLugares_(cod).filter(l => l !== 'Establecimiento') };
     case 'a_crear': {
       if (!(x.lugares || []).length) return { ok: false, mensaje: 'Elegí al menos un lugar.' };
       if (!String(x.auditor || '').trim()) return { ok: false, mensaje: 'Escribí tu nombre.' };
-      return audCrear_({ cod: cod, tipo: 'Interna', origen: 'Referente', lugares: x.lugares, ejes: [], soloCorta: true, fecha: audHoy_(), auditor: String(x.auditor).trim(), auditados: '' });
+      return audCrear_({ cod: cod, tipo: 'Interna', origen: hys ? 'Mi establecimiento' : 'Referente', lugares: x.lugares, ejes: [], soloCorta: true, fecha: audHoy_(), auditor: String(x.auditor).trim(), auditados: '' });
     }
     case 'a_abrir': { const A = propia(x.id); if (!A) return { ok: false, mensaje: 'No encontré esa auditoría.' }; return audAbrir_({ id: A.ID_AUD }); }
     case 'a_responder': { const A = propia(x.id); if (!A) return { ok: false, mensaje: 'No encontré esa auditoría.' };
-      if (/para verificar|cerrada|hallazgos/i.test(A.ESTADO)) return { ok: false, mensaje: 'Esta auditoría ya se envió a Higiene y Seguridad.' };
+      if (/para verificar|cerrada|hallazgos/i.test(A.ESTADO)) return { ok: false, mensaje: 'Esta auditoría ya está terminada. Para corregirla: portal › Residuos › Auditorías.' };
       return audResponder_({ id: A.ID_AUD, respuestas: x.respuestas, quien: A.AUDITOR }); }
     case 'a_foto': { const A = propia(x.id); if (!A) return { ok: false, mensaje: 'No encontré esa auditoría.' }; return audFoto_({ id: A.ID_AUD, codigo: x.codigo, base64: x.base64 }); }
     case 'a_enviar': { const A = propia(x.id); if (!A) return { ok: false, mensaje: 'No encontré esa auditoría.' }; return audCerrar_({ id: A.ID_AUD }); }
@@ -395,4 +407,62 @@ function instalarAuditoriaPorCategoria() {
   });
   audHojaA_();   // agrega CATEGORIA, MODALIDAD y CRITICOS_OK a AUDITORIAS si faltan
   Logger.log(res.join(' · ')); return res.join(' · ');
+}
+// ------------------------------------------------------------------ Prueba de punta a punta (ejecutar desde el editor · 24/12/2026, pedido de Belén)
+// Hace una auditoría interna de prueba en el HMH y otra en el HZT, igual que desde el celular, y comprueba que cada dato quede en su hoja
+// y la foto en la carpeta del establecimiento. Al final borra solo sus propias filas y manda su carpeta a la papelera.
+function probarAuditoriaInterna() {
+  const DOT = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  const ids = sh => sh.getLastRow() > 5 ? sh.getRange(6, 1, sh.getLastRow() - 5, 1).getValues().map(r => String(r[0])).filter(Boolean).length : 0;
+  const hojas = () => [audHojaA_(), audHojaR_(), audHojaH_()], bien = (t, ok, d) => Logger.log((ok ? 'BIEN · ' : 'MAL · ') + t + (d ? ' · ' + d : ''));
+  Logger.log('Planilla: ' + pDG_().getName() + ' · ' + pDG_().getUrl());
+  ['HMH', 'HZT'].forEach(cod => {
+    const antes = hojas().map(ids), pedir = (a, x) => audRed_({ accion: a, est: cod, _yo: {}, datos: Object.assign({ persona: { nombre: 'PRUEBA', funcion: 'Profesional / técnico HyS' } }, x) });
+    let id = '', dir = null;
+    try {
+      const lugar = pedir('a_opciones', {}).lugares[0], c = pedir('a_crear', { auditor: 'PRUEBA (se borra)', lugares: [lugar] }); id = c.id || '';
+      if (!id) return bien(cod + ' crear', false, JSON.stringify(c));
+      const P = pedir('a_abrir', { id: id }).puntos; bien(cod + ' ' + id, P.length > 0, lugar + ' · ' + P.length + ' preguntas');
+      const f = pedir('a_foto', { id: id, codigo: P[0].codigo, base64: DOT }), arch = f.ok ? DriveApp.getFileById(f.url.match(/[-\w]{25,}/)[0]) : null;
+      if (arch) { const ruta = []; dir = arch.getParents().next(); let p = dir; for (let i = 0; p && i < 6; i++) { ruta.unshift(p.getName()); const it = p.getParents(); p = it.hasNext() ? it.next() : null; }
+        const est = est_(cod) || {}, suya = dir.getName() === id && dir.getParents().next().getParents().next().getId() === String(est.carpeta || '');
+        bien(cod + ' foto en su carpeta', suya, ruta.join(' › ') + ' · ' + arch.getName()); } else bien(cod + ' foto', false, JSON.stringify(f));
+      const g = pedir('a_responder', { id: id, respuestas: P.map((p, i) => ({ codigo: p.codigo, lugar: p.lugar, respuesta: p.soloObs ? 'Obs' : i ? 'C' : 'NC', nota: i && !p.soloObs ? '' : 'PRUEBA', foto: i ? '' : f.url })) });
+      const e = pedir('a_enviar', { id: id });
+      const A = audLeer_(audHojaA_(), AUD_H).find(a => a.ID_AUD === id), R = audLeer_(audHojaR_(), AUD_R_H).filter(r => r.ID_AUD === id), H = audLeer_(audHojaH_(), AUD_HA_H).filter(h => h.ID_AUD === id);
+      bien(cod + ' AUDITORIAS', A && A.ESTABLECIMIENTO === cod && A.TIPO === 'Interna' && A.ESTADO === 'Con hallazgos' && A.FECHA === audHoy_(), [A.ESTABLECIMIENTO, A.TIPO, A.ORIGEN, A.FECHA, A.AUDITOR, A.ESTADO, A.CUMPLIMIENTO].join(' | '));
+      bien(cod + ' AUD_RESPUESTAS', g.ok && R.length === P.length && R[0].FOTO === f.url, R.length + ' de ' + P.length + ' filas, con el enlace de la foto');
+      bien(cod + ' AUD_HALLAZGOS', e.ok && H.length === 1 + P.filter(p => p.soloObs).length && H.some(h => h.EVIDENCIA === f.url), H.map(h => h.CODIGO + ' ' + h.CLASIFICACION).join(', '));
+      bien(cod + ' aviso del mes', audInternaMes_(cod, audHoy_().slice(0, 7)) === 'hecha');
+    } catch (err) { bien(cod, false, err.message); }
+    finally {
+      if (id) conLock_(() => hojas().forEach((sh, k) => { const col = k === 2 ? 2 : 1; for (let r = sh.getLastRow(); r > 5; r--) if (String(sh.getRange(r, col).getValue()) === id && String(sh.getRange(r, 1).getValue()).indexOf(id) === 0) sh.deleteRow(r); }));
+      if (dir && dir.getName() === id) dir.setTrashed(true);
+      SpreadsheetApp.flush(); const desp = hojas().map(ids); bien(cod + ' prueba borrada', desp.join() === antes.join(), 'filas antes ' + antes.join(', ') + ' · después ' + desp.join(', '));
+    }
+  });
+}
+
+// ------------------------------------------------------------------ Control de lo ya cargado (solo lee · ejecutar desde el editor · 24/12/2026, pedido de Belén)
+// Manifiestos y certificados: que cada carga de la aplicación esté en el libro del establecimiento y en el libro general.
+// Fotos de residuos, incendio y relevamiento de CAPS: que el archivo exista y esté dentro de la carpeta que le corresponde. Empieza por lo más nuevo y corta a los 5 minutos.
+function verificarCargasMi() {
+  const t0 = Date.now(), padres = {}, G = SpreadsheetApp.openById(CFG.GENERAL), id_ = u => (String(u).match(/[-\w]{25,}/) || [''])[0];
+  const padre = id => { if (!(id in padres)) { let p = null; try { const it = DriveApp.getFolderById(id).getParents(); p = it.hasNext() ? it.next().getId() : null; } catch (e) {} padres[id] = p; } return padres[id]; };
+  const estado = (url, raiz) => { const id = id_(url); if (!id || !raiz) return 'sin enlace'; let f; try { f = DriveApp.getFileById(id); } catch (e) { try { f = DriveApp.getFolderById(id); } catch (e2) { return 'no se abre'; } }
+    if (f.isTrashed()) return 'en la papelera'; const it = f.getParents(); let p = it.hasNext() ? it.next().getId() : null; for (let i = 0; p && i < 8; i++) { if (p === raiz) return 'bien'; p = padre(p); } return 'en otra carpeta'; };
+  const fotos = (t, L) => { const C = {}, mal = []; let n = 0; for (const x of L) { if (Date.now() - t0 > 300000) break; n++; const e = estado(x.url, x.raiz); C[e] = (C[e] || 0) + 1; if (e !== 'bien' && mal.length < 12) mal.push(x.id + ': ' + e); }
+    Logger.log((mal.length ? 'REVISAR · ' : 'BIEN · ') + t + ' · ' + n + ' de ' + L.length + ' fotos miradas · ' + JSON.stringify(C) + (mal.length ? ' · ' + mal.join(' | ') : '')); };
+  const app = v => (/app:([\w-]+)/.exec(String(v)) || [])[1], datos = (ss, h) => { const sh = ss.getSheetByName(h); return sh ? sh.getDataRange().getValues() : []; };
+  const cuenta = V => { const m = {}; V.forEach(r => { const k = app(r.join(' ')); if (k) m[k] = (m[k] || 0) + 1; }); return m; };
+  ['MANIFIESTOS', 'CERTIFICADOS'].forEach(h => { const gen = cuenta(datos(G, h)), F = [];
+    Object.keys(CFG.EST).forEach(cod => { const E = est_(cod), V = datos(SpreadsheetApp.openById(E.libro), h), loc = cuenta(V), ks = Object.keys(loc), dif = ks.filter(k => gen[k] !== loc[k]);
+      Logger.log((dif.length ? 'REVISAR · ' : 'BIEN · ') + h + ' ' + cod + ' · ' + ks.length + ' cargas de la aplicación · ' + (ks.length - dif.length) + ' iguales en el libro general' + (dif.length ? ' · distintas: ' + dif.slice(0, 5).join(', ') : ''));
+      V.slice().reverse().forEach(r => { const t = r.join(' '), u = (/https:\/\/drive\.google\.com\/[^\s·]+/.exec(t) || [])[0]; if (app(t) && u) F.push({ id: cod + ' ' + (h === 'MANIFIESTOS' ? r[5] : r[3]), url: u, raiz: E.carpeta }); }); });
+    fotos('fotos de ' + h.toLowerCase(), F); });
+  const tabla = (sh, col) => { const V = sh.getDataRange().getValues(), H = (V[4] || []).map(String), js = H.map((x, j) => /^FOTO/.test(x) ? j : -1).filter(j => j >= 0), e = H.indexOf(col); return e < 0 ? [] : [].concat.apply([], V.slice(5).reverse().map(r => js.map(j => ({ id: String(r[0]) + ' ' + H[j], est: String(r[e]), url: String(r[j]) })))).filter(x => /^http/.test(x.url)); };
+  try { const R = tabla(capsLibro_().getSheetByName('RELEVAMIENTOS'), 'CAPS').concat(tabla(capsLibro_().getSheetByName('LOCALES'), 'CAPS')), it = DriveApp.getFolderById(RGRL.CARPETA_M8).getFoldersByName('Relevamiento de CAPS'), raiz = it.hasNext() ? it.next().getId() : '';
+    fotos('fotos del relevamiento de CAPS', R.map(x => Object.assign(x, { raiz: raiz }))); } catch (e) { Logger.log('REVISAR · relevamiento de CAPS · ' + e.message); }
+  const dirs = {}, raizInc = c => { if (!(c in dirs)) { let d = ''; try { const it = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA)).getFoldersByName('Establecimientos').next().getFolders(); while (it.hasNext()) { const f = it.next(); if (f.getName() === c || f.getName().indexOf(c + ' · ') === 0) d = f.getId(); } } catch (e) {} dirs[c] = d; } return dirs[c]; };
+  pInc_().getSheets().filter(sh => sh.getLastRow() > 5).forEach(sh => { const L = tabla(sh, 'ESTABLECIMIENTO'); if (L.length) fotos('incendio › ' + sh.getName(), L.map(x => Object.assign(x, { raiz: raizInc(x.est) }))); });
 }

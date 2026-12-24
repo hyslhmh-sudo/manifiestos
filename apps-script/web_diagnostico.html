@@ -231,7 +231,7 @@ function inicioRef() {
   $('raiz').innerHTML = '<div class="cab"><div><span class="mu peq">' + esc(SES.nombre) + '</span><h1>Página para referentes</h1><span class="mu">Elegí qué querés hacer.</span></div></div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">' +
     '<button class="card" id="irDiag" style="text-align:left;cursor:pointer;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;min-height:120px"><b style="font-size:18px;color:var(--az)">Diagnóstico de residuos</b><span class="mu">El relevamiento completo del establecimiento, punto por punto, con fotos.</span></button>' +
-    '<button class="card" id="irAud" style="text-align:left;cursor:pointer;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;min-height:120px"><b style="font-size:18px;color:var(--az)">Auditoría interna</b><span class="mu">Una recorrida corta, cada tres meses: cestos, descartadores, bolsas, carros y depósito. Se completa desde el celular.</span></button>' +
+    '<button class="card" id="irAud" style="text-align:left;cursor:pointer;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;min-height:120px"><b style="font-size:18px;color:var(--az)">Auditoría interna</b><span class="mu">Una recorrida corta, una vez por mes: cestos, descartadores, bolsas, carros y depósito. Se completa desde el celular.</span></button>' +
     '<button class="card" id="irCoc" style="text-align:left;cursor:pointer;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;min-height:120px"><b style="font-size:18px;color:var(--az)">Relevamiento de cocina</b><span class="mu">Buenas prácticas en la cocina, el depósito, las heladeras y el lactario (y el sistema HACCP en los hospitales no rurales), con fotos.</span></button></div>';
   $('irDiag').onclick = () => { DCFG = DCFG_RES; diagForm(SES.est); };
   $('irCoc').onclick = () => { DCFG = DCFG_COC; diagForm(SES.est); };
@@ -244,10 +244,10 @@ async function arLista() {
   let r; try { r = await post('a_listar', {}); } catch (e) { return inicioRef(); }
   if (!r.ok) { toast(r.mensaje || 'No se pudo abrir.'); return inicioRef(); }
   const L = r.auditorias || [], abierta = L.find(a => /planificada|en curso/i.test(a.estado));
-  $('raiz').innerHTML = '<div class="cab"><div><button class="link peq" id="arVolver">‹ Inicio</button><h1>Auditoría interna</h1><span class="mu">' + esc(SES.nombre) + ' · Preguntas simples sobre la gestión de residuos. Lo que marques como «No se cumple» necesita una foto.</span></div>' +
+  $('raiz').innerHTML = '<div class="cab"><div><button class="link peq" id="arVolver">‹ Inicio</button><h1>Auditoría interna</h1><span class="mu">' + esc(SES.nombre) + ' · Una vez por mes. Preguntas simples sobre la gestión de residuos. En lo que marques como «No se cumple», contá qué viste o sacá una foto.</span></div>' +
     (abierta ? '' : '<button class="btn pri" id="arNueva">Empezar una auditoría</button>') + '</div>' +
     (L.length ? '<section class="card" style="padding:0">' + L.map(a => '<div style="border-top:1px solid var(--gr);padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><div><b>' + fechaTxt(a.fecha) + '</b> · ' + esc(a.lugares) + '<div class="mu peq">' + esc(a.respondidos || 0) + ' de ' + esc(a.puntos || 0) + ' preguntas · ' + esc(a.auditor) + '</div></div>' +
-      (/planificada|en curso/i.test(a.estado) ? '<button class="btn pri" data-ar="' + esc(a.id) + '">Continuar</button>' : '<span class="chip ' + (/cerrada/i.test(a.estado) ? 'ok' : 'wa') + '">' + (/para verificar/i.test(a.estado) ? 'Enviada: la revisa Higiene y Seguridad' : esc(a.estado)) + '</span>') + '</div>').join('') + '</section>'
+      (/planificada|en curso/i.test(a.estado) ? '<button class="btn pri" data-ar="' + esc(a.id) + '">Continuar</button>' : '<span class="chip ' + (/cerrada/i.test(a.estado) ? 'ok' : 'wa') + '">' + (/para verificar/i.test(a.estado) ? 'Enviada: la revisa Higiene y Seguridad' : 'Terminada' + (a.cumplimiento ? ' · ' + esc(a.cumplimiento) : '')) + '</span>') + '</div>').join('') + '</section>'
       : '<div class="card vacio">Todavía no hay auditorías internas. Tocá «Empezar una auditoría».</div>');
   $('arVolver').onclick = inicioRef;
   if ($('arNueva')) $('arNueva').onclick = arNueva;
@@ -288,7 +288,7 @@ function arPintar() {
           '<label class="btn sec" style="min-height:44px;cursor:pointer;text-align:center">' + (r.foto ? 'Cambiar foto' : 'Sacar foto') + '<input type="file" accept="image/*" capture="environment" class="ar-foto" data-i="' + i + '" hidden></label>' +
           '<label class="f">Qué viste<textarea class="c ar-nota" data-i="' + i + '">' + esc(r.nota || '') + '</textarea></label></div>' : '') + '</article>'; })()).join('')).join('') +
     '<div style="position:sticky;bottom:0;background:rgba(244,247,248,.97);border-top:1px solid var(--ln);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center"><span class="mu peq">' + (pend ? 'Guardado en este celular; falta enviarlo.' : '') + '</span>' +
-      '<button class="btn sec" id="arGuardar" style="min-height:48px">Guardar</button><button class="btn pri" id="arEnviar" style="min-height:48px">Enviar a Higiene y Seguridad</button></div>';
+      '<button class="btn sec" id="arGuardar" style="min-height:48px">Guardar</button><button class="btn pri" id="arEnviar" style="min-height:48px">Terminar la auditoría</button></div>';
   const fija = (i, c) => { const p = P[i], k = p.codigo + '|' + p.lugar; AR.cambios[k] = Object.assign({ codigo: p.codigo, lugar: p.lugar }, arResp(p), c); LS.set('ar_' + AR.id, AR.cambios); };
   $('arVolver').onclick = arLista;
   document.querySelectorAll('.ar-op').forEach(b => b.onclick = () => { const y = window.scrollY, i = +b.dataset.i, c = { respuesta: b.dataset.r };
@@ -309,13 +309,13 @@ function arPintar() {
   };
   $('arGuardar').onclick = async () => { $('arGuardar').disabled = true; try { if (await subir()) { toast('Guardado.'); arAbrir(AR.id); return; } } catch (e) { toast('Sin señal: queda guardado en este celular.'); } $('arGuardar').disabled = false; };
   $('arEnviar').onclick = async () => {
-    const falt = P.filter(p => !arResp(p).respuesta).length, sinFoto = P.filter(p => arResp(p).respuesta === 'NC' && !arResp(p).foto).length;
-    if (sinFoto) return toast('Falta la foto en ' + sinFoto + ' pregunta(s) marcada(s) «No se cumple».');
-    if (falt && !confirm('Quedan ' + falt + ' preguntas sin responder. ¿Enviar igual?')) return;
-    $('arEnviar').disabled = true; $('arEnviar').textContent = 'Enviando…';
-    try { if (!(await subir())) { $('arEnviar').disabled = false; $('arEnviar').textContent = 'Enviar a Higiene y Seguridad'; return; }
+    const falt = P.filter(p => !arResp(p).respuesta).length, sinFoto = P.filter(p => arResp(p).respuesta === 'NC' && !arResp(p).foto && !String(arResp(p).nota || '').trim()).length;
+    if (sinFoto) return toast('Contá qué viste o sacá una foto en ' + sinFoto + ' pregunta(s) marcada(s) «No se cumple».');
+    if (falt && !confirm('Quedan ' + falt + ' preguntas sin responder. ¿Terminar igual?')) return;
+    $('arEnviar').disabled = true; $('arEnviar').textContent = 'Guardando…';
+    try { if (!(await subir())) { $('arEnviar').disabled = false; $('arEnviar').textContent = 'Terminar la auditoría'; return; }
       const x = await post('a_enviar', { id: AR.id }); if (!x.ok) { toast(x.mensaje); $('arEnviar').disabled = false; return; }
-      toast('¡Listo! La auditoría se envió a Higiene y Seguridad.'); arLista(); } catch (e) { toast('Sin señal: queda guardado en este celular. Probá enviar más tarde.'); $('arEnviar').disabled = false; $('arEnviar').textContent = 'Enviar a Higiene y Seguridad'; }
+      toast('¡Listo! Auditoría terminada' + (x.cumplimiento === '' || x.cumplimiento == null ? '' : ': ' + x.cumplimiento + ' % de cumplimiento') + (x.hallazgos ? ' · ' + x.hallazgos + ' para corregir u observar' : '') + '.'); arLista(); } catch (e) { toast('Sin señal: queda guardado en este celular. Probá enviar más tarde.'); $('arEnviar').disabled = false; $('arEnviar').textContent = 'Terminar la auditoría'; }
   };
 }
 

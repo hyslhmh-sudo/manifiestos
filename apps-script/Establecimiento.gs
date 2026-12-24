@@ -359,10 +359,9 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
   C.forEach(c => { const d = miDias_(c.PROXIMA_REVISION);
     if (!c.PROXIMA_REVISION) pend('wa', 'plagas', c.CASO + ': falta la intervención', c.PLAGA + ' · ' + c.SECTOR, 'plagas_intervencion');
     else if (d <= 0) pend(d < 0 ? 'er' : 'wa', 'plagas', c.CASO + ': revisión de eficacia ' + (d < 0 ? 'atrasada' : 'hoy'), c.PLAGA + ' · ' + c.SECTOR, 'plagas_seguimiento'); });
-  // Residuos: auditoría interna del trimestre (Auditoria.gs)
-  try { const q = Math.floor((Number(hoy.slice(5, 7)) - 1) / 3), ini = hoy.slice(0, 4) + '-' + ('0' + (q * 3 + 1)).slice(-2) + '-01';
-    const hecha = audLeer_(audHojaA_(), AUD_H).some(a => G.cods.indexOf(a.ESTABLECIMIENTO) >= 0 && a.TIPO === 'Interna' && a.FECHA >= ini && !/planificada/i.test(a.ESTADO));
-    if (!hecha) pend('wa', 'residuos', 'Auditoría interna del trimestre sin hacer', 'Recorrida corta de residuos', 'auditoria'); } catch (e) {}
+  // Residuos: auditoría interna del mes (Auditoria.gs · 24/12/2026, Belén: una vez por mes, ella o Macarena)
+  try { if (audInternaToca_(cod)) { const e = audInternaMes_(cod, hoy.slice(0, 7));
+    if (e !== 'hecha') pend('wa', 'residuos', e ? 'Auditoría interna del mes sin terminar' : 'Auditoría interna del mes sin hacer', e ? 'Seguí donde la dejaste' : 'Recorrida corta de residuos, desde el celular', 'auditoria'); } } catch (e) {}
   // Residuos: manifiestos sin foto (recordatorio; desde 2027 bloquea la carga pasado el día límite)
   try { const mesHoy = hoy.slice(0, 7);
     fotosPendientes_(cod).forEach(p => { const vencido = hoy > p.limite, regla = p.mes >= FOTO_REGLA_DESDE;
