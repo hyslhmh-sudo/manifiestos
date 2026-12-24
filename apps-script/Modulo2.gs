@@ -172,7 +172,8 @@ function legajoBloques_(b, L) {
     else if (o.t === 'p') infEst_(b.appendParagraph(o.x).setHeading(DocumentApp.ParagraphHeading.NORMAL), 10, INF2.TEXTO, false).setSpacingAfter(4);
     else if (o.t === 'link') infEst_(b.appendParagraph(o.x), 10, INF2.TEXTO, false).editAsText().setLinkUrl(o.u);
     else if (o.t === 'tabla') legajoTabla_(b, o.f, o.a);
-    else if (o.t === 'img') { const im = b.appendImage(Utilities.newBlob(Utilities.base64Decode(String(o.b).replace(/^data:[^,]+,/, '')), 'image/jpeg', 'pagina.jpg')), w = im.getWidth(), al = im.getHeight(), k = Math.min(476 / w, 660 / al); im.setWidth(Math.round(w * k)).setHeight(Math.round(al * k)); }
+    else if (o.t === 'img') { const im = b.appendImage(Utilities.newBlob(Utilities.base64Decode(String(o.b).replace(/^data:[^,]+,/, '')), 'image/jpeg', 'pagina.jpg')), w = im.getWidth(), al = im.getHeight(), k = Math.min(632 / w, 840 / al);   // en píxeles: el ancho útil de la hoja (476 puntos) son 634
+      im.setWidth(Math.round(w * k)).setHeight(Math.round(al * k)); }
   });
 }
 function legajoCrear_(x) {
