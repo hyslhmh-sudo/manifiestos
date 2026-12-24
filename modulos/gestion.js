@@ -239,7 +239,7 @@ async function gesElevar(cod) {
 // ------------------------------------------------------------------ Acciones abiertas en cada módulo y en la ficha (14.63)
 // Al abrir el tablero de un módulo o la ficha de un establecimiento, se agrega abajo un recuadro con sus acciones del plan único.
 const GES_MOD_RUTA = { '#res': '1 · Residuos', '#agua': '2 · Agua', '#plagas': '3 · Plagas', '#coc': '4 · Cocinas hospitalarias', '#rad': '5 · Radiaciones ionizantes', '#radest': '5 · Radiaciones ionizantes',
-  '#m8': '6 · Servicios e infraestructura', '#inc': '7 · Protección contra incendios', '#sinest': '8 · Personal y RAR', '#cap': '9 · Capacitaciones', '#docest': '10 · Documentos', '#ergo': '12 · Ergonomía', '#ergomed': '12 · Ergonomía', '#ficha': '' };   // 12 desde el 08/11/2026
+  '#m8': '6 · Servicios e infraestructura', '#inc': '7 · Protección contra incendios', '#sinest': '8 · Personal y RAR', '#cap': '9 · Capacitaciones', '#docest': '10 · Documentos', '#ergo': '12 · Ergonomía', '#ergomed': '12 · Ergonomía' };   // 12 desde el 08/11/2026
 let GES_T = 0;
 async function gesInyectar(activo) {
   const base = String(activo || '').split('/')[0]; if (!(base in GES_MOD_RUTA)) return;

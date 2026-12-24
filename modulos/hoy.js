@@ -174,7 +174,7 @@ function hoyEnlazar(T) {
   document.querySelectorAll('[data-hyp]').forEach(b => b.onclick = async () => { const t = T.find(z => z.k === b.dataset.hyp); try { await navigator.clipboard.writeText(t.p); toast('Pedido copiado: pegalo en tu correo o nota y revisalo.'); } catch (e) { prompt('Copiá el pedido:', t.p); } });
 }
 // Las mismas tareas de Hoy, solo las de un módulo: van arriba del tablero de ese módulo, así los dos lugares dicen siempre lo mismo.
-// num: '1' = Residuos (el número del eje). ruta y pintar: para redibujar cuando llegan los datos que faltan.
+// num: '1' = Residuos (el número del eje), o una función que dice qué avisos van (la ficha de un hospital). ruta y pintar: para redibujar cuando llegan los datos que faltan.
 function hoyDelModulo(num, ruta, pintar, fresco) {
   const otra = () => { if (location.hash === ruta && $('ov').hidden) pintar(); };
   if (!TB) TB = LS.get('tab', null);
@@ -182,7 +182,7 @@ function hoyDelModulo(num, ruta, pintar, fresco) {
   tbDetras(otra);
   if ((!GESD || Date.now() - GES_T > 300000) && !(Date.now() - hoyDelModulo.ges < 60000)) { hoyDelModulo.ges = Date.now(); api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; GES_T = Date.now(); otra(); } }).catch(() => {}); }
   const listo = !!TB && !!RES && !!tcGesListo(); let T = [];
-  if (TB && RES) { const H = tcHallazgos({ TB: TB, cols: tcColumnas() }).H, del = x => x.eje === num || String(x.mod || '').split(' ')[0] === num;
+  if (TB && RES) { const H = tcHallazgos({ TB: TB, cols: tcColumnas() }).H, del = typeof num === 'function' ? num : x => x.eje === num || String(x.mod || '').split(' ')[0] === num;
     T = hoyTareas(H.concat(hoyExtras(H, listo)).filter(x => x.n && del(x))); }
   const html = '<section style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">' + (T.length ? 'Para hacer' : listo ? 'Nada pendiente' : 'Armando la lista…') + '</h2><div class="hyL">' + T.map(hoyTarea).join('') + '</div>' + (T.length && !listo ? '<span class="mu peq">Todavía faltan datos: la lista puede crecer.</span>' : '') + '</section>';
   return { html: html, tareas: T, enlazar: () => hoyEnlazar(T) };
