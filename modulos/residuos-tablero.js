@@ -72,7 +72,7 @@ function resGrillaHtml() {
   const viejo = i => i < M.length - 6 ? ' class="v"' : '', F = {}; (RESG && RESG.sitios || []).forEach(s => F[s.cod + '|' + s.sitio] = s.porMes);
   const cab = '<section class="card tabla" id="resGri"><div style="padding:14px 18px 8px"><h2>Retiros de cada lugar</h2><span class="mu peq">Manifiestos cargados por mes. <b>?</b> = no hay ninguno cargado ese mes.</span></div>';
   if (!E.length) return cab + '<p class="mu rgL" style="margin:0">Ningún manifiesto cargado en los últimos 12 meses.</p></section>';
-  const dias = d => d == null ? 's/d' : d === 0 ? 'hoy' : 'hace ' + d + ' día' + (d === 1 ? '' : 's');
+  const dias = d => d == null ? 's/d' : d === 0 ? 'hoy' : d + ' día' + (d === 1 ? '' : 's');
   const filas = E.map(e => {
     const uno = e.sitios.length === 1, quietos = e.sitios.filter(s => s.dias > 180), S = uno ? [] : e.sitios.filter(s => !(s.dias > 180)).sort((a, b) => (b.sitio === e.cod || / central$/i.test(b.sitio) ? 1 : 0) - (a.sitio === e.cod || / central$/i.test(a.sitio) ? 1 : 0) || a.sitio.localeCompare(b.sitio, 'es'));
     const celdas = (pm, nom) => { let empezo = false; return M.map((m, i) => { const v = pm[m] || 0; if (v) empezo = true;
@@ -81,7 +81,7 @@ function resGrillaHtml() {
       S.map(s => { const pm = F[e.cod + '|' + s.sitio]; return '<tr><td>' + esc(s.sitio === e.cod ? 'Hospital' : s.sitio) + '</td>' + (pm ? celdas(pm, s.sitio) : '<td colspan="' + M.length + '" class="mu peq">' + (resGrillaCargar.falla && !RESG ? 'No se pudo leer. Tocá «Actualizar».' : RESG ? 'Sin manifiestos en estos meses' : 'Leyendo…') + '</td>') + '<td class="peq">' + (s.atrasado ? '<b style="color:' + (s.dias > 30 ? 'var(--er)' : 'var(--wa)') + '">' + dias(s.dias) + '</b>' : dias(s.dias)) + '</td></tr>'; }).join('') +
       '<tr class="c"><td>Certificado</td>' + M.map((m, i) => { const c = e.certs[m], f = e.sinCert.find(x => x.mes === m); return '<td' + viejo(i) + '>' + (c ? '<span class="s" title="N.º ' + esc(c) + '">Sí</span>' : f ? '<span class="' + (f.nivel === 'er' ? 'f' : 'p') + '">' + (f.nivel === 'er' ? 'Falta' : 'Espera') + '</span>' : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
       (quietos.length ? '<tr class="c"><td colspan="' + (M.length + 2) + '" style="white-space:normal;text-align:left;padding-right:18px">Más de 6 meses sin retiro: ' + quietos.map(s => '<b>' + esc(s.sitio) + '</b> (' + fechaTxt(s.ultimo) + ')').join(', ') + '.</td></tr>' : ''); }).join('');
-  return cab + '<div style="overflow-x:auto"><table class="rgT"><thead><tr><th>Lugar</th>' + M.map((m, i) => '<th' + viejo(i) + '>' + RES_MES(m).split(' ')[0] + (i === 0 || /-01$/.test(m) ? '<br>' + m.slice(0, 4) : '') + '</th>').join('') + '<th>Último</th></tr></thead><tbody>' + filas + '</tbody></table></div></section>';
+  return cab + '<div style="overflow-x:auto"><table class="rgT"><thead><tr><th>Lugar</th>' + M.map((m, i) => '<th' + viejo(i) + '>' + RES_MES(m).split(' ')[0] + (i === 0 || /-01$/.test(m) ? '<br>' + m.slice(0, 4) : '') + '</th>').join('') + '<th>Sin retiro</th></tr></thead><tbody>' + filas + '</tbody></table></div></section>';
 }
 async function resTablero(fresco) {
   if (!(await resDatos(fresco))) return;
