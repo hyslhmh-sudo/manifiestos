@@ -66,8 +66,8 @@ function herLibros() {
 const herEsRed = x => LIB_EST.test(x.nombre || '') && !LIB_ACTIVOS.test(x.nombre || '');
 // Todas las pantallas del menú, con el nombre de su módulo, para encontrarlas con el buscador
 function herPantallas() {
-  const R = [], ya = new Set(), p = (h, n, m, i) => { if (typeof h !== 'string' || ya.has(h)) return; ya.add(h); R.push([n === m ? m : m + ' · ' + n, '', h, i, '']); };
-  NAVM.forEach(m => { if (m[0] === '#herr') return; p(m[0], m[2], m[2], m[1]); m[3].forEach(t => { p(t[0], t[1], m[2], m[1]); (t[2] || []).forEach(s => p(s[0], s[1], m[2], m[1])); }); (m[4] || []).forEach(b => p(b[0], b[1], m[2], m[1])); });
+  const R = [], ya = new Set(), p = (h, n, m, i, w) => { if (typeof h !== 'string' || ya.has(h)) return; ya.add(h); R.push([n === m ? m : m + ' · ' + n, '', h, i, w || '']); };
+  NAVM.forEach(m => { if (m[0] === '#herr') return; const w = HER_PAL[Object.keys(LIB_ICO).find(k => LIB_ICO[k] === m[1])]; p(m[0], m[2], m[2], m[1], w); m[3].forEach(t => { p(t[0], t[1], m[2], m[1], w); (t[2] || []).forEach(s => p(s[0], s[1], m[2], m[1], w)); }); (m[4] || []).forEach(b => p(b[0], b[1], m[2], m[1], w)); });
   return R;
 }
 (function () {
