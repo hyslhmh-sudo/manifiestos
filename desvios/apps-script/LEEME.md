@@ -20,3 +20,10 @@ Consulta: «Mi establecimiento» › 1 · Residuos › Desvíos del recorrido (S
 - Página de carga: https://hyslhmh-sudo.github.io/manifiestos/desvios/?e=HSST (QR: `&p=CÓDIGO`). Carga solo el referente (Guillermo Funez) y HyS. Sin correos ni reporte semanal.
 - «Mi establecimiento» (HSST) › 1 · Residuos › «Cargar un desvío» y «Mis desvíos».
 - Guía y QR: `impresion/guia_hsst.py` y `impresion/qr_hsst.py`.
+
+## 24/12/2026 · Aviso de cada desvío nuevo, solo a Higiene y Seguridad
+- Pedido de Belén: el aviso es únicamente para ella y, durante sus vacaciones, para quien la reemplaza.
+- CONFIG › AVISO_DESVIOS = Sí: cada desvío nuevo del HMH llega a CORREO_AVISO, con las fotos adjuntas (la carpeta de fotos es privada). Con «No» no se manda nada.
+- CONFIG › SUPLENTE_CORREO, SUPLENTE_DESDE y SUPLENTE_HASTA: entre esas fechas, las dos incluidas, el aviso va solo al suplente. Al día siguiente vuelve solo a CORREO_AVISO.
+- PAUSA_CORREOS sigue en true: frena los correos a los supervisores de Star Union (AVISO_SUPERVISORES quedó en «No»). El reporte semanal se maneja desde el Sistema HyS y también sigue en pausa.
+- Probar: planilla › menú «Desvíos HyS» › «Probar el aviso por correo».
