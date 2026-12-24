@@ -108,8 +108,23 @@ const HOY_G = {
   otro: { o: 23, t: L => hoyPl(L.length, 'tema', 'temas') + ' para ver', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   eq: { o: 24, dep: 'hys', t: L => 'Revisar ' + hoyPl(L.length, 'trabajo vencido', 'trabajos vencidos') + ' del equipo', d: L => hoyLista([].concat.apply([], L.map(x => String(x.s || '').split(/,\s*/)))) + '.' },
   reg: { o: 25, dep: 'hys', t: L => L.length > 1 ? 'Ver ' + L.length + ' avisos de ' + L[0].mod.replace(/^\d+ · /, '').toLowerCase() : tcCorto(L[0].que, 95), d: L => L.length > 1 ? hoyLista(L.map(x => hoyCod(x) + ': ' + tcCorto(x.que, 60)), 2) + '.' : hoyCod(L[0]) + ' · ' + L[0].mod.replace(/^\d+ · /, '') + '.' },
-  val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' }
+  val: { o: 26, dep: 'hys', t: L => 'Validar ' + hoyPl(L[0].k, 'alta o cambio', 'altas o cambios') + ' de la secretaría', d: () => 'Capacitaciones y personas.' },
+  cop: { o: 27, dep: 'hys', t: () => 'Revisar la copia semanal de las planillas', d: L => L[0].s }
 };
+// Copia semanal de las planillas (Respaldo.gs, 24/12/2026): se lee BASE COMÚN › RESPALDOS y solo avisa si la última falló o se atrasó
+const HOY_BC = '1rjKzrfo3KGTyKgyaCEKV0B15ZSi8b1j0zIAY8wAgYwQ';
+function hoyCopiaAviso(filas, hoy) {   // filas: [fecha aaaa-mm-dd, estado, …]; devuelve qué pasó, o '' si está todo bien
+  const F = (filas || []).map(f => ({ f: String(f[0] || '').trim(), e: String(f[1] || '').trim(), mal: String(f[4] || '').trim() })).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.f)).sort((a, b) => a.f < b.f ? 1 : -1);
+  if (!F.length) return '';
+  const dias = f => Math.round((Date.parse(hoy) - Date.parse(f)) / 864e5), u = F[0], b = F.find(x => x.e === 'Completa');
+  if (u.e === 'Incompleta') return 'La del ' + fechaTxt(u.f) + ' quedó incompleta. Faltó: ' + tcCorto(u.mal || 's/d', 120) + '.';
+  if (u.e === 'En curso' && dias(u.f) >= 1) return 'La del ' + fechaTxt(u.f) + ' no terminó.';
+  return dias(u.f) > 8 ? 'La última copia completa es del ' + (b ? fechaTxt(b.f) : 's/d') + '.' : '';
+}
+function hoyCopiaPedir() {
+  if (HOY.copT && Date.now() - HOY.copT < 600000) return; HOY.copT = Date.now();
+  api('p_dat_hoja', { id: HOY_BC, hoja: 'RESPALDOS', enc: 5, orden: 'nuevas' }, 60000).then(r => { if (r && r.ok) { HOY.cop = r.filas.map(f => f.v); if (/^#?(inicio)?$/.test(location.hash) && $('ov').hidden) inicio(); } }).catch(() => {});
+}
 const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la institución';
 // Una acción del plan que trata lo mismo que otro grupo se suma a esa tarea, si es del mismo módulo y del mismo hospital. Ante la duda queda como tarea aparte.
 const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
@@ -144,11 +159,12 @@ function hoyExtras(H, listo) {
   const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
   if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
   if (listo && tcGesListo()) E.push.apply(E, hoyReglas(H));   // con todos los módulos leídos: si no, parecería que falta la tarea
+  const cop = hoyCopiaAviso(HOY.cop, hoy); if (cop) x('cop', cop, 'https://docs.google.com/spreadsheets/d/' + HOY_BC + '/edit', { s: cop });
   if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
   return E;
 }
 function hoyPintar(ctx) {
-  tcEstilos(); tcPedirExtras();
+  tcEstilos(); tcPedirExtras(); hoyCopiaPedir();
   const { TB } = ctx, cols = tcColumnas(), X = tcHallazgos({ TB: TB, cols: cols });
   tcGuardarDia(TB, X.H.filter(x => x.n));
   const falta = TB.vacio ? ['el tablero'] : TC_EJES.filter(e => !tcEjeListo(e[0])).map(e => e[1]).concat(REST ? [] : ['Residuos']), tarde = Date.now() - HOY.t0 > 120000;
