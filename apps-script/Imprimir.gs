@@ -115,7 +115,7 @@ function impOpcTema_(k, cod, acc) {
   const hys = !!(acc && acc.maestra);
   if (k === 'res_aud') {
     const L = audLugares_(cod), campo = L.filter(l => l !== 'Establecimiento');
-    const tipos = hys ? [impOp_('Interna', 'Auditoría interna (la del referente, lista corta)'), impOp_('De campo', 'Auditoría de campo (Higiene y Seguridad)'), impOp_('Documental', 'Auditoría documental (Higiene y Seguridad)')] : [impOp_('Interna', 'Auditoría interna (lista corta)')];
+    const tipos = hys ? [impOp_('Interna', 'Auditoría interna (la de todos los meses, lista corta)'), impOp_('De campo', 'Auditoría de campo (Higiene y Seguridad)'), impOp_('Documental', 'Auditoría documental (Higiene y Seguridad)')] : [impOp_('Interna', 'Auditoría interna (lista corta)')];
     const shA = pDG_().getSheetByName('AUDITORIAS'), hechas = (shA ? audLeer_(shA, AUD_H) : []).filter(a => a.ESTABLECIMIENTO === cod).map(a => ({ id: a.ID_AUD, t: 'Auditoría ' + (a.TIPO || '').replace(/^\w/, c => c.toLowerCase()) + (a.LUGARES ? ' · ' + a.LUGARES.split(' | ').join(', ') : ''), fecha: a.FECHA || a.CREADA, estado: a.ESTADO || 's/d', pct: a.CUMPLIMIENTO || '' }));
     return { campos: [{ k: 'tipo', t: 'Tipo de auditoría', ops: tipos }, { k: 'lugar', t: 'Lugar', ops: [impOp_('*', 'Todos los lugares (una sección por lugar)')].concat(campo.map(l => impOp_(l))) }],
       nota: 'La documental es una sola, del establecimiento: no depende del lugar.', hechas: hechas };
@@ -297,18 +297,18 @@ function impAudBlanco_(cod, b, hys) {
     instrucciones: '<b>Cómo completarla:</b> en cada punto marcá una sola casilla (C conforme · NC no conforme · Obs observación · NA no aplica). Cada «No conforme» necesita una nota en Observaciones (o una foto cuando lo cargues). Después, cargá las respuestas en el sistema' + (simple ? ' («Mi establecimiento» › Auditoría interna)' : '') + ' y adjuntá la foto de esta hoja firmada.',
     datos: [['Fecha', ''], ['Auditor', ''], ['Auditados (nombre y función)', ''], ['Lugares', lugares.join(', ')]],
     cuerpo: impAudPuntos_(pts, simple, false) + impH2_('Observaciones generales') + impLinea_('', 4),
-    firmas: [{ t: simple ? 'Referente que audita' : 'Auditor (Higiene y Seguridad)' }, { t: 'Auditado (responsable del lugar)' }], firmasN: 2, codigo: 'En blanco · ' + tipo });
+    firmas: [{ t: simple ? 'Quien audita' : 'Auditor (Higiene y Seguridad)' }, { t: 'Auditado (responsable del lugar)' }], firmasN: 2, codigo: 'En blanco · ' + tipo });
 }
 function impAudHecha_(cod, id, F) {
   const r = audAbrir_({ id: id }); if (!r.ok) return r; const A = r.auditoria; if (A.ESTABLECIMIENTO !== cod) return { ok: false, mensaje: 'Esa auditoría no es de este establecimiento.' };
-  const simple = A.ORIGEN === 'Referente', H = audLeer_(audHojaH_(), AUD_HA_H).filter(h => h.ID_AUD === id);
+  const simple = audInt_(A), H = audLeer_(audHojaH_(), AUD_HA_H).filter(h => h.ID_AUD === id);
   const res = '<div class="res"><div>Cumplimiento<b>' + impE_(A.CUMPLIMIENTO || 's/d') + '</b></div><div>No conformidades mayores<b>' + impE_(A.NC_MAYOR || 0) + '</b></div><div>No conformidades menores<b>' + impE_(A.NC_MENOR || 0) + '</b></div><div>Observaciones<b>' + impE_(A.OBSERVACIONES_N || 0) + '</b></div><div>Críticos que se cumplen<b>' + impE_(A.CRITICOS_OK || 's/d') + '</b></div><div>Resultado<b>' + impE_(A.RESULTADO || 'Sin cerrar') + '</b></div></div>';
   const hal = H.length ? impH2_('Hallazgos') + impTabla_([['Hallazgo', '12%'], ['Clasificación', '14%'], ['Descripción', '34%'], ['Acción', '24%'], ['Plazo y estado', '16%']],
     H.map(h => '<tr><td>' + impE_(h.ID_HALLAZGO.replace(id + '-', '')) + '<div class="cod">' + impE_(h.CODIGO) + '</div></td><td>' + impE_(h.CLASIFICACION) + '</td><td>' + impE_(h.DESCRIPCION) + (h.LUGAR ? '<div class="ayuda">' + impE_(h.LUGAR) + '</div>' : '') + '</td><td>' + impE_(h.ACCION || '—') + (h.RESPONSABLE ? '<div class="ayuda">Responsable: ' + impE_(h.RESPONSABLE) + '</div>' : '') + '</td><td>' + impE_(h.PLAZO || '—') + '<div class="ayuda">' + impE_(h.ESTADO) + '</div></td></tr>')) : '';
   return impDoc_({ cod: cod, tema: 'res_aud', completada: true, codigo: id, titulo: 'Auditoría ' + String(A.TIPO || '').replace(/^\w/, c => c.toLowerCase()) + ' de gestión de residuos', subtitulo: impFTxt_(A.FECHA),
     datos: [['Fecha', impFTxt_(A.FECHA)], ['Tipo y modalidad', [A.TIPO, A.MODALIDAD].filter(Boolean).join(' · ')], ['Auditor', A.AUDITOR || 's/d'], ['Auditados', A.AUDITADOS || 's/d'], ['Lugares', (A.LUGARES || '').split(' | ').join(', ')], ['Categoría', A.CATEGORIA || 's/d'], ['Estado', A.ESTADO], impFirmadaTxt_(F)],
     resumen: res, cuerpo: impAudPuntos_(r.puntos, simple, true) + hal + (A.OBSERVACIONES ? impH2_('Observaciones generales') + '<p>' + impE_(A.OBSERVACIONES) + '</p>' : ''),
-    firmas: [{ t: simple ? 'Referente que auditó' : 'Auditor', nombre: A.AUDITOR, fecha: A.FECHA }, { t: 'Auditado', nombre: A.AUDITADOS }], firmasN: 2 });
+    firmas: [{ t: simple ? 'Quien auditó' : 'Auditor', nombre: A.AUDITOR, fecha: A.FECHA }, { t: 'Auditado', nombre: A.AUDITADOS }], firmasN: 2 });
 }
 
 // ------------------------------------------------------------------ Diagnósticos (residuos, agua, plagas) y relevamiento de cocina
