@@ -20,7 +20,7 @@ function flPedir(cod) {
 function flFilas(cod) {
   const F = [], ce = encodeURIComponent(cod), add = (g, n, e, d, h) => F.push({ g: g, n: n, e: e, d: d, h: h });
   const de = l => (l || []).filter(x => x.cod === cod), lug = l => hoyLista(l.map(x => String(x.sitio || x.lugar || '').split(' · ').pop()).filter(x => x && x !== cod), 5);
-  const listo = !!TB && !TB.vacio, ley = 'Leyendo…', sin = 'Sin cargar en el portal';
+  const listo = !!TB && !TB.vacio, ley = 'Leyendo…', sin = '';
   // Agua, plagas y cocina
   if (listo) {
     const P = de(TB.puntos), na = P.filter(p => p.estado === 'noapta'), ve = P.filter(p => p.estado === 'vencida'), sa = P.filter(p => p.estado === 'sin'), pv = P.filter(p => p.estado === 'porvencer');
