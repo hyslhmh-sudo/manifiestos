@@ -52,7 +52,7 @@ function accesosLeer_() {
       const ests = /toda|todos/i.test(o.ESTABLECIMIENTOS) ? ['*'] : o.ESTABLECIMIENTOS.split(/[,;·]+/).map(accTxt_).filter(Boolean);   // separados por coma (lista desplegable con varias selecciones); hay códigos con espacios: «Gan Gan»
       const mods = /(^|[,;·])\s*todos\s*($|[,;·])/i.test(o.MODULOS) ? ACC_MODULOS.slice() : accModulosDe_(o.MODULOS);
       // Columna opcional INCENDIO (26/11/2026, pedido de Belén): qué puede hacer en «7 · Incendio» (accIncPermisos_)
-      return { fila: o.fila, dni: accDni_(o.DNI), nombre: o.APELLIDO_Y_NOMBRE, rol: o.ROL, ests: ests, modulos: mods, clave: o.CLAVE, activo: /^activ/i.test(o.ESTADO), incTxt: o.INCENDIO || '', corrigeTodo: /^todo/i.test(String(o.CORRIGE || '').trim()) };   // CORRIGE «Todo» (30/11/2026): corrige lo que cargó cualquiera en sus establecimientos
+      return { fila: o.fila, dni: accDni_(o.DNI), nombre: o.APELLIDO_Y_NOMBRE, correo: String(o.CORREO || '').toLowerCase(), rol: o.ROL, ests: ests, modulos: mods, clave: o.CLAVE, activo: /^activ/i.test(o.ESTADO), incTxt: o.INCENDIO || '', corrigeTodo: /^todo/i.test(String(o.CORRIGE || '').trim()) };   // CORRIGE «Todo» (30/11/2026): corrige lo que cargó cualquiera en sus establecimientos
     });
   cjPut_('accesos', L, 300);
   return L;
