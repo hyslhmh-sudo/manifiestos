@@ -6516,7 +6516,7 @@ async function radEntrega(arg, op) {
     $('reG').onclick = async () => { const b = $('reG'); b.disabled = true; b.textContent = 'Guardando…';
       try { const r = await api('p_rad_ent_guardar', { periodo: RENT.periodo, cambios: Object.values(C) }, 120000); if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.'); listo(r, 'Guardado.'); }
       catch (e) { b.disabled = false; b.textContent = 'Guardar las marcas'; toast(e.message || 'No se pudo guardar.'); } };
-    $('reE').onclick = () => modal('Envío a MKS · ' + serv, [['fecha', 'Fecha del envío', 'date'], ['guia', 'Número de guía o de seguimiento']], { fecha: new Date().toISOString().slice(0, 10) }, async o => {
+    $('reE').onclick = () => modal('Envío a MKS · ' + serv, [['fecha', 'Fecha del envío', 'date'], ['guia', 'Número de guía o de seguimiento']], { fecha: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }, async o => {
       const r = await api('p_rad_ent_envio', { periodo: RENT.periodo, servicio: serv, fecha: o.fecha, guia: o.guia }, 120000); if (!r.ok) return r.mensaje || 'No se pudo guardar.'; listo(r, 'Envío registrado.'); return ''; });
     document.querySelectorAll('[data-renov]').forEach(b => b.onclick = () => { const p = L.find(x => x.id === b.dataset.renov);
       modal('Novedad · ' + p.nombre, [['novedad', '¿Qué pasó?', RENT.novedades], ['detalle', 'Detalle', null, 1]], { novedad: p.nov, detalle: p.novDet }, async o => {

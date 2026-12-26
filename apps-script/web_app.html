@@ -3367,7 +3367,7 @@ async function entEnvG() {
 }
 Object.assign(ACT, { entIni: () => entIni('', true), entAct: () => entIni(ENTD && ENTD.periodo, true), entVolver: () => entIni(), entServ: b => { ENTS = b.dataset.arg; entLista(true); }, entGuardar: () => entGuardar(), entCanc: () => entLista(true),
   entNov: b => { const p = ENTD.personas.find(x => x.id === b.dataset.arg); F = { _f: 'entn', id: p.id, nombre: p.nombre, NOVEDAD: p.nov, DETALLE: p.novDet }; MIV = { f: formEntNov }; formEntNov(); window.scrollTo(0, 0); }, entNovG: () => entNovG(),
-  entEnv: () => { F = { _f: 'ente', FECHA: new Date().toISOString().slice(0, 10) }; MIV = { f: formEntEnv }; formEntEnv(); window.scrollTo(0, 0); }, entEnvG: () => entEnvG() });
+  entEnv: () => { F = { _f: 'ente', FECHA: hoyISO() }; MIV = { f: formEntEnv }; formEntEnv(); window.scrollTo(0, 0); }, entEnvG: () => entEnvG() });
 
 // ------------------------------------------------------------------ Ayuda general con buscador (botón «Ayuda» de arriba)
 const AYG = [
