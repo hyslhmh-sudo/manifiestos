@@ -22,7 +22,7 @@ let bIguales = [];      // trabajos o casos sin terminar en el lugar elegido
 
 function bNuevo() {
   return { id: null, lugar: null, tipo: null, grupo: "CAP", parte: null, servicio: "", id_plaga: null, plaga: null, icono: "", mismo: null, iguales: [], hice: [], bolsas: 0,
-    id_producto: null, producto: null, epp: null, quedo: null, falta: [], con: null, otraHora: false, h: ["", "", "", ""], accidente: false, obs: "" };
+    id_producto: null, producto: null, epp: null, quedo: null, falta: [], con: null, otraHora: false, h: ["", "", "", ""], ayer: false, accidente: false, obs: "" };
 }
 const bPlagas = () => currentModule === "mipyv";
 const bConProducto = () => bo.hice.includes(B_PRODUCTO), bNoEntre = () => bo.hice.includes(B_NOENTRE);
@@ -40,7 +40,7 @@ function bPasos() {
   return P;
 }
 function bEmpezar() {
-  bo = bNuevo(); fotosDataUrls = [];
+  bo = bNuevo(); fotosDataUrls = []; hrEditando.clear();
   const yo = typeof accesoOperarioId === "function" ? OPERARIOS.find((o) => o.id === accesoOperarioId()) : null;
   if (yo) currentOperario = yo;   // entró con su contraseña: no hace falta preguntarle quién es
   stepList = yo ? [] : ["quien"]; stepList = bPasos();
@@ -95,7 +95,7 @@ const bOp = (dib, txt, on, dato, clase) => `<button type="button" class="b-op ${
 const bGrilla = (L, on, dato, clase) => `<div class="b-gr">${L.map((o, i) => bOp(o[0], o[1], on(o[1]), `data-${dato}="${i}"`, clase)).join("")}</div>`;
 const bCompanero = () => { const o = OPERARIOS.find((x) => currentOperario && x.id !== currentOperario.id); return o ? o.nombre : "el otro operario"; };
 const bPreg = { "b-lugar": "¿Dónde estás?", "b-parte": "¿En qué parte?", "b-plaga": "¿Qué viste?", "b-hice": "¿Qué hiciste?", "b-producto": "¿Qué producto pusiste?", "b-epp": "¿Usaste el EPP que corresponde?",
-  "b-quedo": "¿Terminaste?", "b-fotos": "Sacá fotos", "b-hora": "¿A qué hora?", "b-fin": "¿Pasó algo más?" };
+  "b-quedo": "¿Terminaste?", "b-fotos": "Sacá fotos", "b-hora": "¿Cuándo trabajaste?", "b-fin": "¿Pasó algo más?" };
 const bPregunta = (p) => p !== "b-mismo" ? bPreg[p] : bPlagas() ? `Acá ya hay un caso de ${bo.plaga} sin terminar. ¿Es el mismo?` : "Acá ya hay una limpieza sin terminar. ¿Es la misma?";
 const bLugares = () => bPlagas() ? ESTABLECIMIENTOS.filter((e) => e.tipo === bo.grupo) : CAPS_SANEAMIENTO;
 function bProductos() {   // primero los que van para esa plaga; no se listan «sin aplicación» ni «control físico»
@@ -140,27 +140,27 @@ function bPintar(arriba) {
     h += `<div class="b-fotos">${fotosDataUrls.map((u, i) => `<div class="b-foto"><img src="${u}" alt="Foto ${i + 1}"><button type="button" data-sacar="${i}" aria-label="Borrar la foto ${i + 1}">✕</button></div>`).join("")}
       ${fotosDataUrls.length < 5 ? '<button type="button" class="b-foto mas" data-foto="1" aria-label="Agregar una foto">📷</button>' : ""}</div><div class="b-sub">${fotosDataUrls.length} de 5 fotos</div>`;
   } else if (p === "b-hora") {
-    const par = (i, a, b) => `<div class="b-horas"><label class="b-lab">${a}<input type="time" data-hora="${i}" value="${bo.h[i]}"></label><label class="b-lab">${b}<input type="time" data-hora="${i + 1}" value="${bo.h[i + 1]}"></label></div><p class="b-mal" data-mal="${i}"></p>`;
-    h += par(0, "Empecé", "Terminé") + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
-    if (bo.con) h += `<div class="b-sub">¿Tu compañero hizo la misma hora?</div>` + bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => (t === "No") === bo.otraHora, "igual") + (bo.otraHora ? `<div style="height:14px"></div>` + par(2, "Empezó", "Terminó") : "");
+    const par = (i, quien) => hrHtml("b" + i, [`data-hora="${i}"`, `data-hora="${i + 1}"`], bo.h[i], bo.h[i + 1], quien, bo.ayer ? hrAyer() : jorHoyISO());   // horas.js
+    h += `<div class="b-tres b-dos">${["Hoy", "Ayer"].map((t, i) => `<button type="button" data-ayer="${i}" aria-pressed="${bo.ayer === !!i}">${t}</button>`).join("")}</div>` + par(0, currentOperario ? currentOperario.nombre : "") + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
+    if (bo.con) h += `<div class="b-sub">¿Tu compañero hizo la misma hora?</div>` + bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => (t === "No") === bo.otraHora, "igual") + (bo.otraHora ? `<div style="height:14px"></div>` + par(2, bCompanero()) : "");
   } else if (p === "b-fin") {
     h += `<div class="b-gr">${bOp("⚠️", "Me lastimé o casi me lastimo", bo.accidente, 'data-accidente="1"', "lar")}</div>
       <label class="b-lab" style="margin-top:18px">${bo.accidente ? "¿Qué te pasó?" : "Observaciones"}<textarea rows="4" data-campo="obs" placeholder="Si querés, contá algo más">${escX(bo.obs)}</textarea></label>
-      <div class="b-queda"><b>Se va a mandar esto:</b><p>${escX([bo.lugar, bSector()].filter(Boolean).join(" · "))}</p><p>${escX(bFrase())}</p><p>${escX(bCierre())}</p><p>${bo.h[0]} a ${bo.h[1]} · ${fotosDataUrls.length} ${fotosDataUrls.length === 1 ? "foto" : "fotos"}</p></div>`;
+      <div class="b-queda"><b>Se va a mandar esto:</b><p>${escX([bo.lugar, bSector()].filter(Boolean).join(" · "))}</p><p>${escX(bFrase())}</p><p>${escX(bCierre())}</p><p>${bo.ayer ? "Ayer, " : ""}${bo.h[0]} a ${bo.h[1]} · ${fotosDataUrls.length} ${fotosDataUrls.length === 1 ? "foto" : "fotos"}</p></div>`;
   }
   el.innerHTML = h; bControles(p);
   if (arriba) { screensEl.scrollTop = 0; try { speechSynthesis.cancel(); } catch (e) { /* sin voz */ } }
 }
-// Deja el botón «Siguiente» como corresponde y avisa si la hora está al revés
+// Deja el botón «Siguiente» como corresponde
 function bControles(p) {
   nextBtn.disabled = !bListo(p);
-  document.querySelectorAll("#bPantalla [data-mal]").forEach((x) => { const i = +x.dataset.mal; x.textContent = bo.h[i] && bo.h[i + 1] && !bHoraOk(i) ? "La hora de terminar tiene que ser después de la de empezar." : ""; });
 }
 
 // ---------- Toques ----------
 const bPone = (L, v) => { const i = L.indexOf(v); if (i < 0) L.push(v); else L.splice(i, 1); };
 document.getElementById("bPantalla").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || !bo) return;
+  if (b.closest(".hr")) return;   // horario: lo atiende horas.js
   const D = b.dataset, p = stepList[stepIndex]; let sigue = false;
   if (D.oir) { bEscuchar(p); return; }
   if (D.grupo) bo.grupo = B_GRUPOS[D.grupo][0];
@@ -181,10 +181,12 @@ document.getElementById("bPantalla").addEventListener("click", (e) => {
   if (D.foto) { elegirOrigenFoto(document.getElementById("bFotoInput"), true, bAgregarFotos); return; }
   if (D.sacar) fotosDataUrls.splice(+D.sacar, 1);
   if (D.con) { bo.con = D.con === "1"; if (!bo.con) bo.otraHora = false; }
-  if (D.igual) bo.otraHora = D.igual === "1";
+  if (D.ayer && bo.ayer !== (D.ayer === "1")) { bo.ayer = D.ayer === "1"; bo.h = ["", "", "", ""]; hrEditando.clear(); }
+  if (D.igual) { bo.otraHora = D.igual === "1"; if (bo.otraHora && !bo.h[2]) { bo.h[2] = bo.h[0]; bo.h[3] = bo.h[1]; hrEditando.add("b2"); } }
   if (D.accidente) bo.accidente = !bo.accidente;
   bPintar();
   if (D.prod) screensEl.scrollTop = 0;   // que vean la dosis y los cuidados
+  if (D.igual && bo.otraHora) { hrRefrescar(); document.querySelectorAll("#bPantalla .hr")[1].scrollIntoView({ block: "start" }); }
   if (D.quedo && !sigue) document.getElementById("bPorQue").scrollIntoView({ block: "start" });
   if (sigue) setTimeout(() => { if (stepList[stepIndex] === p) goNext(); }, 220);
 });
@@ -199,7 +201,7 @@ document.getElementById("bFotoInput").addEventListener("change", (e) => { const 
 // Lee la pregunta y los botones, para quien le cuesta leer
 function bEscuchar(p) {
   try {
-    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda").forEach((x) => t.push(x.innerText));
+    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-cartel").forEach((x) => t.push(x.innerText));
     const u = new SpeechSynthesisUtterance(t.join(". ")); u.lang = "es-AR"; u.rate = .9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { alert("Este celular no puede leer en voz alta."); }
@@ -216,7 +218,7 @@ function bCierre() { return bNoEntre() ? "" : bo.quedo === B_TERMINE ? "Terminad
 
 async function bEnviar() {
   if (nextBtn.dataset.mandando) return;
-  const ahora = new Date().toISOString(), n = Date.now(), acomp = bo.con ? bCompanero() : null, H = bo.h, obs = bo.obs.trim();
+  const ahora = (bo.ayer ? new Date(hrAyer() + "T" + bo.h[1] + ":00") : new Date()).toISOString(), n = Date.now(), acomp = bo.con ? bCompanero() : null, H = bo.h, obs = bo.obs.trim();
   const accidente = bo.accidente ? "⚠️ Se lastimó o casi se lastima" : "", mismo = bo.iguales.find((x) => x.clave === bo.mismo);
   const comun = { fecha: ahora, id_operario: currentOperario.id, operario: currentOperario.nombre, operario_acompanante: acomp, id_establecimiento: bo.id, establecimiento: bo.lugar,
     epp_utilizado: bo.epp ? "EPP correspondiente: " + bo.epp : "", hora_inicio: H[0], hora_fin: H[1],
@@ -287,7 +289,7 @@ document.head.appendChild(Object.assign(document.createElement("style"), { textC
 .b-cuenta{display:flex;align-items:center;gap:12px;font-size:1.7rem;font-weight:800}.b-cuenta span{min-width:44px;text-align:center}.b-cuenta button{width:64px;height:60px;border-radius:16px;border:0;background:var(--mod-claro);font-size:1.7rem;font-weight:800}.b-cuenta button:last-child{font-size:1.2rem}
 .b-cuid{background:#ffefb8;color:#241c00;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:1.05rem;line-height:1.35}.b-cuid p{margin:0 0 8px}.b-cuid ul{margin:0;padding-left:20px}.b-cuid li{margin-bottom:6px}.b-dosis{font-size:1.2rem}
 .b-lab{display:block;font-weight:800;font-size:1.15rem;margin-bottom:14px}.b-lab input,.b-lab textarea,.b-lab select{display:block;width:100%;margin-top:6px;font-size:1.25rem;padding:13px;border:3px solid #c9d7db;border-radius:16px;background:#fff}
-.b-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.b-mal{color:#B4261E;font-weight:700;margin:0}
+.b-dos{grid-template-columns:repeat(2,minmax(0,1fr))}
 .b-fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.b-foto{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.b-foto img{width:100%;height:100%;object-fit:cover}
 .b-foto>button{position:absolute;top:6px;right:6px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:1.3rem;font-weight:800}.b-foto.mas{border:3px dashed #7d9aa3;background:var(--mod-claro);font-size:3.2rem}
 .b-queda{background:var(--mod-claro);border-radius:16px;padding:14px 16px;margin-top:8px;font-size:1.05rem;line-height:1.35}.b-queda p{margin:6px 0 0}` }));

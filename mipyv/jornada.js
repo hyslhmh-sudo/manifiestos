@@ -35,7 +35,7 @@ function jorRevisar() {
   if (document.getElementById("jorOverlay")) return;
   if (typeof currentModule !== "undefined" && currentModule) return;   // no interrumpe una carga en curso: aparece al volver al inicio
   const yo = jorYo(); jorPintarHome(); if (!yo) return;
-  const p = jorPendientesDe(yo)[0]; if (!p) return;
+  const p = jorPendientesDe(yo)[0]; if (!p) { if (typeof hrPreguntarDia === "function") hrPreguntarDia(yo); return; }   // horas.js: días de semana sin ninguna carga
   const con = (p.con || []).filter(o => !jorEsHecha(p.fecha, o));
   jorAbrir({ fecha: p.fecha, persona: yo, lugares: p.lugares || [], con: con, obligatorio: true, faltan: jorPendientesDe(yo).length });
 }

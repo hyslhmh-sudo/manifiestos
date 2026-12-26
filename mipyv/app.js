@@ -228,6 +228,9 @@ function pideHorarioAcompanante() {
 }
 
 function actualizarPantallaHorario() {
+  const caja = document.getElementById("hrHys");   // los mismos dos campos de siempre, adentro de horas.js
+  caja.innerHTML = hrHtml("hys", ["", ""], "", "", currentOperario ? currentOperario.nombre : "");
+  const I = hrCampos(caja); [horaInicioEl, horaFinEl].forEach((el, i) => I[i].replaceWith(el));
   const hayAcompanante = pideHorarioAcompanante();
   horarioAcompananteWrap.style.display = hayAcompanante ? "block" : "none";
   if (hayAcompanante) {
@@ -238,9 +241,9 @@ function actualizarPantallaHorario() {
 
 // 27/11/2026 (Belén): cada tarea pide entrada y salida. Para tanques y relevamiento de edificios (un solo horario; si trabajaron
 // juntos, vale para los dos). Los campos usan data-dato="hora_inicio" / "hora_fin".
-function horarioTareaHtml(ini, fin) {
+function horarioTareaHtml(ini, fin, fecha) {   // 26/12/2026: horas.js propone el horario y se confirma con un toque
   return `<div class="ext-preg" style="margin-top:16px">🕐 Horario de esta tarea</div><div class="step-sub">A qué hora empezaste y terminaste${operarioAcompanante ? " (vale para los dos)" : ""}. Suma en «Mis horas».</div>
-    <div style="display:flex;gap:8px;align-items:center"><input class="ext-inp" type="time" data-dato="hora_inicio" value="${ini || ""}" style="flex:1" aria-label="Hora de inicio"><span>a</span><input class="ext-inp" type="time" data-dato="hora_fin" value="${fin || ""}" style="flex:1" aria-label="Hora de finalización"></div>`;
+    ${hrHtml("tarea", ['data-dato="hora_inicio"', 'data-dato="hora_fin"'], ini, fin, currentOperario ? currentOperario.nombre : "", fecha)}`;
 }
 function horarioTareaFalta(ini, fin) {
   if (!ini || !fin) return "horario (entrada y salida)";

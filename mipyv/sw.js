@@ -22,6 +22,7 @@ const FILES_TO_CACHE = [
   "./jsqr.js",
   "./escanear.js",
   "./jornada.js",
+  "./horas.js",
   "./acceso.js",
   "./F-AGU-01-T.pdf",
   "./data.js",

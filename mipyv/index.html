@@ -423,10 +423,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
     <section class="screen" data-step="horario">
       <div class="step-title">Horario de esta tarea</div>
       <div class="step-sub">A qué hora empezaste y terminaste esta tarea. Se suma solo en «⏱️ Mis horas» y en el control de horas de HyS.</div>
-      <div class="lbl" style="margin-bottom:6px;">Tu hora de inicio</div>
-      <input type="time" id="horaInicio" style="width:100%; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1.1rem; margin-bottom:16px;">
-      <div class="lbl" style="margin-bottom:6px;">Tu hora de finalización</div>
-      <input type="time" id="horaFin" style="width:100%; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1.1rem;">
+      <div id="hrHys"><input type="time" id="horaInicio" aria-label="Empecé"><input type="time" id="horaFin" aria-label="Terminé"></div>
       <div id="horarioAcompananteWrap" style="display:none; margin-top:20px;">
         <div class="lbl" style="margin-bottom:6px;" id="horaInicioAcompLabel">Hora de inicio del otro operario</div>
         <input type="time" id="horaInicioAcomp" style="width:100%; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1.1rem; margin-bottom:16px;">
@@ -564,5 +561,6 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 <script src="jsqr.js"></script>
 <script src="escanear.js"></script>
 <script src="jornada.js"></script>
+<script src="horas.js"></script>
 </body>
 </html>
