@@ -86,6 +86,8 @@ btMostrarAviso();
 
 // ---------- Envío: las fotos, de a una ----------
 let fotosSueltas = true;   // false si el servidor todavía no las recibe de a una
+// Lo que ve el operario después de «Enviar» (el botón de arriba queda cortado en un celular chico)
+function fotosEstado(t) { ["sentSub", "sSentSub", "hSentSub"].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = t; }); }
 // Lugares del registro donde hay una foto sin mandar: [objeto o lista, clave]
 function fotosDe(x, out) {
   out = out || [];
@@ -99,6 +101,7 @@ async function fotosMandar(item) {
   for (let i = 0; i < F.length; i++) {
     const [o, k] = F[i];
     btn.textContent = "📷 " + (i + 1) + " de " + F.length;
+    fotosEstado("📷 Mandando foto " + (i + 1) + " de " + F.length + ". No cierres la app.");
     if (!item.fotoSerie) item.fotoSerie = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     item.fotoN = item.fotoN || 0;
     const r = await enviarRegistro({ tipo: "foto", data: { id_foto: item.fotoSerie + "-" + item.fotoN, foto: o[k] } });

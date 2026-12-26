@@ -2254,6 +2254,7 @@ async function trySync(manual) {
   sincronizando = false;
   const quedan = await colaContar();
   if (enviados > 0) actualizarCatalogosDesdePlanilla(); // refrescar listas abiertas
+  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");   // fotos.js
   if (quedan === 0) showSyncFeedback(`Listo — se enviaron ${enviados} registro(s)`);
   else if (sinRed) showSyncFeedback(`Sin señal — quedan ${quedan} pendientes, se reintenta solo`);
   else if (ocupado) { showSyncFeedback(`Servidor ocupado — quedan ${quedan}, se mandan solos en un minuto`); setTimeout(() => trySync(), 60000); }
