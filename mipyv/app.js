@@ -230,7 +230,7 @@ function pideHorarioAcompanante() {
 
 function actualizarPantallaHorario() {
   const caja = document.getElementById("hrHys");   // los mismos dos campos de siempre, adentro de horas.js
-  caja.innerHTML = hrHtml("hys", ["", ""], "", "");
+  caja.innerHTML = hrHtml("hys", ["", ""], horaInicioEl.value, horaFinEl.value);
   const I = hrCampos(caja); [horaInicioEl, horaFinEl].forEach((el, i) => { el.hidden = true; I[i].replaceWith(el); });
   const hayAcompanante = pideHorarioAcompanante();
   horarioAcompananteWrap.style.display = hayAcompanante ? "block" : "none";

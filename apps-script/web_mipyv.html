@@ -1396,7 +1396,7 @@ function pideHorarioAcompanante() {
 
 function actualizarPantallaHorario() {
   const caja = document.getElementById("hrHys");   // los mismos dos campos de siempre, adentro de horas.js
-  caja.innerHTML = hrHtml("hys", ["", ""], "", "");
+  caja.innerHTML = hrHtml("hys", ["", ""], horaInicioEl.value, horaFinEl.value);
   const I = hrCampos(caja); [horaInicioEl, horaFinEl].forEach((el, i) => { el.hidden = true; I[i].replaceWith(el); });
   const hayAcompanante = pideHorarioAcompanante();
   horarioAcompananteWrap.style.display = hayAcompanante ? "block" : "none";
@@ -4886,7 +4886,7 @@ const hrArmar = (h, m) => /^\d{1,2}$/.test(h) && /^\d\d$/.test(m) && +h < 24 && 
 function hrHtml(clave, attr, ini, fin, de) {
   const E = hrEstado[clave] || [], v = [ini, fin].flatMap((x, i) => hrArmar(E[2 * i] || "", E[2 * i + 1] || "") === (x || "") && E.length ? [E[2 * i], E[2 * i + 1]] : x ? x.split(":") : ["", ""]);
   hrEstado[clave] = v; setTimeout(hrRefrescar, 0);
-  const cas = (i) => `<label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-hr="${i}" value="${escX(v[i] || "")}" aria-label="${["Hora", "Minutos"][i % 2]} en que ${i < 2 ? "empezó" : "terminó"}"><small>${["hora", "minutos"][i % 2]}</small></label>`;
+  const cas = (i) => `<label><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-hr="${i}" value="${escX(v[i] || "")}" aria-label="${["Hora", "Minutos"][i % 2]} en que ${i < 2 ? "empezó" : "terminó"}"><small>${["hora", "minutos"][i % 2]}</small></label>`;
   return `<div class="hr" data-clave="${clave}">${de ? `<div class="hr-de">Horario de ${escX(de.split(" ")[0])}</div>` : ""}
     ${(de ? ["Empezó", "Terminó"] : ["Empecé", "Terminé"]).map((t, i) => `<div class="hr-fila"><b>${t}</b>${cas(2 * i)}<i>:</i>${cas(2 * i + 1)}</div>`).join("")}
     <input type="time" hidden ${attr[0]} value="${ini || ""}"><input type="time" hidden ${attr[1]} value="${fin || ""}">
@@ -4919,13 +4919,14 @@ function hrPasar(el) {   // lleva lo escrito a los dos campos que lee cada módu
 }
 document.addEventListener("input", (e) => {
   const c = e.target; if (!c.dataset || c.dataset.hr == null) return;
-  c.value = c.value.replace(/\D/g, "").slice(0, 2); const el = c.closest(".hr"), i = +c.dataset.hr;
+  c.value = c.value.replace(/\D/g, ""); if (c.value.length > 2) c.value = /^\d$/.test(e.data || "") ? e.data : c.value.slice(0, 2);   // con el casillero lleno, lo nuevo reemplaza
+  const el = c.closest(".hr"), i = +c.dataset.hr;
   // Pasa solo al siguiente: con dos números, o con uno si ya no puede haber otro (de 3 a 9 en la hora)
   if (i < 3 && !/^delete/.test(e.inputType || "") && (c.value.length === 2 || (i % 2 === 0 && +c.value > 2))) { const s = el.querySelector(`[data-hr="${i + 1}"]`); s.focus(); }
   hrPasar(el);
 });
 document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.hr != null) { e.target.select(); hrRefrescar(); } });   // al volver a un casillero, lo nuevo reemplaza a lo escrito
-document.addEventListener("click", (e) => { if (e.target.dataset && e.target.dataset.hr != null) e.target.select(); });   // también si ya estaba en ese casillero (dos números es el máximo)
+document.addEventListener("click", (e) => { if (e.target.dataset && e.target.dataset.hr != null) setTimeout(() => e.target.select(), 0); });   // también si ya estaba en ese casillero
 document.addEventListener("focusout", (e) => {
   const c = e.target; if (!c.dataset || c.dataset.hr == null) return;
   if (+c.dataset.hr % 2 && c.value.length === 1) { c.value = "0" + c.value; hrPasar(c.closest(".hr")); }   // «5» es «05»
