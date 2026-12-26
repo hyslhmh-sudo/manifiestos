@@ -51,6 +51,17 @@ function resAnualHtml(E) {
 }
 // 16.05 · 24/12/2026 (Belén: «el tablero de control de cada módulo está mal diseñado y no muestra lo útil»). Dos cosas: qué hay que hacer (las mismas tareas de Hoy)
 // y la grilla de retiros por lugar y mes, con el certificado de cada hospital. El total del año queda plegado. Las matrices de Nación pasaron a #resmat (Evaluación).
+// 26/12/2026 (Belén): el certificado de disposición final es uno por mes para toda la Red Trelew (todos los edificios del HMH y del HZT y sus CAPS), no por
+// establecimiento como el manifiesto. Junta los establecimientos que comparten certificado: sirve cargado en cualquiera de los dos y se reclama una sola vez.
+const RES_CERT_RED = [{ red: 'Red Trelew', cods: ['HMH', 'HZT'] }];
+function resCertRed(T) {
+  const E = (T && T.establecimientos || []).filter(e => e.activo !== false), G = [];
+  E.forEach(e => { const r = RES_CERT_RED.find(x => x.cods.indexOf(e.cod) >= 0), red = r ? r.red : e.cod; let g = G.find(x => x.red === red); if (!g) G.push(g = { red: red, varios: !!r, cods: [], certs: {}, sinCert: [] });
+    g.cods.push(e.cod); Object.keys(e.certs || {}).forEach(m => { const n = String(e.certs[m]).replace(/ \((HMH|HZT)\)$/, ''); if (!g.certs[m]) g.certs[m] = n; }); });
+  G.forEach(g => { E.filter(e => g.cods.indexOf(e.cod) >= 0).forEach(e => (e.sinCert || []).forEach(s => { if (!g.certs[s.mes] && !g.sinCert.some(x => x.mes === s.mes)) g.sinCert.push(s); })); g.sinCert.sort((a, b) => a.mes < b.mes ? -1 : 1); });
+  return G;
+}
+const resCertDe = (T, cod) => resCertRed(T).find(g => g.cods.indexOf(cod) >= 0) || { red: cod, cods: [cod], certs: {}, sinCert: [] };
 let RESG = null;   // retiros por sitio y mes (p_res_frecuencias, período por omisión)
 function resGrillaCargar(fresco) {
   if (!RESG) RESG = LS.get('resFrec__', null);
@@ -64,7 +75,7 @@ function resGrillaEnlazar() { document.querySelectorAll('#resGri [data-rgt]').fo
 function resEstilos() {
   if ($('resCss')) return; const s = document.createElement('style'); s.id = 'resCss';
   s.textContent = '.rgT{border-collapse:collapse;width:100%}.rgT th,.rgT td{padding:7px 4px;text-align:center;border-top:1px solid #EEF2F4;font-size:14px}.rgT thead th{font-size:12px;color:var(--mu);border-top:0;font-weight:700;background:none;text-transform:none;letter-spacing:0}.rgT th:first-child,.rgT td:first-child{text-align:left;padding-left:18px;min-width:150px;position:sticky;left:0;background:#fff;z-index:1}.rgT td:last-child,.rgT th:last-child{padding-right:18px;white-space:nowrap;text-align:right}' +
-    '.rgT tr.h td{background:#EAF2F5;border-top:2px solid var(--ln);font-weight:700;color:var(--az)}.rgT tr.c td{font-size:12.5px;padding-top:4px;padding-bottom:10px}.rgT .rgq{min-height:0;font:inherit;font-weight:700;width:30px;height:28px;border-radius:7px;border:1.5px dashed #C0392B;background:#FDF1EE;color:#8E2A17;cursor:pointer;padding:0}.rgT .rgq.wa{border-color:#C98A1B;background:#FDF6E7;color:#7A4800}.rgT .f{color:#8E2A17;font-weight:700}.rgT .p{color:#7A4800;font-weight:700}.rgT .s{color:#185A37;font-weight:700}' +
+    '.rgT tr.h td{background:#EAF2F5;border-top:2px solid var(--ln);font-weight:700;color:var(--az)}.rgT tr.c td{font-size:12.5px;padding-top:4px;padding-bottom:10px}.rgT tr.red td{background:#F4F8FA;border-top:2px solid var(--ln);padding-top:8px}.rgT .rgq{min-height:0;font:inherit;font-weight:700;width:30px;height:28px;border-radius:7px;border:1.5px dashed #C0392B;background:#FDF1EE;color:#8E2A17;cursor:pointer;padding:0}.rgT .rgq.wa{border-color:#C98A1B;background:#FDF6E7;color:#7A4800}.rgT .f{color:#8E2A17;font-weight:700}.rgT .p{color:#7A4800;font-weight:700}.rgT .s{color:#185A37;font-weight:700}' +
     '.rgL{padding:8px 18px 14px;font-size:13.5px}@media(max-width:640px){.rgT .v{display:none}.rgT td,.rgT th{font-size:13px;padding:6px 1px}.rgT th:first-child,.rgT td:first-child{min-width:84px;padding-left:10px}.rgT td:last-child,.rgT th:last-child{padding-right:10px;white-space:normal;min-width:50px;font-size:12px}.rgT tr.c td{font-size:11.5px}.rgT .rgq{width:25px}}';
   document.head.appendChild(s);
 }
@@ -74,14 +85,16 @@ function resGrillaHtml() {
   const cab = '<section class="card tabla" id="resGri"><div style="padding:14px 18px 8px"><h2>Retiros de cada lugar</h2><span class="mu peq">Manifiestos cargados por mes. <b>?</b> = no hay ninguno cargado ese mes.</span></div>';
   if (!E.length) return cab + '<p class="mu rgL" style="margin:0">Ningún manifiesto cargado en los últimos 12 meses.</p></section>';
   const dias = d => d == null ? 's/d' : d === 0 ? 'hoy' : d + ' día' + (d === 1 ? '' : 's');
+  const CR = resCertRed(T);
   const filas = E.map(e => {
+    const g = CR.find(x => x.cods.indexOf(e.cod) >= 0), ultimo = E.filter(x => g.cods.indexOf(x.cod) >= 0).pop() === e;   // el certificado va una vez, debajo del último hospital que cubre
     const uno = e.sitios.length === 1, quietos = e.sitios.filter(s => s.dias > 180), S = uno ? [] : e.sitios.filter(s => !(s.dias > 180)).sort((a, b) => (b.sitio === e.cod || / central$/i.test(b.sitio) ? 1 : 0) - (a.sitio === e.cod || / central$/i.test(a.sitio) ? 1 : 0) || a.sitio.localeCompare(b.sitio, 'es'));
     const celdas = (pm, nom) => { let empezo = false; return M.map((m, i) => { const v = pm[m] || 0; if (v) empezo = true;
       return '<td' + viejo(i) + '>' + (v || (empezo || !M.some(x => pm[x]) ? '<button type="button" class="rgq' + (m === mesAct ? ' wa' : '') + '" data-rgt="' + esc(nom + ', ' + RES_MES(m) + ': no hay manifiestos cargados. ' + (m === mesAct ? 'El mes no terminó.' : 'Puede que no hubo retiro o que falte cargarlo.')) + '" aria-label="' + esc(nom + ', ' + RES_MES(m) + ', sin manifiestos') + '">?</button>' : '<span class="mu">·</span>')) + '</td>'; }).join(''); };
     return '<tr class="h"><td><a class="link" href="#res/' + encodeURIComponent(e.cod) + '">' + esc(e.cod) + '</a></td>' + M.map((m, i) => '<td' + viejo(i) + '>' + (e.retiros[m] || 0) + '</td>').join('') + '<td>' + dias(e.dias) + '</td></tr>' +
       S.map(s => { const pm = F[e.cod + '|' + s.sitio]; return '<tr><td>' + esc(s.sitio === e.cod ? 'Hospital' : s.sitio) + '</td>' + (pm ? celdas(pm, s.sitio) : '<td colspan="' + M.length + '" class="mu peq">' + (resGrillaCargar.falla && !RESG ? 'No se pudo leer. Tocá «Actualizar».' : RESG ? 'Sin manifiestos en estos meses' : 'Leyendo…') + '</td>') + '<td class="peq">' + (s.atrasado ? '<b style="color:' + (s.dias > 30 ? 'var(--er)' : 'var(--wa)') + '">' + dias(s.dias) + '</b>' : dias(s.dias)) + '</td></tr>'; }).join('') +
-      '<tr class="c"><td>Certificado</td>' + M.map((m, i) => { const c = e.certs[m], f = e.sinCert.find(x => x.mes === m); return '<td' + viejo(i) + '>' + (c ? '<span class="s" title="N.º ' + esc(c) + '">Sí</span>' : f ? '<span class="' + (f.nivel === 'er' ? 'f' : 'p') + '">' + (f.nivel === 'er' ? 'Falta' : 'Espera') + '</span>' : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>' +
-      (quietos.length ? '<tr class="c"><td colspan="' + (M.length + 2) + '" style="white-space:normal;text-align:left;padding-right:18px">Más de 6 meses sin retiro: ' + quietos.map(s => '<b>' + esc(s.sitio) + '</b> (' + fechaTxt(s.ultimo) + ')').join(', ') + '.</td></tr>' : ''); }).join('');
+      (quietos.length ? '<tr class="c"><td colspan="' + (M.length + 2) + '" style="white-space:normal;text-align:left;padding-right:18px">Más de 6 meses sin retiro: ' + quietos.map(s => '<b>' + esc(s.sitio) + '</b> (' + fechaTxt(s.ultimo) + ')').join(', ') + '.</td></tr>' : '') +
+      (!ultimo ? '' : '<tr class="' + 'c' + (g.varios ? ' red' : '') + '"><td>Certificado' + (g.varios ? '<br><b>' + esc(g.red) + '</b>' : '') + '</td>' + M.map((m, i) => { const c = g.certs[m], f = g.sinCert.find(x => x.mes === m); return '<td' + viejo(i) + '>' + (c ? '<span class="s" title="N.º ' + esc(c) + '">Sí</span>' : f ? '<span class="' + (f.nivel === 'er' ? 'f' : 'p') + '">' + (f.nivel === 'er' ? 'Falta' : 'Espera') + '</span>' : '<span class="mu">—</span>') + '</td>'; }).join('') + '<td></td></tr>'); }).join('');
   return cab + '<div style="overflow-x:auto"><table class="rgT"><thead><tr><th>Lugar</th>' + M.map((m, i) => '<th' + viejo(i) + '>' + RES_MES(m).split(' ')[0] + (i === 0 || /-01$/.test(m) ? '<br>' + m.slice(0, 4) : '') + '</th>').join('') + '<th>Sin retiro</th></tr></thead><tbody>' + filas + '</tbody></table></div></section>';
 }
 async function resTablero(fresco) {
@@ -110,12 +123,12 @@ async function resEst(cod) {
   const T = REST, e = T.establecimientos.find(x => x.cod === cod), mesAct = T.hoy.slice(0, 7);
   const cargarCto = () => { if (typeof rcoDatos === 'function') rcoDatos(false).then(T => { const b = $('resEstCto'); if (b) b.innerHTML = '<h2>Contrato y costo</h2>' + rcoEstTabla(T, cod); }).catch(() => { const b = $('resEstCto'); if (b) b.innerHTML = '<h2>Contrato y costo</h2><p class="mu peq" style="margin:0">No se pudo leer el contrato.</p>'; }); };
   if (!e) { marco('#res', '<div class="cab"><div><span class="mu peq"><a class="link" href="#res">1 · Residuos › Tablero</a></span><h1>' + esc(cod) + '</h1></div></div><div class="card"><p class="mu" style="margin:0">Sin manifiestos cargados en los últimos 12 meses. <a class="link" href="#ficha/' + encodeURIComponent(cod) + '">Abrir la ficha</a></p></div>' + '<section class="card" id="resEstCto"><h2>Contrato y costo</h2><p class="mu peq" style="margin:0">Leyendo el contrato…</p></section>'); return cargarCto(); }
-  const fotoDe = m => e.fotos.find(f => f.mes === m);
+  const fotoDe = m => e.fotos.find(f => f.mes === m), g = resCertDe(T, cod);
   const contrato = '<section class="card" id="resEstCto"><h2>Contrato y costo</h2><p class="mu peq" style="margin:0">Leyendo el contrato…</p></section>';
   marco('#res', '<div class="cab"><div><span class="mu peq"><a class="link" href="#res">1 · Residuos › Tablero</a> › ' + esc(e.cod) + '</span><h1>' + esc(e.nombre) + '</h1><span class="mu peq">Último retiro cargado: ' + (e.ultimo ? fechaTxt(e.ultimo) + ' (' + e.dias + ' días)' : 'ninguno') + '</span></div>' +
     '<div class="filtros"><a class="btn sec" href="#ficha/' + encodeURIComponent(e.cod) + '">Ficha</a><a class="btn sec" href="#diag/' + encodeURIComponent(e.cod) + '">Diagnóstico</a><a class="btn sec" href="#aud">Auditorías</a></div></div>' +
-    '<div class="tb2"><section class="card tabla" style="min-width:0"><div style="padding:14px 18px;border-bottom:1px solid var(--ln)"><h2>Mes por mes</h2></div><div style="overflow-x:auto"><table><thead><tr><th>Mes</th><th>Retiros</th><th>Y1</th><th>Y3</th><th>Certificado</th><th>Fotos</th></tr></thead><tbody>' +
-      T.meses.slice().reverse().map(m => { const r = e.retiros[m] || 0, f = fotoDe(m), c = e.certs[m], sc = e.sinCert.find(s => s.mes === m);
+    '<div class="tb2"><section class="card tabla" style="min-width:0"><div style="padding:14px 18px;border-bottom:1px solid var(--ln)"><h2>Mes por mes</h2></div><div style="overflow-x:auto"><table><thead><tr><th>Mes</th><th>Retiros</th><th>Y1</th><th>Y3</th><th>Certificado' + (g.varios ? ' (' + esc(g.red) + ')' : '') + '</th><th>Fotos</th></tr></thead><tbody>' +
+      T.meses.slice().reverse().map(m => { const r = e.retiros[m] || 0, f = fotoDe(m), c = g.certs[m], sc = g.sinCert.find(s => s.mes === m);
         return '<tr><td><b>' + RES_MES(m) + '</b></td><td>' + (r || '—') + '</td><td>' + (e.y1[m] ? resNum(e.y1[m]) + ' ' + esc(e.unidadY1) : '—') + '</td><td>' + (e.y3[m] ? resNum(e.y3[m]) + ' ' + esc(e.unidadY3) : '—') + '</td>' +
           '<td>' + (c ? '<span class="chip ok mini">N.º ' + esc(c) + '</span>' : sc ? '<span class="chip ' + sc.nivel + ' mini">' + (sc.nivel === 'wa' ? 'Pendiente' : 'Falta') + '</span>' : m >= mesAct ? '<span class="mu peq">mes en curso</span>' : '<span class="mu">—</span>') + '</td>' +
           '<td>' + (f ? '<span class="chip ' + (f.vencida ? 'er' : 'wa') + ' mini">' + f.n + ' sin foto</span>' : '<span class="mu">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +

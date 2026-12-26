@@ -127,9 +127,11 @@ function tcHallazgos(ctx) {
   if (REST && REST.ok) (REST.establecimientos || []).forEach(e => {
     (e.sitios || []).forEach(s => { const k = tcCol(e.cod, s.sitio); hay('1', k); if (s.dias != null) minD[k] = Math.min(minD[k] == null ? 1e9 : minD[k], s.dias);
       if (s.atrasado) add('1', k, s.dias > 30 ? 'er' : 'wa', (s.sitio === e.cod ? '' : s.sitio + ': ') + s.dias + ' días sin retiro', ficha(e.cod), 'inst', '', 'ret', { s: s.sitio, dias: s.dias, cod: e.cod }); });
-    (e.sinCert || []).forEach(c => add('1', e.cod, c.nivel, 'Falta el certificado de tratamiento de ' + tcMesTxt(c.mes), '#res', 'inst', '', 'cert', { s: tcMesTxt(c.mes) }));
   });
-  else (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst', '', 'ret', { s: f.cod, dias: f.diasSinRetiro }); });
+  // 26/12/2026: un aviso por mes y por certificado; el de la Red Trelew cubre al HMH, al HZT y a los CAPS (resCertRed, en residuos-tablero.js)
+  if (REST && REST.ok) resCertRed(REST).forEach(g => { const c0 = g.cods.indexOf('HZT') >= 0 ? 'HZT' : g.cods[0];
+    g.sinCert.forEach(c => add('1', c0, c.nivel, 'Falta el certificado de disposición final de ' + tcMesTxt(c.mes) + (g.varios ? ' de toda la ' + g.red : ''), '#res', 'inst', '', 'cert', { s: tcMesTxt(c.mes), cod: c0, cods: g.cods, red: g.varios ? g.red : '' })); });
+  if (!(REST && REST.ok)) (RES.filas || []).filter(f => f.diasSinRetiro != null).forEach(f => { hay('1', f.cod); minD[f.cod] = f.diasSinRetiro; if (f.diasSinRetiro > 10) add('1', f.cod, f.diasSinRetiro > 30 ? 'er' : 'wa', f.diasSinRetiro + ' días sin retiro', ficha(f.cod), 'inst', '', 'ret', { s: f.cod, dias: f.diasSinRetiro }); });
   Object.keys(minD).forEach(k => hay('1', k, 'Al día · último retiro hace ' + minD[k] + ' días'));
   const RM = TB.remision || {};
   if (RM.activa) (RM.avisos || []).filter(x => !x.silenciado).forEach(x => add('1', tcCol(x.cod, x.sitio), 'wa', x.sitio + ': sin manifiestos cargados de las últimas 2 semanas', ficha(x.cod), 'inst', '', 'ret', { s: x.sitio, cod: x.cod }));

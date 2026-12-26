@@ -29,7 +29,7 @@ function gregSemilla_() { return [
     'Sugerido', 'Resolver rápido', 90, 'No', 'Acordar retiros más frecuentes para no superar 30 días de acopio', 'Res. MSN 134/2016, punto 9.6.1 y Tabla N.º 4',
     'meses=12; dias=90; dias_max=30', 'Sí', 'Programada'],
   ['RES-03', M_(1), 'Retiros sin certificado de tratamiento o disposición final',
-    'Meses de los últimos 12 con retiros y sin certificado cargado en el libro general, salvo el mes anterior (todavía en plazo). Un hallazgo por establecimiento.',
+    'Meses de los últimos 12 con retiros y sin certificado cargado en el libro general, salvo el mes anterior (todavía en plazo). El certificado es uno por mes para toda la Red Trelew (HMH, HZT y CAPS): un solo hallazgo, a nombre del HZT; el HSST, aparte.',
     'Sugerido', 'Resolver rápido', 30, 'No', 'Pedir a la empresa los certificados de tratamiento faltantes y cargarlos', 'Ley 24.051 y Dto. 831/93 (certificado de tratamiento y disposición final); contrato con la empresa', '', 'Sí', 'Programada'],
   ['RES-04', M_(1), 'Sin inscripción en el Registro Provincial de Generadores de residuos patogénicos', 'BASE COMÚN › ESTABLECIMIENTOS › RES_INSCRIPCION_GENERADOR en «No» o «En trámite», o RES_INSCRIPCION_VENCE pasada. «s/d (revisar)» o vacío no genera hallazgo. Solo establecimientos activos.', 'Directo', 'Actuar ya', 30, 'Sí', 'Tramitar la inscripción', 'Código Ambiental de Chubut, Ley XI N.º 35, art. 126', '', 'Sí', 'Programada'],
   ['RES-05', M_(1), 'Declaración jurada anual de generador de residuos peligrosos no presentada', 'BASE COMÚN › ESTABLECIMIENTOS › RES_DDJJ_ULTIMA (fecha de la última presentación) de hace más de 12 meses, o «No». «s/d (revisar)» o vacío no genera hallazgo. Solo establecimientos activos.', 'Directo', 'Actuar ya', 30, 'Sí', 'Presentar la DDJJ', 'Ley XI N.º 35, art. 66; Dto. 1675/93, arts. 15 y 34', 'meses=12', 'Sí', 'Programada'],
@@ -226,8 +226,10 @@ function gregDetectar_(RG, fresco) {
   corre(['RES-03'], 'Residuos (certificados)', () => {
     const T = resTablero_(!!fresco); if (!T || T.ok === false) throw new Error('no se pudo leer el tablero de residuos');
     const mes = m => { const k = m.split('-'); return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(k[1]) - 1] + ' ' + k[0]; };
-    (T.establecimientos || []).forEach(e => { const L = (e.sinCert || []).filter(s => s.nivel === 'er'); if (!L.length) return;
-      push({ regla: 'RES-03', cod: e.cod, sitio: '', clave: 'REG|RES-03|' + e.cod, desc: 'Retiros sin certificado de tratamiento cargado: ' + L.map(s => mes(s.mes)).join(', ') + '.', ref: 'Libro general › CERTIFICADOS', origen: 'Regla automática' }); });
+    // 26/12/2026 (Belén): el certificado es uno por mes para toda la Red Trelew: un solo hallazgo, a nombre del HZT, que cubre también al HMH y a los CAPS
+    const G = {}; (T.establecimientos || []).forEach(e => { const k = RES_CERT_DE[e.cod] ? 'HZT' : e.cod; (e.sinCert || []).filter(s => s.nivel === 'er').forEach(s => { G[k] = G[k] || []; if (!G[k].some(x => x.mes === s.mes)) G[k].push(s); }); });
+    Object.keys(G).forEach(k => { const L = G[k].sort((a, b) => a.mes < b.mes ? -1 : 1);
+      push({ regla: 'RES-03', cod: k, sitio: '', clave: 'REG|RES-03|' + k, desc: (RES_CERT_DE[k] ? 'Red Trelew (HMH, HZT y CAPS): sin' : 'Retiros sin') + ' certificado de disposición final cargado: ' + L.map(s => mes(s.mes)).join(', ') + '.', ref: 'Libro general › CERTIFICADOS', origen: 'Regla automática' }); });
   });
 
   // 2 · Agua NO APTA y 3 · Plagas atrasadas (lo que junta el tablero; claves de la fase 2)

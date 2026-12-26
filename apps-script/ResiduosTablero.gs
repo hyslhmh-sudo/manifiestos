@@ -13,7 +13,8 @@
 // 19/10/2026 (Belén): el certificado de tratamiento y disposición final que se carga en el HZT abarca los residuos de toda la red Trelew
 // (HZT y sus sitios: CAPS, sede ex ADOS, Salud Mental… y también el HMH, que es el mismo hospital en lo administrativo).
 // Establecimiento → establecimiento cuyo certificado lo cubre. Para sumar otro caso, agregarlo acá.
-const RES_CERT_DE = { HMH: 'HZT' };
+// 26/12/2026 (Belén): es uno por mes para toda la red, así que vale cargado en cualquiera de los dos.
+const RES_CERT_DE = { HMH: 'HZT', HZT: 'HMH' };
 const RES_TAB_DIAS = { diaria: 3, '3 días': 5, '2 días': 6, semanal: 10, quincenal: 20, mensual: 40, sd: 30 };
 function resLimiteDias_(frec) {
   const f = sinTildes_(frec);

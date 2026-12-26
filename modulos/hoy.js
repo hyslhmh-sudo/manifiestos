@@ -73,6 +73,8 @@ const hoyRed = cod => /HSST/.test(cod || '') ? 'R' : 'T';
 const hoyUn = l => Array.from(new Set(l.filter(Boolean)));
 const hoyLista = (l, n) => { l = hoyUn(l); n = n || 4; return l.length > n ? l.slice(0, n).join(', ') + ' y ' + (l.length - n) + ' más' : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''; };
 const hoyCod = x => x.cod || String(x.col || '').split('·')[0];
+const hoyEs = (x, cod) => hoyCod(x) === cod || (x.cods || []).indexOf(cod) >= 0;   // un aviso puede ser de varios hospitales (certificado de la Red Trelew)
+const hoyRedCod = x => x.red || hoyCod(x);
 const hoySuma = L => L.reduce((s, x) => s + (x.k || 0), 0);
 const hoyPl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
 // Meses seguidos: «jul, sep y oct 2026» en lugar de repetir el año
@@ -87,7 +89,7 @@ const HOY_G = {
   ext: { o: 2, dep: 'inst', t: L => 'Pedir la recarga de ' + hoyPl(hoySuma(L), 'extintor', 'extintores') + ' del ' + hoyLista(L.map(hoyCod)), d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.', p: L => hoyPedir('la recarga de los siguientes extintores', L.map(x => x.s + ': ' + x.t.replace(/^[^:]*: /, ''))) },
   inv: { o: 3, dep: 'hys', t: L => 'Cerrar ' + hoyPl(hoySuma(L), 'investigación de siniestro', 'investigaciones de siniestros'), d: L => hoyLista(L.map(x => x.k + ' del ' + hoyCod(x))) + '.' },
   ret: { o: 4, dep: 'hys', porRed: 1, t: (L, r) => 'Averiguar qué pasó con los retiros de ' + (r === 'R' ? 'Rawson' : 'la red Trelew y el HMH'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'sitio', 'sitios') + ' sin retiro o sin manifiestos cargados. En cada uno: no hubo retiro, falta cargarlo o ya no corresponde.', p: L => 'Me dirijo a usted a fin de solicitar que confirme, para cada sitio, si hubo retiro de residuos y falta cargar el manifiesto, o si no hubo retiro:\n' + hoyUn(L.filter(x => x.dias).map(x => '- ' + x.s + ': ' + x.dias + ' días sin retiro registrado')).join('\n') },
-  cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyHosp(L).map(c => c + ': ' + hoyMeses(L.filter(x => hoyCod(x) === c).map(x => x.s)))) },
+  cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyUn(L.map(hoyRedCod)).map(c => c + ': ' + hoyMeses(L.filter(x => hoyRedCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyUn(L.map(hoyRedCod)).map(c => (c === 'Red Trelew' ? 'Red Trelew (HMH, HZT y CAPS)' : c) + ': ' + hoyMeses(L.filter(x => hoyRedCod(x) === c).map(x => x.s)))) },
   mat: { o: 5.5, dep: 'hys', t: () => 'Hacer las matrices de Nación', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => (L.length === 1 ? 'Pedir el análisis de agua de ' : 'Pedir los análisis de agua de ') + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
   tan: { o: 5.5, dep: 'hys', porRed: 1, t: (L, r) => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques') + (r === 'R' ? ' en Rawson' : ' en Trelew'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes de pedir el análisis.'; } },
@@ -138,7 +140,7 @@ function hoyTareas(H) {
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
   const V = H.filter(x => x.n === 'er' || x.n === 'wa'), plan = V.filter(x => x.g === 'plan'), resto = V.filter(x => x.g !== 'plan' && x.g !== 'sr'), sr = V.filter(x => x.g === 'sr');
   resto.forEach(x => meter(HOY_G[x.g] ? x.g : 'otro', x.regla || '', x));
-  const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyCod(y) === hoyCod(x)) ? z : null; };
+  const busca = (g, x) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : ''), z = G[k]; return z && z.L.some(y => hoyEs(y, hoyCod(x))) ? z : null; };
   const donde = (g, x) => (HOY_JUNTAS[g] || [g]).map(y => busca(y, x)).find(Boolean);
   const quedan = [];
   plan.forEach(x => { const a = HOY_ABS.find(r => String(x.mod || '').split(' ')[0] === r[1] && r[2].test(x.que || '') && donde(r[0], x)); if (a) donde(a[0], x).P.push(x); else quedan.push(x); });
@@ -154,7 +156,7 @@ const HOY_REGLA = { 'RES-03': 'cert', 'RES-07': 'ret', 'AGU-01': 'na', 'AGU-02':
 function hoyReglas(H) {
   return (GESD.hallazgos || []).filter(h => h.ESTADO === 'Sugerido').map(h => {
     const r = (/^[A-Z]{3}-\d{2}/.exec(h.REFERENCIA_ORIGEN || '') || [''])[0], g = HOY_REGLA[r];
-    if (g && H.some(y => (HOY_JUNTAS[g] || [g]).indexOf(y.g) >= 0 && (y.n === 'er' || y.n === 'wa') && hoyCod(y) === h.ESTABLECIMIENTO)) return null;
+    if (g && H.some(y => (HOY_JUNTAS[g] || [g]).indexOf(y.g) >= 0 && (y.n === 'er' || y.n === 'wa') && hoyEs(y, h.ESTABLECIMIENTO))) return null;
     const eje = TC_EJES.find(e => e[0] === String(h.MODULO || '').split(' ')[0]);
     return { g: 'reg', regla: r || h.ID, n: 'wa', dep: 'hys', col: '', cod: h.ESTABLECIMIENTO, mod: String(h.MODULO || 'Gestión'), que: h.DESCRIPCION, t: h.ESTABLECIMIENTO + ' · ' + tcCorto(h.DESCRIPCION, 140), h: eje ? eje[3] : '#ges/hallazgos', fecha: '' };
   }).filter(Boolean);
@@ -171,7 +173,7 @@ function hoyExtras(H, listo) {
   if (typeof CAPV !== 'undefined' && CAPV && CAPV.grupos && CAPV.grupos.length) x('val', hoyPl(CAPV.grupos.length, 'grupo', 'grupos') + ' para validar', '#capval', { k: CAPV.grupos.length });
   return E;
 }
-const hoyLinea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
+const hoyLinea = x => '<a class="l" href="' + esc(x.h) + '"><span>' + esc((!x.red && hoyCod(x) && String(x.t).indexOf(hoyCod(x)) < 0 ? hoyCod(x) + ' · ' : '') + x.t) + '</span><span>' + (x.fecha ? fechaTxt(x.fecha) : '') + '</span></a>';
 const hoyTarea = t => '<details class="hyT" data-hy="' + esc(t.k) + '"' + (HOY.abiertas.has(t.k) ? ' open' : '') + '><summary><span><b>' + esc(t.t) + '</b><small>' + esc(t.d) + '</small></span><span class="chip ' + t.n + '">' + (t.n === 'er' ? 'Urgente' : 'Pronto') + '</span></summary><div class="hyC">' +
     t.L.slice().sort((a, b) => TC_NIV[a.n] - TC_NIV[b.n]).map(hoyLinea).join('') + (t.p ? '<div class="hyA"><button class="btn pri" type="button" data-hyp="' + esc(t.k) + '">Copiar el pedido</button></div>' : '') + '</div></details>';
 function hoyEnlazar(T) {

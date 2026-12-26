@@ -33,7 +33,7 @@ function flFilas(cod) {
   const E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null;
   if (!REST) add('Residuos', 'Certificados de disposición final', null, ley, '#res/' + ce);
   else if (!E) add('Residuos', 'Certificados de disposición final', 'gr', 'Sin manifiestos cargados', '#res/' + ce);
-  else { const c = E.sinCert || [], f = c.filter(x => x.nivel === 'er'); add('Residuos', 'Certificados de disposición final', f.length ? 'er' : c.length ? 'wa' : 'ok', c.length ? 'Faltan: ' + hoyMeses(c.map(x => tcMesTxt(x.mes))) : 'Al día', '#res/' + ce); }
+  else { const g = resCertDe(REST, cod), c = g.sinCert, f = c.filter(x => x.nivel === 'er'); add('Residuos', 'Certificados de disposición final' + (g.varios ? ' (toda la ' + g.red + ')' : ''), f.length ? 'er' : c.length ? 'wa' : 'ok', c.length ? 'Faltan: ' + hoyMeses(c.map(x => tcMesTxt(x.mes))) : 'Al día', '#res/' + ce); }
   // Lo que se escribe en BASE COMÚN › ESTABLECIMIENTOS y controla una regla: si no hay hallazgo abierto, solo se dice que no figura pendiente
   const regla = (id, g, n, d) => { if (!tcGesListo()) return add(g, n, null, ley, '#ges'); const h = (GESD.hallazgos || []).find(x => x.ESTABLECIMIENTO === cod && String(x.REFERENCIA_ORIGEN || '').indexOf(id) === 0 && !/cerr|descart|resuel/i.test(x.ESTADO || ''));
     add(g, n, h ? 'er' : 'gr', h ? (/vencid|más de/i.test(h.DESCRIPCION) ? String(h.DESCRIPCION).replace(/^[^:]*: /, '') : d) : 's/d', h ? '#ges/hallazgos' : '#ges'); };
@@ -48,7 +48,7 @@ function flPintar(cod) {
   const a = $('fHacer'), b = $('fDocs'); if (!a || !b) return;
   const L = legLugar(cod, FL.lugar), abiertos = Array.from(b.querySelectorAll('.lgP details')).map(d => d.open);
   if (L.k) flSoloLugar(cod, L);
-  else { const X = hoyDelModulo(x => hoyCod(x) === cod, location.hash, () => { if (flVigente(cod)) flPintar(cod); }); a.innerHTML = X.html; X.enlazar(); }
+  else { const X = hoyDelModulo(x => hoyEs(x, cod), location.hash, () => { if (flVigente(cod)) flPintar(cod); }); a.innerHTML = X.html; X.enlazar(); }
   const F = L.k ? [] : flFilas(cod), EST = { ok: 'Al día', wa: 'Pronto', er: 'Pendiente', gr: 'Sin cargar' };
   b.innerHTML = legHtml(cod, L) + (F.length ? '<h3 class="flG">También se controla en este hospital</h3>' + F.map(x => '<a class="flR" href="' + esc(x.h) + '"><b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span>' + (x.e ? '<i class="chip ' + x.e + '">' + EST[x.e] + '</i>' : '<i></i>') + '</a>').join('') : '');
   b.querySelectorAll('.lgP details').forEach((d, i) => { if (abiertos[i]) d.open = true; });
