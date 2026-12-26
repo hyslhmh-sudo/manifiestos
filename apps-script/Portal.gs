@@ -71,15 +71,19 @@ function pcGen_() {
 function pcBump_() { try { const c = CacheService.getScriptCache(); c.put('pc_gen', String(Date.now()), 21600); pcLimpiarInternas_(c); } catch (e) {} }
 // Clave de la caché: misma acción y mismos datos (sin «fresco», en orden) = misma respuesta.
 function pcClave_(accion, x) { const o = {}; Object.keys(x || {}).filter(k => k !== 'fresco').sort().forEach(k => o[k] = x[k]); return 'pc|' + pcGen_() + '|' + accion + '|' + JSON.stringify(o); }
-const PC_LEER = ['p_ficha', 'p_mi', 'p_res_tablero', 'p_rad_detalle', 'p_inc_detalle', 'p_tablero', 'p_res_frecuencias', 'p_res_costos', 'p_res_inf_opciones', 'p_rgrl_datos', 'p_sin_est', 'p_coc_tablero', 'p_dgm_tablero', 'p_rad_tablero', 'p_inc_tablero', 'p_ges_datos'];
+const PC_LEER = ['p_ficha', 'p_mi', 'p_res_tablero', 'p_rad_detalle', 'p_inc_detalle', 'p_tablero', 'p_res_frecuencias', 'p_res_costos', 'p_res_inf_opciones', 'p_rgrl_datos', 'p_sin_est', 'p_coc_tablero', 'p_dgm_tablero', 'p_rad_tablero', 'p_inc_tablero', 'p_ges_datos', 'p_ind_tabla'];
 const PC_NO_CAMBIA = /^p_(eq_|lib_lista|ind_tabla|ping|desv_listar|resumen|tablero|buscar|trab|caps|registros?|ficha|mi|rad_(tablero|detalle|dni)|inc_(tablero|detalle|novedades|resumen|notas|etiq|etiq_hoja|ubic|ubic_lista)|res_(tablero|frecuencias|costos|inf_opciones|informe)|bib_listar|plan_listar|plan_abrir|aud_(listar|opciones|abrir|resultado)|diag_(tablero|abrir)|dgm_(tablero|abrir)|coc_(tablero|personas|abrir|dni)|sin_(lista|est|persona|expo)|inv_abrir|nte_revisar|notas|docest_(lista|archivo|crear|anexar)|bj_listar|acc_listar|mipyv|rgrl_(datos|lugares|detalle|med_correo)|informe_trim_op|dat_(libros|hojas|hoja|papelera|historial|props)|ges_(datos|alcance)|imp_(opciones|hoja))$/;
+// 26/12/2026 (Belén: «mejorar los tiempos de respuesta del portal, tarda mucho»): estas acciones solo leen, pero no estaban en la lista de arriba.
+// «Hoy» pide cuatro de ellas al abrir (equipo, historial, comparación de capacitaciones, novedades) y cada una borraba la memoria de todas las pantallas.
+// p_tc_hist guarda la foto diaria del tablero, que ninguna pantalla con memoria usa. Al sumar una acción nueva que solo lee, agregarla acá.
+const PC_SOLO_LEE = /^p_(eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas)$/;
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
   const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
   if (usaCache) { const c = cacheGet_(kc); if (c) return c; }
   const t0 = Date.now(), r = portalAccion_(d);
   if (usaCache && r && r.ok !== false) cachePut_(kc, r, 900);
-  if (!PC_NO_CAMBIA.test(String(d.accion)) && r && r.ok !== false) pcBump_();
+  if (!PC_NO_CAMBIA.test(String(d.accion)) && !PC_SOLO_LEE.test(String(d.accion)) && r && r.ok !== false) pcBump_();
   const ms = Date.now() - t0;
   if (ms > 4000) try {   // registro de acciones lentas, para revisar la velocidad
     const g = SpreadsheetApp.openById(CFG.GENERAL); let sh = g.getSheetByName('TIEMPOS_PORTAL');

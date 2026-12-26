@@ -323,12 +323,14 @@ const SWR_LEER = {   // acción de lectura → cómo olvidar la copia en memoria
   p_bib_listar: () => { BIB = null; }, p_registro: () => {}, p_bj_listar: () => {}, p_sin_est: () => {}, p_diag_tablero: () => { TAB = null; }, p_trab: () => {}, p_nte_revisar: () => {}
 };
 const SWR_SIN_BORRAR = /^p_(docest_(archivo|crear|anexar)$|eq_(datos|actividad)|ping|resumen|tablero|buscar|plan_listar|aud_listar|aud_opciones|res_|informe_trim_op|rgrl_lugares|rgrl_detalle|imp_(opciones|hoja)|plan_abrir|aud_abrir|aud_resultado|inv_abrir|caps|sin_persona|sin_expo|cv_(datos|cuenta|comparar)|ergo$|cg_(buscar|persona$|participantes|contactos|mails_previa|informe_op|correos$|correo_ver)|.*_dni)/;
+// 26/12/2026: estas acciones solo leen, pero borraban lo guardado en el equipo cada vez que se abría «Hoy» (y toda pantalla volvía a esperar al servidor).
+const SWR_SOLO_LEE = /^p_(tc_hist|ind_tabla|ges_(datos|alcance|reglas)|dat_(libros|hojas|hoja|papelera|historial|props)|cart_lista|lib_lista|psp_listar|rcaps|edif|registros|(coc|dgm|diag)_abrir|inc_(etiq|etiq_hoja|notas|resumen|ubic|ubic_lista)|rgrl_med_correo)$/;
 const swrK = (a, d) => 'swr_' + a + '|' + JSON.stringify(d || {});
 function swrBorrar() { try { Object.keys(localStorage).filter(k => k.indexOf('portal_swr_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 function swrGuardar(k, v) { try { localStorage.setItem('portal_' + k, JSON.stringify({ t: Date.now(), v: v })); } catch (e) { swrBorrar(); } }
 async function api(accion, datos, ms) {
   const d = datos || {}, leer = SWR_LEER[accion];
-  if (!leer) { const r = await apiRed(accion, d, ms); if (!SWR_SIN_BORRAR.test(accion) && r && r.ok !== false) swrBorrar(); return r; }
+  if (!leer) { const r = await apiRed(accion, d, ms); if (!SWR_SIN_BORRAR.test(accion) && !SWR_SOLO_LEE.test(accion) && r && r.ok !== false) swrBorrar(); return r; }
   const k = swrK(accion, Object.assign({}, d, { fresco: undefined })), g = LS.get(k, null), edad = g ? Date.now() - g.t : Infinity;
   if (d.fresco || !g || edad > 7 * 864e5) { const r = await apiRed(accion, d, ms); if (r && r.ok) swrGuardar(k, r); return r; }
   if (edad < 60000) return g.v;   // recién actualizado: no se vuelve a pedir

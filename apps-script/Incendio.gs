@@ -317,7 +317,8 @@ function importarExtintoresIncendio() {
 }
 
 // ------------------------------------------------------------------ ACCESO A DATOS
-const pInc_ = () => { const id = PropertiesService.getScriptProperties().getProperty(INC.P_LIBRO); if (!id) throw new Error('El módulo 10 todavía no está instalado (construirModuloIncendio).'); return SpreadsheetApp.openById(id); };
+let P_INC_ = null;   // 26/12/2026: el libro se abre una sola vez por pedido
+const pInc_ = () => { if (P_INC_) return P_INC_; const id = PropertiesService.getScriptProperties().getProperty(INC.P_LIBRO); if (!id) throw new Error('El módulo 10 todavía no está instalado (construirModuloIncendio).'); return P_INC_ = SpreadsheetApp.openById(id); };
 const incISO_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const incFecha_ = v => { const s = incISO_(v); return s ? new Date(s + 'T12:00:00') : ''; };

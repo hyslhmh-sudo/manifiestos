@@ -193,7 +193,8 @@ const RAD_AYUDA = [
 ];
 
 // ------------------------------------------------------------------ ACCESO A DATOS
-const pRad_ = () => { const id = PropertiesService.getScriptProperties().getProperty(RAD.P_LIBRO); if (!id) throw new Error('El módulo de radiaciones todavía no está instalado (construirModuloRadiaciones).'); return SpreadsheetApp.openById(id); };
+let P_RAD_ = null;   // 26/12/2026: el libro se abre una sola vez por pedido (antes, una por cada hoja que se leía)
+const pRad_ = () => { if (P_RAD_) return P_RAD_; const id = PropertiesService.getScriptProperties().getProperty(RAD.P_LIBRO); if (!id) throw new Error('El módulo de radiaciones todavía no está instalado (construirModuloRadiaciones).'); return P_RAD_ = SpreadsheetApp.openById(id); };
 const radISO_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const radFecha_ = v => { const s = radISO_(v); return s ? new Date(s + 'T12:00:00') : ''; };
@@ -248,14 +249,27 @@ function radBaseIx_() {
   const ix = {}, P = radPersIx_(); Object.keys(P).forEach(d => { const b = radBaseDe_(P[d]); Object.keys(b).forEach(f => { if (!b[f]) delete b[f]; }); ix[d] = b; });
   cachePut_(k, ix, 600); return RAD_BIX_ = ix;
 }
-function radBaseOlvidar_() { RAD_PIX_ = null; RAD_BIX_ = null; try { CacheService.getScriptCache().remove('rad_base_ix'); } catch (e) {} }
+function radBaseOlvidar_() { RAD_PIX_ = null; RAD_BIX_ = null; try { CacheService.getScriptCache().removeAll(['rad_base_ix', 'rad_base_exp']); } catch (e) {} }
+// 26/12/2026: solo las personas que se muestran (el detalle de radiaciones tardaba 50 a 65 s por leer las 45 hojas de la base). Se guarda hasta 6 h
+// junto con la fecha de modificación de la BASE DE TRABAJADORES: si alguien la cambia, desde donde sea, se vuelve a leer.
+function radBaseExp_(per) {
+  const dnis = Array.from(new Set(per.map(p => String(p.DNI || '').replace(/\D/g, '')).filter(Boolean)));
+  if (RAD_BIX_ || !dnis.length) return RAD_BIX_ || {};
+  let sello = ''; try { sello = String(DriveApp.getFileById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')).getLastUpdated().getTime()); } catch (e) {}
+  const g = sello ? cacheGet_('rad_base_exp') : null, ix = g && g.sello === sello ? g.ix : {};
+  if (dnis.every(d => d in ix)) return ix;
+  RAD_BIX_ = null; try { CacheService.getScriptCache().remove('rad_base_ix'); } catch (e) {}
+  const todo = radBaseIx_(); dnis.forEach(d => { ix[d] = todo[d] || null; });
+  if (sello) cachePut_('rad_base_exp', { sello: sello, ix: ix }, 21600);
+  return ix;
+}
 function radDniBase_(dni) {
   dni = String(dni || '').replace(/\D/g, ''); if (dni.length < 6) return null;
   const b = radBaseIx_()[dni]; return b ? Object.assign({ dni: dni, nombre: '', cuil: '', email: '', telefono: '', funcion: '', servicio: '', servicios: '', titulo: '', matricula: '', est: '', estado: '' }, b) : null;
 }
 // Pone sobre cada persona expuesta los datos de la base (la base manda; lo de la planilla de radiaciones queda solo si la base no lo tiene)
 function radConBase_(per) {
-  let ix = {}; try { ix = radBaseIx_(); } catch (e) { return per; }
+  let ix = {}; try { ix = radBaseExp_(per); } catch (e) { return per; }
   return per.map(p => { const b0 = ix[String(p.DNI || '').replace(/\D/g, '')]; if (!b0) return Object.assign({}, p, { EN_BASE: 'No' });
     const b = Object.assign({ nombre: '', cuil: '', email: '', telefono: '', funcion: '', servicio: '', servicios: '', titulo: '', matricula: '', est: '', estado: '' }, b0), o = Object.assign({}, p, { EN_BASE: 'Sí', BASE_ESTADO: b.estado, BASE_EST: b.est });
     [['APELLIDO_Y_NOMBRE', b.nombre], ['CUIL', b.cuil], ['EMAIL', b.email], ['TELEFONO', b.telefono], ['FUNCION', b.funcion], ['SERVICIO', b.servicio], ['SERVICIOS', b.servicios || b.servicio], ['TITULO', b.titulo], ['MATRICULA', b.matricula]]
