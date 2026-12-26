@@ -33,6 +33,7 @@ function cmProcesarLibro_(cod) {
     if (!sitio) falta.push('sitio'); if (!fecha) falta.push('fecha (dd/mm/aaaa)'); else if (fecha > hoy) falta.push('fecha (no puede ser posterior a hoy)');
     if (!nro) falta.push('N.º de manifiesto'); if (corr !== 'Y1' && corr !== 'Y3') falta.push('corriente (Y1 o Y3)');
     if (rec === '' && cant === '') falta.push('recipientes o cantidad retirada');
+    if (hoy >= FOTO_MANIFIESTO_DESDE && !/^https?:/i.test(String(r[11]).trim())) falta.push('foto del manifiesto (pegá el enlace completo, https://…)');   // Belén, 26/12/2026: solo con foto
     if (falta.length) { estados[i] = 'Falta: ' + falta.join(', ') + '. Se vuelve a revisar en la próxima revisión (cada 6 horas).'; return; }
     const k = sitio + '|' + fecha + '|' + nro;
     (grupos[k] = grupos[k] || { sitio: sitio, fecha: fecha, nro: nro, filas: [], res: [], r: r }).filas.push(i);
