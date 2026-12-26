@@ -17,7 +17,6 @@ function flPedir(cod) {
   una(!REST, 'p_res_tablero', r => { REST = r; LS.set('resTab', r); });
   una(!RG, 'p_rgrl_datos', r => { RG = r; });
   una(!MIPYV, 'p_mipyv', r => { MIPYV = r; });
-  una(!FL.rc && cod === 'HZT', 'p_rcaps', r => { FL.rc = r; });
   una(!TCI.d, 'p_ind_tabla', r => { TCI.d = r; LS.set('tcInd', r); });
   una(!DE.L, 'p_docest_lista', r => { DE.L = r; });
 }
