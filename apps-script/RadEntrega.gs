@@ -52,7 +52,8 @@ function entPersonas_(cod) { const U = entUnidad_(cod); return radLeer_('PERSONA
 function entDatos_(cod, per) {
   const act = entPeriodo_(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')); if (!entOk_(per)) per = act;
   const U = entUnidad_(cod), F = {}; entFilas_().forEach(f => { if (f.PERIODO === per && U.indexOf(f.ESTABLECIMIENTO) >= 0) F[f.ID_PERSONA] = f; });
-  const personas = entPersonas_(cod).filter(p => p.ESTADO_DOSIMETRO === 'Activo' || F[p.ID]).map(p => { const f = F[p.ID] || {};
+  // «Extraviado» también entra: a quien lo perdió se le entrega el nuevo en el recambio siguiente
+  const personas = entPersonas_(cod).filter(p => /^(Activo|Extraviado)$/.test(p.ESTADO_DOSIMETRO) || F[p.ID]).map(p => { const f = F[p.ID] || {};
     return { id: p.ID, nombre: limpio_(p.APELLIDO_Y_NOMBRE), servicio: f.SERVICIO || entServicio_(p), nro: String(p.DOSIMETRO_NRO || ''), ent: f.ENTREGADO === 'Sí', fEnt: f.FECHA_ENTREGA || '', qEnt: f.ENTREGO || '',
       dev: f.DEVUELTO === 'Sí', fDev: f.FECHA_DEVOLUCION || '', qDev: f.RECIBIO || '', nov: f.NOVEDAD || '', novDet: f.DETALLE_NOVEDAD || '', env: f.ENVIO_MKS_FECHA || '', guia: String(f.ENVIO_MKS_GUIA || '') }; })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -92,9 +93,12 @@ function entNovedad_(cod, x, quien) {
   if (!entOk_(x.periodo)) return { ok: false, mensaje: 'El período no es válido: actualizá la pantalla.' };
   const tipo = ENT.NOVEDADES[x.novedad], usado = entSumar_(x.periodo, -1); let ev = '';
   if (tipo) {
-    const r = radEventoGuardar_({ ESTABLECIMIENTO: limpio_(p.ESTABLECIMIENTO), TIPO: tipo, ID_PERSONA: p.ID, SITIO: p.SITIO, PERIODO: usado, NOVEDAD: { 'Lo perdió': 'Pérdida', 'Se lo robaron': 'Robo', 'Está dañado': 'Daño o rotura' }[x.novedad] || '',
+    // Si se corrige el detalle de la misma novedad, se actualiza su evento (mientras siga abierto) en vez de cargar otro
+    const fila = entFilas_().find(f => f.PERIODO === x.periodo && f.ID_PERSONA === p.ID), ult = fila && fila.NOVEDAD ? String(fila.ID_EVENTO || '').split(' · ').pop() : '';
+    const eve = ult ? radLeer_('EVENTOS', RAD.H_EVE).find(e => e.ID === ult && e.TIPO === tipo && e.ESTADO === 'Abierto') : null;
+    const r = radEventoGuardar_({ ID: eve ? eve.ID : '', ESTABLECIMIENTO: limpio_(p.ESTABLECIMIENTO), TIPO: tipo, ID_PERSONA: p.ID, SITIO: p.SITIO, PERIODO: usado, NOVEDAD: { 'Lo perdió': 'Pérdida', 'Se lo robaron': 'Robo', 'Está dañado': 'Daño o rotura' }[x.novedad] || '',
       DESCRIPCION: x.novedad + ' · recambio ' + radBimTxt_(x.periodo) + (limpio_(x.detalle) ? '. ' + limpio_(x.detalle) : ''), archivo: x.archivo }, quien);
-    if (!r.ok) return r; ev = r.id;
+    if (!r.ok) return r; ev = eve ? '' : r.id;
   }
   const r2 = entAplicar_(cod, x.periodo, [p.ID], o => { o.NOVEDAD = x.novedad; o.DETALLE_NOVEDAD = limpio_(x.detalle); if (ev) o.ID_EVENTO = [o.ID_EVENTO, ev].filter(Boolean).join(' · '); });
   return r2.ok ? entDatos_(cod, x.periodo) : r2;
