@@ -55,7 +55,12 @@ function miHoja_(nombre) {
   return sh;
 }
 const miF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+let MI_MEMO = null;   // hojas ya leídas mientras se arma un tablero (miTablero_, que solo lee): cada una se lee una sola vez
 function miLeer_(nombre) {
+  if (MI_MEMO) return MI_MEMO[nombre] || (MI_MEMO[nombre] = miLeerHoja_(nombre));
+  return miLeerHoja_(nombre);
+}
+function miLeerHoja_(nombre) {
   const sh = miHoja_(nombre), H = MI_H[nombre], n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, Math.min(H.length, sh.getMaxColumns())).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = miF_(r[j])); return o; }).filter(o => o[H[0]]);
 }
@@ -328,7 +333,15 @@ function miContratos0_() {
 }
 
 // ------------------------------------------------------------------ Tablero: pendientes y datos de cada módulo
-function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita formularios, contratos ni biblioteca (más rápido, 14.49)
+function miTablero_(cod, op) { MI_MEMO = {}; try { return miTableroArmar_(cod, op); } finally { MI_MEMO = null; } }
+// Manifiestos sin foto para la ficha del portal: se guardan mientras el libro de residuos del establecimiento no cambie (26/12/2026)
+function miFotosPend_(cod) {
+  let sello = ''; try { sello = DriveApp.getFileById(est_(cod).libro).getLastUpdated().getTime() + '|' + miHoy_(); } catch (e) {}
+  const k = 'mi_fotos_' + cod, g = sello ? cjGet_(k) : null; if (g && g.sello === sello) return g.L;
+  const L = fotosPendientes_(cod); if (sello) cjPut_(k, { sello: sello, L: L }, 21600);
+  return L;
+}
+function miTableroArmar_(cod, op) { // op.portal: la ficha del portal no necesita formularios, contratos ni biblioteca (más rápido, 14.49)
   const G = miGrupo_(cod), de = l => l.filter(r => G.cods.indexOf(r.ESTABLECIMIENTO) >= 0 && regVivo_(r)), hoy = miHoy_(), P = [];
   const pend = (nivel, tema, texto, detalle, ir) => P.push({ nivel: nivel, tema: tema, texto: texto, detalle: detalle, ir: ir });
   // Red HyS (para «¿Quién sos?»)
@@ -373,7 +386,7 @@ function miTablero_(cod, op) { // op.portal: la ficha del portal no necesita for
     if (e !== 'hecha') pend('wa', 'residuos', e ? 'Auditoría interna del mes sin terminar' : 'Auditoría interna del mes sin hacer', e ? 'Seguí donde la dejaste' : 'Recorrida corta de residuos, desde el celular', 'auditoria'); } } catch (e) {}
   // Residuos: manifiestos sin foto (recordatorio; desde 2027 bloquea la carga pasado el día límite)
   try { const mesHoy = hoy.slice(0, 7);
-    fotosPendientes_(cod).forEach(p => { const vencido = hoy > p.limite, regla = p.mes >= FOTO_REGLA_DESDE;
+    (op && op.portal ? miFotosPend_(cod) : fotosPendientes_(cod)).forEach(p => { const vencido = hoy > p.limite, regla = p.mes >= FOTO_REGLA_DESDE;
       pend(vencido ? 'er' : p.mes < mesHoy ? 'wa' : 'ok', 'residuos', p.n + ' manifiesto(s) de ' + p.nombre + ' sin foto',
         (vencido ? (regla ? 'Venció el ' + p.limite.split('-').reverse().join('/') + ': no se pueden cargar manifiestos nuevos hasta subirlas' : 'Venció el ' + p.limite.split('-').reverse().join('/')) : 'Subilas antes del ' + p.limite.split('-').reverse().join('/')) +
         ' · desde «Mis registros» o con el lote .zip del mes', 'fotos'); }); } catch (e) {}

@@ -793,7 +793,7 @@ async function ficha(cod) {
     return;
   }
   if (FICHAS[cod]) FICHA = FICHAS[cod];
-  else { cargando('#ficha', 'Abriendo la ficha…'); let f; try { f = await api('p_ficha', { cod: cod }); } catch (e) { return; } FICHAS[cod] = f; if (!fichaVigente(cod)) return; FICHA = f; }   // llegó tarde y ya se pasó a otra pantalla: queda guardada, pero no se dibuja
+  else { cargando('#ficha', 'Abriendo la ficha…'); if (/^(agua|plagas)$/.test(location.hash.split('/')[2] || '')) miPedir(cod); let f; try { f = await api('p_ficha', { cod: cod }); } catch (e) { return; } FICHAS[cod] = f; if (!fichaVigente(cod)) return; FICHA = f; }   // llegó tarde y ya se pasó a otra pantalla: queda guardada, pero no se dibuja
   if (!FICHA.ok) return marco('#ficha', '<div class="aviso error">' + esc(FICHA.mensaje) + '</div>');
   const d = FICHA.datos;
   // Si se llegó desde Agua o Plagas, el menú sigue marcando ese módulo y «Volver» regresa ahí
@@ -914,10 +914,14 @@ async function tablero(cod, fresco) {
 
 
 // ------------------------------------------------------------------ Ficha › Agua, plagas y documentos (lo que ve el establecimiento en «Mi establecimiento»)
+// Llegando desde Agua o Plagas se piden a la vez la ficha y su parte de agua, plagas y documentos (antes, una después de la otra; 26/12/2026)
+let MI_PED = null;
+function miPedir(cod) { const p = api('p_mi', { cod: cod }, 120000); p.catch(() => {}); MI_PED = { cod: cod, p: p }; }
 async function fichaMi(cod) {
   const box = $('fMi'); if (!box) return;
   box.innerHTML = '<h2>Agua, plagas y documentos</h2><div class="mu">Leyendo…</div>';
-  let R; try { R = await api('p_mi', { cod: cod }, 120000); } catch (e) { box.innerHTML = '<h2>Agua, plagas y documentos</h2><div class="mu">No se pudo leer. <button class="link" id="fMiBtn">Reintentar</button></div>'; $('fMiBtn').onclick = () => fichaMi(cod); return; }
+  const ped = MI_PED && MI_PED.cod === cod ? MI_PED.p : null; MI_PED = null;
+  let R; try { R = await (ped || api('p_mi', { cod: cod }, 120000)); } catch (e) { box.innerHTML = '<h2>Agua, plagas y documentos</h2><div class="mu">No se pudo leer. <button class="link" id="fMiBtn">Reintentar</button></div>'; $('fMiBtn').onclick = () => fichaMi(cod); return; }
   if (!R.ok) { box.innerHTML = '<h2>Agua, plagas y documentos</h2><div class="aviso error">' + esc(R.mensaje || R.error || 'Error') + '</div>'; return; }
   const chip = e => '<span class="chip ' + ({ vencida: 'er', porvencer: 'wa', sin: 'wa', aldia: 'ok' }[e] || 'gr') + '">' + ({ vencida: 'Vencida', porvencer: 'Por vencer', sin: 'Sin registro', aldia: 'Al día', unica: 'Muestra única', riego: 'Riego (no lleva limpieza obligatoria)' }[e] || e) + '</span>';
   const tabla = (cab, filas) => filas.length ? '<div style="overflow-x:auto"><table><thead><tr>' + cab.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + filas.join('') + '</tbody></table></div>' : '<div class="mu peq">Sin datos cargados.</div>';
@@ -991,7 +995,7 @@ function fichaPunto(cod, R, p) {
 <script src="modulos/ergonomia.js?v=1.1"></script>
 <script src="modulos/estado-est.js?v=15.53"></script>
 <script src="modulos/radiaciones.js?v=15.00"></script>
-<script src="modulos/rad-entrega.js?v=1.0"></script>
+<script src="modulos/rad-entrega.js?v=1.1"></script>
 <script src="modulos/rgrl.js?v=16.00"></script>
 <script src="modulos/datos.js?v=14.53"></script>
 <script src="modulos/gestion.js?v=16.12"></script>

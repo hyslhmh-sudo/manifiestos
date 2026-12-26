@@ -62,17 +62,28 @@ function aguaLabMuestras_(cod) {
   return out;
 }
 
+// 26/12/2026 (Belén: «es muy lento abrir la ficha»): lo que se lee del libro de agua queda guardado mientras el libro no cambie (fecha de
+// modificación en Drive) y sea el mismo día (las fórmulas de aviso usan la fecha de hoy). Los tanques (BASE COMÚN) se leen siempre.
+// Se olvida al guardar o anular un pedido y con «Actualizar». Si Drive no da la fecha, se lee el libro como antes.
+function aguaLabCrudo_() {
+  let sello = ''; try { sello = DriveApp.getFileById(AGUA_LAB_ID).getLastUpdated().getTime() + '|' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); } catch (e) {}
+  const g = sello ? cjGet_('agua_lab_crudo') : null; if (g && g.sello === sello) return g;
+  const ss = SpreadsheetApp.openById(AGUA_LAB_ID), d = { sello: sello, rem: aguaLabRemitente_(ss), SOL: aguaLabSolicitudes_(ss), REG: aguaLabRegistros_(ss), tab: {} };
+  ['Trelew', 'Rawson'].forEach(red => { const sh = ss.getSheetByName('Tablero ' + red), n = sh ? sh.getLastRow() - 8 : 0;
+    d.tab[red] = n < 1 ? [] : sh.getRange(9, 1, n, Math.min(27, sh.getMaxColumns())).getValues().map(r => r.map(x => x instanceof Date ? Utilities.formatDate(x, TZ, 'yyyy-MM-dd') : x)); });
+  if (sello && d.tab.Trelew.length && d.tab.Rawson.length) cjPut_('agua_lab_crudo', d, 21600);
+  return d;
+}
+function aguaLabOlvidar_() { AGUA_LAB_MEMO = null; try { CacheService.getScriptCache().remove('agua_lab_crudo'); } catch (e) {} }
 function aguaLab_() {
-  const ss = SpreadsheetApp.openById(AGUA_LAB_ID), out = [], rem = aguaLabRemitente_(ss);
+  const crudo = aguaLabCrudo_(), out = [], rem = crudo.rem;
   let RES = []; try { if (typeof miLeer_ === 'function') RES = aguaLabRes_(); } catch (e) {}
   const dias = Number(rem.diasLimpieza) || 30, desde = Utilities.formatDate(new Date(Date.now() - dias * 864e5), TZ, 'yyyy-MM-dd');
   const f = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'yyyy-MM-dd') : String(x == null ? '' : x).trim();
-  const SOL = aguaLabSolicitudes_(ss);   // 24/12/2026: todos los pedidos al DPSB
-  const REG = aguaLabRegistros_(ss);   // 03/11/2026: resultado de cada muestra (pestañas «Registro Trelew» y «Registro Rawson»)
-  [['Tablero Trelew', 'Trelew'], ['Tablero Rawson', 'Rawson']].forEach(([hoja, red]) => {
-    const sh = ss.getSheetByName(hoja); if (!sh) return;
-    const n = sh.getLastRow() - 8; if (n < 1) return;
-    sh.getRange(9, 1, n, Math.min(27, sh.getMaxColumns())).getValues().forEach(r => {
+  const SOL = crudo.SOL;   // 24/12/2026: todos los pedidos al DPSB
+  const REG = crudo.REG;   // 03/11/2026: resultado de cada muestra (pestañas «Registro Trelew» y «Registro Rawson»)
+  ['Trelew', 'Rawson'].forEach(red => {
+    crudo.tab[red].forEach(r => {
       const lugar = f(r[1]); if (!lugar) return;
       out.push({ red: red, grupo: f(r[0]), lugar: lugar, cod: red === 'Rawson' ? 'HSST' : /^HMH/.test(lugar) ? 'HMH' : 'HZT',
         ultimo: f(r[2]), muestras: Number(r[3]) || 0, noAptas: Number(r[4]) || 0, sinConclusion: Number(r[5]) || 0, estado: f(r[7]),
@@ -212,7 +223,7 @@ function aguaLabSolCierre_(d) {
   SpreadsheetApp.flush();
   const V = aguaLabPedidos_(aguaLabSolicitudes_(d.ss)[d.k], '', aguaLabRegistros_(d.ss)[d.k]), c = d.sh.getRange(d.fila, 21), u = V.length ? V[0].fecha : '';
   if (u) c.setValue(aguaLabFecha_(u)).setNumberFormat('dd/mm/yyyy'); else c.clearContent();
-  SpreadsheetApp.flush(); AGUA_LAB_MEMO = null;
+  SpreadsheetApp.flush(); aguaLabOlvidar_();
   try { CacheService.getScriptCache().remove('p_tablero'); } catch (e) {}
   if (aguaLabIso_(c.getValue()) !== u) return { ok: false, mensaje: 'El pedido quedó en «Solicitudes», pero no se pudo actualizar «Solicitado el» en el Tablero ' + d.red + '.' };
   return { ok: true, fecha: d.fecha.split('-').reverse().join('/'), solicitado: u, pedidos: V };
