@@ -63,7 +63,7 @@ const MIP_GRUPOS = [
 function ordenarLibroMip_(ss) {
   let ini = ss.getSheetByName(MIP_INICIO); if (!ini) ini = ss.insertSheet(MIP_INICIO, 0);
   const orden = ['RESUMEN', MIP_INICIO].filter(n => ss.getSheetByName(n)), filas = [], links = [], gid = n => { const s = ss.getSheetByName(n); return s ? s.getSheetId() : null; };
-  MIP_GRUPOS.forEach(g => g.hojas.forEach(h => { if (ss.getSheetByName(h[0])) orden.push(h[0]); }));
+  MIP_GRUPOS.forEach(g => g.hojas.forEach(h => { if (ss.getSheetByName(h[0]) && orden.indexOf(h[0]) < 0) orden.push(h[0]); }));
   ss.getSheets().forEach(s => { if (orden.indexOf(s.getName()) < 0) orden.push(s.getName()); });   // las que no estén en la lista quedan al final, sin tocar
   orden.forEach((n, i) => { const s = ss.getSheetByName(n); ss.setActiveSheet(s); ss.moveActiveSheet(i + 1); });
   ss.setActiveSheet(ini);
