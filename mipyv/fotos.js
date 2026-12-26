@@ -13,11 +13,8 @@ let btTimer = null, btCadena = Promise.resolve();
 function btFoto() {
   const paso = stepList[stepIndex];
   if (!BT_IDS[currentModule] || !paso || paso === BT_FIN[currentModule]) return null;
-  if (!(currentModule === "mipyv" ? visita.id_establecimiento : trabajo.id_establecimiento)) return null;   // todavía no eligió el lugar: no hay nada que perder
-  return { modulo: currentModule, guardado: new Date().toISOString(), paso: paso, pasos: stepList.slice(), operario: currentOperario, acompanante: operarioAcompanante, acompananteRespondido: acompananteRespondido,
-    visita: visita, intervencion: intervencion, fotos: currentModule === "mipyv" ? fotosDataUrls : sFotosDataUrls, obs: obsSeleccionadas, notas: notasOperador.value,
-    trabajo: trabajo, avance: avance, detalle: detalleSeleccionados, detalleExtra: detalleExtraTextos, sNotas: notasSaneamiento.value,
-    horas: [horaInicioEl.value, horaFinEl.value, horaInicioAcompEl.value, horaFinAcompEl.value] };
+  if (!bo || !bo.id) return null;   // todavía no eligió el lugar: no hay nada que perder
+  return { modulo: currentModule, guardado: new Date().toISOString(), paso: paso, pasos: stepList.slice(), operario: currentOperario, botones: bo, fotos: fotosDataUrls };
 }
 // Los guardados van en fila: así uno viejo nunca pisa a uno nuevo, ni aparece después de enviar.
 function btGuardar() {
@@ -44,22 +41,15 @@ async function btLeer(modulo) {
 // Deja la tarea como estaba, en la misma pantalla y con las fotos.
 function btSeguir(b) {
   enterModule(b.modulo);
-  currentOperario = b.operario; operarioAcompanante = b.acompanante || null; acompananteRespondido = !!b.acompananteRespondido;
-  [horaInicioEl, horaFinEl, horaInicioAcompEl, horaFinAcompEl].forEach((el, i) => { el.value = (b.horas || [])[i] || ""; });
-  if (b.modulo === "mipyv") {
-    visita = b.visita; intervencion = b.intervencion; fotosDataUrls = b.fotos || [];
-    obsSeleccionadas = b.obs || []; notasOperador.value = b.notas || "";
-    [...obsChips.children].forEach((c) => c.classList.toggle("active", obsSeleccionadas.includes(c.textContent)));
-    renderSectores(); if (visita.id_producto) applyDosisFrecuencia(); renderFotoGrid();
-  } else {
-    trabajo = b.trabajo; avance = b.avance; sFotosDataUrls = b.fotos || [];
-    detalleSeleccionados = b.detalle || []; detalleExtraTextos = b.detalleExtra || {}; notasSaneamiento.value = b.sNotas || "";
-    [...detalleChips.children].forEach((c, i) => c.classList.toggle("active", detalleSeleccionados.includes(DETALLE_CHIPS_SANEAMIENTO[i])));
-    [...tareasGrid.children].forEach((c, i) => c.classList.toggle("selected", avance.tareas.includes(TAREAS_SANEAMIENTO[i].nombre)));
-    if (avance.id_producto_biocida) applyDosisFrecuenciaSaneamiento();
-    renderDetalleExtra(); renderSFotoGrid();
+  if (b.operario) currentOperario = b.operario;
+  fotosDataUrls = b.fotos || [];
+  if (b.botones) { bo = Object.assign(bNuevo(), b.botones); stepList = b.pasos; }
+  else {   // quedó empezada con la app anterior (antes del 26/12/2026): se conservan el lugar, las fotos y lo escrito
+    const v = b.modulo === "mipyv" ? b.visita : b.trabajo, l = ESTABLECIMIENTOS.find((x) => x.id === v.id_establecimiento) || { id: v.id_establecimiento, nombre: v.establecimiento, tipo: "CAP" };
+    Object.assign(bo, { id: l.id, lugar: l.nombre, tipo: l.tipo, grupo: l.tipo, obs: [b.notas, b.sNotas].filter(Boolean).join(" · ") });
+    if (b.horas) bo.h = b.horas.slice();
   }
-  stepList = b.pasos; stepIndex = Math.max(0, stepList.indexOf(b.paso));
+  stepIndex = Math.max(0, stepList.indexOf(b.paso));
   showStep(stepList[stepIndex]);
 }
 
@@ -70,7 +60,7 @@ async function btMostrarAviso() {
   const L = (await Promise.all(Object.keys(BT_IDS).map(btLeer))).filter(Boolean);
   if (currentModule) return;
   btAviso.innerHTML = L.map((b, i) => {
-    const plagas = b.modulo === "mipyv", lugar = (plagas ? b.visita : b.trabajo).establecimiento, n = (b.fotos || []).length;
+    const plagas = b.modulo === "mipyv", lugar = b.botones ? b.botones.lugar : (plagas ? b.visita : b.trabajo).establecimiento, n = (b.fotos || []).length;
     return `<div style="margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00">
       <div style="font-weight:800;font-size:18px;margin-bottom:4px">⏸️ No terminaste esta tarea</div>
       <div style="margin-bottom:12px">${plagas ? "Plagas" : "Limpieza y saneamiento"} · ${escX(lugar)}${n ? " · 📷 " + n : ""}</div>

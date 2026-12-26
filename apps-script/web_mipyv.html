@@ -357,7 +357,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
       <button class="module-card mipyv" type="button" id="goMipyv">
         <span id="iconBug"></span>
         <div>
-          <div class="mc-title">MIPyV</div>
+          <div class="mc-title">Plagas (MIPyV)</div>
           <div class="mc-sub">Control de plagas y vectores</div>
         </div>
       </button>
@@ -365,7 +365,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
         <span id="iconBroom"></span>
         <div>
           <div class="mc-title">Limpieza y Saneamiento</div>
-          <div class="mc-sub">Predios, cañerías, desagües — CAPs</div>
+          <div class="mc-sub">Yuyos, poda, cañerías, canaletas · CAPS</div>
         </div>
       </button>
       <button class="module-card hys" type="button" id="goHys">
@@ -437,121 +437,9 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 
     <!-- ============ MIPyV ============ -->
 
-    <section class="screen" data-step="m-tipo">
-      <div class="step-title">¿Intervención nueva o en curso?</div>
-      <div class="step-sub">Si ya volviste antes por esta misma plaga, continuá el mismo protocolo</div>
-      <button class="tile big" id="mNuevaBtn" style="width:100%; margin-bottom:14px; min-height:110px;" type="button">
-        <span id="iconNuevaMipyv"></span>
-        <div class="label">Intervención nueva</div>
-      </button>
-      <button class="tile big" id="mContinuarBtn" style="width:100%; min-height:110px;" type="button">
-        <span id="iconContinuarMipyv"></span>
-        <div class="label">Continuar una abierta</div>
-      </button>
-    </section>
-
-    <section class="screen" data-step="m-continuar-lista">
-      <div class="step-title">Intervenciones abiertas</div>
-      <div class="step-sub">Elegí la que vas a continuar</div>
-      <div id="intervencionesAbiertasList"></div>
-      <div id="sinIntervencionesMsg" class="step-sub" style="display:none;">No hay intervenciones abiertas guardadas en este celular. Tocá "Sincronizar" con conexión antes de este paso, así se trae lo que haya cargado el otro operario.</div>
-    </section>
-
-    <section class="screen" data-step="m-establecimiento">
-      <div class="step-title">¿Dónde estás?</div>
-      <div class="step-sub">Elegí el establecimiento</div>
-      <div class="chip-row" id="tipoChips"></div>
-      <div class="grid" id="establecimientoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-sector">
-      <div class="step-title">¿Qué sector?</div>
-      <div class="step-sub" id="sectorSub">Elegí dónde interviniste</div>
-      <div class="grid cols-3" id="sectorGrid"></div>
-      <div id="sectorLibreWrap" style="display:none;">
-        <div class="chip-row" id="sectorChipsSugeridos"></div>
-        <input type="text" id="sectorInput" placeholder="Escribí el sector (ej: Consultorio, Depósito...)"
-          style="width:100%; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; margin-top:6px;">
-      </div>
-    </section>
-
-    <section class="screen" data-step="m-plaga">
-      <div class="step-title">¿Qué plaga viste?</div>
-      <div class="step-sub">Tocá la imagen que corresponde</div>
-      <div class="grid" id="plagaGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-producto">
-      <div class="step-title">¿Qué producto usaste?</div>
-      <div class="step-sub">Tocá el envase que usaste</div>
-      <div class="grid" id="productoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-seguridad">
-      <div class="step-title">Antes de aplicar</div>
-      <div class="step-sub">Recomendaciones de seguridad de este producto</div>
-      <div id="seguridadCards"></div>
-    </section>
-
-    <section class="screen" data-step="m-dosis">
-      <div class="step-title">Dosis y frecuencia</div>
-      <div class="step-sub">Confirmá lo que ya está definido</div>
-      <div class="autofill-card">
-        <div class="lbl">Dosis</div>
-        <div class="big-num" id="dosisTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Frecuencia</div>
-        <div class="big-num" id="frecTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Puntos críticos sugeridos</div>
-        <div class="big-num" id="puntosTxt" style="font-size:1rem;">—</div>
-      </div>
-    </section>
-
-    <section class="screen" data-step="m-epp">
-      <div class="step-title">EPP usado</div>
-      <div class="step-sub">Tocá todo lo que usaste y ajustá la cantidad</div>
-      <div class="grid" id="eppGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-resultado">
-      <div class="step-title">¿Cómo quedó?</div>
-      <div class="step-sub">Elegí una opción</div>
-      <button class="result-btn result-ok" data-resultado="Resuelto" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Resuelto
-      </button>
-      <button class="result-btn result-followup" data-resultado="Requiere otra visita" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L14.71 3.86a2 2 0 00-3.42 0z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Necesita otra visita
-      </button>
-      <button class="result-btn result-blocked" data-resultado="No se pudo acceder al sector" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#fff" stroke-width="2"/><path d="M4.9 4.9l14.2 14.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-        No pude acceder
-      </button>
-    </section>
-
-    <section class="screen" data-step="m-foto">
-      <div class="step-title">Fotos del sector</div>
-      <div class="step-sub">Sacá hasta 5 fotos como respaldo</div>
-      <div class="foto-grid" id="fotoGrid"></div>
-      <input type="file" accept="image/*" capture="environment" id="photoInput" style="display:none">
-    </section>
-
-    <section class="screen" data-step="m-obs">
-      <div class="step-title">Observaciones</div>
-      <div class="step-sub">Opcional — tocá si aplica</div>
-      <div class="chip-row" id="obsChips"></div>
-      <div class="lbl" style="margin-top:14px; margin-bottom:6px;">Notas del operador (opcional)</div>
-      <textarea id="notasOperador" placeholder="Escribí acá cualquier detalle adicional..."
-        style="width:100%; min-height:90px; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; resize:vertical;"></textarea>
-    </section>
-
-    <section class="screen" data-step="m-confirm">
-      <div class="step-title">Confirmar y enviar</div>
-      <div class="step-sub">Revisá antes de mandar</div>
-      <div id="summaryList"></div>
-    </section>
+    <!-- Plagas y Limpieza: una sola pantalla, botones.js dibuja cada pregunta (26/12/2026) -->
+    <section class="screen" id="bPantalla" data-step="b"></section>
+    <input type="file" accept="image/*" capture="environment" id="bFotoInput" style="display:none">
 
     <section class="screen" data-step="m-sent">
       <div class="center-flow">
@@ -564,106 +452,12 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 
     <!-- ============ SANEAMIENTO ============ -->
 
-    <section class="screen" data-step="s-tipo">
-      <div class="step-title">¿Trabajo nuevo o en curso?</div>
-      <div class="step-sub">La tarea puede llevar más de un día</div>
-      <button class="tile big" id="sNuevoBtn" style="width:100%; margin-bottom:14px; min-height:110px;" type="button">
-        <span id="iconNuevo"></span>
-        <div class="label">Iniciar trabajo nuevo</div>
-      </button>
-      <button class="tile big" id="sContinuarBtn" style="width:100%; min-height:110px;" type="button">
-        <span id="iconContinuar"></span>
-        <div class="label">Continuar un trabajo abierto</div>
-      </button>
-    </section>
-
-    <section class="screen" data-step="s-cap-nuevo">
-      <div class="step-title">¿En qué CAP?</div>
-      <div class="step-sub">Se registra hoy como fecha de inicio</div>
-      <div class="grid cols-3" id="capGridNuevo"></div>
-    </section>
-
-    <section class="screen" data-step="s-cap-continuar">
-      <div class="step-title">Trabajos abiertos</div>
-      <div class="step-sub">Elegí el que vas a continuar</div>
-      <div id="trabajosAbiertosList"></div>
-      <div id="sinTrabajosMsg" class="step-sub" style="display:none;">No hay trabajos abiertos guardados en este celular. Si Javier o Paulo empezaron uno desde otro teléfono, tocá "Sincronizar" con conexión antes de este paso.</div>
-    </section>
-
-    <section class="screen" data-step="s-tareas">
-      <div class="step-title">¿Qué hiciste hoy?</div>
-      <div class="step-sub">Tocá todas las que correspondan</div>
-      <div class="grid" id="tareasGrid"></div>
-      <div class="step-sub" style="margin-top:14px">💧 ¿Limpiaste un tanque o una cisterna de agua? Eso no va acá: se carga en el inicio › <b>Tanques y cisternas (relevamiento y limpieza)</b> › el lugar › el botón azul «🧽 Registrar una limpieza» (no agregues un tanque nuevo).</div>
-    </section>
-
-    <section class="screen" data-step="s-producto">
-      <div class="step-title">¿Qué producto usaste?</div>
-      <div class="step-sub">Tocá el envase que usaste</div>
-      <div class="grid" id="sProductoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="s-seguridad">
-      <div class="step-title">Antes de aplicar</div>
-      <div class="step-sub">Recomendaciones de seguridad de este producto</div>
-      <div id="sSeguridadCards"></div>
-    </section>
-
-    <section class="screen" data-step="s-dosis">
-      <div class="step-title">Dosis y frecuencia</div>
-      <div class="step-sub">Confirmá lo que ya está definido</div>
-      <div class="autofill-card">
-        <div class="lbl">Dosis</div>
-        <div class="big-num" id="sDosisTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Frecuencia</div>
-        <div class="big-num" id="sFrecTxt">—</div>
-      </div>
-    </section>
-
-    <section class="screen" data-step="s-epp">
-      <div class="step-title">EPP usado</div>
-      <div class="step-sub">Tocá todo lo que usaste y ajustá la cantidad</div>
-      <div class="grid" id="sEppGrid"></div>
-    </section>
-
-    <section class="screen" data-step="s-detalle">
-      <div class="step-title">Detalle del día</div>
-      <div class="step-sub">Tocá lo que aplique y sacá hasta 5 fotos</div>
-      <div class="chip-row" id="detalleChips"></div>
-      <div id="detalleExtra"></div>
-      <div class="foto-grid" id="sFotoGrid" style="margin-top:6px;"></div>
-      <input type="file" accept="image/*" capture="environment" id="sPhotoInput" style="display:none">
-      <div class="lbl" style="margin-top:16px; margin-bottom:6px;">Notas del día (opcional)</div>
-      <textarea id="notasSaneamiento" placeholder="Escribí acá cualquier detalle adicional..."
-        style="width:100%; min-height:90px; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; resize:vertical;"></textarea>
-    </section>
-
-    <section class="screen" data-step="s-cierre">
-      <div class="step-title">¿Seguís otro día o terminaste?</div>
-      <div class="step-sub">En este CAP</div>
-      <button class="result-btn result-followup" data-cierre="continua" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L14.71 3.86a2 2 0 00-3.42 0z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Continúa otro día
-      </button>
-      <button class="result-btn result-ok" data-cierre="terminado" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Terminado
-      </button>
-    </section>
-
-    <section class="screen" data-step="s-confirm">
-      <div class="step-title">Confirmar y enviar</div>
-      <div class="step-sub">Revisá antes de mandar</div>
-      <div id="sSummaryList"></div>
-    </section>
-
     <section class="screen" data-step="s-sent">
       <div class="center-flow">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#2E9E5B"/><path d="M8 12.5l2.5 2.5L16 9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="step-title">¡Listo!</div>
         <div class="step-sub" id="sSentSub">Avance registrado</div>
-        <button class="btn btn-primary" id="sNewBtn" type="button" style="max-width:240px;">Cargar otro avance</button>
+        <button class="btn btn-primary" id="sNewBtn" type="button" style="max-width:240px;">Cargar otra limpieza</button>
       </div>
     </section>
 
@@ -766,7 +560,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.26b";
+const APP_VERSION = "2026.12.26c";
 </script>
 <script>
 // ============================================================
@@ -1017,56 +811,12 @@ const EPP = [
   { id: "cubrezapatos", nombre: "Cubrezapatos", icono: "shoe_covers" },
 ];
 
-const OBSERVACIONES_CHIPS = [
-  "Sin novedad",
-  "Mucho tránsito de personal",
-  "Personal o pacientes presentes durante la intervención",
-  "Zona de difícil acceso",
-  "Alimentos expuestos",
-  "Agua estancada / humedad",
-  "Residuos sin disposición correcta",
-  "Puntos de acceso nuevos (grietas/aberturas)",
-  "Requiere seguimiento",
-  "Falta de limpieza en el sector",
-  "Se recomienda sellado de aberturas",
-  "Reinfestación detectada",
-];
-
 // ============================================================
 // MÓDULO: LIMPIEZA Y SANEAMIENTO (PROP-HYS-045 — Área Externa HZT)
 // ============================================================
 
 // Solo los 11 CAPs del Área Externa (alcance de la propuesta)
 const CAPS_SANEAMIENTO = ESTABLECIMIENTOS.filter(e => e.tipo === "CAP");
-
-const TAREAS_SANEAMIENTO = [
-  { id: "predios", nombre: "Limpieza de predios", icono: "yard" },
-  { id: "insecticida", nombre: "Saneamiento con insecticida doméstico", icono: "spray" },
-  { id: "canerias", nombre: "Desobstrucción de cañerías", icono: "pipe" },
-  { id: "roedores", nombre: "Control de roedores / sellado", icono: "rodent" },
-  { id: "pluviales", nombre: "Desagües pluviales", icono: "drain" },
-];
-
-const DETALLE_CHIPS_SANEAMIENTO = [
-  "Sin novedad",
-  "Se retiraron residuos / escombros",
-  "Agua estancada eliminada",
-  "Obstrucción resuelta",
-  "Poda realizada",
-  "Sellado de aberturas realizado",
-  "Requiere mantenimiento (reportado)",
-  "Cebaderos revisados",
-  "Se relevaron nuevos puntos críticos",
-  "Acceso restringido durante la tarea",
-  "Queda pendiente para otro día",
-];
-
-// Chips que, al activarse, piden un detalle extra en un cuadro de texto aparte
-const CHIPS_CON_DETALLE = {
-  "Se relevaron nuevos puntos críticos": "¿Cuáles y por qué son un punto crítico?",
-  "Requiere mantenimiento (reportado)": "¿Qué requiere mantenimiento y por qué?",
-  "Queda pendiente para otro día": "¿Qué queda pendiente por hacer?",
-};
 
 // ============================================================
 // OTRAS TAREAS DE HIGIENE Y SEGURIDAD
@@ -1087,37 +837,24 @@ const EMOJI_TAREA_HYS = [
 // AYUDA — texto simple por pantalla, para el botón "?"
 // ============================================================
 const AYUDA_TEXTOS = {
-  home: "SI SE CERRÓ LA APP: no se pierde nada. En plagas y en limpieza, al volver a abrir aparece «No terminaste esta tarea»: tocá ▶️ Seguir y está todo, también las fotos. Las fotos se mandan de a una: arriba dice «📷 2 de 5». Si se corta la señal, sigue sola con las que faltan (la app tiene que estar abierta). TU HORARIO (en cada tarea): antes de confirmar cada tarea (plagas, saneamiento, otra tarea de HyS, tanques y relevamiento de edificios) la app pide a qué hora empezaste y terminaste. Si trabajaste con el otro operario, también su horario (en tanques, edificios y otras tareas de HyS vale el mismo para los dos). Ya no hay «Terminar el día». Si un día anterior quedó sin horario, al abrir la app te lo pide y no deja seguir hasta cargarlo. MIS HORAS: en el inicio, el botón «⏱️ Mis horas» dice cuántas horas llevás hoy y este mes; tocalo para ver el total de cada mes y las horas de cada día. Se suman solas con el horario de cada tarea: si dos tareas se pisan, ese rato se cuenta una sola vez. Si un horario está mal, avisale a Belén. ARRIBA, EN ROJO: «❗ Para hacer ahora» muestra solo lo urgente que falta hacer (plagas con la 2.ª visita vencida o por vencer, tanques para limpiar —en un solo renglón con los lugares— y lugares donde falta cargar los extintores); tocá cada renglón para ir directo. Si no hay nada urgente dice «✅ No hay nada urgente sin hacer». En cada cuadro, abajo del título, dice cómo está ese tema: ✅ hecho, ⏳ en curso o ❗ falta hacer. Tocá el cuadro de lo que vas a cargar: MIPyV si es por plagas (bichos, roedores, palomas); Limpieza y Saneamiento si es trabajo en los CAPS (predios, cañerías, tanques); u Otra tarea de Higiene y Seguridad para todo lo demás (extintores, carteles, recorridas, llevar residuos); Tanques y cisternas (relevamiento y limpieza) para registrar cada relevamiento del tanque (📋, cada 6 meses, sin limpiar) y cada limpieza (🧽, cada 12 meses) (red Trelew); Extintores cargados para mirar la lista de extintores de la red Trelew. Si aparece un cuadro rojo «No se pudo enviar», tocalo: dice qué rechazó la planilla y deja corregirlo o descartarlo. Si no hay señal, cargá igual: queda guardado en el celular y se manda solo cuando vuelve la señal. Si aparece el cuadro amarillo «⏸️ Tenés una tarea sin terminar», es una tarea que quedó a medias (por ejemplo, si la app se cerró al sacar una foto): tocá «Seguir con la tarea que estabas haciendo» y aparece todo como estaba, fotos incluidas. Si ya no la necesitás, tocá «Descartarla».",
+  home: "PLAGAS Y LIMPIEZA: ahora es todo con botones y dibujos, una pregunta por pantalla. Solo escribís en Observaciones, si querés. 🔊 Escuchar te lee la pantalla. SI SE CERRÓ LA APP: no se pierde nada. En plagas y en limpieza, al volver a abrir aparece «No terminaste esta tarea»: tocá ▶️ Seguir y está todo, también las fotos. Las fotos se mandan de a una: arriba dice «📷 2 de 5». Si se corta la señal, sigue sola con las que faltan (la app tiene que estar abierta). TU HORARIO (en cada tarea): antes de confirmar cada tarea (plagas, saneamiento, otra tarea de HyS, tanques y relevamiento de edificios) la app pide a qué hora empezaste y terminaste. Si trabajaste con el otro operario, también su horario (en tanques, edificios y otras tareas de HyS vale el mismo para los dos). Ya no hay «Terminar el día». Si un día anterior quedó sin horario, al abrir la app te lo pide y no deja seguir hasta cargarlo. MIS HORAS: en el inicio, el botón «⏱️ Mis horas» dice cuántas horas llevás hoy y este mes; tocalo para ver el total de cada mes y las horas de cada día. Se suman solas con el horario de cada tarea: si dos tareas se pisan, ese rato se cuenta una sola vez. Si un horario está mal, avisale a Belén. ARRIBA, EN ROJO: «❗ Para hacer ahora» muestra solo lo urgente que falta hacer (plagas con la 2.ª visita vencida o por vencer, tanques para limpiar —en un solo renglón con los lugares— y lugares donde falta cargar los extintores); tocá cada renglón para ir directo. Si no hay nada urgente dice «✅ No hay nada urgente sin hacer». En cada cuadro, abajo del título, dice cómo está ese tema: ✅ hecho, ⏳ en curso o ❗ falta hacer. Tocá el cuadro de lo que vas a cargar: MIPyV si es por plagas (bichos, roedores, palomas); Limpieza y Saneamiento si es trabajo en los CAPS (predios, cañerías, tanques); u Otra tarea de Higiene y Seguridad para todo lo demás (extintores, carteles, recorridas, llevar residuos); Tanques y cisternas (relevamiento y limpieza) para registrar cada relevamiento del tanque (📋, cada 6 meses, sin limpiar) y cada limpieza (🧽, cada 12 meses) (red Trelew); Extintores cargados para mirar la lista de extintores de la red Trelew. Si aparece un cuadro rojo «No se pudo enviar», tocalo: dice qué rechazó la planilla y deja corregirlo o descartarlo. Si no hay señal, cargá igual: queda guardado en el celular y se manda solo cuando vuelve la señal. Si aparece el cuadro amarillo «⏸️ Tenés una tarea sin terminar», es una tarea que quedó a medias (por ejemplo, si la app se cerró al sacar una foto): tocá «Seguir con la tarea que estabas haciendo» y aparece todo como estaba, fotos incluidas. Si ya no la necesitás, tocá «Descartarla».",
   "e-main": "RELEVAMIENTO DE EDIFICIOS (pedido de la Dirección): es SOLO mirar y contar cómo está cada lugar, no se arregla nada en el momento. 1) Elegí el lugar (la Sede ex ADOS es uno solo; el Hospital Zonal Trelew se puede relevar por partes: escribí qué parte relevaste y cargá un relevamiento por cada parte). 2) Contestá las preguntas de 💧 agua, 🚽 desagües, 🌧️ canaletas y 🏠 techos: Sí, No o «No se pudo ver». 3) Escribí todo para que se entienda sin haber estado ahí. Si algo está mal: decí DÓNDE (qué ambiente o sector) y QUÉ se ve, si es urgente y por qué, qué hace falta arreglar, y sacá al menos 1 foto (hasta 5 por tema). Si marcás «No se pudo ver»: elegí por qué y escribí qué parte no se pudo ver. «s/n», «no» o «-» no se aceptan. 4) Contestá siempre «⚠️ Otros riesgos» (olor a gas, cables o tableros a la vista o mojados, algo que se pueda caer, otro riesgo): si hay alguno, decí dónde exactamente y qué se ve o se huele, y sacale foto; queda URGENTE. Si hay olor a gas: no prender ni apagar luces ni aparatos, abrir puertas y ventanas y avisar ya al responsable del lugar y a Belén. 5) Fotos: si el teléfono cierra la app al abrir la cámara, al volver a abrirla vuelve sola al formulario con todo lo cargado (falta solo la última foto). Si pasa seguido, sacá las fotos con la cámara común del teléfono y cargalas con «🖼️ Elegir del teléfono» (se pueden elegir varias juntas). 6) Si el botón está gris, abajo en rojo dice exactamente qué falta. Tocá «Listo, guardar el relevamiento». Se envía solo cuando haya señal. ⚠️ A los techos no se sube sin escalera segura y sin otra persona: si no se puede, mirar desde abajo y desde adentro y marcar «No se pudo ver». Si salís a mitad, lo cargado queda guardado en el celular: al volver a entrar se ve la lista de lugares y arriba un aviso «Quedó un relevamiento sin terminar» con «Seguir con ese» o «Descartarlo».",
   "t-main": "TANQUES Y CISTERNAS (RELEVAMIENTO Y LIMPIEZA) · red Trelew, sin el HMH. Cada tanque tiene DOS tareas distintas: 🧽 LIMPIARLO (cada 12 meses) y 📋 RELEVAMIENTO: revisar cómo está (cada 6 meses, sin limpiar). En cada lugar y en cada tanque dice cuál está hecha (✅), cuál toca pronto (⏰) y cuál hay que hacer (❗). Los lugares con algo para hacer aparecen arriba. 1) Elegí el lugar. 2) ¿LIMPIASTE? Tocá el botón azul de arriba «🧽 Registrar una limpieza». Aparecen todos los tanques del lugar tildados: destildá el que no limpiaste. Poné el día de la limpieza (se empieza y se termina el mismo día). Si después se hizo una cloración otro día, tildá «Se hizo una cloración otro día» y poné ese día. Completá las horas que quedó cerrado, la tapa y sacale una foto al F-AGU-01-T firmado (las 2 hojas). Arriba te dice cuánta agua y cuánta lavandina va en cada tanque: si usaste eso, dejá tildado «Usé el agua y la lavandina que dice arriba». Al final contestá «¿Pudiste hacer todo?»: ✅ Sí o ❌ No. Si tocás No: 1) qué no pudiste hacer (limpiar una canilla, cambiar o tocar un flexible, algo del tanque u otra cosa), 2) por qué (está roto, se puede romper, falta algo, no llego o no es seguro) y 3) sacale una foto y escribí qué pasó. La limpieza queda como PARCIAL y a Belén le llega el aviso. Se guarda una limpieza para cada tanque. NO agregues un tanque nuevo para cargar una limpieza: los tanques del lugar ya están en la lista. 3) Cada 6 meses tocá el tanque › «📋 Relevamiento: lo revisé (sin limpiar)»: tapa, 8 preguntas de Sí o No y una foto; si al tanque le faltan datos (litros, tipo, acceso), completalos ahí mismo. ¿No sabés cuántos litros tiene? Tocá el tamaño más parecido (500, 750, 1.000, 1.100, 2.500, 5.000 o 10.000 L) y queda anotado como ESTIMADO. Si hay barro, olor, agua turbia o bichos, hay que limpiarlo aunque no toque. 4) Si un tanque dice «📝 Falta decir dónde está», tocalo › «✏️ Corregir los datos» y escribí dónde está (por ejemplo «torre del fondo, el de la izquierda»), así se reconoce. 5) Solo si hay un tanque que NO está en la lista, tocá «➕ Agregar un tanque que NO está en la lista» (la app te pregunta antes si de verdad es nuevo). Queda con un código (por ejemplo HZT-T01 o HZT-C01) cuando se envía. 6) Para desinfectar se carga solo el 20 % del tanque (1.000 L → 200 L de agua) y en esa agua va lavandina al 5,5 %: 2 mL por litro (200 L → 400 mL). El cloro no se mide: lo mide Saneamiento (DPSB). «📘 Cómo se limpia un tanque» tiene el resumen de nuestro protocolo y anda sin señal. Lo que cargás se guarda en el celular y se manda solo con señal; si la app se cierra al sacar una foto, en el inicio aparece «Seguir con el formulario». El papel firmado se entrega a Belén.",
   quien: "Tocá tu nombre en la lista.",
   acompanante: "Si hoy trabajaste solo/a, tocá esa opción. Si estuviste con el otro operario, tocá la otra — así queda registrado que fueron los dos.",
   horario: "Tocá para elegir la hora en que empezaste y la hora en que terminaste ESTA tarea. Si trabajaste con el otro operario, también sus horarios. Se suma solo en «⏱️ Mis horas» y en el control de horas de HyS.",
-  "m-tipo": "¿Es un problema nuevo? Tocá \"Intervención nueva\". ¿Ya viniste antes por esta misma plaga? Tocá \"Continuar una abierta\".",
-  "m-continuar-lista": "Tocá la intervención que corresponde a lo que estás por hacer ahora.",
-  "m-establecimiento": "Tocá el lugar donde estás ahora.",
-  "m-sector": "Tocá el sector donde interviniste. Si es un CAP, tocá el que más se parezca o escribilo.",
-  "m-plaga": "Tocá la imagen de la plaga que viste.",
-  "m-producto": "Tocá la imagen del producto que usaste. Si no usaste ninguno (solo revisaste), tocá «Sin aplicación (solo inspección)».",
-  "m-seguridad": "Leé los cuidados de este producto antes de aplicarlo. Después tocá \"Siguiente\".",
-  "m-dosis": "Esta es la dosis correcta, ya viene puesta. No hace falta que hagas nada, solo tocá \"Siguiente\".",
-  "m-epp": "Tocá todos los elementos de protección que usaste (podés tocar varios). Después ajustá la cantidad con los botones + y -.",
-  "m-resultado": "Tocá cómo quedó la situación.",
-  "m-foto": "Tocá el recuadro con el + para sacar una foto. Podés sacar hasta 5. Para borrar una, tocá la X. Si no hace falta foto, tocá \"Siguiente\".",
-  "m-obs": "Si querés, tocá algún cartelito o escribí una nota. No es obligatorio, podés tocar \"Siguiente\" igual.",
-  "m-confirm": "Revisá los datos. Si algo está mal, volvé con la flecha ←. Si está todo bien, tocá \"Enviar\".",
+  "b-lugar": "Tocá el lugar donde estás. En Plagas, arriba elegís CAPS, Hospital u Otros lugares. Si te cuesta leer, tocá 🔊 Escuchar y el celular te lee la pantalla.",
+  "b-parte": "Tocá la parte del lugar donde trabajaste. En el hospital, elegí también el servicio.",
+  "b-plaga": "Tocá el dibujo de lo que viste. Si no había nada, tocá «No vi nada».",
+  "b-mismo": "En este lugar quedó un trabajo sin terminar. Si seguís con lo mismo, tocá «Sí»: aunque lleve varios días, es un solo trabajo. Si es otra cosa, tocá «No, es otro trabajo».",
+  "b-hice": "Tocá todo lo que hiciste hoy (podés tocar varios). Para sacar uno, tocalo de nuevo. Las bolsas se cuentan con + y −. Si no te abrieron, tocá «No pude entrar».",
+  "b-producto": "Tocá el producto que pusiste. Arriba aparece la dosis y los cuidados: leelos o tocá 🔊 Escuchar.",
+  "b-epp": "¿Usaste los elementos de protección que van para esta tarea? Tocá Sí o No. Si no sabés cuáles van, preguntale a Belén.",
+  "b-quedo": "Tocá «Sí, terminé» si ya no hay que volver. Si falta algo, tocá «No, falta» y después por qué.",
+  "b-fotos": "Tocá la cámara para sacar una foto o elegirla del teléfono. Hasta 5. Para borrar una, tocá la ✕. Si no hace falta, tocá «Siguiente».",
+  "b-hora": "Poné a qué hora empezaste y terminaste ESTA tarea, y si trabajaste solo o con tu compañero. Si él hizo otra hora, tocá «No» y ponela.",
+  "b-fin": "Si te lastimaste o casi te lastimás, tocá el botón: le avisa a Belén. Si querés contar algo más, escribilo en Observaciones. Mirá abajo lo que se va a mandar y tocá «Enviar».",
   "m-sent": "Listo, la visita quedó guardada. Si arriba dice \"sin enviar\", no pasa nada: se manda sola cuando haya señal. No borres la app ni los datos del navegador mientras haya registros sin enviar.",
-  "s-tipo": "¿Empezás hoy? Tocá \"Iniciar trabajo nuevo\". ¿Ya venías con este trabajo? Tocá \"Continuar un trabajo abierto\".",
-  "s-cap-nuevo": "Tocá el CAP donde estás.",
-  "s-cap-continuar": "Tocá el trabajo que vas a seguir.",
-  "s-tareas": "Tocá todas las tareas que hiciste hoy (podés tocar varias).",
-  "s-producto": "Tocá la imagen del producto que usaste. Si no usaste ninguno, tocá «Sin aplicación (solo inspección)».",
-  "s-seguridad": "Leé los cuidados de este producto antes de aplicarlo. Después tocá \"Siguiente\".",
-  "s-dosis": "Esta es la dosis correcta, ya viene puesta. No hace falta que hagas nada, solo tocá \"Siguiente\".",
-  "s-epp": "Tocá todos los elementos de protección que usaste. Después ajustá la cantidad con los botones + y -.",
-  "s-detalle": "Tocá los cartelitos que correspondan. Si tocás uno con ❓, escribí abajo qué pasó (es obligatorio). Podés sacar hasta 5 fotos con el recuadro +.",
-  "s-cierre": "¿Vas a seguir otro día en este CAP? Tocá \"Continúa otro día\". ¿Ya terminaste? Tocá \"Terminado\".",
-  "s-confirm": "Revisá los datos. Si algo está mal, volvé con la flecha ←. Si está todo bien, tocá \"Enviar\".",
   "h-tipo": "Tocá la tarea que hiciste. Si no está en la lista, tocá «Otra» y después escribí qué hiciste.",
   "h-lugares": "Tocá todos los lugares donde hiciste esta tarea. Podés tocar varios: se marcan con un tilde ✓. Para sacar uno, tocalo de nuevo. Arriba podés filtrar por Hospital, Dependencia o CAPS.",
   "h-extintores": "MÁS RÁPIDO: tocá «📷 Escanear el QR del extintor» y apuntá la cámara a la etiqueta del extintor o de la chapa baliza: se abre ese extintor solo (si es de otro lugar, se agrega). Si la cámara no anda, «📸 Sacar una foto del QR». Tocá cada extintor de la lista. Si está todo bien (en su lugar, se puede agarrar, aguja en verde, precinto y cartel) y la carga está vigente, tocá «✅ Todo OK»: un toque y sin fotos. Si algo está mal, o la carga está vencida o sin fecha, contestá las 5 preguntas con Sí o No, poné hasta cuándo dura la carga (si no se lee, marcá «La tarjeta no se lee o no tiene») y, si figura, la prueba hidráulica, y sacá las 3 fotos: 1) de lejos, que se vea el extintor, el cartel y todo alrededor; 2) la tarjeta con la fecha; 3) la chapita con el número de inventario. Cada extintor tiene DOS números distintos: el N.º de puesto es el del cartel donde va colgado (solo números, no se repite dentro del mismo edificio: cada edificio numera desde 1) y el N.º de inventario es el de la chapita pegada en el extintor (si no tiene, s/d). No los cruces. Si el extintor no tiene cartel con número, tocá «🏷️ No tiene cartel: ponerle el próximo número de este edificio»: la app le pone el número que sigue al último de ese edificio (el primero es el 1) y queda anotado para colocar el cartel. Si hay un extintor que no está en la lista, no lo cargues: desde el 27/11/2026 los extintores nuevos los carga Macarena Schischke (Higiene y Seguridad) desde «Mi establecimiento». Avisale cuál es y dónde está. En la Sede ex ADOS el sector es la dependencia (Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental o Áreas comunes): si entraste por una de ellas, ya viene puesta. Si el puesto o el lugar de un extintor está mal, abrilo y tocá «✏️ Corregir el N.º de puesto o dónde está»; Belén lo verifica. «📋 Ver todos los extintores cargados» muestra la lista completa (rojo: carga vencida; amarillo: vence en 30 días). Lo que da No pasa solo a hallazgos. Si el botón de abajo está gris, dice «Falta: …» con lo que todavía hay que completar. Si al mandar la planilla no acepta algo (por ejemplo, un puesto repetido), en el inicio aparece un cuadro rojo «No se pudo enviar»: tocalo, leé el motivo y corregilo o descartalo. Si el servidor está ocupado o tarda, no hace falta hacer nada: la app lo vuelve a mandar sola cada un minuto y no aparece como error. Si la app se cierra al sacar una foto, tocá «Seguir con la tarea que estabas haciendo». Si la foto no se carga, sacala con la cámara común y después elegí «🖼️ Elegir del teléfono».",
@@ -1439,53 +1176,9 @@ let currentOperario = null; // { id, nombre }
 let stepList = [];
 let stepIndex = 0;
 
-let visita = {};
-let fotosDataUrls = []; // hasta 5
-let intervencion = {}; // { protocolo, esNueva, id_establecimiento, establecimiento, tipo_establecimiento, id_plaga, tipo_plaga }
-
-let trabajo = {};
-let avance = {};
-let sFotosDataUrls = []; // hasta 5
+let fotosDataUrls = []; // hasta 5 (plagas y limpieza)
 let operarioAcompanante = null; // nombre del otro operario, o null si trabajó solo/a
 let acompananteRespondido = false;
-let detalleExtraTextos = {}; // texto extra por cada chip de DETALLE_CHIPS_SANEAMIENTO que lo requiera
-
-function resetVisita() {
-  visita = {
-    id_visita: "V-" + Date.now(),
-    fecha: new Date().toISOString(),
-    id_operario: null, operario: null,
-    id_establecimiento: null, establecimiento: null, tipo_establecimiento: null,
-    sector: null,
-    id_plaga: null, tipo_plaga: null,
-    id_producto: null, producto: null,
-    dosis_aplicada: null, frecuencia_recomendada: null, puntos_criticos: null,
-    epp_utilizado: [], // [{nombre, cantidad}]
-    resultado: null,
-    observaciones: "",
-    protocolo_existente: null,
-    operario_acompanante: null,
-    hora_inicio: null, hora_fin: null,
-    hora_inicio_acompanante: null, hora_fin_acompanante: null,
-  };
-  fotosDataUrls = [];
-}
-
-function resetIntervencion() {
-  intervencion = { protocolo: null, esNueva: true, id_establecimiento: null, establecimiento: null, tipo_establecimiento: null, id_plaga: null, tipo_plaga: null };
-}
-
-function resetSaneamiento() {
-  trabajo = { id_trabajo: null, id_establecimiento: null, establecimiento: null, fecha_inicio: null, estado: null, esNuevo: true };
-  avance = {
-    tareas: [], detalle: "", notas: "",
-    epp_utilizado: [], // [{nombre, cantidad}]
-    producto_biocida: null, id_producto_biocida: null,
-    dosis_biocida: null, frecuencia_biocida: null, puntos_criticos_biocida: null,
-  };
-  sFotosDataUrls = [];
-  detalleExtraTextos = {};
-}
 
 // ============================================================
 // NAVEGACIÓN
@@ -1522,9 +1215,6 @@ homeBtn.addEventListener("click", goHome);
 
 function enterModule(mod) {
   currentModule = mod;
-  resetVisita();
-  resetIntervencion();
-  resetSaneamiento();
   resetTareaHys();
   operarioAcompanante = null;
   acompananteRespondido = false;
@@ -1547,11 +1237,11 @@ function enterModule(mod) {
     reiniciarPantallasHys();
   } else if (mod === "saneamiento") {
     document.body.classList.add("mode-saneamiento");
-    brandLabel.textContent = "Saneamiento · Área Externa";
-    stepList = ["quien", "acompanante", "s-tipo"];
+    brandLabel.textContent = "Limpieza";
+    bEmpezar();
   } else {
-    brandLabel.textContent = "MIPyV · HZT Red";
-    stepList = ["quien", "acompanante", "m-tipo"];
+    brandLabel.textContent = "Plagas";
+    bEmpezar();   // botones.js
   }
   progressWrap.style.display = "block";
   bottomBar.style.display = "flex";
@@ -1565,8 +1255,9 @@ document.getElementById("goHys").addEventListener("click", () => enterModule("hy
 document.getElementById("goTanques").addEventListener("click", () => enterModule("tanques"));
 
 function showStep(name) {
+  const conBotones = /^b-/.test(name);   // plagas y limpieza (botones.js)
   document.querySelectorAll(".screen").forEach(s => {
-    s.classList.toggle("active", s.dataset.step === name);
+    s.classList.toggle("active", s.dataset.step === (conBotones ? "b" : name));
   });
   const pos = stepList.indexOf(name) + 1;
   progressFill.style.width = Math.max(8, (pos / stepList.length) * 100) + "%";
@@ -1574,22 +1265,13 @@ function showStep(name) {
   const isSentScreen = name === "m-sent" || name === "s-sent" || name === "h-sent" || name === "t-main" || name === "e-main";   // t-main y e-main tienen sus propios botones
   bottomBar.style.display = isSentScreen ? "none" : "flex";
   nextBtn.disabled = !canAdvance(name);
-  const isConfirm = name === "m-confirm" || name === "s-confirm" || name === "h-confirm";
+  const isConfirm = name === "b-fin" || name === "h-confirm";
   nextBtn.textContent = isConfirm ? "Enviar" : "Siguiente";
   screensEl.scrollTop = 0;
 
-  if (name === "m-confirm") renderResumenMipyv();
-  if (name === "s-confirm") renderResumenSaneamiento();
-  if (name === "s-cap-continuar") renderTrabajosAbiertos();
-  if (name === "m-continuar-lista") renderIntervencionesAbiertas();
-  if (name === "m-seguridad") renderSeguridad();
+  if (conBotones) bPintar(true);
   if (name === "acompanante") actualizarLabelAcompanante();
   if (name === "horario") actualizarPantallaHorario();
-  if (name === "m-foto") renderFotoGrid();
-  if (name === "s-detalle") renderSFotoGrid();
-  if (name === "m-epp") renderEppGrid();
-  if (name === "s-epp") renderSEppGrid();
-  if (name === "s-seguridad") renderSSeguridad();
   if (name === "h-lugares") renderLugaresHys();
   if (name === "h-extintores") renderExtintores();
   if (name === "h-detalle") prepararDetalleHys();
@@ -1602,26 +1284,11 @@ function showStep(name) {
 }
 
 function canAdvance(name) {
+  if (/^b-/.test(name)) return bListo(name);
   switch (name) {
     case "quien": return !!currentOperario;
     case "acompanante": return acompananteRespondido;
     case "horario": return validarHorario();
-    case "m-tipo": return false;
-    case "m-continuar-lista": return !!intervencion.protocolo;
-    case "m-establecimiento": return !!visita.id_establecimiento;
-    case "m-sector": return !!visita.sector;
-    case "m-plaga": return !!visita.id_plaga;
-    case "m-producto": return !!visita.id_producto;
-    case "m-epp": return visita.epp_utilizado.length > 0;
-    case "m-resultado": return !!visita.resultado;
-    case "s-tipo": return false;
-    case "s-cap-nuevo": return !!trabajo.id_establecimiento;
-    case "s-cap-continuar": return !!trabajo.id_trabajo;
-    case "s-producto": return !!avance.id_producto_biocida;
-    case "s-tareas": return avance.tareas.length > 0;
-    case "s-epp": return avance.epp_utilizado.length > 0;
-    case "s-detalle": return validarDetalleSaneamiento();
-    case "s-cierre": return !!avance.cierre;
     case "h-tipo": return !!tareaHys.tipo_tarea;
     case "h-lugares": return tareaHys.lugares.length > 0;
     case "h-extintores": return extintoresListo();
@@ -1652,17 +1319,10 @@ function validarHorario() {
   return true;
 }
 
-function validarDetalleSaneamiento() {
-  return detalleSeleccionados
-    .filter(txt => CHIPS_CON_DETALLE[txt])
-    .every(txt => (detalleExtraTextos[txt] || "").trim().length > 0);
-}
-
 function goNext() {
   const current = stepList[stepIndex];
   if (!canAdvance(current)) return;
-  if (current === "m-confirm") { sendVisita(); return; }
-  if (current === "s-confirm") { sendAvance(); return; }
+  if (/^b-/.test(current)) { bAvanzar(current); return; }
   if (current === "h-confirm") { sendTareaHys(); return; }
   if (stepIndex < stepList.length - 1) stepIndex++;
   showStep(stepList[stepIndex]);
@@ -1689,7 +1349,6 @@ const lista = (!yoId || (typeof accesoEsHys === "function" && accesoEsHys())) ? 
   btn.innerHTML = `<div class="avatar">${op.inicial}</div><div class="label">${op.nombre}</div>`;
   btn.onclick = () => {
     currentOperario = op;
-    visita.id_operario = op.id; visita.operario = op.nombre;
     [...operarioGrid.children].forEach(c => c.classList.remove("selected"));
     btn.classList.add("selected");
     nextBtn.disabled = false;
@@ -1772,23 +1431,8 @@ function guardarHorarios(objetivo) {
 });
 
 // ============================================================
-// MIPyV — m-tipo (nueva / continuar)
-// ============================================================
-document.getElementById("mNuevaBtn").addEventListener("click", () => {
-  intervencion.esNueva = true;
-  stepList = ["quien", "acompanante", "m-tipo", "m-establecimiento", "m-sector", "m-plaga", "m-producto", "m-seguridad", "m-dosis", "m-epp", "m-resultado", "m-foto", "m-obs", "horario", "m-confirm", "m-sent"];
-  stepIndex = stepList.indexOf("m-establecimiento");
-  showStep("m-establecimiento");
-});
-document.getElementById("mContinuarBtn").addEventListener("click", () => {
-  intervencion.esNueva = false;
-  stepList = ["quien", "acompanante", "m-tipo", "m-continuar-lista", "m-sector", "m-producto", "m-seguridad", "m-dosis", "m-epp", "m-resultado", "m-foto", "m-obs", "horario", "m-confirm", "m-sent"];
-  stepIndex = stepList.indexOf("m-continuar-lista");
-  showStep("m-continuar-lista");
-});
-
-// ============================================================
-// MIPyV — m-continuar-lista (intervenciones abiertas, cacheadas localmente)
+// PLAGAS Y LIMPIEZA: lo que comparten con botones.js (26/12/2026)
+// Las pantallas de los dos módulos se arman en botones.js. Acá queda la parte de datos: casos y trabajos sin terminar, y dosis.
 // ============================================================
 const INTERVENCIONES_KEY = "mipyv_intervenciones_abiertas_v1";
 function getIntervencionesAbiertas() { return JSON.parse(localStorage.getItem(INTERVENCIONES_KEY) || "[]"); }
@@ -1836,193 +1480,26 @@ async function intervencionesParaMostrar() {
   return lista;
 }
 
-function renderIntervencionesAbiertas() {
-  pintarIntervencionesAbiertas(); // muestra lo que ya hay en el celular, sin esperar
-  actualizarCatalogosDesdePlanilla().finally(pintarIntervencionesAbiertas);
-}
+const TRABAJOS_KEY = "mipyv_trabajos_abiertos_v1";
+function getTrabajosAbiertos() { return JSON.parse(localStorage.getItem(TRABAJOS_KEY) || "[]"); }
+function setTrabajosAbiertos(list) { localStorage.setItem(TRABAJOS_KEY, JSON.stringify(list)); }
 
-async function pintarIntervencionesAbiertas() {
-  const list = await intervencionesParaMostrar();
-  const wrap = document.getElementById("intervencionesAbiertasList");
-  const msg = document.getElementById("sinIntervencionesMsg");
-  wrap.innerHTML = "";
-  if (list.length === 0) { msg.style.display = "block"; return; }
-  msg.style.display = "none";
-  list.forEach(iv => {
-    const card = document.createElement("button");
-    card.className = "job-card";
-    card.innerHTML = `<b>${iv.tipo_plaga} — ${iv.establecimiento}</b><span>Sector: ${iv.sector || "—"} · Protocolo ${iv.protocolo}</span>`;
-    card.onclick = () => {
-      intervencion.protocolo = iv.protocolo;
-      intervencion.id_establecimiento = iv.id_establecimiento;
-      intervencion.establecimiento = iv.establecimiento;
-      intervencion.tipo_establecimiento = iv.tipo_establecimiento;
-      intervencion.id_plaga = iv.id_plaga;
-      intervencion.tipo_plaga = iv.tipo_plaga;
-      visita.id_establecimiento = iv.id_establecimiento;
-      visita.establecimiento = iv.establecimiento;
-      visita.tipo_establecimiento = iv.tipo_establecimiento;
-      visita.id_plaga = iv.id_plaga;
-      visita.tipo_plaga = iv.tipo_plaga;
-      visita.protocolo_existente = iv.protocolo;
-      [...wrap.children].forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      renderSectores();
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    wrap.appendChild(card);
+async function trabajosParaMostrar() {
+  const dePlanilla = leerCopia(TRABAJOS_PLANILLA_KEY);
+  if (!dePlanilla) return getTrabajosAbiertos(); // nunca se descargó: lista propia del celular
+  const lista = dePlanilla.map(t => ({ ...t }));
+  (await colaSegura()).forEach(it => {
+    const id = it.data && it.data.id_trabajo;
+    if (it.tipo === "trabajo_nuevo" && !lista.some(t => t.id_trabajo === id)) {
+      lista.push({ id_trabajo: id, id_establecimiento: it.data.id_establecimiento, establecimiento: it.data.establecimiento, fecha_inicio: it.data.fecha_inicio, estado: "Abierto" });
+    }
+    if (it.tipo === "cierre_trabajo") {
+      const idx = lista.findIndex(t => t.id_trabajo === id);
+      if (idx >= 0) lista.splice(idx, 1);
+    }
   });
+  return lista;
 }
-
-// ============================================================
-// MIPyV — m-establecimiento
-// ============================================================
-const tipoChips = document.getElementById("tipoChips");
-const establecimientoGrid = document.getElementById("establecimientoGrid");
-const TIPOS = ["Todos", "Hospital", "Dependencia", "CAP"];
-let tipoFiltro = "Todos";
-
-TIPOS.forEach(t => {
-  const chip = document.createElement("button");
-  chip.className = "chip" + (t === "Todos" ? " active" : "");
-  chip.textContent = t === "CAP" ? "CAPS" : t;
-  chip.onclick = () => {
-    tipoFiltro = t;
-    [...tipoChips.children].forEach(c => c.classList.remove("active"));
-    chip.classList.add("active");
-    renderEstablecimientos();
-  };
-  tipoChips.appendChild(chip);
-});
-
-function renderEstablecimientos() {
-  establecimientoGrid.innerHTML = "";
-  const iconFor = { Hospital: "hospital", Dependencia: "building", CAP: "cap" };
-  ESTABLECIMIENTOS.filter(e => tipoFiltro === "Todos" || e.tipo === tipoFiltro).forEach(est => {
-    const btn = document.createElement("button");
-    btn.className = "tile";
-    btn.innerHTML = `${renderIcon(iconFor[est.tipo])}<div class="label">${est.nombre}</div>`;
-    if (visita.id_establecimiento === est.id) btn.classList.add("selected");
-    btn.onclick = () => {
-      visita.id_establecimiento = est.id; visita.establecimiento = est.nombre; visita.tipo_establecimiento = est.tipo;
-      intervencion.id_establecimiento = est.id; intervencion.establecimiento = est.nombre; intervencion.tipo_establecimiento = est.tipo;
-      [...establecimientoGrid.children].forEach(c => c.classList.remove("selected"));
-      btn.classList.add("selected");
-      renderSectores();
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    establecimientoGrid.appendChild(btn);
-  });
-}
-renderEstablecimientos();
-
-// ============================================================
-// MIPyV — m-sector
-// ============================================================
-const sectorGrid = document.getElementById("sectorGrid");
-const sectorSub = document.getElementById("sectorSub");
-const sectorLibreWrap = document.getElementById("sectorLibreWrap");
-const sectorChipsSugeridos = document.getElementById("sectorChipsSugeridos");
-const sectorInput = document.getElementById("sectorInput");
-
-function renderSectores() {
-  const esHZT = visita.tipo_establecimiento === "Hospital";
-  sectorGrid.style.display = esHZT ? "grid" : "none";
-  sectorLibreWrap.style.display = esHZT ? "none" : "block";
-
-  if (esHZT) {
-    sectorSub.textContent = "Elegí dónde interviniste";
-    sectorGrid.innerHTML = "";
-    SECTORES_HZT.forEach(sec => {
-      const btn = document.createElement("button");
-      btn.className = "tile";
-      btn.style.minHeight = "84px";
-      btn.innerHTML = `<div class="label">${sec}</div>`;
-      if (visita.sector === sec) btn.classList.add("selected");
-      btn.onclick = () => {
-        visita.sector = sec;
-        [...sectorGrid.children].forEach(c => c.classList.remove("selected"));
-        btn.classList.add("selected");
-        nextBtn.disabled = false;
-        setTimeout(goNext, 180);
-      };
-      sectorGrid.appendChild(btn);
-    });
-  } else {
-    sectorSub.textContent = "Cada CAP es distinto — tocá un sector frecuente o escribilo";
-    sectorInput.value = visita.sector || "";
-    sectorChipsSugeridos.innerHTML = "";
-    SECTORES_DEPENDENCIAS.forEach(sec => {
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.textContent = sec;
-      if (visita.sector === sec) chip.classList.add("active");
-      chip.onclick = () => {
-        [...sectorChipsSugeridos.children].forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        sectorInput.value = sec;
-        visita.sector = sec;
-        nextBtn.disabled = false;
-        setTimeout(goNext, 180);
-      };
-      sectorChipsSugeridos.appendChild(chip);
-    });
-  }
-}
-
-sectorInput.addEventListener("input", () => {
-  visita.sector = sectorInput.value.trim();
-  nextBtn.disabled = !canAdvance("m-sector");
-  [...sectorChipsSugeridos.children].forEach(c => c.classList.toggle("active", c.textContent === visita.sector));
-});
-
-// ============================================================
-// MIPyV — m-plaga
-// ============================================================
-const plagaGrid = document.getElementById("plagaGrid");
-function renderPlagas() {
-plagaGrid.innerHTML = "";
-PLAGAS.forEach(pl => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pl.icono)}<div class="label">${pl.nombre}</div>`;
-  btn.onclick = () => {
-    visita.id_plaga = pl.id; visita.tipo_plaga = pl.nombre;
-    intervencion.id_plaga = pl.id; intervencion.tipo_plaga = pl.nombre;
-    [...plagaGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  plagaGrid.appendChild(btn);
-});
-}
-renderPlagas();
-
-// ============================================================
-// MIPyV — m-producto
-// ============================================================
-const productoGrid = document.getElementById("productoGrid");
-function renderProductos() {
-productoGrid.innerHTML = "";
-PRODUCTOS.forEach(pr => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pr.icono, null, pr.color)}<div class="label">${pr.nombre}</div>`;
-  btn.onclick = () => {
-    visita.id_producto = pr.id; visita.producto = pr.nombre;
-    [...productoGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    applyDosisFrecuencia();
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  productoGrid.appendChild(btn);
-});
-}
-renderProductos();
 
 // Dosis según plaga + producto. Si el producto es "sin aplicación"
 // (familia inspeccion en la hoja productos), no se busca dosis.
@@ -2034,108 +1511,6 @@ function dosisPara(idPlaga, idProducto) {
   const combo = Object.keys(DOSIS_FRECUENCIA).find(k => k.endsWith("|" + idProducto));
   return combo ? DOSIS_FRECUENCIA[combo] : DOSIS_DEFAULT;
 }
-
-function applyDosisFrecuencia() {
-  const d = dosisPara(visita.id_plaga, visita.id_producto);
-  visita.dosis_aplicada = d.dosis;
-  visita.frecuencia_recomendada = d.frecuencia;
-  visita.puntos_criticos = d.puntos;
-  document.getElementById("dosisTxt").textContent = d.dosis;
-  document.getElementById("frecTxt").textContent = d.frecuencia;
-  document.getElementById("puntosTxt").textContent = d.puntos;
-}
-
-// ============================================================
-// MIPyV — m-seguridad (recomendaciones según producto)
-// ============================================================
-function renderSeguridad() {
-  const familias = FAMILIA_PRODUCTO[visita.id_producto] || ["general"];
-  const wrap = document.getElementById("seguridadCards");
-  wrap.innerHTML = familias.map(key => {
-    const f = RECOMENDACIONES_SEGURIDAD[key];
-    if (!f) return "";
-    return `<div class="seg-card"><h4>${f.titulo}</h4><ul>${f.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-  }).join("");
-}
-
-// ============================================================
-// MIPyV — m-epp / SANEAMIENTO — s-epp (con cantidad, ambos comparten lógica)
-// ============================================================
-const eppGrid = document.getElementById("eppGrid");
-const sEppGrid = document.getElementById("sEppGrid");
-
-// arma una grilla de EPP con stepper de cantidad; "getLista"/"setLista" leen y
-// escriben el arreglo [{nombre, cantidad}] correspondiente (visita o avance)
-function construirEppGrid(container, getLista, setLista) {
-  container.innerHTML = "";
-  const listaActual = getLista();
-  EPP.forEach(item => {
-    const existente = listaActual.find(x => x.nombre === item.nombre);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "tile epp-tile" + (existente ? " selected" : "");
-    btn.innerHTML = `
-      <div class="epp-check"></div>
-      ${renderIcon(item.icono)}
-      <div class="label">${item.nombre}</div>
-      <div class="epp-qty">
-        <button type="button" class="epp-menos">−</button>
-        <span class="epp-cant">${existente ? existente.cantidad : 1}</span>
-        <button type="button" class="epp-mas">+</button>
-      </div>`;
-    btn.addEventListener("click", (e) => {
-      if (e.target.closest(".epp-qty")) return; // no togglear si tocó +/-
-      btn.classList.toggle("selected");
-      let lista = getLista();
-      if (btn.classList.contains("selected")) {
-        if (!lista.some(x => x.nombre === item.nombre)) lista = [...lista, { nombre: item.nombre, cantidad: 1 }];
-      } else {
-        lista = lista.filter(x => x.nombre !== item.nombre);
-      }
-      setLista(lista);
-      nextBtn.disabled = !canAdvance(stepList[stepIndex]);
-    });
-    btn.querySelector(".epp-mas").addEventListener("click", (e) => {
-      e.stopPropagation();
-      cambiarCantidadEpp(item.nombre, 1, getLista, setLista, btn);
-    });
-    btn.querySelector(".epp-menos").addEventListener("click", (e) => {
-      e.stopPropagation();
-      cambiarCantidadEpp(item.nombre, -1, getLista, setLista, btn);
-    });
-    container.appendChild(btn);
-  });
-}
-
-function cambiarCantidadEpp(nombre, delta, getLista, setLista, btn) {
-  let lista = getLista();
-  const idx = lista.findIndex(x => x.nombre === nombre);
-  if (idx === -1) return;
-  const nuevaCantidad = Math.max(1, lista[idx].cantidad + delta);
-  lista = lista.map((x, i) => (i === idx ? { ...x, cantidad: nuevaCantidad } : x));
-  setLista(lista);
-  btn.querySelector(".epp-cant").textContent = nuevaCantidad;
-}
-
-function renderEppGrid() {
-  construirEppGrid(eppGrid, () => visita.epp_utilizado, (lista) => { visita.epp_utilizado = lista; });
-}
-function renderSEppGrid() {
-  construirEppGrid(sEppGrid, () => avance.epp_utilizado, (lista) => { avance.epp_utilizado = lista; });
-}
-
-// ============================================================
-// MIPyV — m-resultado
-// ============================================================
-document.querySelectorAll('[data-resultado]').forEach(btn => {
-  btn.onclick = () => {
-    visita.resultado = btn.dataset.resultado;
-    document.querySelectorAll('[data-resultado]').forEach(b => b.style.outline = "none");
-    btn.style.outline = "4px solid #0D313F";
-    nextBtn.disabled = false;
-    setTimeout(goNext, 200);
-  };
-});
 
 // ============================================================
 // FOTOS: sacarla en el momento o elegirla del teléfono (pedido de Belén, 23/10/2026)
@@ -2170,41 +1545,6 @@ async function agregarFotos(lista, files, render) {
   if (sobra) alert("Se cargaron 5 fotos, que es el máximo.");
   else if (error) alert(AVISO_FOTO_FALLO);
 }
-
-// ============================================================
-// MIPyV — m-foto (hasta 5 fotos)
-// ============================================================
-const fotoGrid = document.getElementById("fotoGrid");
-const photoInput = document.getElementById("photoInput");
-function renderFotoGrid() {
-  fotoGrid.innerHTML = "";
-  fotosDataUrls.forEach((url, i) => {
-    const box = document.createElement("div");
-    box.className = "foto-slot filled";
-    box.innerHTML = `<img src="${url}" alt="foto ${i + 1}"><button type="button" class="foto-remove" data-i="${i}">×</button>`;
-    fotoGrid.appendChild(box);
-  });
-  if (fotosDataUrls.length < 5) {
-    const addBox = document.createElement("button");
-    addBox.type = "button";
-    addBox.className = "foto-slot add";
-    addBox.innerHTML = `<span>+</span><small>${fotosDataUrls.length}/5</small>`;
-    addBox.onclick = () => elegirOrigenFoto(photoInput, true, fs => agregarFotos(fotosDataUrls, fs, renderFotoGrid));
-    fotoGrid.appendChild(addBox);
-  }
-  fotoGrid.querySelectorAll(".foto-remove").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      fotosDataUrls.splice(Number(btn.dataset.i), 1);
-      renderFotoGrid();
-    };
-  });
-}
-photoInput.addEventListener("change", (e) => {
-  const fs = Array.from(e.target.files || []);
-  photoInput.value = "";
-  if (fs.length) agregarFotos(fotosDataUrls, fs, renderFotoGrid);
-});
 
 // ============================================================
 // COMPRESIÓN DE FOTOS — lado mayor 1280 px, JPEG calidad 0,7
@@ -2256,344 +1596,7 @@ function dibujarComprimida(fuente, ancho, alto) {
 const AVISO_FOTO_FALLO = "No se pudo cargar la foto.\n\nProbá así: sacala con la cámara común del celular y después, en la app, tocá el casillero y elegí «🖼️ Elegir del teléfono».";
 
 // ============================================================
-// MIPyV — m-obs (chips + notas de texto libre)
-// ============================================================
-const obsChips = document.getElementById("obsChips");
-const notasOperador = document.getElementById("notasOperador");
-let obsSeleccionadas = [];
-OBSERVACIONES_CHIPS.forEach(txt => {
-  const chip = document.createElement("button");
-  chip.className = "chip";
-  chip.textContent = txt;
-  chip.onclick = () => {
-    chip.classList.toggle("active");
-    if (chip.classList.contains("active")) obsSeleccionadas.push(txt);
-    else obsSeleccionadas = obsSeleccionadas.filter(x => x !== txt);
-    actualizarObservaciones();
-  };
-  obsChips.appendChild(chip);
-});
-notasOperador.addEventListener("input", actualizarObservaciones);
-function actualizarObservaciones() {
-  const partes = [...obsSeleccionadas];
-  if (notasOperador.value.trim()) partes.push(notasOperador.value.trim());
-  visita.observaciones = partes.join(" · ");
-}
-
-// ============================================================
-// MIPyV — m-confirm (resumen)
-// ============================================================
-function renderResumenMipyv() {
-  guardarHorarios(visita);
-  const rows = [
-    ["Operario", visita.operario],
-    ["Establecimiento", visita.establecimiento],
-    ["Sector", visita.sector],
-    ["Plaga", visita.tipo_plaga],
-    ["Producto", visita.producto],
-    ["Resultado", visita.resultado],
-    ["Horario", (visita.hora_inicio || "—") + " a " + (visita.hora_fin || "—")],
-  ];
-  if (operarioAcompanante) rows.splice(1, 0, ["Trabajó junto con", operarioAcompanante]);
-  if (visita.protocolo_existente) rows.splice(1, 0, ["Protocolo", visita.protocolo_existente + " (continuación)"]);
-  document.getElementById("summaryList").innerHTML = rows.map(([k, v]) => `
-    <div class="summary-card">
-      ${renderIcon("generic", 34)}
-      <div class="txt"><b>${k}</b><span>${v || "—"}</span></div>
-    </div>`).join("");
-}
-
-// ============================================================
-// SANEAMIENTO — s-tipo (nuevo / continuar)
-// ============================================================
-document.getElementById("sNuevoBtn").addEventListener("click", () => {
-  trabajo.esNuevo = true;
-  stepList = ["quien", "acompanante", "s-tipo", "s-cap-nuevo", "s-tareas", "s-epp", "s-detalle", "s-cierre", "horario", "s-confirm", "s-sent"];
-  stepIndex = stepList.indexOf("s-cap-nuevo");
-  showStep("s-cap-nuevo");
-});
-document.getElementById("sContinuarBtn").addEventListener("click", () => {
-  trabajo.esNuevo = false;
-  stepList = ["quien", "acompanante", "s-tipo", "s-cap-continuar", "s-tareas", "s-epp", "s-detalle", "s-cierre", "horario", "s-confirm", "s-sent"];
-  stepIndex = stepList.indexOf("s-cap-continuar");
-  showStep("s-cap-continuar");
-});
-
-// ============================================================
-// SANEAMIENTO — s-cap-nuevo
-// ============================================================
-const capGridNuevo = document.getElementById("capGridNuevo");
-function renderCapsNuevo() {
-capGridNuevo.innerHTML = "";
-CAPS_SANEAMIENTO.forEach(cap => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon("cap")}<div class="label">${cap.nombre}</div>`;
-  btn.onclick = () => {
-    trabajo.id_trabajo = "T-" + Date.now();
-    trabajo.id_establecimiento = cap.id;
-    trabajo.establecimiento = cap.nombre;
-    trabajo.fecha_inicio = new Date().toISOString();
-    trabajo.estado = "Abierto";
-    [...capGridNuevo.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  capGridNuevo.appendChild(btn);
-});
-}
-renderCapsNuevo();
-
-// ============================================================
-// SANEAMIENTO — s-cap-continuar
-// ============================================================
-const TRABAJOS_KEY = "mipyv_trabajos_abiertos_v1";
-function getTrabajosAbiertos() { return JSON.parse(localStorage.getItem(TRABAJOS_KEY) || "[]"); }
-function setTrabajosAbiertos(list) { localStorage.setItem(TRABAJOS_KEY, JSON.stringify(list)); }
-
-async function trabajosParaMostrar() {
-  const dePlanilla = leerCopia(TRABAJOS_PLANILLA_KEY);
-  if (!dePlanilla) return getTrabajosAbiertos(); // nunca se descargó: lista propia del celular
-  const lista = dePlanilla.map(t => ({ ...t }));
-  (await colaSegura()).forEach(it => {
-    const id = it.data && it.data.id_trabajo;
-    if (it.tipo === "trabajo_nuevo" && !lista.some(t => t.id_trabajo === id)) {
-      lista.push({ id_trabajo: id, id_establecimiento: it.data.id_establecimiento, establecimiento: it.data.establecimiento, fecha_inicio: it.data.fecha_inicio, estado: "Abierto" });
-    }
-    if (it.tipo === "cierre_trabajo") {
-      const idx = lista.findIndex(t => t.id_trabajo === id);
-      if (idx >= 0) lista.splice(idx, 1);
-    }
-  });
-  return lista;
-}
-
-function renderTrabajosAbiertos() {
-  pintarTrabajosAbiertos(); // muestra lo que ya hay en el celular, sin esperar
-  actualizarCatalogosDesdePlanilla().finally(pintarTrabajosAbiertos);
-}
-
-async function pintarTrabajosAbiertos() {
-  const list = await trabajosParaMostrar();
-  const wrap = document.getElementById("trabajosAbiertosList");
-  const msg = document.getElementById("sinTrabajosMsg");
-  wrap.innerHTML = "";
-  if (list.length === 0) { msg.style.display = "block"; return; }
-  msg.style.display = "none";
-  list.forEach(t => {
-    const card = document.createElement("button");
-    card.className = "job-card";
-    const fecha = new Date(t.fecha_inicio).toLocaleDateString("es-AR");
-    card.innerHTML = `<b>${t.establecimiento}</b><span>Iniciado ${fecha}</span>`;
-    card.onclick = () => {
-      trabajo = { ...t, esNuevo: false };
-      [...wrap.children].forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    wrap.appendChild(card);
-  });
-}
-
-// ============================================================
-// SANEAMIENTO — s-producto / s-seguridad / s-dosis (biocida, opcional)
-// ============================================================
-const sProductoGrid = document.getElementById("sProductoGrid");
-function renderSProductos() {
-sProductoGrid.innerHTML = "";
-PRODUCTOS.forEach(pr => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pr.icono, null, pr.color)}<div class="label">${pr.nombre}</div>`;
-  btn.onclick = () => {
-    avance.id_producto_biocida = pr.id; avance.producto_biocida = pr.nombre;
-    [...sProductoGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    applyDosisFrecuenciaSaneamiento();
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  sProductoGrid.appendChild(btn);
-});
-}
-renderSProductos();
-
-function applyDosisFrecuenciaSaneamiento() {
-  // usa la misma tabla de dosis, buscando cualquier plaga que use este producto
-  const d = dosisPara(null, avance.id_producto_biocida);
-  avance.dosis_biocida = d.dosis;
-  avance.frecuencia_biocida = d.frecuencia;
-  avance.puntos_criticos_biocida = d.puntos;
-  document.getElementById("sDosisTxt").textContent = d.dosis;
-  document.getElementById("sFrecTxt").textContent = d.frecuencia;
-}
-
-function renderSSeguridad() {
-  const familias = FAMILIA_PRODUCTO[avance.id_producto_biocida] || ["general"];
-  const wrap = document.getElementById("sSeguridadCards");
-  wrap.innerHTML = familias.map(key => {
-    const f = RECOMENDACIONES_SEGURIDAD[key];
-    if (!f) return "";
-    return `<div class="seg-card"><h4>${f.titulo}</h4><ul>${f.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-  }).join("");
-}
-
-// ============================================================
-// SANEAMIENTO — s-tareas
-// ============================================================
-const tareasGrid = document.getElementById("tareasGrid");
-const NOMBRE_TAREA_INSECTICIDA = "Saneamiento con insecticida doméstico";
-TAREAS_SANEAMIENTO.forEach(t => {
-  const btn = document.createElement("button");
-  btn.className = "tile multi";
-  btn.innerHTML = `<div class="epp-check"></div>${renderIcon(t.icono)}<div class="label">${t.nombre}</div>`;
-  btn.onclick = () => {
-    btn.classList.toggle("selected");
-    if (btn.classList.contains("selected")) avance.tareas.push(t.nombre);
-    else avance.tareas = avance.tareas.filter(x => x !== t.nombre);
-    actualizarPasosBiocidaSaneamiento();
-    nextBtn.disabled = !canAdvance("s-tareas");
-  };
-  tareasGrid.appendChild(btn);
-});
-
-// Inserta o saca los pasos de producto/seguridad/dosis del biocida, según
-// si se marcó la tarea de insecticida. Se llama cada vez que cambian las tareas.
-function actualizarPasosBiocidaSaneamiento() {
-  const pasosBiocida = ["s-producto", "s-seguridad", "s-dosis"];
-  const yaEstan = pasosBiocida.every(p => stepList.includes(p));
-  const necesitaBiocida = avance.tareas.includes(NOMBRE_TAREA_INSECTICIDA);
-  const idxEpp = stepList.indexOf("s-epp");
-  if (necesitaBiocida && !yaEstan) {
-    stepList.splice(idxEpp, 0, ...pasosBiocida);
-  } else if (!necesitaBiocida && yaEstan) {
-    stepList = stepList.filter(p => !pasosBiocida.includes(p));
-  }
-}
-
-// ============================================================
-// SANEAMIENTO — s-detalle (chips + foto)
-// ============================================================
-const detalleChips = document.getElementById("detalleChips");
-const detalleExtra = document.getElementById("detalleExtra");
-let detalleSeleccionados = [];
-DETALLE_CHIPS_SANEAMIENTO.forEach(txt => {
-  const chip = document.createElement("button");
-  chip.className = "chip";
-  chip.textContent = CHIPS_CON_DETALLE[txt] ? txt + " ❓" : txt;
-  chip.onclick = () => {
-    chip.classList.toggle("active");
-    if (chip.classList.contains("active")) detalleSeleccionados.push(txt);
-    else {
-      detalleSeleccionados = detalleSeleccionados.filter(x => x !== txt);
-      delete detalleExtraTextos[txt];
-    }
-    actualizarDetalleTexto();
-    renderDetalleExtra();
-    nextBtn.disabled = !canAdvance("s-detalle");
-  };
-  detalleChips.appendChild(chip);
-});
-
-function renderDetalleExtra() {
-  detalleExtra.innerHTML = "";
-  detalleSeleccionados.filter(txt => CHIPS_CON_DETALLE[txt]).forEach(txt => {
-    const box = document.createElement("div");
-    box.className = "detalle-extra-box";
-    box.innerHTML = `
-      <div class="lbl-extra">${CHIPS_CON_DETALLE[txt]}</div>
-      <textarea placeholder="Escribí acá...">${detalleExtraTextos[txt] || ""}</textarea>`;
-    box.querySelector("textarea").addEventListener("input", (e) => {
-      detalleExtraTextos[txt] = e.target.value;
-      actualizarDetalleTexto();
-      nextBtn.disabled = !canAdvance("s-detalle");
-    });
-    detalleExtra.appendChild(box);
-  });
-}
-
-function actualizarDetalleTexto() {
-  const partes = detalleSeleccionados.map(txt => {
-    const extra = detalleExtraTextos[txt];
-    return extra ? `${txt}: ${extra}` : txt;
-  });
-  avance.detalle = partes.join(" · ");
-}
-
-const sPhotoInput = document.getElementById("sPhotoInput");
-const sFotoGrid = document.getElementById("sFotoGrid");
-function renderSFotoGrid() {
-  sFotoGrid.innerHTML = "";
-  sFotosDataUrls.forEach((url, i) => {
-    const box = document.createElement("div");
-    box.className = "foto-slot filled";
-    box.innerHTML = `<img src="${url}" alt="foto ${i + 1}"><button type="button" class="foto-remove" data-i="${i}">×</button>`;
-    sFotoGrid.appendChild(box);
-  });
-  if (sFotosDataUrls.length < 5) {
-    const addBox = document.createElement("button");
-    addBox.type = "button";
-    addBox.className = "foto-slot add";
-    addBox.innerHTML = `<span>+</span><small>${sFotosDataUrls.length}/5</small>`;
-    addBox.onclick = () => elegirOrigenFoto(sPhotoInput, true, fs => agregarFotos(sFotosDataUrls, fs, renderSFotoGrid));
-    sFotoGrid.appendChild(addBox);
-  }
-  sFotoGrid.querySelectorAll(".foto-remove").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      sFotosDataUrls.splice(Number(btn.dataset.i), 1);
-      renderSFotoGrid();
-    };
-  });
-}
-sPhotoInput.addEventListener("change", (e) => {
-  const fs = Array.from(e.target.files || []);
-  sPhotoInput.value = "";
-  if (fs.length) agregarFotos(sFotosDataUrls, fs, renderSFotoGrid);
-});
-
-const notasSaneamiento = document.getElementById("notasSaneamiento");
-notasSaneamiento.addEventListener("input", () => {
-  avance.notas = notasSaneamiento.value.trim();
-});
-
-// ============================================================
-// SANEAMIENTO — s-cierre
-// ============================================================
-document.querySelectorAll('[data-cierre]').forEach(btn => {
-  btn.onclick = () => {
-    avance.cierre = btn.dataset.cierre;
-    document.querySelectorAll('[data-cierre]').forEach(b => b.style.outline = "none");
-    btn.style.outline = "4px solid #2E5233";
-    nextBtn.disabled = false;
-    setTimeout(goNext, 200);
-  };
-});
-
-// ============================================================
-// SANEAMIENTO — s-confirm
-// ============================================================
-function renderResumenSaneamiento() {
-  guardarHorarios(avance);
-  const rows = [
-    ["Operario", currentOperario ? currentOperario.nombre : "—"],
-    ["CAP", trabajo.establecimiento],
-    ["Tareas de hoy", avance.tareas.join(", ") || "—"],
-    ["Horario", (avance.hora_inicio || "—") + " a " + (avance.hora_fin || "—")],
-    ["Cierre", avance.cierre === "terminado" ? "Trabajo terminado" : "Continúa otro día"],
-  ];
-  if (operarioAcompanante) rows.splice(1, 0, ["Trabajó junto con", operarioAcompanante]);
-  document.getElementById("sSummaryList").innerHTML = rows.map(([k, v]) => `
-    <div class="summary-card">
-      ${renderIcon("generic", 34)}
-      <div class="txt"><b>${k}</b><span>${v || "—"}</span></div>
-    </div>`).join("");
-}
-
-// ============================================================
-// COLA OFFLINE + ENVÍO — MIPyV
+// COLA OFFLINE + ENVÍO
 // ============================================================
 // La cola vive en IndexedDB (mucho más espacio que localStorage, que se
 // llenaba con una sola foto). Cada registro queda guardado hasta que el
@@ -2678,137 +1681,8 @@ async function guardarEnCola(items) {
   }
 }
 
-async function sendVisita() {
-  guardarHorarios(visita);
-  const eppTexto = visita.epp_utilizado.map(x => `${x.nombre} x${x.cantidad}`).join(", ");
-  const record = { ...visita, epp_utilizado: eppTexto, fotos_base64: fotosDataUrls, operario_acompanante: operarioAcompanante };
-  nextBtn.disabled = true;
-  const guardado = await guardarEnCola([{ tipo: "visita", data: record }]);
-  nextBtn.disabled = false;
-  if (!guardado) return;
-
-  // actualizar cache local de intervenciones abiertas
-  let abiertas = getIntervencionesAbiertas();
-  if (visita.resultado === "Resuelto" || visita.resultado === "No se pudo acceder al sector") {
-    if (visita.protocolo_existente) {
-      abiertas = abiertas.filter(iv => iv.protocolo !== visita.protocolo_existente);
-    }
-  } else if (visita.resultado === "Requiere otra visita") {
-    const protocoloClave = visita.protocolo_existente || "PENDIENTE-" + visita.id_visita;
-    const existente = abiertas.findIndex(iv => iv.protocolo === protocoloClave);
-    const registro = {
-      protocolo: protocoloClave,
-      id_establecimiento: visita.id_establecimiento,
-      establecimiento: visita.establecimiento,
-      tipo_establecimiento: visita.tipo_establecimiento,
-      id_plaga: visita.id_plaga,
-      tipo_plaga: visita.tipo_plaga,
-      sector: visita.sector,
-    };
-    if (existente >= 0) abiertas[existente] = registro; else abiertas.push(registro);
-  }
-  setIntervencionesAbiertas(abiertas);
-
-  document.getElementById("sentSub").textContent = navigator.onLine
-    ? "Visita registrada — sincronizando…"
-    : "Visita guardada en el celular — se enviará cuando haya señal";
-  stepIndex = stepList.length - 1;
-  showStep("m-sent");
-  trySync();
-}
-
-document.getElementById("newVisitBtn").addEventListener("click", () => {
-  resetVisita();
-  renderFotoGrid();
-  obsSeleccionadas = [];
-  notasOperador.value = "";
-  horaInicioEl.value = ""; horaFinEl.value = "";
-  horaInicioAcompEl.value = ""; horaFinAcompEl.value = "";
-  [...obsChips.children].forEach(c => c.classList.remove("active"));
-  [...establecimientoGrid.children].forEach(c => c.classList.remove("selected"));
-  document.querySelectorAll('[data-resultado]').forEach(b => b.style.outline = "none");
-  enterModule("mipyv");
-});
-
-// ============================================================
-// COLA OFFLINE + ENVÍO — SANEAMIENTO
-// ============================================================
-async function sendAvance() {
-  guardarHorarios(avance);
-  const eppTexto = avance.epp_utilizado.map(x => `${x.nombre} x${x.cantidad}`).join(", ");
-  const record = {
-    id_avance: "A-" + Date.now(),
-    id_trabajo: trabajo.id_trabajo,
-    fecha: new Date().toISOString(),
-    id_operario: currentOperario.id,
-    operario: currentOperario.nombre,
-    id_establecimiento: trabajo.id_establecimiento,
-    establecimiento: trabajo.establecimiento,
-    tareas: avance.tareas,
-    detalle: avance.detalle,
-    notas: avance.notas || "",
-    epp_utilizado: eppTexto,
-    producto_biocida: avance.producto_biocida || "",
-    dosis_biocida: avance.dosis_biocida || "",
-    frecuencia_biocida: avance.frecuencia_biocida || "",
-    fotos_base64: sFotosDataUrls,
-    cierre: avance.cierre,
-    operario_acompanante: operarioAcompanante,
-    hora_inicio: avance.hora_inicio,
-    hora_fin: avance.hora_fin,
-    hora_inicio_acompanante: avance.hora_inicio_acompanante,
-    hora_fin_acompanante: avance.hora_fin_acompanante,
-  };
-
-  const q = [];
-  if (trabajo.esNuevo) {
-    const { esNuevo, ...datosTrabajo } = trabajo;
-    q.push({ tipo: "trabajo_nuevo", data: { ...datosTrabajo, operario_inicio: currentOperario.nombre } });
-  }
-  q.push({ tipo: "avance", data: record });
-  if (avance.cierre === "terminado") {
-    q.push({ tipo: "cierre_trabajo", data: { id_trabajo: trabajo.id_trabajo, fecha_fin: new Date().toISOString() } });
-  }
-
-  nextBtn.disabled = true;
-  const guardado = await guardarEnCola(q);
-  nextBtn.disabled = false;
-  if (!guardado) return;
-
-  let abiertos = getTrabajosAbiertos();
-  if (avance.cierre === "terminado") {
-    abiertos = abiertos.filter(t => t.id_trabajo !== trabajo.id_trabajo);
-  } else {
-    const idx = abiertos.findIndex(t => t.id_trabajo === trabajo.id_trabajo);
-    const trabajoParaCache = { id_trabajo: trabajo.id_trabajo, id_establecimiento: trabajo.id_establecimiento, establecimiento: trabajo.establecimiento, fecha_inicio: trabajo.fecha_inicio, estado: "Abierto" };
-    if (idx >= 0) abiertos[idx] = trabajoParaCache; else abiertos.push(trabajoParaCache);
-  }
-  setTrabajosAbiertos(abiertos);
-
-  document.getElementById("sSentSub").textContent = navigator.onLine
-    ? "Avance registrado — sincronizando…"
-    : "Avance guardado en el celular — se enviará cuando haya señal";
-  stepIndex = stepList.length - 1;
-  showStep("s-sent");
-  trySync();
-}
-
-document.getElementById("sNewBtn").addEventListener("click", () => {
-  resetSaneamiento();
-  renderSFotoGrid();
-  notasSaneamiento.value = "";
-  horaInicioEl.value = ""; horaFinEl.value = "";
-  horaInicioAcompEl.value = ""; horaFinAcompEl.value = "";
-  detalleSeleccionados = [];
-  detalleExtra.innerHTML = "";
-  [...detalleChips.children].forEach(c => c.classList.remove("active"));
-  document.querySelectorAll(".tile.multi").forEach(c => c.classList.remove("selected"));
-  [...sProductoGrid.children].forEach(c => c.classList.remove("selected"));
-  document.querySelectorAll('[data-cierre]').forEach(b => b.style.outline = "none");
-  [...capGridNuevo.children].forEach(c => c.classList.remove("selected"));
-  enterModule("saneamiento");
-});
-
+document.getElementById("newVisitBtn").addEventListener("click", () => enterModule("mipyv"));
+document.getElementById("sNewBtn").addEventListener("click", () => enterModule("saneamiento"));
 
 // ============================================================
 // OTRAS TAREAS DE HIGIENE Y SEGURIDAD (hoja tareas_hys)
@@ -2866,6 +1740,7 @@ function armarPasosHys() {
 }
 
 // --- h-lugares (varios a la vez)
+const TIPOS = ["Todos", "Hospital", "Dependencia", "CAP"];
 const hTipoChips = document.getElementById("hTipoChips");
 const hLugarGrid = document.getElementById("hLugarGrid");
 const hLugaresCuenta = document.getElementById("hLugaresCuenta");
@@ -3844,11 +2719,6 @@ function aplicarCatalogos(c) {
   if (typeof avisosPintar === "function") avisosPintar();   // 03/11/2026: «Para hacer ahora» muestra lo que falta cargar de extintores
   // volver a dibujar las grillas con las listas nuevas
   renderOperarios();
-  renderEstablecimientos();
-  renderPlagas();
-  renderProductos();
-  renderSProductos();
-  renderCapsNuevo();
   renderTiposTarea();
 }
 
@@ -3893,10 +2763,6 @@ async function actualizarCatalogosDesdePlanilla() {
 // ============================================================
 document.getElementById("iconBug").innerHTML = renderIcon("bug");
 document.getElementById("iconBroom").innerHTML = renderIcon("broom");
-document.getElementById("iconNuevo").innerHTML = renderIcon("calendar_new");
-document.getElementById("iconContinuar").innerHTML = renderIcon("calendar_continue");
-document.getElementById("iconNuevaMipyv").innerHTML = renderIcon("calendar_new");
-document.getElementById("iconContinuarMipyv").innerHTML = renderIcon("calendar_continue");
 
 setNetDot(navigator.onLine);
 cargarCatalogosGuardados();
@@ -3936,6 +2802,301 @@ if ("serviceWorker" in navigator) {
 </script>
 <script>
 // ============================================================
+// PLAGAS Y LIMPIEZA CON BOTONES (26/12/2026, pedido de Belén: que escriban menos, que las respuestas salgan siempre igual,
+// y que lo entienda alguien con pocos estudios)
+// Una pregunta por pantalla, botones grandes con dibujo y «🔊 Escuchar». Solo se escribe en Observaciones, si quieren.
+// Varios días de lo mismo son UN trabajo: si en ese lugar ya hay uno sin terminar, la app pregunta si es el mismo.
+// EPP: solo si usó el que corresponde (Sí / No). Los horarios siguen siendo por persona.
+// Se carga después de app.js y antes de fotos.js. Guarda en las hojas de siempre (visitas, avances_saneamiento) y suma las
+// columnas que_hizo, bolsas, que_falto y aviso_accidente, que usa la hoja RESUMEN (Resumen_MIPyV.gs).
+// ============================================================
+const B_NOENTRE = "No pude entrar", B_PRODUCTO = "Puse producto", B_SINPLAGA = "No vi nada";
+const B_PARTES = [["🚪", "Entrada"], ["🩺", "Consultorio"], ["🍳", "Cocina"], ["🚽", "Baño"], ["🌳", "Patio"], ["🏠", "Techo"], ["📦", "Depósito"], ["🕳️", "Cámara o desagüe"]];
+const B_HICE = {
+  mipyv: [["👀", "Revisé"], ["🧴", B_PRODUCTO], ["🪹", "Saqué nidos"], ["🕊️", "Saqué palomas muertas"], ["🧹", "Limpié suciedad de paloma"], ["🚧", "Tapé agujeros"], ["🕳️", "Limpié la cámara"], ["🌳", "Limpié el patio"], ["⛔", B_NOENTRE]],
+  saneamiento: [["🌿", "Corté yuyos"], ["✂️", "Podé ramas"], ["🛍️", "Junté y embolsé"], ["🗑️", "Saqué basura"], ["🪠", "Destapé el caño"], ["🪵", "Saqué raíces o tierra"], ["🔩", "Cambié un caño"], ["🚰", "Probé con agua"], ["🌧️", "Limpié canaletas"], ["🚧", "Tapé agujeros"], ["🧴", B_PRODUCTO], ["⛔", B_NOENTRE]],
+};
+const B_FALTA = [["🔧", "Se rompió la máquina"], ["⛽", "Sin nafta, aceite o tanza"], ["🌧️", "Lluvia o viento"], ["🔒", "Estaba cerrado"], ["🪜", "Falta escalera"], ["🧴", "Falta producto"], ["🧤", "Faltan guantes"], ["⏰", "No alcanzó el tiempo"]];
+const B_TERMINE = "Sí, terminé", B_SIGUE = "No, falta";
+const B_GRUPOS = [["CAP", "CAPS"], ["Hospital", "Hospital"], ["Dependencia", "Otros lugares"]];
+
+let bo = null;          // lo que se va respondiendo (fotos.js lo guarda en el celular)
+let bIguales = [];      // trabajos o casos sin terminar en el lugar elegido
+
+function bNuevo() {
+  return { id: null, lugar: null, tipo: null, grupo: "CAP", parte: null, servicio: "", id_plaga: null, plaga: null, icono: "", mismo: null, iguales: [], hice: [], bolsas: 0,
+    id_producto: null, producto: null, epp: null, quedo: null, falta: [], con: null, otraHora: false, h: ["", "", "", ""], accidente: false, obs: "" };
+}
+const bPlagas = () => currentModule === "mipyv";
+const bConProducto = () => bo.hice.includes(B_PRODUCTO), bNoEntre = () => bo.hice.includes(B_NOENTRE);
+
+// ---------- Pasos ----------
+function bPasos() {
+  const P = stepList.includes("quien") ? ["quien"] : [];
+  P.push("b-lugar");
+  if (bPlagas()) P.push("b-parte", "b-plaga");
+  if (bo.iguales.length) P.push("b-mismo");
+  P.push("b-hice");
+  if (bConProducto()) P.push("b-producto");
+  if (!bNoEntre()) P.push("b-epp", "b-quedo");
+  P.push("b-fotos", "b-hora", "b-fin", bPlagas() ? "m-sent" : "s-sent");
+  return P;
+}
+function bEmpezar() {
+  bo = bNuevo(); fotosDataUrls = [];
+  const yo = typeof accesoOperarioId === "function" ? OPERARIOS.find((o) => o.id === accesoOperarioId()) : null;
+  if (yo) currentOperario = yo;   // entró con su contraseña: no hace falta preguntarle quién es
+  stepList = yo ? [] : ["quien"]; stepList = bPasos();
+  if (navigator.onLine) actualizarCatalogosDesdePlanilla();   // trae los trabajos sin terminar que cargó el otro
+}
+function bListo(p) {
+  if (p === "b-lugar") return !!bo.id;
+  if (p === "b-parte") return !!bo.parte && (bo.tipo !== "Hospital" || !!bo.servicio);
+  if (p === "b-plaga") return !!bo.plaga;
+  if (p === "b-mismo") return bo.mismo !== null;
+  if (p === "b-hice") return bo.hice.length > 0;
+  if (p === "b-producto") return !!bo.id_producto;
+  if (p === "b-epp") return !!bo.epp;
+  if (p === "b-quedo") return bo.quedo === B_TERMINE || (bo.quedo === B_SIGUE && bo.falta.length > 0);
+  if (p === "b-hora") return bo.con !== null && bHoraOk(0) && (!(bo.con && bo.otraHora) || bHoraOk(2));
+  return true;
+}
+const bHoraOk = (i) => !!bo.h[i] && !!bo.h[i + 1] && bo.h[i + 1] > bo.h[i];
+// «Siguiente» y «Enviar» (lo llama goNext, de app.js)
+async function bAvanzar(p) {
+  if (p === "b-lugar" && !bPlagas()) await bBuscarIguales();
+  if (p === "b-plaga") await bBuscarIguales();
+  if (stepList[stepIndex] !== p) return;   // tocó dos veces mientras buscaba
+  if (p === "b-fin") { bEnviar(); return; }
+  stepList = bPasos(); stepIndex = stepList.indexOf(p) + 1;
+  showStep(stepList[stepIndex]);
+}
+
+// ---------- ¿Es el mismo trabajo? ----------
+const bDia = (f) => { const d = new Date(f); return f && !isNaN(d) ? d.toLocaleDateString("es-AR", { day: "numeric", month: "numeric" }) : ""; };
+const bTipoTrabajo = (t) => /ca[ñn]|pluvial|ra[ií]ces|probé con agua/i.test(t || "") ? "Cañerías y desagües" : /roedor/i.test(t || "") ? "Roedores" : t ? "Limpieza del predio" : "";
+async function bBuscarIguales() {
+  let L;
+  if (bPlagas()) {
+    L = bo.id_plaga ? (await intervencionesParaMostrar()).filter((x) => x.id_establecimiento === bo.id && x.id_plaga === bo.id_plaga)
+      .map((x) => ({ clave: x.protocolo, que: bo.plaga, cuando: x.fecha_ultima || "", sector: x.sector })) : [];
+  } else {
+    L = (await trabajosParaMostrar()).filter((x) => x.id_establecimiento === bo.id)
+      .map((x) => ({ clave: x.id_trabajo, que: bTipoTrabajo(x.ultimas_tareas), cuando: x.ultima_fecha || x.fecha_inicio || "", juntos: [], trabajo: x }));
+  }
+  L.sort((a, b) => String(b.cuando).localeCompare(String(a.cuando)));
+  // Dos trabajos de limpieza abiertos por lo mismo en el mismo lugar son uno solo: se muestra el último y los dos se cierran juntos
+  if (!bPlagas()) L = L.filter((x, i) => { const p = x.que && L.slice(0, i).find((y) => y.que === x.que); if (p) p.juntos.push(x.clave); return !p; });
+  L = L.slice(0, 3);
+  if (JSON.stringify(L.map((x) => x.clave)) !== JSON.stringify(bo.iguales.map((x) => x.clave))) bo.mismo = null;
+  bo.iguales = L;
+}
+
+// ---------- Dibujo de cada pantalla ----------
+const bDib = (x) => /^[a-z_]+$/.test(x) ? renderIcon(x) : `<b class="b-emo" aria-hidden="true">${x}</b>`;
+const bOp = (dib, txt, on, dato, clase) => `<button type="button" class="b-op ${clase || ""}" aria-pressed="${!!on}" ${dato}>${bDib(dib)}<span>${escX(txt)}</span></button>`;
+const bGrilla = (L, on, dato, clase) => `<div class="b-gr">${L.map((o, i) => bOp(o[0], o[1], on(o[1]), `data-${dato}="${i}"`, clase)).join("")}</div>`;
+const bCompanero = () => { const o = OPERARIOS.find((x) => currentOperario && x.id !== currentOperario.id); return o ? o.nombre : "el otro operario"; };
+const bPreg = { "b-lugar": "¿Dónde estás?", "b-parte": "¿En qué parte?", "b-plaga": "¿Qué viste?", "b-hice": "¿Qué hiciste?", "b-producto": "¿Qué producto pusiste?", "b-epp": "¿Usaste el EPP que corresponde?",
+  "b-quedo": "¿Terminaste?", "b-fotos": "Sacá fotos", "b-hora": "¿A qué hora?", "b-fin": "¿Pasó algo más?" };
+const bPregunta = (p) => p !== "b-mismo" ? bPreg[p] : bPlagas() ? `Acá ya hay un caso de ${bo.plaga} sin terminar. ¿Es el mismo?` : "Acá ya hay una limpieza sin terminar. ¿Es la misma?";
+const bLugares = () => bPlagas() ? ESTABLECIMIENTOS.filter((e) => e.tipo === bo.grupo) : CAPS_SANEAMIENTO;
+function bProductos() {   // primero los que van para esa plaga; no se listan «sin aplicación» ni «control físico»
+  const L = PRODUCTOS.filter((p) => !(FAMILIA_PRODUCTO[p.id] || []).some((f) => f === "inspeccion" || f === "fisico"));
+  const van = (p) => !!DOSIS_FRECUENCIA[bo.id_plaga + "|" + p.id];
+  return [L.filter(van), L.filter((p) => !van(p))];
+}
+function bDosis() { return dosisPara(bPlagas() ? bo.id_plaga : null, bo.id_producto); }
+function bCuidados() {
+  const F = FAMILIA_PRODUCTO[bo.id_producto] || ["general"];
+  return F.map((k) => (RECOMENDACIONES_SEGURIDAD[k] || { items: [] }).items).reduce((a, b) => a.concat(b), []);
+}
+
+function bPintar(arriba) {
+  const p = stepList[stepIndex], el = document.getElementById("bPantalla"); if (!bo || !/^b-/.test(p || "")) return;
+  let h = `<div class="b-cab"><h2>${escX(bPregunta(p))}</h2><button type="button" class="b-oir" data-oir="1">🔊<small>Escuchar</small></button></div>`;
+  if (p === "b-lugar") {
+    if (bPlagas()) h += `<div class="b-tres">${B_GRUPOS.map((g, i) => `<button type="button" data-grupo="${i}" aria-pressed="${bo.grupo === g[0]}">${g[1]}</button>`).join("")}</div>`;
+    h += bGrilla(bLugares().map((e) => [{ Hospital: "hospital", CAP: "cap" }[e.tipo] || "building", e.nombre]), (t) => bo.lugar === t, "lugar");
+  } else if (p === "b-parte") {
+    if (bo.tipo === "Hospital") h += `<label class="b-lab">¿Qué servicio?<select data-campo="servicio"><option value="">Tocá y elegí</option>${SECTORES_HZT.map((s) => `<option${s === bo.servicio ? " selected" : ""}>${escX(s)}</option>`).join("")}</select></label>`;
+    h += bGrilla(B_PARTES, (t) => bo.parte === t, "parte");
+  } else if (p === "b-plaga") {
+    h += bGrilla(PLAGAS.map((x) => [x.icono, x.nombre]).concat([["👍", B_SINPLAGA]]), (t) => bo.plaga === t, "plaga");
+  } else if (p === "b-mismo") {
+    h += `<div class="b-gr">${bo.iguales.map((x, i) => bOp("▶️", "Sí, sigo con " + (bPlagas() ? "ese" : "esa") + (x.que && !bPlagas() ? ": " + x.que : "") + (x.cuando ? " (última vez, " + bDia(x.cuando) + ")" : ""), bo.mismo === x.clave, `data-mismo="${i}"`, "lar")).join("")}
+      ${bOp("🆕", "No, es otro trabajo", bo.mismo === "", 'data-mismo="no"', "lar")}</div>`;
+  } else if (p === "b-hice") {
+    h += `<p class="b-chico">Tocá todo lo que hiciste hoy.</p>` + bGrilla(B_HICE[currentModule], (t) => bo.hice.includes(t), "hice");
+    if (!bNoEntre()) h += `<div class="b-sub">¿Cuántas bolsas?</div><div class="b-cuenta"><button type="button" data-bolsa="-1" aria-label="Una bolsa menos">−</button><span>${bo.bolsas}</span><button type="button" data-bolsa="1" aria-label="Una bolsa más">+</button><button type="button" data-bolsa="10" aria-label="Diez bolsas más">+10</button></div>`;
+    if (!bPlagas()) h += `<p class="b-chico">💧 ¿Limpiaste un tanque de agua? No va acá: va en el inicio, «Tanques y cisternas».</p>`;
+  } else if (p === "b-producto") {
+    if (bo.id_producto) h += `<div class="b-cuid"><p class="b-dosis"><b>${escX(bo.producto)}</b><br>Dosis: ${escX(bDosis().dosis)}</p><p><b>⚠️ Cuidado</b></p><ul>${bCuidados().map((x) => `<li>${escX(x)}</li>`).join("")}</ul></div>`;
+    const [van, otros] = bProductos(), gr = (L) => `<div class="b-gr">${L.map((x) => `<button type="button" class="b-op" aria-pressed="${bo.id_producto === x.id}" data-prod="${escX(x.id)}">${renderIcon(x.icono, null, x.color)}<span>${escX(x.nombre)}</span></button>`).join("")}</div>`;
+    h += gr(van.length ? van : otros) + (van.length && otros.length ? `<div class="b-sub">Otros productos</div>` + gr(otros) : "");
+  } else if (p === "b-epp") {
+    h += bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => bo.epp === t, "epp", "lar");
+  } else if (p === "b-quedo") {
+    h += bGrilla([["✅", B_TERMINE], ["⏸️", B_SIGUE]], (t) => bo.quedo === t, "quedo", "lar");
+    if (bo.quedo === B_SIGUE) h += `<div class="b-sub" id="bPorQue">¿Por qué falta?</div>` + bGrilla(B_FALTA, (t) => bo.falta.includes(t), "falta");
+  } else if (p === "b-fotos") {
+    h += `<div class="b-fotos">${fotosDataUrls.map((u, i) => `<div class="b-foto"><img src="${u}" alt="Foto ${i + 1}"><button type="button" data-sacar="${i}" aria-label="Borrar la foto ${i + 1}">✕</button></div>`).join("")}
+      ${fotosDataUrls.length < 5 ? '<button type="button" class="b-foto mas" data-foto="1" aria-label="Agregar una foto">📷</button>' : ""}</div><div class="b-sub">${fotosDataUrls.length} de 5 fotos</div>`;
+  } else if (p === "b-hora") {
+    const par = (i, a, b) => `<div class="b-horas"><label class="b-lab">${a}<input type="time" data-hora="${i}" value="${bo.h[i]}"></label><label class="b-lab">${b}<input type="time" data-hora="${i + 1}" value="${bo.h[i + 1]}"></label></div><p class="b-mal" data-mal="${i}"></p>`;
+    h += par(0, "Empecé", "Terminé") + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
+    if (bo.con) h += `<div class="b-sub">¿Tu compañero hizo la misma hora?</div>` + bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => (t === "No") === bo.otraHora, "igual") + (bo.otraHora ? `<div style="height:14px"></div>` + par(2, "Empezó", "Terminó") : "");
+  } else if (p === "b-fin") {
+    h += `<div class="b-gr">${bOp("⚠️", "Me lastimé o casi me lastimo", bo.accidente, 'data-accidente="1"', "lar")}</div>
+      <label class="b-lab" style="margin-top:18px">${bo.accidente ? "¿Qué te pasó?" : "Observaciones"}<textarea rows="4" data-campo="obs" placeholder="Si querés, contá algo más">${escX(bo.obs)}</textarea></label>
+      <div class="b-queda"><b>Se va a mandar esto:</b><p>${escX([bo.lugar, bSector()].filter(Boolean).join(" · "))}</p><p>${escX(bFrase())}</p><p>${escX(bCierre())}</p><p>${bo.h[0]} a ${bo.h[1]} · ${fotosDataUrls.length} ${fotosDataUrls.length === 1 ? "foto" : "fotos"}</p></div>`;
+  }
+  el.innerHTML = h; bControles(p);
+  if (arriba) { screensEl.scrollTop = 0; try { speechSynthesis.cancel(); } catch (e) { /* sin voz */ } }
+}
+// Deja el botón «Siguiente» como corresponde y avisa si la hora está al revés
+function bControles(p) {
+  nextBtn.disabled = !bListo(p);
+  document.querySelectorAll("#bPantalla [data-mal]").forEach((x) => { const i = +x.dataset.mal; x.textContent = bo.h[i] && bo.h[i + 1] && !bHoraOk(i) ? "La hora de terminar tiene que ser después de la de empezar." : ""; });
+}
+
+// ---------- Toques ----------
+const bPone = (L, v) => { const i = L.indexOf(v); if (i < 0) L.push(v); else L.splice(i, 1); };
+document.getElementById("bPantalla").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || !bo) return;
+  const D = b.dataset, p = stepList[stepIndex]; let sigue = false;
+  if (D.oir) { bEscuchar(p); return; }
+  if (D.grupo) bo.grupo = B_GRUPOS[D.grupo][0];
+  if (D.lugar) { const l = bLugares()[D.lugar]; if (bo.id !== l.id) { bo.servicio = ""; bo.mismo = null; } bo.id = l.id; bo.lugar = l.nombre; bo.tipo = l.tipo; sigue = true; }
+  if (D.parte) { bo.parte = B_PARTES[D.parte][1]; sigue = bListo(p); }
+  if (D.plaga) { const x = PLAGAS[D.plaga]; if (x) { bo.id_plaga = x.id; bo.plaga = x.nombre; } else { bo.id_plaga = null; bo.plaga = B_SINPLAGA; } bo.id_producto = bo.producto = null; sigue = true; }
+  if (D.mismo) { bo.mismo = D.mismo === "no" ? "" : bo.iguales[D.mismo].clave; sigue = true; }
+  if (D.hice) {
+    const t = B_HICE[currentModule][D.hice][1];
+    if (t === B_NOENTRE) { bo.hice = bNoEntre() ? [] : [t]; bo.bolsas = 0; } else { bo.hice = bo.hice.filter((x) => x !== B_NOENTRE); bPone(bo.hice, t); }
+    if (!bConProducto()) bo.id_producto = bo.producto = null;
+  }
+  if (D.bolsa) bo.bolsas = Math.max(0, bo.bolsas + +D.bolsa);
+  if (D.prod) { bo.id_producto = D.prod; bo.producto = PRODUCTOS.find((x) => x.id === D.prod).nombre; }
+  if (D.epp) { bo.epp = ["Sí", "No"][D.epp]; sigue = true; }
+  if (D.quedo) { bo.quedo = [B_TERMINE, B_SIGUE][D.quedo]; if (bo.quedo === B_TERMINE) { bo.falta = []; sigue = true; } }
+  if (D.falta) bPone(bo.falta, B_FALTA[D.falta][1]);
+  if (D.foto) { elegirOrigenFoto(document.getElementById("bFotoInput"), true, bAgregarFotos); return; }
+  if (D.sacar) fotosDataUrls.splice(+D.sacar, 1);
+  if (D.con) { bo.con = D.con === "1"; if (!bo.con) bo.otraHora = false; }
+  if (D.igual) bo.otraHora = D.igual === "1";
+  if (D.accidente) bo.accidente = !bo.accidente;
+  bPintar();
+  if (D.prod) screensEl.scrollTop = 0;   // que vean la dosis y los cuidados
+  if (D.quedo && !sigue) document.getElementById("bPorQue").scrollIntoView({ block: "start" });
+  if (sigue) setTimeout(() => { if (stepList[stepIndex] === p) goNext(); }, 220);
+});
+document.getElementById("bPantalla").addEventListener("input", (e) => {
+  const D = e.target.dataset, p = stepList[stepIndex]; if (!bo) return;
+  if (D.hora) bo.h[+D.hora] = e.target.value;
+  if (D.campo) bo[D.campo] = D.campo === "obs" ? e.target.value : e.target.value.trim();
+  bControles(p);
+});
+const bAgregarFotos = (fs) => agregarFotos(fotosDataUrls, fs, () => bPintar());
+document.getElementById("bFotoInput").addEventListener("change", (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) bAgregarFotos(fs); });
+// Lee la pregunta y los botones, para quien le cuesta leer
+function bEscuchar(p) {
+  try {
+    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda").forEach((x) => t.push(x.innerText));
+    const u = new SpeechSynthesisUtterance(t.join(". ")); u.lang = "es-AR"; u.rate = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { alert("Este celular no puede leer en voz alta."); }
+}
+
+// ---------- Lo que queda escrito ----------
+const bMin = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const bJunta = (L) => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " y " + L[L.length - 1];
+const bSector = () => bPlagas() ? [bo.servicio, bo.parte].filter((x, i, L) => x && L.indexOf(x) === i).join(" · ") : "";
+const bBolsas = () => bo.bolsas ? bo.bolsas + (bo.bolsas === 1 ? " bolsa" : " bolsas") : "";
+const bFalta = () => bNoEntre() ? B_NOENTRE : bo.falta.join(", ");
+function bFrase() { return bJunta(bo.hice.map((x, i) => i ? bMin(x) : x)) + (bBolsas() ? ". " + bBolsas() : "") + (bConProducto() && bo.producto ? ". Producto: " + bo.producto : "") + "."; }
+function bCierre() { return bNoEntre() ? "" : bo.quedo === B_TERMINE ? "Terminado." : "Quedó sin terminar: " + bJunta(bo.falta.map(bMin)) + "."; }
+
+async function bEnviar() {
+  if (nextBtn.dataset.mandando) return;
+  const ahora = new Date().toISOString(), n = Date.now(), acomp = bo.con ? bCompanero() : null, H = bo.h, obs = bo.obs.trim();
+  const accidente = bo.accidente ? "⚠️ Se lastimó o casi se lastima" : "", mismo = bo.iguales.find((x) => x.clave === bo.mismo);
+  const comun = { fecha: ahora, id_operario: currentOperario.id, operario: currentOperario.nombre, operario_acompanante: acomp, id_establecimiento: bo.id, establecimiento: bo.lugar,
+    epp_utilizado: bo.epp ? "EPP correspondiente: " + bo.epp : "", hora_inicio: H[0], hora_fin: H[1],
+    hora_inicio_acompanante: acomp ? (bo.otraHora ? H[2] : H[0]) : null, hora_fin_acompanante: acomp ? (bo.otraHora ? H[3] : H[1]) : null,
+    que_hizo: bo.hice.join(", "), bolsas: bo.bolsas || "", que_falto: bFalta(), aviso_accidente: bo.accidente ? "Sí" : "", fotos_base64: fotosDataUrls };
+  const q = [];
+  if (bPlagas()) {
+    const id = "V-" + n, porNombre = (re) => PRODUCTOS.find((x) => re.test(x.nombre)), sin = bConProducto() ? null
+      : bo.falta.includes("Falta producto") && porNombre(/^no había producto/i) || bo.hice.includes("Tapé agujeros") && porNombre(/exclusión física/i) || porNombre(/^sin aplicación/i) || { id: "", nombre: "Sin aplicación" };
+    const d = bConProducto() ? bDosis() : DOSIS_SIN_APLICACION;
+    q.push({ tipo: "visita", data: Object.assign({ id_visita: id }, comun, { tipo_establecimiento: bo.tipo, sector: bSector(), id_plaga: bo.id_plaga || "", tipo_plaga: bo.plaga,
+      id_producto: sin ? sin.id : bo.id_producto, producto: sin ? sin.nombre : bo.producto, dosis_aplicada: d.dosis, frecuencia_recomendada: d.frecuencia, puntos_criticos: d.puntos,
+      resultado: bNoEntre() && !mismo ? "No se pudo acceder al sector" : bo.quedo === B_TERMINE ? "Resuelto" : "Requiere otra visita",   // si no pudo entrar a un caso ya empezado, el caso sigue abierto
+      observaciones: [accidente, bFrase() + (bFalta() && !bNoEntre() ? " " + bCierre() : ""), obs].filter(Boolean).join(" · "), protocolo_existente: mismo ? mismo.clave : null }) });
+  } else {
+    const idT = mismo ? mismo.clave : "T-" + n, fin = !bNoEntre() && bo.quedo === B_TERMINE, d = bConProducto() ? bDosis() : { dosis: "", frecuencia: "" };
+    if (!mismo) q.push({ tipo: "trabajo_nuevo", data: { id_trabajo: idT, id_establecimiento: bo.id, establecimiento: bo.lugar, fecha_inicio: ahora, estado: "Abierto", operario_inicio: currentOperario.nombre } });
+    q.push({ tipo: "avance", data: Object.assign({ id_avance: "A-" + n, id_trabajo: idT }, comun, { tareas: bo.hice.slice(), detalle: [accidente, bBolsas(), bNoEntre() || fin ? "" : bCierre()].filter(Boolean).join(" · "), notas: obs,
+      producto_biocida: bo.producto || "", dosis_biocida: d.dosis, frecuencia_biocida: d.frecuencia, cierre: fin ? "terminado" : "continua" }) });
+    if (fin) [idT].concat(mismo ? mismo.juntos || [] : []).forEach((id) => q.push({ tipo: "cierre_trabajo", data: { id_trabajo: id, fecha_fin: ahora } }));
+  }
+  // «Me lastimé o casi me lastimo»: además le llega a Belén como novedad (Portal HyS › Plagas › Solicitudes)
+  if (bo.accidente) q.push({ tipo: "solicitud", data: { id_solicitud: "S-" + n, fecha: ahora, operario: currentOperario.nombre, tipo: "Novedad", id_establecimiento: bo.id, establecimiento: bo.lugar,
+    que: "Se lastimó o casi se lastima", cantidad: "", detalle: [obs || "No escribió qué pasó: preguntarle.", bFrase()].join(" · "), justificacion: "", fotos_base64: [] } });
+
+  nextBtn.dataset.mandando = "1"; nextBtn.disabled = true;
+  const guardado = await guardarEnCola(q);
+  delete nextBtn.dataset.mandando; nextBtn.disabled = false;
+  if (!guardado) return;
+  bRecordarAbiertos(q);
+  document.getElementById(bPlagas() ? "sentSub" : "sSentSub").textContent = navigator.onLine ? "Guardado. Mandando…" : "Guardado en el celular. Se manda solo cuando haya señal.";
+  stepList = bPasos(); stepIndex = stepList.length - 1;
+  showStep(stepList[stepIndex]);
+  trySync();
+}
+// Anota enseguida lo que quedó sin terminar (o lo saca si terminó) en las listas del celular, para que la próxima carga ya pregunte
+// «¿Es la misma?» aunque la lista de la planilla todavía no se haya vuelto a bajar.
+function bRecordarAbiertos(q) {
+  const cambiar = (campo, cierra, nuevo, propia, guardarPropia, copia) => {
+    const f = (L) => { const viejo = L.find((x) => x[campo] === cierra[0]), R = L.filter((x) => !cierra.includes(x[campo])); if (nuevo) R.push(Object.assign({}, viejo, nuevo)); return R; };
+    guardarPropia(f(propia())); const c = leerCopia(copia); if (c) guardarCopia(copia, f(c));
+  };
+  const v = q.find((x) => x.tipo === "visita"), a = q.find((x) => x.tipo === "avance");
+  if (v) {
+    const d = v.data, clave = d.protocolo_existente || "PENDIENTE-" + d.id_visita;
+    cambiar("protocolo", [clave], d.resultado === "Requiere otra visita" ? { protocolo: clave, id_establecimiento: d.id_establecimiento, establecimiento: d.establecimiento, tipo_establecimiento: d.tipo_establecimiento, id_plaga: d.id_plaga, tipo_plaga: d.tipo_plaga, sector: d.sector, fecha_ultima: d.fecha } : null,
+      getIntervencionesAbiertas, setIntervencionesAbiertas, INTERV_PLANILLA_KEY);
+  }
+  if (a) {
+    const d = a.data, fin = q.filter((x) => x.tipo === "cierre_trabajo").map((x) => x.data.id_trabajo);
+    cambiar("id_trabajo", fin.length ? fin : [d.id_trabajo], fin.length ? null : Object.assign({ id_trabajo: d.id_trabajo, id_establecimiento: d.id_establecimiento, establecimiento: d.establecimiento, estado: "Abierto", ultima_fecha: d.fecha, ultimas_tareas: d.que_hizo },
+      q[0].tipo === "trabajo_nuevo" ? { fecha_inicio: d.fecha } : {}), getTrabajosAbiertos, setTrabajosAbiertos, TRABAJOS_PLANILLA_KEY);
+  }
+}
+
+// ---------- Estilos ----------
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: `
+#bPantalla button,#bPantalla input,#bPantalla textarea,#bPantalla select{font-family:inherit;color:#12252d}
+.b-cab{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.b-cab h2{flex:1;margin:0;font-size:1.65rem;line-height:1.15;font-weight:800;color:var(--mod-primary)}
+#bPantalla .b-oir{border:0;border-radius:14px;background:var(--mod-primary);color:#fff;min-width:78px;min-height:56px;font-size:1.3rem;line-height:1.1}.b-oir small{display:block;font-size:.78rem;font-weight:700}
+.b-gr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.b-op{border:3px solid #c9d7db;border-radius:18px;background:#fff;padding:12px 8px;font-weight:700;font-size:1.05rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:112px;overflow-wrap:anywhere}
+.b-op .b-emo{font-size:2.4rem;line-height:1;font-weight:400}.b-op svg{width:52px;height:52px}
+#bPantalla .b-op[aria-pressed=true],#bPantalla .b-tres [aria-pressed=true]{background:var(--mod-primary);color:#fff;border-color:var(--mod-primary)}
+.b-op.lar{grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:12px 18px;min-height:84px;font-size:1.25rem}
+.b-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.b-tres button{border:3px solid #c9d7db;border-radius:14px;background:#fff;font-weight:800;font-size:1rem;min-height:56px;padding:6px 4px}
+.b-sub{font-weight:800;font-size:1.2rem;margin:20px 0 10px}.b-chico{font-size:1rem;margin:0 0 12px}.b-gr+.b-chico,.b-cuenta+.b-chico{margin-top:18px}
+.b-cuenta{display:flex;align-items:center;gap:12px;font-size:1.7rem;font-weight:800}.b-cuenta span{min-width:44px;text-align:center}.b-cuenta button{width:64px;height:60px;border-radius:16px;border:0;background:var(--mod-claro);font-size:1.7rem;font-weight:800}.b-cuenta button:last-child{font-size:1.2rem}
+.b-cuid{background:#ffefb8;color:#241c00;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:1.05rem;line-height:1.35}.b-cuid p{margin:0 0 8px}.b-cuid ul{margin:0;padding-left:20px}.b-cuid li{margin-bottom:6px}.b-dosis{font-size:1.2rem}
+.b-lab{display:block;font-weight:800;font-size:1.15rem;margin-bottom:14px}.b-lab input,.b-lab textarea,.b-lab select{display:block;width:100%;margin-top:6px;font-size:1.25rem;padding:13px;border:3px solid #c9d7db;border-radius:16px;background:#fff}
+.b-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.b-mal{color:#B4261E;font-weight:700;margin:0}
+.b-fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.b-foto{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.b-foto img{width:100%;height:100%;object-fit:cover}
+.b-foto>button{position:absolute;top:6px;right:6px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:1.3rem;font-weight:800}.b-foto.mas{border:3px dashed #7d9aa3;background:var(--mod-claro);font-size:3.2rem}
+.b-queda{background:var(--mod-claro);border-radius:16px;padding:14px 16px;margin-top:8px;font-size:1.05rem;line-height:1.35}.b-queda p{margin:6px 0 0}` }));
+</script>
+<script>
+// ============================================================
 // FOTOS: que no se pierdan y que lleguen (26/12/2026, pedido de Belén: «siempre tienen problemas para cargar fotos, no llegan, se les cuelga»)
 // 1) Plagas y Saneamiento guardan la tarea en el celular a cada paso, con sus fotos (antes solo lo hacían extintores, tanques y edificios).
 //    Si el celular cierra la app al abrir la cámara, al volver aparece «Seguir con la tarea».
@@ -3950,11 +3111,8 @@ let btTimer = null, btCadena = Promise.resolve();
 function btFoto() {
   const paso = stepList[stepIndex];
   if (!BT_IDS[currentModule] || !paso || paso === BT_FIN[currentModule]) return null;
-  if (!(currentModule === "mipyv" ? visita.id_establecimiento : trabajo.id_establecimiento)) return null;   // todavía no eligió el lugar: no hay nada que perder
-  return { modulo: currentModule, guardado: new Date().toISOString(), paso: paso, pasos: stepList.slice(), operario: currentOperario, acompanante: operarioAcompanante, acompananteRespondido: acompananteRespondido,
-    visita: visita, intervencion: intervencion, fotos: currentModule === "mipyv" ? fotosDataUrls : sFotosDataUrls, obs: obsSeleccionadas, notas: notasOperador.value,
-    trabajo: trabajo, avance: avance, detalle: detalleSeleccionados, detalleExtra: detalleExtraTextos, sNotas: notasSaneamiento.value,
-    horas: [horaInicioEl.value, horaFinEl.value, horaInicioAcompEl.value, horaFinAcompEl.value] };
+  if (!bo || !bo.id) return null;   // todavía no eligió el lugar: no hay nada que perder
+  return { modulo: currentModule, guardado: new Date().toISOString(), paso: paso, pasos: stepList.slice(), operario: currentOperario, botones: bo, fotos: fotosDataUrls };
 }
 // Los guardados van en fila: así uno viejo nunca pisa a uno nuevo, ni aparece después de enviar.
 function btGuardar() {
@@ -3981,22 +3139,15 @@ async function btLeer(modulo) {
 // Deja la tarea como estaba, en la misma pantalla y con las fotos.
 function btSeguir(b) {
   enterModule(b.modulo);
-  currentOperario = b.operario; operarioAcompanante = b.acompanante || null; acompananteRespondido = !!b.acompananteRespondido;
-  [horaInicioEl, horaFinEl, horaInicioAcompEl, horaFinAcompEl].forEach((el, i) => { el.value = (b.horas || [])[i] || ""; });
-  if (b.modulo === "mipyv") {
-    visita = b.visita; intervencion = b.intervencion; fotosDataUrls = b.fotos || [];
-    obsSeleccionadas = b.obs || []; notasOperador.value = b.notas || "";
-    [...obsChips.children].forEach((c) => c.classList.toggle("active", obsSeleccionadas.includes(c.textContent)));
-    renderSectores(); if (visita.id_producto) applyDosisFrecuencia(); renderFotoGrid();
-  } else {
-    trabajo = b.trabajo; avance = b.avance; sFotosDataUrls = b.fotos || [];
-    detalleSeleccionados = b.detalle || []; detalleExtraTextos = b.detalleExtra || {}; notasSaneamiento.value = b.sNotas || "";
-    [...detalleChips.children].forEach((c, i) => c.classList.toggle("active", detalleSeleccionados.includes(DETALLE_CHIPS_SANEAMIENTO[i])));
-    [...tareasGrid.children].forEach((c, i) => c.classList.toggle("selected", avance.tareas.includes(TAREAS_SANEAMIENTO[i].nombre)));
-    if (avance.id_producto_biocida) applyDosisFrecuenciaSaneamiento();
-    renderDetalleExtra(); renderSFotoGrid();
+  if (b.operario) currentOperario = b.operario;
+  fotosDataUrls = b.fotos || [];
+  if (b.botones) { bo = Object.assign(bNuevo(), b.botones); stepList = b.pasos; }
+  else {   // quedó empezada con la app anterior (antes del 26/12/2026): se conservan el lugar, las fotos y lo escrito
+    const v = b.modulo === "mipyv" ? b.visita : b.trabajo, l = ESTABLECIMIENTOS.find((x) => x.id === v.id_establecimiento) || { id: v.id_establecimiento, nombre: v.establecimiento, tipo: "CAP" };
+    Object.assign(bo, { id: l.id, lugar: l.nombre, tipo: l.tipo, grupo: l.tipo, obs: [b.notas, b.sNotas].filter(Boolean).join(" · ") });
+    if (b.horas) bo.h = b.horas.slice();
   }
-  stepList = b.pasos; stepIndex = Math.max(0, stepList.indexOf(b.paso));
+  stepIndex = Math.max(0, stepList.indexOf(b.paso));
   showStep(stepList[stepIndex]);
 }
 
@@ -4007,7 +3158,7 @@ async function btMostrarAviso() {
   const L = (await Promise.all(Object.keys(BT_IDS).map(btLeer))).filter(Boolean);
   if (currentModule) return;
   btAviso.innerHTML = L.map((b, i) => {
-    const plagas = b.modulo === "mipyv", lugar = (plagas ? b.visita : b.trabajo).establecimiento, n = (b.fotos || []).length;
+    const plagas = b.modulo === "mipyv", lugar = b.botones ? b.botones.lugar : (plagas ? b.visita : b.trabajo).establecimiento, n = (b.fotos || []).length;
     return `<div style="margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00">
       <div style="font-weight:800;font-size:18px;margin-bottom:4px">⏸️ No terminaste esta tarea</div>
       <div style="margin-bottom:12px">${plagas ? "Plagas" : "Limpieza y saneamiento"} · ${escX(lugar)}${n ? " · 📷 " + n : ""}</div>
@@ -4231,7 +3382,7 @@ function avCaso(c) {
       <div class="av-pregunta">¿Cómo quedó?</div>
       <button type="button" class="av-grande verde" data-r="Resuelto"><span class="av-emo">✅</span><span><b>Resuelto</b><small>Ya no hace falta volver</small></span></button>
       <button type="button" class="av-grande rojo" data-r="No resuelto"><span class="av-emo">❌</span><span><b>No resuelto</b><small>Contá por qué</small></span></button>
-      <p class="av-gris">Si todavía vas a volver, no lo cierres: cargá la próxima visita como siempre (MIPyV › Continuar).</p>`, "#B4361F");
+      <p class="av-gris">Si todavía vas a volver, no lo cierres: cargá la próxima visita como siempre (Plagas › el lugar › «Sí, sigo con ese»).</p>`, "#B4361F");
     ov.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { cierre.resultado_cierre = b.dataset.r; cierre.motivo = null; b.dataset.r === "Resuelto" ? paso3() : paso2(); }));
   };
   const paso2 = () => {

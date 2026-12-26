@@ -178,7 +178,7 @@ function avCaso(c) {
       <div class="av-pregunta">¿Cómo quedó?</div>
       <button type="button" class="av-grande verde" data-r="Resuelto"><span class="av-emo">✅</span><span><b>Resuelto</b><small>Ya no hace falta volver</small></span></button>
       <button type="button" class="av-grande rojo" data-r="No resuelto"><span class="av-emo">❌</span><span><b>No resuelto</b><small>Contá por qué</small></span></button>
-      <p class="av-gris">Si todavía vas a volver, no lo cierres: cargá la próxima visita como siempre (MIPyV › Continuar).</p>`, "#B4361F");
+      <p class="av-gris">Si todavía vas a volver, no lo cierres: cargá la próxima visita como siempre (Plagas › el lugar › «Sí, sigo con ese»).</p>`, "#B4361F");
     ov.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { cierre.resultado_cierre = b.dataset.r; cierre.motivo = null; b.dataset.r === "Resuelto" ? paso3() : paso2(); }));
   };
   const paso2 = () => {

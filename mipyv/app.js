@@ -7,53 +7,9 @@ let currentOperario = null; // { id, nombre }
 let stepList = [];
 let stepIndex = 0;
 
-let visita = {};
-let fotosDataUrls = []; // hasta 5
-let intervencion = {}; // { protocolo, esNueva, id_establecimiento, establecimiento, tipo_establecimiento, id_plaga, tipo_plaga }
-
-let trabajo = {};
-let avance = {};
-let sFotosDataUrls = []; // hasta 5
+let fotosDataUrls = []; // hasta 5 (plagas y limpieza)
 let operarioAcompanante = null; // nombre del otro operario, o null si trabajó solo/a
 let acompananteRespondido = false;
-let detalleExtraTextos = {}; // texto extra por cada chip de DETALLE_CHIPS_SANEAMIENTO que lo requiera
-
-function resetVisita() {
-  visita = {
-    id_visita: "V-" + Date.now(),
-    fecha: new Date().toISOString(),
-    id_operario: null, operario: null,
-    id_establecimiento: null, establecimiento: null, tipo_establecimiento: null,
-    sector: null,
-    id_plaga: null, tipo_plaga: null,
-    id_producto: null, producto: null,
-    dosis_aplicada: null, frecuencia_recomendada: null, puntos_criticos: null,
-    epp_utilizado: [], // [{nombre, cantidad}]
-    resultado: null,
-    observaciones: "",
-    protocolo_existente: null,
-    operario_acompanante: null,
-    hora_inicio: null, hora_fin: null,
-    hora_inicio_acompanante: null, hora_fin_acompanante: null,
-  };
-  fotosDataUrls = [];
-}
-
-function resetIntervencion() {
-  intervencion = { protocolo: null, esNueva: true, id_establecimiento: null, establecimiento: null, tipo_establecimiento: null, id_plaga: null, tipo_plaga: null };
-}
-
-function resetSaneamiento() {
-  trabajo = { id_trabajo: null, id_establecimiento: null, establecimiento: null, fecha_inicio: null, estado: null, esNuevo: true };
-  avance = {
-    tareas: [], detalle: "", notas: "",
-    epp_utilizado: [], // [{nombre, cantidad}]
-    producto_biocida: null, id_producto_biocida: null,
-    dosis_biocida: null, frecuencia_biocida: null, puntos_criticos_biocida: null,
-  };
-  sFotosDataUrls = [];
-  detalleExtraTextos = {};
-}
 
 // ============================================================
 // NAVEGACIÓN
@@ -90,9 +46,6 @@ homeBtn.addEventListener("click", goHome);
 
 function enterModule(mod) {
   currentModule = mod;
-  resetVisita();
-  resetIntervencion();
-  resetSaneamiento();
   resetTareaHys();
   operarioAcompanante = null;
   acompananteRespondido = false;
@@ -115,11 +68,11 @@ function enterModule(mod) {
     reiniciarPantallasHys();
   } else if (mod === "saneamiento") {
     document.body.classList.add("mode-saneamiento");
-    brandLabel.textContent = "Saneamiento · Área Externa";
-    stepList = ["quien", "acompanante", "s-tipo"];
+    brandLabel.textContent = "Limpieza";
+    bEmpezar();
   } else {
-    brandLabel.textContent = "MIPyV · HZT Red";
-    stepList = ["quien", "acompanante", "m-tipo"];
+    brandLabel.textContent = "Plagas";
+    bEmpezar();   // botones.js
   }
   progressWrap.style.display = "block";
   bottomBar.style.display = "flex";
@@ -133,8 +86,9 @@ document.getElementById("goHys").addEventListener("click", () => enterModule("hy
 document.getElementById("goTanques").addEventListener("click", () => enterModule("tanques"));
 
 function showStep(name) {
+  const conBotones = /^b-/.test(name);   // plagas y limpieza (botones.js)
   document.querySelectorAll(".screen").forEach(s => {
-    s.classList.toggle("active", s.dataset.step === name);
+    s.classList.toggle("active", s.dataset.step === (conBotones ? "b" : name));
   });
   const pos = stepList.indexOf(name) + 1;
   progressFill.style.width = Math.max(8, (pos / stepList.length) * 100) + "%";
@@ -142,22 +96,13 @@ function showStep(name) {
   const isSentScreen = name === "m-sent" || name === "s-sent" || name === "h-sent" || name === "t-main" || name === "e-main";   // t-main y e-main tienen sus propios botones
   bottomBar.style.display = isSentScreen ? "none" : "flex";
   nextBtn.disabled = !canAdvance(name);
-  const isConfirm = name === "m-confirm" || name === "s-confirm" || name === "h-confirm";
+  const isConfirm = name === "b-fin" || name === "h-confirm";
   nextBtn.textContent = isConfirm ? "Enviar" : "Siguiente";
   screensEl.scrollTop = 0;
 
-  if (name === "m-confirm") renderResumenMipyv();
-  if (name === "s-confirm") renderResumenSaneamiento();
-  if (name === "s-cap-continuar") renderTrabajosAbiertos();
-  if (name === "m-continuar-lista") renderIntervencionesAbiertas();
-  if (name === "m-seguridad") renderSeguridad();
+  if (conBotones) bPintar(true);
   if (name === "acompanante") actualizarLabelAcompanante();
   if (name === "horario") actualizarPantallaHorario();
-  if (name === "m-foto") renderFotoGrid();
-  if (name === "s-detalle") renderSFotoGrid();
-  if (name === "m-epp") renderEppGrid();
-  if (name === "s-epp") renderSEppGrid();
-  if (name === "s-seguridad") renderSSeguridad();
   if (name === "h-lugares") renderLugaresHys();
   if (name === "h-extintores") renderExtintores();
   if (name === "h-detalle") prepararDetalleHys();
@@ -170,26 +115,11 @@ function showStep(name) {
 }
 
 function canAdvance(name) {
+  if (/^b-/.test(name)) return bListo(name);
   switch (name) {
     case "quien": return !!currentOperario;
     case "acompanante": return acompananteRespondido;
     case "horario": return validarHorario();
-    case "m-tipo": return false;
-    case "m-continuar-lista": return !!intervencion.protocolo;
-    case "m-establecimiento": return !!visita.id_establecimiento;
-    case "m-sector": return !!visita.sector;
-    case "m-plaga": return !!visita.id_plaga;
-    case "m-producto": return !!visita.id_producto;
-    case "m-epp": return visita.epp_utilizado.length > 0;
-    case "m-resultado": return !!visita.resultado;
-    case "s-tipo": return false;
-    case "s-cap-nuevo": return !!trabajo.id_establecimiento;
-    case "s-cap-continuar": return !!trabajo.id_trabajo;
-    case "s-producto": return !!avance.id_producto_biocida;
-    case "s-tareas": return avance.tareas.length > 0;
-    case "s-epp": return avance.epp_utilizado.length > 0;
-    case "s-detalle": return validarDetalleSaneamiento();
-    case "s-cierre": return !!avance.cierre;
     case "h-tipo": return !!tareaHys.tipo_tarea;
     case "h-lugares": return tareaHys.lugares.length > 0;
     case "h-extintores": return extintoresListo();
@@ -220,17 +150,10 @@ function validarHorario() {
   return true;
 }
 
-function validarDetalleSaneamiento() {
-  return detalleSeleccionados
-    .filter(txt => CHIPS_CON_DETALLE[txt])
-    .every(txt => (detalleExtraTextos[txt] || "").trim().length > 0);
-}
-
 function goNext() {
   const current = stepList[stepIndex];
   if (!canAdvance(current)) return;
-  if (current === "m-confirm") { sendVisita(); return; }
-  if (current === "s-confirm") { sendAvance(); return; }
+  if (/^b-/.test(current)) { bAvanzar(current); return; }
   if (current === "h-confirm") { sendTareaHys(); return; }
   if (stepIndex < stepList.length - 1) stepIndex++;
   showStep(stepList[stepIndex]);
@@ -257,7 +180,6 @@ const lista = (!yoId || (typeof accesoEsHys === "function" && accesoEsHys())) ? 
   btn.innerHTML = `<div class="avatar">${op.inicial}</div><div class="label">${op.nombre}</div>`;
   btn.onclick = () => {
     currentOperario = op;
-    visita.id_operario = op.id; visita.operario = op.nombre;
     [...operarioGrid.children].forEach(c => c.classList.remove("selected"));
     btn.classList.add("selected");
     nextBtn.disabled = false;
@@ -340,23 +262,8 @@ function guardarHorarios(objetivo) {
 });
 
 // ============================================================
-// MIPyV — m-tipo (nueva / continuar)
-// ============================================================
-document.getElementById("mNuevaBtn").addEventListener("click", () => {
-  intervencion.esNueva = true;
-  stepList = ["quien", "acompanante", "m-tipo", "m-establecimiento", "m-sector", "m-plaga", "m-producto", "m-seguridad", "m-dosis", "m-epp", "m-resultado", "m-foto", "m-obs", "horario", "m-confirm", "m-sent"];
-  stepIndex = stepList.indexOf("m-establecimiento");
-  showStep("m-establecimiento");
-});
-document.getElementById("mContinuarBtn").addEventListener("click", () => {
-  intervencion.esNueva = false;
-  stepList = ["quien", "acompanante", "m-tipo", "m-continuar-lista", "m-sector", "m-producto", "m-seguridad", "m-dosis", "m-epp", "m-resultado", "m-foto", "m-obs", "horario", "m-confirm", "m-sent"];
-  stepIndex = stepList.indexOf("m-continuar-lista");
-  showStep("m-continuar-lista");
-});
-
-// ============================================================
-// MIPyV — m-continuar-lista (intervenciones abiertas, cacheadas localmente)
+// PLAGAS Y LIMPIEZA: lo que comparten con botones.js (26/12/2026)
+// Las pantallas de los dos módulos se arman en botones.js. Acá queda la parte de datos: casos y trabajos sin terminar, y dosis.
 // ============================================================
 const INTERVENCIONES_KEY = "mipyv_intervenciones_abiertas_v1";
 function getIntervencionesAbiertas() { return JSON.parse(localStorage.getItem(INTERVENCIONES_KEY) || "[]"); }
@@ -404,193 +311,26 @@ async function intervencionesParaMostrar() {
   return lista;
 }
 
-function renderIntervencionesAbiertas() {
-  pintarIntervencionesAbiertas(); // muestra lo que ya hay en el celular, sin esperar
-  actualizarCatalogosDesdePlanilla().finally(pintarIntervencionesAbiertas);
-}
+const TRABAJOS_KEY = "mipyv_trabajos_abiertos_v1";
+function getTrabajosAbiertos() { return JSON.parse(localStorage.getItem(TRABAJOS_KEY) || "[]"); }
+function setTrabajosAbiertos(list) { localStorage.setItem(TRABAJOS_KEY, JSON.stringify(list)); }
 
-async function pintarIntervencionesAbiertas() {
-  const list = await intervencionesParaMostrar();
-  const wrap = document.getElementById("intervencionesAbiertasList");
-  const msg = document.getElementById("sinIntervencionesMsg");
-  wrap.innerHTML = "";
-  if (list.length === 0) { msg.style.display = "block"; return; }
-  msg.style.display = "none";
-  list.forEach(iv => {
-    const card = document.createElement("button");
-    card.className = "job-card";
-    card.innerHTML = `<b>${iv.tipo_plaga} — ${iv.establecimiento}</b><span>Sector: ${iv.sector || "—"} · Protocolo ${iv.protocolo}</span>`;
-    card.onclick = () => {
-      intervencion.protocolo = iv.protocolo;
-      intervencion.id_establecimiento = iv.id_establecimiento;
-      intervencion.establecimiento = iv.establecimiento;
-      intervencion.tipo_establecimiento = iv.tipo_establecimiento;
-      intervencion.id_plaga = iv.id_plaga;
-      intervencion.tipo_plaga = iv.tipo_plaga;
-      visita.id_establecimiento = iv.id_establecimiento;
-      visita.establecimiento = iv.establecimiento;
-      visita.tipo_establecimiento = iv.tipo_establecimiento;
-      visita.id_plaga = iv.id_plaga;
-      visita.tipo_plaga = iv.tipo_plaga;
-      visita.protocolo_existente = iv.protocolo;
-      [...wrap.children].forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      renderSectores();
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    wrap.appendChild(card);
+async function trabajosParaMostrar() {
+  const dePlanilla = leerCopia(TRABAJOS_PLANILLA_KEY);
+  if (!dePlanilla) return getTrabajosAbiertos(); // nunca se descargó: lista propia del celular
+  const lista = dePlanilla.map(t => ({ ...t }));
+  (await colaSegura()).forEach(it => {
+    const id = it.data && it.data.id_trabajo;
+    if (it.tipo === "trabajo_nuevo" && !lista.some(t => t.id_trabajo === id)) {
+      lista.push({ id_trabajo: id, id_establecimiento: it.data.id_establecimiento, establecimiento: it.data.establecimiento, fecha_inicio: it.data.fecha_inicio, estado: "Abierto" });
+    }
+    if (it.tipo === "cierre_trabajo") {
+      const idx = lista.findIndex(t => t.id_trabajo === id);
+      if (idx >= 0) lista.splice(idx, 1);
+    }
   });
+  return lista;
 }
-
-// ============================================================
-// MIPyV — m-establecimiento
-// ============================================================
-const tipoChips = document.getElementById("tipoChips");
-const establecimientoGrid = document.getElementById("establecimientoGrid");
-const TIPOS = ["Todos", "Hospital", "Dependencia", "CAP"];
-let tipoFiltro = "Todos";
-
-TIPOS.forEach(t => {
-  const chip = document.createElement("button");
-  chip.className = "chip" + (t === "Todos" ? " active" : "");
-  chip.textContent = t === "CAP" ? "CAPS" : t;
-  chip.onclick = () => {
-    tipoFiltro = t;
-    [...tipoChips.children].forEach(c => c.classList.remove("active"));
-    chip.classList.add("active");
-    renderEstablecimientos();
-  };
-  tipoChips.appendChild(chip);
-});
-
-function renderEstablecimientos() {
-  establecimientoGrid.innerHTML = "";
-  const iconFor = { Hospital: "hospital", Dependencia: "building", CAP: "cap" };
-  ESTABLECIMIENTOS.filter(e => tipoFiltro === "Todos" || e.tipo === tipoFiltro).forEach(est => {
-    const btn = document.createElement("button");
-    btn.className = "tile";
-    btn.innerHTML = `${renderIcon(iconFor[est.tipo])}<div class="label">${est.nombre}</div>`;
-    if (visita.id_establecimiento === est.id) btn.classList.add("selected");
-    btn.onclick = () => {
-      visita.id_establecimiento = est.id; visita.establecimiento = est.nombre; visita.tipo_establecimiento = est.tipo;
-      intervencion.id_establecimiento = est.id; intervencion.establecimiento = est.nombre; intervencion.tipo_establecimiento = est.tipo;
-      [...establecimientoGrid.children].forEach(c => c.classList.remove("selected"));
-      btn.classList.add("selected");
-      renderSectores();
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    establecimientoGrid.appendChild(btn);
-  });
-}
-renderEstablecimientos();
-
-// ============================================================
-// MIPyV — m-sector
-// ============================================================
-const sectorGrid = document.getElementById("sectorGrid");
-const sectorSub = document.getElementById("sectorSub");
-const sectorLibreWrap = document.getElementById("sectorLibreWrap");
-const sectorChipsSugeridos = document.getElementById("sectorChipsSugeridos");
-const sectorInput = document.getElementById("sectorInput");
-
-function renderSectores() {
-  const esHZT = visita.tipo_establecimiento === "Hospital";
-  sectorGrid.style.display = esHZT ? "grid" : "none";
-  sectorLibreWrap.style.display = esHZT ? "none" : "block";
-
-  if (esHZT) {
-    sectorSub.textContent = "Elegí dónde interviniste";
-    sectorGrid.innerHTML = "";
-    SECTORES_HZT.forEach(sec => {
-      const btn = document.createElement("button");
-      btn.className = "tile";
-      btn.style.minHeight = "84px";
-      btn.innerHTML = `<div class="label">${sec}</div>`;
-      if (visita.sector === sec) btn.classList.add("selected");
-      btn.onclick = () => {
-        visita.sector = sec;
-        [...sectorGrid.children].forEach(c => c.classList.remove("selected"));
-        btn.classList.add("selected");
-        nextBtn.disabled = false;
-        setTimeout(goNext, 180);
-      };
-      sectorGrid.appendChild(btn);
-    });
-  } else {
-    sectorSub.textContent = "Cada CAP es distinto — tocá un sector frecuente o escribilo";
-    sectorInput.value = visita.sector || "";
-    sectorChipsSugeridos.innerHTML = "";
-    SECTORES_DEPENDENCIAS.forEach(sec => {
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.textContent = sec;
-      if (visita.sector === sec) chip.classList.add("active");
-      chip.onclick = () => {
-        [...sectorChipsSugeridos.children].forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        sectorInput.value = sec;
-        visita.sector = sec;
-        nextBtn.disabled = false;
-        setTimeout(goNext, 180);
-      };
-      sectorChipsSugeridos.appendChild(chip);
-    });
-  }
-}
-
-sectorInput.addEventListener("input", () => {
-  visita.sector = sectorInput.value.trim();
-  nextBtn.disabled = !canAdvance("m-sector");
-  [...sectorChipsSugeridos.children].forEach(c => c.classList.toggle("active", c.textContent === visita.sector));
-});
-
-// ============================================================
-// MIPyV — m-plaga
-// ============================================================
-const plagaGrid = document.getElementById("plagaGrid");
-function renderPlagas() {
-plagaGrid.innerHTML = "";
-PLAGAS.forEach(pl => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pl.icono)}<div class="label">${pl.nombre}</div>`;
-  btn.onclick = () => {
-    visita.id_plaga = pl.id; visita.tipo_plaga = pl.nombre;
-    intervencion.id_plaga = pl.id; intervencion.tipo_plaga = pl.nombre;
-    [...plagaGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  plagaGrid.appendChild(btn);
-});
-}
-renderPlagas();
-
-// ============================================================
-// MIPyV — m-producto
-// ============================================================
-const productoGrid = document.getElementById("productoGrid");
-function renderProductos() {
-productoGrid.innerHTML = "";
-PRODUCTOS.forEach(pr => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pr.icono, null, pr.color)}<div class="label">${pr.nombre}</div>`;
-  btn.onclick = () => {
-    visita.id_producto = pr.id; visita.producto = pr.nombre;
-    [...productoGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    applyDosisFrecuencia();
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  productoGrid.appendChild(btn);
-});
-}
-renderProductos();
 
 // Dosis según plaga + producto. Si el producto es "sin aplicación"
 // (familia inspeccion en la hoja productos), no se busca dosis.
@@ -602,108 +342,6 @@ function dosisPara(idPlaga, idProducto) {
   const combo = Object.keys(DOSIS_FRECUENCIA).find(k => k.endsWith("|" + idProducto));
   return combo ? DOSIS_FRECUENCIA[combo] : DOSIS_DEFAULT;
 }
-
-function applyDosisFrecuencia() {
-  const d = dosisPara(visita.id_plaga, visita.id_producto);
-  visita.dosis_aplicada = d.dosis;
-  visita.frecuencia_recomendada = d.frecuencia;
-  visita.puntos_criticos = d.puntos;
-  document.getElementById("dosisTxt").textContent = d.dosis;
-  document.getElementById("frecTxt").textContent = d.frecuencia;
-  document.getElementById("puntosTxt").textContent = d.puntos;
-}
-
-// ============================================================
-// MIPyV — m-seguridad (recomendaciones según producto)
-// ============================================================
-function renderSeguridad() {
-  const familias = FAMILIA_PRODUCTO[visita.id_producto] || ["general"];
-  const wrap = document.getElementById("seguridadCards");
-  wrap.innerHTML = familias.map(key => {
-    const f = RECOMENDACIONES_SEGURIDAD[key];
-    if (!f) return "";
-    return `<div class="seg-card"><h4>${f.titulo}</h4><ul>${f.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-  }).join("");
-}
-
-// ============================================================
-// MIPyV — m-epp / SANEAMIENTO — s-epp (con cantidad, ambos comparten lógica)
-// ============================================================
-const eppGrid = document.getElementById("eppGrid");
-const sEppGrid = document.getElementById("sEppGrid");
-
-// arma una grilla de EPP con stepper de cantidad; "getLista"/"setLista" leen y
-// escriben el arreglo [{nombre, cantidad}] correspondiente (visita o avance)
-function construirEppGrid(container, getLista, setLista) {
-  container.innerHTML = "";
-  const listaActual = getLista();
-  EPP.forEach(item => {
-    const existente = listaActual.find(x => x.nombre === item.nombre);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "tile epp-tile" + (existente ? " selected" : "");
-    btn.innerHTML = `
-      <div class="epp-check"></div>
-      ${renderIcon(item.icono)}
-      <div class="label">${item.nombre}</div>
-      <div class="epp-qty">
-        <button type="button" class="epp-menos">−</button>
-        <span class="epp-cant">${existente ? existente.cantidad : 1}</span>
-        <button type="button" class="epp-mas">+</button>
-      </div>`;
-    btn.addEventListener("click", (e) => {
-      if (e.target.closest(".epp-qty")) return; // no togglear si tocó +/-
-      btn.classList.toggle("selected");
-      let lista = getLista();
-      if (btn.classList.contains("selected")) {
-        if (!lista.some(x => x.nombre === item.nombre)) lista = [...lista, { nombre: item.nombre, cantidad: 1 }];
-      } else {
-        lista = lista.filter(x => x.nombre !== item.nombre);
-      }
-      setLista(lista);
-      nextBtn.disabled = !canAdvance(stepList[stepIndex]);
-    });
-    btn.querySelector(".epp-mas").addEventListener("click", (e) => {
-      e.stopPropagation();
-      cambiarCantidadEpp(item.nombre, 1, getLista, setLista, btn);
-    });
-    btn.querySelector(".epp-menos").addEventListener("click", (e) => {
-      e.stopPropagation();
-      cambiarCantidadEpp(item.nombre, -1, getLista, setLista, btn);
-    });
-    container.appendChild(btn);
-  });
-}
-
-function cambiarCantidadEpp(nombre, delta, getLista, setLista, btn) {
-  let lista = getLista();
-  const idx = lista.findIndex(x => x.nombre === nombre);
-  if (idx === -1) return;
-  const nuevaCantidad = Math.max(1, lista[idx].cantidad + delta);
-  lista = lista.map((x, i) => (i === idx ? { ...x, cantidad: nuevaCantidad } : x));
-  setLista(lista);
-  btn.querySelector(".epp-cant").textContent = nuevaCantidad;
-}
-
-function renderEppGrid() {
-  construirEppGrid(eppGrid, () => visita.epp_utilizado, (lista) => { visita.epp_utilizado = lista; });
-}
-function renderSEppGrid() {
-  construirEppGrid(sEppGrid, () => avance.epp_utilizado, (lista) => { avance.epp_utilizado = lista; });
-}
-
-// ============================================================
-// MIPyV — m-resultado
-// ============================================================
-document.querySelectorAll('[data-resultado]').forEach(btn => {
-  btn.onclick = () => {
-    visita.resultado = btn.dataset.resultado;
-    document.querySelectorAll('[data-resultado]').forEach(b => b.style.outline = "none");
-    btn.style.outline = "4px solid #0D313F";
-    nextBtn.disabled = false;
-    setTimeout(goNext, 200);
-  };
-});
 
 // ============================================================
 // FOTOS: sacarla en el momento o elegirla del teléfono (pedido de Belén, 23/10/2026)
@@ -738,41 +376,6 @@ async function agregarFotos(lista, files, render) {
   if (sobra) alert("Se cargaron 5 fotos, que es el máximo.");
   else if (error) alert(AVISO_FOTO_FALLO);
 }
-
-// ============================================================
-// MIPyV — m-foto (hasta 5 fotos)
-// ============================================================
-const fotoGrid = document.getElementById("fotoGrid");
-const photoInput = document.getElementById("photoInput");
-function renderFotoGrid() {
-  fotoGrid.innerHTML = "";
-  fotosDataUrls.forEach((url, i) => {
-    const box = document.createElement("div");
-    box.className = "foto-slot filled";
-    box.innerHTML = `<img src="${url}" alt="foto ${i + 1}"><button type="button" class="foto-remove" data-i="${i}">×</button>`;
-    fotoGrid.appendChild(box);
-  });
-  if (fotosDataUrls.length < 5) {
-    const addBox = document.createElement("button");
-    addBox.type = "button";
-    addBox.className = "foto-slot add";
-    addBox.innerHTML = `<span>+</span><small>${fotosDataUrls.length}/5</small>`;
-    addBox.onclick = () => elegirOrigenFoto(photoInput, true, fs => agregarFotos(fotosDataUrls, fs, renderFotoGrid));
-    fotoGrid.appendChild(addBox);
-  }
-  fotoGrid.querySelectorAll(".foto-remove").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      fotosDataUrls.splice(Number(btn.dataset.i), 1);
-      renderFotoGrid();
-    };
-  });
-}
-photoInput.addEventListener("change", (e) => {
-  const fs = Array.from(e.target.files || []);
-  photoInput.value = "";
-  if (fs.length) agregarFotos(fotosDataUrls, fs, renderFotoGrid);
-});
 
 // ============================================================
 // COMPRESIÓN DE FOTOS — lado mayor 1280 px, JPEG calidad 0,7
@@ -824,344 +427,7 @@ function dibujarComprimida(fuente, ancho, alto) {
 const AVISO_FOTO_FALLO = "No se pudo cargar la foto.\n\nProbá así: sacala con la cámara común del celular y después, en la app, tocá el casillero y elegí «🖼️ Elegir del teléfono».";
 
 // ============================================================
-// MIPyV — m-obs (chips + notas de texto libre)
-// ============================================================
-const obsChips = document.getElementById("obsChips");
-const notasOperador = document.getElementById("notasOperador");
-let obsSeleccionadas = [];
-OBSERVACIONES_CHIPS.forEach(txt => {
-  const chip = document.createElement("button");
-  chip.className = "chip";
-  chip.textContent = txt;
-  chip.onclick = () => {
-    chip.classList.toggle("active");
-    if (chip.classList.contains("active")) obsSeleccionadas.push(txt);
-    else obsSeleccionadas = obsSeleccionadas.filter(x => x !== txt);
-    actualizarObservaciones();
-  };
-  obsChips.appendChild(chip);
-});
-notasOperador.addEventListener("input", actualizarObservaciones);
-function actualizarObservaciones() {
-  const partes = [...obsSeleccionadas];
-  if (notasOperador.value.trim()) partes.push(notasOperador.value.trim());
-  visita.observaciones = partes.join(" · ");
-}
-
-// ============================================================
-// MIPyV — m-confirm (resumen)
-// ============================================================
-function renderResumenMipyv() {
-  guardarHorarios(visita);
-  const rows = [
-    ["Operario", visita.operario],
-    ["Establecimiento", visita.establecimiento],
-    ["Sector", visita.sector],
-    ["Plaga", visita.tipo_plaga],
-    ["Producto", visita.producto],
-    ["Resultado", visita.resultado],
-    ["Horario", (visita.hora_inicio || "—") + " a " + (visita.hora_fin || "—")],
-  ];
-  if (operarioAcompanante) rows.splice(1, 0, ["Trabajó junto con", operarioAcompanante]);
-  if (visita.protocolo_existente) rows.splice(1, 0, ["Protocolo", visita.protocolo_existente + " (continuación)"]);
-  document.getElementById("summaryList").innerHTML = rows.map(([k, v]) => `
-    <div class="summary-card">
-      ${renderIcon("generic", 34)}
-      <div class="txt"><b>${k}</b><span>${v || "—"}</span></div>
-    </div>`).join("");
-}
-
-// ============================================================
-// SANEAMIENTO — s-tipo (nuevo / continuar)
-// ============================================================
-document.getElementById("sNuevoBtn").addEventListener("click", () => {
-  trabajo.esNuevo = true;
-  stepList = ["quien", "acompanante", "s-tipo", "s-cap-nuevo", "s-tareas", "s-epp", "s-detalle", "s-cierre", "horario", "s-confirm", "s-sent"];
-  stepIndex = stepList.indexOf("s-cap-nuevo");
-  showStep("s-cap-nuevo");
-});
-document.getElementById("sContinuarBtn").addEventListener("click", () => {
-  trabajo.esNuevo = false;
-  stepList = ["quien", "acompanante", "s-tipo", "s-cap-continuar", "s-tareas", "s-epp", "s-detalle", "s-cierre", "horario", "s-confirm", "s-sent"];
-  stepIndex = stepList.indexOf("s-cap-continuar");
-  showStep("s-cap-continuar");
-});
-
-// ============================================================
-// SANEAMIENTO — s-cap-nuevo
-// ============================================================
-const capGridNuevo = document.getElementById("capGridNuevo");
-function renderCapsNuevo() {
-capGridNuevo.innerHTML = "";
-CAPS_SANEAMIENTO.forEach(cap => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon("cap")}<div class="label">${cap.nombre}</div>`;
-  btn.onclick = () => {
-    trabajo.id_trabajo = "T-" + Date.now();
-    trabajo.id_establecimiento = cap.id;
-    trabajo.establecimiento = cap.nombre;
-    trabajo.fecha_inicio = new Date().toISOString();
-    trabajo.estado = "Abierto";
-    [...capGridNuevo.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  capGridNuevo.appendChild(btn);
-});
-}
-renderCapsNuevo();
-
-// ============================================================
-// SANEAMIENTO — s-cap-continuar
-// ============================================================
-const TRABAJOS_KEY = "mipyv_trabajos_abiertos_v1";
-function getTrabajosAbiertos() { return JSON.parse(localStorage.getItem(TRABAJOS_KEY) || "[]"); }
-function setTrabajosAbiertos(list) { localStorage.setItem(TRABAJOS_KEY, JSON.stringify(list)); }
-
-async function trabajosParaMostrar() {
-  const dePlanilla = leerCopia(TRABAJOS_PLANILLA_KEY);
-  if (!dePlanilla) return getTrabajosAbiertos(); // nunca se descargó: lista propia del celular
-  const lista = dePlanilla.map(t => ({ ...t }));
-  (await colaSegura()).forEach(it => {
-    const id = it.data && it.data.id_trabajo;
-    if (it.tipo === "trabajo_nuevo" && !lista.some(t => t.id_trabajo === id)) {
-      lista.push({ id_trabajo: id, id_establecimiento: it.data.id_establecimiento, establecimiento: it.data.establecimiento, fecha_inicio: it.data.fecha_inicio, estado: "Abierto" });
-    }
-    if (it.tipo === "cierre_trabajo") {
-      const idx = lista.findIndex(t => t.id_trabajo === id);
-      if (idx >= 0) lista.splice(idx, 1);
-    }
-  });
-  return lista;
-}
-
-function renderTrabajosAbiertos() {
-  pintarTrabajosAbiertos(); // muestra lo que ya hay en el celular, sin esperar
-  actualizarCatalogosDesdePlanilla().finally(pintarTrabajosAbiertos);
-}
-
-async function pintarTrabajosAbiertos() {
-  const list = await trabajosParaMostrar();
-  const wrap = document.getElementById("trabajosAbiertosList");
-  const msg = document.getElementById("sinTrabajosMsg");
-  wrap.innerHTML = "";
-  if (list.length === 0) { msg.style.display = "block"; return; }
-  msg.style.display = "none";
-  list.forEach(t => {
-    const card = document.createElement("button");
-    card.className = "job-card";
-    const fecha = new Date(t.fecha_inicio).toLocaleDateString("es-AR");
-    card.innerHTML = `<b>${t.establecimiento}</b><span>Iniciado ${fecha}</span>`;
-    card.onclick = () => {
-      trabajo = { ...t, esNuevo: false };
-      [...wrap.children].forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      nextBtn.disabled = false;
-      setTimeout(goNext, 180);
-    };
-    wrap.appendChild(card);
-  });
-}
-
-// ============================================================
-// SANEAMIENTO — s-producto / s-seguridad / s-dosis (biocida, opcional)
-// ============================================================
-const sProductoGrid = document.getElementById("sProductoGrid");
-function renderSProductos() {
-sProductoGrid.innerHTML = "";
-PRODUCTOS.forEach(pr => {
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.innerHTML = `${renderIcon(pr.icono, null, pr.color)}<div class="label">${pr.nombre}</div>`;
-  btn.onclick = () => {
-    avance.id_producto_biocida = pr.id; avance.producto_biocida = pr.nombre;
-    [...sProductoGrid.children].forEach(c => c.classList.remove("selected"));
-    btn.classList.add("selected");
-    applyDosisFrecuenciaSaneamiento();
-    nextBtn.disabled = false;
-    setTimeout(goNext, 180);
-  };
-  sProductoGrid.appendChild(btn);
-});
-}
-renderSProductos();
-
-function applyDosisFrecuenciaSaneamiento() {
-  // usa la misma tabla de dosis, buscando cualquier plaga que use este producto
-  const d = dosisPara(null, avance.id_producto_biocida);
-  avance.dosis_biocida = d.dosis;
-  avance.frecuencia_biocida = d.frecuencia;
-  avance.puntos_criticos_biocida = d.puntos;
-  document.getElementById("sDosisTxt").textContent = d.dosis;
-  document.getElementById("sFrecTxt").textContent = d.frecuencia;
-}
-
-function renderSSeguridad() {
-  const familias = FAMILIA_PRODUCTO[avance.id_producto_biocida] || ["general"];
-  const wrap = document.getElementById("sSeguridadCards");
-  wrap.innerHTML = familias.map(key => {
-    const f = RECOMENDACIONES_SEGURIDAD[key];
-    if (!f) return "";
-    return `<div class="seg-card"><h4>${f.titulo}</h4><ul>${f.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
-  }).join("");
-}
-
-// ============================================================
-// SANEAMIENTO — s-tareas
-// ============================================================
-const tareasGrid = document.getElementById("tareasGrid");
-const NOMBRE_TAREA_INSECTICIDA = "Saneamiento con insecticida doméstico";
-TAREAS_SANEAMIENTO.forEach(t => {
-  const btn = document.createElement("button");
-  btn.className = "tile multi";
-  btn.innerHTML = `<div class="epp-check"></div>${renderIcon(t.icono)}<div class="label">${t.nombre}</div>`;
-  btn.onclick = () => {
-    btn.classList.toggle("selected");
-    if (btn.classList.contains("selected")) avance.tareas.push(t.nombre);
-    else avance.tareas = avance.tareas.filter(x => x !== t.nombre);
-    actualizarPasosBiocidaSaneamiento();
-    nextBtn.disabled = !canAdvance("s-tareas");
-  };
-  tareasGrid.appendChild(btn);
-});
-
-// Inserta o saca los pasos de producto/seguridad/dosis del biocida, según
-// si se marcó la tarea de insecticida. Se llama cada vez que cambian las tareas.
-function actualizarPasosBiocidaSaneamiento() {
-  const pasosBiocida = ["s-producto", "s-seguridad", "s-dosis"];
-  const yaEstan = pasosBiocida.every(p => stepList.includes(p));
-  const necesitaBiocida = avance.tareas.includes(NOMBRE_TAREA_INSECTICIDA);
-  const idxEpp = stepList.indexOf("s-epp");
-  if (necesitaBiocida && !yaEstan) {
-    stepList.splice(idxEpp, 0, ...pasosBiocida);
-  } else if (!necesitaBiocida && yaEstan) {
-    stepList = stepList.filter(p => !pasosBiocida.includes(p));
-  }
-}
-
-// ============================================================
-// SANEAMIENTO — s-detalle (chips + foto)
-// ============================================================
-const detalleChips = document.getElementById("detalleChips");
-const detalleExtra = document.getElementById("detalleExtra");
-let detalleSeleccionados = [];
-DETALLE_CHIPS_SANEAMIENTO.forEach(txt => {
-  const chip = document.createElement("button");
-  chip.className = "chip";
-  chip.textContent = CHIPS_CON_DETALLE[txt] ? txt + " ❓" : txt;
-  chip.onclick = () => {
-    chip.classList.toggle("active");
-    if (chip.classList.contains("active")) detalleSeleccionados.push(txt);
-    else {
-      detalleSeleccionados = detalleSeleccionados.filter(x => x !== txt);
-      delete detalleExtraTextos[txt];
-    }
-    actualizarDetalleTexto();
-    renderDetalleExtra();
-    nextBtn.disabled = !canAdvance("s-detalle");
-  };
-  detalleChips.appendChild(chip);
-});
-
-function renderDetalleExtra() {
-  detalleExtra.innerHTML = "";
-  detalleSeleccionados.filter(txt => CHIPS_CON_DETALLE[txt]).forEach(txt => {
-    const box = document.createElement("div");
-    box.className = "detalle-extra-box";
-    box.innerHTML = `
-      <div class="lbl-extra">${CHIPS_CON_DETALLE[txt]}</div>
-      <textarea placeholder="Escribí acá...">${detalleExtraTextos[txt] || ""}</textarea>`;
-    box.querySelector("textarea").addEventListener("input", (e) => {
-      detalleExtraTextos[txt] = e.target.value;
-      actualizarDetalleTexto();
-      nextBtn.disabled = !canAdvance("s-detalle");
-    });
-    detalleExtra.appendChild(box);
-  });
-}
-
-function actualizarDetalleTexto() {
-  const partes = detalleSeleccionados.map(txt => {
-    const extra = detalleExtraTextos[txt];
-    return extra ? `${txt}: ${extra}` : txt;
-  });
-  avance.detalle = partes.join(" · ");
-}
-
-const sPhotoInput = document.getElementById("sPhotoInput");
-const sFotoGrid = document.getElementById("sFotoGrid");
-function renderSFotoGrid() {
-  sFotoGrid.innerHTML = "";
-  sFotosDataUrls.forEach((url, i) => {
-    const box = document.createElement("div");
-    box.className = "foto-slot filled";
-    box.innerHTML = `<img src="${url}" alt="foto ${i + 1}"><button type="button" class="foto-remove" data-i="${i}">×</button>`;
-    sFotoGrid.appendChild(box);
-  });
-  if (sFotosDataUrls.length < 5) {
-    const addBox = document.createElement("button");
-    addBox.type = "button";
-    addBox.className = "foto-slot add";
-    addBox.innerHTML = `<span>+</span><small>${sFotosDataUrls.length}/5</small>`;
-    addBox.onclick = () => elegirOrigenFoto(sPhotoInput, true, fs => agregarFotos(sFotosDataUrls, fs, renderSFotoGrid));
-    sFotoGrid.appendChild(addBox);
-  }
-  sFotoGrid.querySelectorAll(".foto-remove").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      sFotosDataUrls.splice(Number(btn.dataset.i), 1);
-      renderSFotoGrid();
-    };
-  });
-}
-sPhotoInput.addEventListener("change", (e) => {
-  const fs = Array.from(e.target.files || []);
-  sPhotoInput.value = "";
-  if (fs.length) agregarFotos(sFotosDataUrls, fs, renderSFotoGrid);
-});
-
-const notasSaneamiento = document.getElementById("notasSaneamiento");
-notasSaneamiento.addEventListener("input", () => {
-  avance.notas = notasSaneamiento.value.trim();
-});
-
-// ============================================================
-// SANEAMIENTO — s-cierre
-// ============================================================
-document.querySelectorAll('[data-cierre]').forEach(btn => {
-  btn.onclick = () => {
-    avance.cierre = btn.dataset.cierre;
-    document.querySelectorAll('[data-cierre]').forEach(b => b.style.outline = "none");
-    btn.style.outline = "4px solid #2E5233";
-    nextBtn.disabled = false;
-    setTimeout(goNext, 200);
-  };
-});
-
-// ============================================================
-// SANEAMIENTO — s-confirm
-// ============================================================
-function renderResumenSaneamiento() {
-  guardarHorarios(avance);
-  const rows = [
-    ["Operario", currentOperario ? currentOperario.nombre : "—"],
-    ["CAP", trabajo.establecimiento],
-    ["Tareas de hoy", avance.tareas.join(", ") || "—"],
-    ["Horario", (avance.hora_inicio || "—") + " a " + (avance.hora_fin || "—")],
-    ["Cierre", avance.cierre === "terminado" ? "Trabajo terminado" : "Continúa otro día"],
-  ];
-  if (operarioAcompanante) rows.splice(1, 0, ["Trabajó junto con", operarioAcompanante]);
-  document.getElementById("sSummaryList").innerHTML = rows.map(([k, v]) => `
-    <div class="summary-card">
-      ${renderIcon("generic", 34)}
-      <div class="txt"><b>${k}</b><span>${v || "—"}</span></div>
-    </div>`).join("");
-}
-
-// ============================================================
-// COLA OFFLINE + ENVÍO — MIPyV
+// COLA OFFLINE + ENVÍO
 // ============================================================
 // La cola vive en IndexedDB (mucho más espacio que localStorage, que se
 // llenaba con una sola foto). Cada registro queda guardado hasta que el
@@ -1246,137 +512,8 @@ async function guardarEnCola(items) {
   }
 }
 
-async function sendVisita() {
-  guardarHorarios(visita);
-  const eppTexto = visita.epp_utilizado.map(x => `${x.nombre} x${x.cantidad}`).join(", ");
-  const record = { ...visita, epp_utilizado: eppTexto, fotos_base64: fotosDataUrls, operario_acompanante: operarioAcompanante };
-  nextBtn.disabled = true;
-  const guardado = await guardarEnCola([{ tipo: "visita", data: record }]);
-  nextBtn.disabled = false;
-  if (!guardado) return;
-
-  // actualizar cache local de intervenciones abiertas
-  let abiertas = getIntervencionesAbiertas();
-  if (visita.resultado === "Resuelto" || visita.resultado === "No se pudo acceder al sector") {
-    if (visita.protocolo_existente) {
-      abiertas = abiertas.filter(iv => iv.protocolo !== visita.protocolo_existente);
-    }
-  } else if (visita.resultado === "Requiere otra visita") {
-    const protocoloClave = visita.protocolo_existente || "PENDIENTE-" + visita.id_visita;
-    const existente = abiertas.findIndex(iv => iv.protocolo === protocoloClave);
-    const registro = {
-      protocolo: protocoloClave,
-      id_establecimiento: visita.id_establecimiento,
-      establecimiento: visita.establecimiento,
-      tipo_establecimiento: visita.tipo_establecimiento,
-      id_plaga: visita.id_plaga,
-      tipo_plaga: visita.tipo_plaga,
-      sector: visita.sector,
-    };
-    if (existente >= 0) abiertas[existente] = registro; else abiertas.push(registro);
-  }
-  setIntervencionesAbiertas(abiertas);
-
-  document.getElementById("sentSub").textContent = navigator.onLine
-    ? "Visita registrada — sincronizando…"
-    : "Visita guardada en el celular — se enviará cuando haya señal";
-  stepIndex = stepList.length - 1;
-  showStep("m-sent");
-  trySync();
-}
-
-document.getElementById("newVisitBtn").addEventListener("click", () => {
-  resetVisita();
-  renderFotoGrid();
-  obsSeleccionadas = [];
-  notasOperador.value = "";
-  horaInicioEl.value = ""; horaFinEl.value = "";
-  horaInicioAcompEl.value = ""; horaFinAcompEl.value = "";
-  [...obsChips.children].forEach(c => c.classList.remove("active"));
-  [...establecimientoGrid.children].forEach(c => c.classList.remove("selected"));
-  document.querySelectorAll('[data-resultado]').forEach(b => b.style.outline = "none");
-  enterModule("mipyv");
-});
-
-// ============================================================
-// COLA OFFLINE + ENVÍO — SANEAMIENTO
-// ============================================================
-async function sendAvance() {
-  guardarHorarios(avance);
-  const eppTexto = avance.epp_utilizado.map(x => `${x.nombre} x${x.cantidad}`).join(", ");
-  const record = {
-    id_avance: "A-" + Date.now(),
-    id_trabajo: trabajo.id_trabajo,
-    fecha: new Date().toISOString(),
-    id_operario: currentOperario.id,
-    operario: currentOperario.nombre,
-    id_establecimiento: trabajo.id_establecimiento,
-    establecimiento: trabajo.establecimiento,
-    tareas: avance.tareas,
-    detalle: avance.detalle,
-    notas: avance.notas || "",
-    epp_utilizado: eppTexto,
-    producto_biocida: avance.producto_biocida || "",
-    dosis_biocida: avance.dosis_biocida || "",
-    frecuencia_biocida: avance.frecuencia_biocida || "",
-    fotos_base64: sFotosDataUrls,
-    cierre: avance.cierre,
-    operario_acompanante: operarioAcompanante,
-    hora_inicio: avance.hora_inicio,
-    hora_fin: avance.hora_fin,
-    hora_inicio_acompanante: avance.hora_inicio_acompanante,
-    hora_fin_acompanante: avance.hora_fin_acompanante,
-  };
-
-  const q = [];
-  if (trabajo.esNuevo) {
-    const { esNuevo, ...datosTrabajo } = trabajo;
-    q.push({ tipo: "trabajo_nuevo", data: { ...datosTrabajo, operario_inicio: currentOperario.nombre } });
-  }
-  q.push({ tipo: "avance", data: record });
-  if (avance.cierre === "terminado") {
-    q.push({ tipo: "cierre_trabajo", data: { id_trabajo: trabajo.id_trabajo, fecha_fin: new Date().toISOString() } });
-  }
-
-  nextBtn.disabled = true;
-  const guardado = await guardarEnCola(q);
-  nextBtn.disabled = false;
-  if (!guardado) return;
-
-  let abiertos = getTrabajosAbiertos();
-  if (avance.cierre === "terminado") {
-    abiertos = abiertos.filter(t => t.id_trabajo !== trabajo.id_trabajo);
-  } else {
-    const idx = abiertos.findIndex(t => t.id_trabajo === trabajo.id_trabajo);
-    const trabajoParaCache = { id_trabajo: trabajo.id_trabajo, id_establecimiento: trabajo.id_establecimiento, establecimiento: trabajo.establecimiento, fecha_inicio: trabajo.fecha_inicio, estado: "Abierto" };
-    if (idx >= 0) abiertos[idx] = trabajoParaCache; else abiertos.push(trabajoParaCache);
-  }
-  setTrabajosAbiertos(abiertos);
-
-  document.getElementById("sSentSub").textContent = navigator.onLine
-    ? "Avance registrado — sincronizando…"
-    : "Avance guardado en el celular — se enviará cuando haya señal";
-  stepIndex = stepList.length - 1;
-  showStep("s-sent");
-  trySync();
-}
-
-document.getElementById("sNewBtn").addEventListener("click", () => {
-  resetSaneamiento();
-  renderSFotoGrid();
-  notasSaneamiento.value = "";
-  horaInicioEl.value = ""; horaFinEl.value = "";
-  horaInicioAcompEl.value = ""; horaFinAcompEl.value = "";
-  detalleSeleccionados = [];
-  detalleExtra.innerHTML = "";
-  [...detalleChips.children].forEach(c => c.classList.remove("active"));
-  document.querySelectorAll(".tile.multi").forEach(c => c.classList.remove("selected"));
-  [...sProductoGrid.children].forEach(c => c.classList.remove("selected"));
-  document.querySelectorAll('[data-cierre]').forEach(b => b.style.outline = "none");
-  [...capGridNuevo.children].forEach(c => c.classList.remove("selected"));
-  enterModule("saneamiento");
-});
-
+document.getElementById("newVisitBtn").addEventListener("click", () => enterModule("mipyv"));
+document.getElementById("sNewBtn").addEventListener("click", () => enterModule("saneamiento"));
 
 // ============================================================
 // OTRAS TAREAS DE HIGIENE Y SEGURIDAD (hoja tareas_hys)
@@ -1434,6 +571,7 @@ function armarPasosHys() {
 }
 
 // --- h-lugares (varios a la vez)
+const TIPOS = ["Todos", "Hospital", "Dependencia", "CAP"];
 const hTipoChips = document.getElementById("hTipoChips");
 const hLugarGrid = document.getElementById("hLugarGrid");
 const hLugaresCuenta = document.getElementById("hLugaresCuenta");
@@ -2412,11 +1550,6 @@ function aplicarCatalogos(c) {
   if (typeof avisosPintar === "function") avisosPintar();   // 03/11/2026: «Para hacer ahora» muestra lo que falta cargar de extintores
   // volver a dibujar las grillas con las listas nuevas
   renderOperarios();
-  renderEstablecimientos();
-  renderPlagas();
-  renderProductos();
-  renderSProductos();
-  renderCapsNuevo();
   renderTiposTarea();
 }
 
@@ -2461,10 +1594,6 @@ async function actualizarCatalogosDesdePlanilla() {
 // ============================================================
 document.getElementById("iconBug").innerHTML = renderIcon("bug");
 document.getElementById("iconBroom").innerHTML = renderIcon("broom");
-document.getElementById("iconNuevo").innerHTML = renderIcon("calendar_new");
-document.getElementById("iconContinuar").innerHTML = renderIcon("calendar_continue");
-document.getElementById("iconNuevaMipyv").innerHTML = renderIcon("calendar_new");
-document.getElementById("iconContinuarMipyv").innerHTML = renderIcon("calendar_continue");
 
 setNetDot(navigator.onLine);
 cargarCatalogosGuardados();

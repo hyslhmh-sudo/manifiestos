@@ -68,6 +68,7 @@ const COLUMNAS = {
     "frecuencia_recomendada", "puntos_criticos", "epp_utilizado", "resultado",
     "observaciones", "protocolo_existente", "hora_inicio", "hora_fin",
     "hora_inicio_acompanante", "hora_fin_acompanante", "foto_url", "revisado_hys",
+    "que_hizo", "bolsas", "que_falto", "aviso_accidente",
   ],
   [SHEET_TRABAJOS]: [
     "id_trabajo", "id_establecimiento", "establecimiento", "fecha_inicio",
@@ -79,6 +80,7 @@ const COLUMNAS = {
     "detalle", "notas", "epp_utilizado", "producto_biocida", "dosis_biocida",
     "frecuencia_biocida", "hora_inicio", "hora_fin", "hora_inicio_acompanante",
     "hora_fin_acompanante", "foto_url", "cierre",
+    "que_hizo", "bolsas", "que_falto", "aviso_accidente",
   ],
   [SHEET_TAREAS]: [
     "id_tarea", "fecha", "operario", "operario_acompanante", "hora_inicio",
@@ -118,6 +120,7 @@ function onOpen() {
     .addItem("Enviar el resumen de hoy ahora", "enviarResumenManual")
     .addItem("Instalar avisos automáticos (activadores)", "instalarActivadores")
     .addItem("Comprobar desde qué correo se envía", "comprobarRemitente")
+    .addItem("Rearmar el RESUMEN (un renglón por trabajo)", "rearmarResumenMip")   // 26/12/2026 (Resumen_MIPyV.gs)
     .addItem("Rearmar TODO LO CARGADO (todo lo que cargaron en la app)", "completarTodoLoCargado")
     .addSeparator()
     .addItem("Registrar ahora la CARGA MANUAL", "procesarCargaManualMip")   // 30/11/2026 (CargaManual_MIPyV.gs)
@@ -126,10 +129,13 @@ function onOpen() {
     .addSeparator()
     .addItem("Ayuda", "mostrarAyuda")
     .addToUi();
+  try { rearmarResumen_(SpreadsheetApp.getActiveSpreadsheet()); } catch (err) { console.log("RESUMEN: " + err); }   // al abrir el libro, el resumen queda al día
 }
 
 function mostrarAyuda() {
   const texto = [
+    "RESUMEN: qué hicieron Javier y Paulo, un renglón por trabajo (varios días de lo mismo es un solo trabajo). Arriba, lo que tenés que ver vos. Se arma solo: no escribas ahí. Si corregiste algo en otra hoja, usá «Rearmar el RESUMEN».",
+    "",
     "Por dónde empezar: la hoja EMPEZÁ ACÁ explica qué es cada hoja y si se toca o no. Celeste = para leer; amarillo = listas que completás vos; verde = CARGA MANUAL; las grises las llena la app y están ocultas.",
     "",
     "CARGA MANUAL (si la app no anda): una fila por visita, saneamiento, tarea de HyS o aviso de plaga, eligiendo de las listas y con la fecha como 30/11/2026. Se registra sola cada 6 horas o en el momento con «Registrar ahora la CARGA MANUAL». En ESTADO aparece «Registrado» o qué falta. Si sumás un lugar, una plaga o un producto, usá «Actualizar las listas de la CARGA MANUAL».",
@@ -266,6 +272,7 @@ function doPost(e) {
     if (tipo === "cierre_trabajo") {
       const encontrado = marcarTrabajoCerrado(ss, data.id_trabajo, data.fecha_fin);
       if (encontrado) anotarTodo_(ss, tipo, Object.assign({}, data, { fecha: data.fecha_fin, id_trabajo: data.id_trabajo + "-fin" }), []);   // TODO LO CARGADO (Registro_MIPyV.gs)
+      try { rearmarResumen_(ss); } catch (err) { console.log("RESUMEN: " + err); }
       return respuesta({ ok: true, aviso: encontrado ? "" : "Trabajo no encontrado en la planilla" });
     }
 
@@ -327,6 +334,7 @@ function doPost(e) {
     fila.foto_url = links.join(SEPARADOR_LINKS);
     if (tipo === "visita" || tipo === "hallazgo" || tipo === "tarea_hys") fila.revisado_hys = "Sin revisar";
 
+    if (data.que_hizo) hojaCon_(ss, nombreHoja, RES_COLUMNAS_NUEVAS);   // columnas de la app de botones: si faltan, se agregan al final (26/12/2026)
     agregarFila(sheet, fila);
     anotarTodo_(ss, tipo, tipo === "trabajo_nuevo" ? Object.assign({}, data, { fecha: data.fecha_inicio || new Date() }) : data, links);   // TODO LO CARGADO (Registro_MIPyV.gs, 07/11/2026)
 
@@ -334,6 +342,7 @@ function doPost(e) {
       marcarHallazgoAtendido(ss, data.id_hallazgo_asociado, data.id_visita);
     }
 
+    if (tipo === "visita" || tipo === "avance") try { rearmarResumen_(ss); } catch (err) { console.log("RESUMEN: " + err); }   // Resumen_MIPyV.gs: si falla, la carga ya quedó
     return respuesta({ ok: true, fotos: links.length });
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
@@ -510,6 +519,8 @@ function doGet(e) {
         return obj;
       });
   }
+
+  try { out.trabajos_abiertos = trabajosConUltima_(ss, out.trabajos_abiertos); } catch (err) { /* la app muestra la fecha de inicio */ }
 
   // intervenciones MIPyV abiertas — para que cualquier operario pueda
   // "Continuar una abierta" aunque la haya empezado el otro

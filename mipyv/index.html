@@ -357,7 +357,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
       <button class="module-card mipyv" type="button" id="goMipyv">
         <span id="iconBug"></span>
         <div>
-          <div class="mc-title">MIPyV</div>
+          <div class="mc-title">Plagas (MIPyV)</div>
           <div class="mc-sub">Control de plagas y vectores</div>
         </div>
       </button>
@@ -365,7 +365,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
         <span id="iconBroom"></span>
         <div>
           <div class="mc-title">Limpieza y Saneamiento</div>
-          <div class="mc-sub">Predios, cañerías, desagües — CAPs</div>
+          <div class="mc-sub">Yuyos, poda, cañerías, canaletas · CAPS</div>
         </div>
       </button>
       <button class="module-card hys" type="button" id="goHys">
@@ -437,121 +437,9 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 
     <!-- ============ MIPyV ============ -->
 
-    <section class="screen" data-step="m-tipo">
-      <div class="step-title">¿Intervención nueva o en curso?</div>
-      <div class="step-sub">Si ya volviste antes por esta misma plaga, continuá el mismo protocolo</div>
-      <button class="tile big" id="mNuevaBtn" style="width:100%; margin-bottom:14px; min-height:110px;" type="button">
-        <span id="iconNuevaMipyv"></span>
-        <div class="label">Intervención nueva</div>
-      </button>
-      <button class="tile big" id="mContinuarBtn" style="width:100%; min-height:110px;" type="button">
-        <span id="iconContinuarMipyv"></span>
-        <div class="label">Continuar una abierta</div>
-      </button>
-    </section>
-
-    <section class="screen" data-step="m-continuar-lista">
-      <div class="step-title">Intervenciones abiertas</div>
-      <div class="step-sub">Elegí la que vas a continuar</div>
-      <div id="intervencionesAbiertasList"></div>
-      <div id="sinIntervencionesMsg" class="step-sub" style="display:none;">No hay intervenciones abiertas guardadas en este celular. Tocá "Sincronizar" con conexión antes de este paso, así se trae lo que haya cargado el otro operario.</div>
-    </section>
-
-    <section class="screen" data-step="m-establecimiento">
-      <div class="step-title">¿Dónde estás?</div>
-      <div class="step-sub">Elegí el establecimiento</div>
-      <div class="chip-row" id="tipoChips"></div>
-      <div class="grid" id="establecimientoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-sector">
-      <div class="step-title">¿Qué sector?</div>
-      <div class="step-sub" id="sectorSub">Elegí dónde interviniste</div>
-      <div class="grid cols-3" id="sectorGrid"></div>
-      <div id="sectorLibreWrap" style="display:none;">
-        <div class="chip-row" id="sectorChipsSugeridos"></div>
-        <input type="text" id="sectorInput" placeholder="Escribí el sector (ej: Consultorio, Depósito...)"
-          style="width:100%; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; margin-top:6px;">
-      </div>
-    </section>
-
-    <section class="screen" data-step="m-plaga">
-      <div class="step-title">¿Qué plaga viste?</div>
-      <div class="step-sub">Tocá la imagen que corresponde</div>
-      <div class="grid" id="plagaGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-producto">
-      <div class="step-title">¿Qué producto usaste?</div>
-      <div class="step-sub">Tocá el envase que usaste</div>
-      <div class="grid" id="productoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-seguridad">
-      <div class="step-title">Antes de aplicar</div>
-      <div class="step-sub">Recomendaciones de seguridad de este producto</div>
-      <div id="seguridadCards"></div>
-    </section>
-
-    <section class="screen" data-step="m-dosis">
-      <div class="step-title">Dosis y frecuencia</div>
-      <div class="step-sub">Confirmá lo que ya está definido</div>
-      <div class="autofill-card">
-        <div class="lbl">Dosis</div>
-        <div class="big-num" id="dosisTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Frecuencia</div>
-        <div class="big-num" id="frecTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Puntos críticos sugeridos</div>
-        <div class="big-num" id="puntosTxt" style="font-size:1rem;">—</div>
-      </div>
-    </section>
-
-    <section class="screen" data-step="m-epp">
-      <div class="step-title">EPP usado</div>
-      <div class="step-sub">Tocá todo lo que usaste y ajustá la cantidad</div>
-      <div class="grid" id="eppGrid"></div>
-    </section>
-
-    <section class="screen" data-step="m-resultado">
-      <div class="step-title">¿Cómo quedó?</div>
-      <div class="step-sub">Elegí una opción</div>
-      <button class="result-btn result-ok" data-resultado="Resuelto" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Resuelto
-      </button>
-      <button class="result-btn result-followup" data-resultado="Requiere otra visita" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L14.71 3.86a2 2 0 00-3.42 0z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Necesita otra visita
-      </button>
-      <button class="result-btn result-blocked" data-resultado="No se pudo acceder al sector" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#fff" stroke-width="2"/><path d="M4.9 4.9l14.2 14.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-        No pude acceder
-      </button>
-    </section>
-
-    <section class="screen" data-step="m-foto">
-      <div class="step-title">Fotos del sector</div>
-      <div class="step-sub">Sacá hasta 5 fotos como respaldo</div>
-      <div class="foto-grid" id="fotoGrid"></div>
-      <input type="file" accept="image/*" capture="environment" id="photoInput" style="display:none">
-    </section>
-
-    <section class="screen" data-step="m-obs">
-      <div class="step-title">Observaciones</div>
-      <div class="step-sub">Opcional — tocá si aplica</div>
-      <div class="chip-row" id="obsChips"></div>
-      <div class="lbl" style="margin-top:14px; margin-bottom:6px;">Notas del operador (opcional)</div>
-      <textarea id="notasOperador" placeholder="Escribí acá cualquier detalle adicional..."
-        style="width:100%; min-height:90px; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; resize:vertical;"></textarea>
-    </section>
-
-    <section class="screen" data-step="m-confirm">
-      <div class="step-title">Confirmar y enviar</div>
-      <div class="step-sub">Revisá antes de mandar</div>
-      <div id="summaryList"></div>
-    </section>
+    <!-- Plagas y Limpieza: una sola pantalla, botones.js dibuja cada pregunta (26/12/2026) -->
+    <section class="screen" id="bPantalla" data-step="b"></section>
+    <input type="file" accept="image/*" capture="environment" id="bFotoInput" style="display:none">
 
     <section class="screen" data-step="m-sent">
       <div class="center-flow">
@@ -564,106 +452,12 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 
     <!-- ============ SANEAMIENTO ============ -->
 
-    <section class="screen" data-step="s-tipo">
-      <div class="step-title">¿Trabajo nuevo o en curso?</div>
-      <div class="step-sub">La tarea puede llevar más de un día</div>
-      <button class="tile big" id="sNuevoBtn" style="width:100%; margin-bottom:14px; min-height:110px;" type="button">
-        <span id="iconNuevo"></span>
-        <div class="label">Iniciar trabajo nuevo</div>
-      </button>
-      <button class="tile big" id="sContinuarBtn" style="width:100%; min-height:110px;" type="button">
-        <span id="iconContinuar"></span>
-        <div class="label">Continuar un trabajo abierto</div>
-      </button>
-    </section>
-
-    <section class="screen" data-step="s-cap-nuevo">
-      <div class="step-title">¿En qué CAP?</div>
-      <div class="step-sub">Se registra hoy como fecha de inicio</div>
-      <div class="grid cols-3" id="capGridNuevo"></div>
-    </section>
-
-    <section class="screen" data-step="s-cap-continuar">
-      <div class="step-title">Trabajos abiertos</div>
-      <div class="step-sub">Elegí el que vas a continuar</div>
-      <div id="trabajosAbiertosList"></div>
-      <div id="sinTrabajosMsg" class="step-sub" style="display:none;">No hay trabajos abiertos guardados en este celular. Si Javier o Paulo empezaron uno desde otro teléfono, tocá "Sincronizar" con conexión antes de este paso.</div>
-    </section>
-
-    <section class="screen" data-step="s-tareas">
-      <div class="step-title">¿Qué hiciste hoy?</div>
-      <div class="step-sub">Tocá todas las que correspondan</div>
-      <div class="grid" id="tareasGrid"></div>
-      <div class="step-sub" style="margin-top:14px">💧 ¿Limpiaste un tanque o una cisterna de agua? Eso no va acá: se carga en el inicio › <b>Tanques y cisternas (relevamiento y limpieza)</b> › el lugar › el botón azul «🧽 Registrar una limpieza» (no agregues un tanque nuevo).</div>
-    </section>
-
-    <section class="screen" data-step="s-producto">
-      <div class="step-title">¿Qué producto usaste?</div>
-      <div class="step-sub">Tocá el envase que usaste</div>
-      <div class="grid" id="sProductoGrid"></div>
-    </section>
-
-    <section class="screen" data-step="s-seguridad">
-      <div class="step-title">Antes de aplicar</div>
-      <div class="step-sub">Recomendaciones de seguridad de este producto</div>
-      <div id="sSeguridadCards"></div>
-    </section>
-
-    <section class="screen" data-step="s-dosis">
-      <div class="step-title">Dosis y frecuencia</div>
-      <div class="step-sub">Confirmá lo que ya está definido</div>
-      <div class="autofill-card">
-        <div class="lbl">Dosis</div>
-        <div class="big-num" id="sDosisTxt">—</div>
-        <div class="autofill-divider"></div>
-        <div class="lbl">Frecuencia</div>
-        <div class="big-num" id="sFrecTxt">—</div>
-      </div>
-    </section>
-
-    <section class="screen" data-step="s-epp">
-      <div class="step-title">EPP usado</div>
-      <div class="step-sub">Tocá todo lo que usaste y ajustá la cantidad</div>
-      <div class="grid" id="sEppGrid"></div>
-    </section>
-
-    <section class="screen" data-step="s-detalle">
-      <div class="step-title">Detalle del día</div>
-      <div class="step-sub">Tocá lo que aplique y sacá hasta 5 fotos</div>
-      <div class="chip-row" id="detalleChips"></div>
-      <div id="detalleExtra"></div>
-      <div class="foto-grid" id="sFotoGrid" style="margin-top:6px;"></div>
-      <input type="file" accept="image/*" capture="environment" id="sPhotoInput" style="display:none">
-      <div class="lbl" style="margin-top:16px; margin-bottom:6px;">Notas del día (opcional)</div>
-      <textarea id="notasSaneamiento" placeholder="Escribí acá cualquier detalle adicional..."
-        style="width:100%; min-height:90px; border:2px solid var(--gris-borde); border-radius:14px; padding:14px; font-family:inherit; font-size:1rem; resize:vertical;"></textarea>
-    </section>
-
-    <section class="screen" data-step="s-cierre">
-      <div class="step-title">¿Seguís otro día o terminaste?</div>
-      <div class="step-sub">En este CAP</div>
-      <button class="result-btn result-followup" data-cierre="continua" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L14.71 3.86a2 2 0 00-3.42 0z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Continúa otro día
-      </button>
-      <button class="result-btn result-ok" data-cierre="terminado" type="button">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Terminado
-      </button>
-    </section>
-
-    <section class="screen" data-step="s-confirm">
-      <div class="step-title">Confirmar y enviar</div>
-      <div class="step-sub">Revisá antes de mandar</div>
-      <div id="sSummaryList"></div>
-    </section>
-
     <section class="screen" data-step="s-sent">
       <div class="center-flow">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#2E9E5B"/><path d="M8 12.5l2.5 2.5L16 9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="step-title">¡Listo!</div>
         <div class="step-sub" id="sSentSub">Avance registrado</div>
-        <button class="btn btn-primary" id="sNewBtn" type="button" style="max-width:240px;">Cargar otro avance</button>
+        <button class="btn btn-primary" id="sNewBtn" type="button" style="max-width:240px;">Cargar otra limpieza</button>
       </div>
     </section>
 
@@ -761,6 +555,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 <script src="acceso.js"></script>
 <script src="icons.js"></script>
 <script src="app.js"></script>
+<script src="botones.js"></script>
 <script src="fotos.js"></script>
 <script src="avisos.js"></script>
 <script src="tanques.js"></script>

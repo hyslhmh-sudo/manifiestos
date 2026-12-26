@@ -26,7 +26,8 @@ const MIP_CM_HOJA = 'CARGA MANUAL';
 const MIP_INICIO = 'EMPEZÁ ACÁ';
 const MIP_GRUPOS = [
   { titulo: 'Para leer', color: '#CFE8F3', oculta: false, hojas: [
-    ['TODO LO CARGADO', 'Todo lo que Javier y Paulo cargaron en la app, en una sola lista: fecha, quién, qué, dónde y resumen. Es la hoja para mirar primero.'],
+    ['RESUMEN', 'Qué hicieron Javier y Paulo: un renglón por trabajo, cómo quedó y qué los frenó. Es la hoja para mirar primero. Se arma sola.'],
+    ['TODO LO CARGADO', 'Todo lo que Javier y Paulo cargaron en la app, carga por carga: fecha, quién, qué, dónde y resumen.'],
     ['VISITAS (para leer)', 'Visitas de control de plagas con fecha en dd/mm/aaaa, horario y horas.'],
     ['SANEAMIENTO (para leer)', 'Trabajos de limpieza y saneamiento, con fecha y horario.'],
     ['HORAS (para leer)', 'Horas de trabajo de cada operario por día.'],
@@ -61,7 +62,7 @@ const MIP_GRUPOS = [
 
 function ordenarLibroMip_(ss) {
   let ini = ss.getSheetByName(MIP_INICIO); if (!ini) ini = ss.insertSheet(MIP_INICIO, 0);
-  const orden = [MIP_INICIO], filas = [], links = [], gid = n => { const s = ss.getSheetByName(n); return s ? s.getSheetId() : null; };
+  const orden = ['RESUMEN', MIP_INICIO].filter(n => ss.getSheetByName(n)), filas = [], links = [], gid = n => { const s = ss.getSheetByName(n); return s ? s.getSheetId() : null; };
   MIP_GRUPOS.forEach(g => g.hojas.forEach(h => { if (ss.getSheetByName(h[0])) orden.push(h[0]); }));
   ss.getSheets().forEach(s => { if (orden.indexOf(s.getName()) < 0) orden.push(s.getName()); });   // las que no estén en la lista quedan al final, sin tocar
   orden.forEach((n, i) => { const s = ss.getSheetByName(n); ss.setActiveSheet(s); ss.moveActiveSheet(i + 1); });
@@ -93,7 +94,7 @@ function ordenarLibroMip_(ss) {
   ini.setColumnWidth(1, 230); ini.setColumnWidth(2, 560); ini.setColumnWidth(3, 90); ini.setHiddenGridlines(true);
   ini.getRange(filas.length, 1).setFontColor('#6C9A96').setFontStyle('italic');
   try { ini.insertImage('https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png', 1, filas.length + 2).setWidth(180).setHeight(60); } catch (e) {}
-  ss.setActiveSheet(ini); ss.moveActiveSheet(1);
+  ss.setActiveSheet(ini); ss.moveActiveSheet(ss.getSheetByName('RESUMEN') ? 2 : 1);
 }
 
 // ------------------------------------------------------------------ CARGA MANUAL
