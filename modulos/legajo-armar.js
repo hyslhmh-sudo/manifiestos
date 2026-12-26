@@ -22,7 +22,7 @@ async function* legaPaginas(a) {
     const k = Math.min(1, 1500 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); yield { b: c.toDataURL('image/jpeg', .8), i: 1, n: 1 }; return; }
   const L = await legaPdf(), pdf = await L.getDocument({ data: legaBytes(a.b), isEvalSupported: false, standardFontDataUrl: L.base + 'standard_fonts/' }).promise, n = Math.min(pdf.numPages, LEGA_PAG);
   try { for (let i = 1; i <= n; i++) { const p = await pdf.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1900 / Math.max(v0.width, v0.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
-    await p.render({ canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise; yield { b: legaRecorte(c).toDataURL('image/jpeg', .78), i: i, n: n, total: pdf.numPages }; p.cleanup(); } } finally { pdf.destroy(); }
+    await p.render({ canvasContext: c.getContext('2d'), viewport: v, background: '#fff', intent: 'print' }).promise; yield { b: legaRecorte(c).toDataURL('image/jpeg', .78), i: i, n: n, total: pdf.numPages }; p.cleanup(); } } finally { pdf.destroy(); }
 }
 
 // Los planos se dibujan en el momento con la herramienta «Circuitos sobre planos», abierta en un marco oculto: salen como están hoy, sin exportar nada a mano.
