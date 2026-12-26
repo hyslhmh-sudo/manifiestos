@@ -58,6 +58,7 @@ document.addEventListener("input", (e) => {
   hrPasar(el);
 });
 document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.hr != null) { e.target.select(); hrRefrescar(); } });   // al volver a un casillero, lo nuevo reemplaza a lo escrito
+document.addEventListener("click", (e) => { if (e.target.dataset && e.target.dataset.hr != null) e.target.select(); });   // también si ya estaba en ese casillero (dos números es el máximo)
 document.addEventListener("focusout", (e) => {
   const c = e.target; if (!c.dataset || c.dataset.hr == null) return;
   if (+c.dataset.hr % 2 && c.value.length === 1) { c.value = "0" + c.value; hrPasar(c.closest(".hr")); }   // «5» es «05»
