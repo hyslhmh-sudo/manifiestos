@@ -798,7 +798,7 @@ async function ficha(cod) {
   const fila = (k, v) => '<dt>' + k + '</dt><dd>' + esc(v || 's/d') + '</dd>';
   const red = FICHA.red.map((r, i) => '<div class="item"><div><b>' + esc(r.v[1]) + '</b><div class="mu peq">' + esc(r.v[4]) + (r.v[5] ? ' · ' + esc(r.v[5]) : '') + '</div><div class="peq">' + esc([r.v[6], r.v[7]].filter(Boolean).join(' · ') || 'Sin contacto') + '</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip ' + (r.v[12] === 'Activo' ? 'ok' : 'gr') + '">' + esc(r.v[12] || 's/d') + '</span><button class="link" data-red="' + i + '">Editar</button></div></div>').join('');
   const com = FICHA.comites.map((c, i) => '<div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(c.v[1]) + '</b><button class="link" data-com="' + i + '">Editar</button></div><dl class="datos" style="margin-top:8px">' +
-    fila('Responsable', c.v[2]) + fila('Contacto', [c.v[3], c.v[4]].filter(x => x && x !== 's/d').join(' · ')) + fila('Reuniones', c.v[5]) + fila('Última reunión', c.v[6] ? fechaTxt(c.v[6]) : '') + '</dl></div>').join('');
+    fila('Responsable', c.v[2]) + fila('Contacto', [c.v[3], c.v[4]].filter(x => x && x !== 's/d').join(' · ')) + '</dl></div>').join('');
   // Llegando desde Agua o Plagas (#ficha/COD/agua) la ficha se dibuja con el menú de ese módulo: si la pantalla actual sigue siendo esta ficha, no es una «pantalla anterior»
   if (desde && NAV.act === '#ficha' && location.hash.indexOf('#ficha/') === 0) { NAV.dejadas.delete(desde); NAV.act = desde; }
   marco(desde || '#ficha', '<div class="cab"><div><a href="' + (desde || '#est') + '" class="peq" style="font-weight:700;text-decoration:none">‹ Volver a ' + (desde === '#agua' ? 'Agua' : desde === '#plagas' ? 'Plagas' : 'Lugares') + '</a><h1>' + esc(d.NOMBRE_OFICIAL) + '</h1><span class="mu">' + esc(d.CODIGO) + ' · ' + esc(d.AREA_PROGRAMATICA) + ' · ' + esc(d.TIPO) + (d.CABECERA_DE_AREA === 'Sí' ? ' · cabecera' : '') + '</span></div>' +
@@ -833,9 +833,10 @@ async function ficha(cod) {
   $('nuevoCon').onclick = () => modal('Nuevo contacto · ' + d.CODIGO, camposCon, { TIPO: 'Servicio' }, v => guardarFicha('contacto', null, v));
   document.querySelectorAll('[data-con]').forEach(b => b.onclick = () => { const c = FICHA.contactos[b.dataset.con], o = {}; colsCon.forEach((k, i) => o[k] = c.v[i]);
     modal((c.v[2] || 'Contacto') + ' · ' + d.CODIGO, camposCon, o, v => guardarFicha('contacto', c.fila, Object.assign(o, v))); });
+  // Reuniones y última reunión ya no se muestran (Belén, 26/12/2026): lo guardado en la planilla se conserva al editar
   const colsCom = ['CODIGO', 'COMITE_O_AREA', 'RESPONSABLE', 'CORREO', 'TELEFONO', 'FRECUENCIA_REUNIONES', 'ULTIMA_REUNION', 'OBSERVACIONES'];
   document.querySelectorAll('[data-com]').forEach(b => b.onclick = () => { const c = FICHA.comites[b.dataset.com], o = {}; colsCom.forEach((k, i) => o[k] = c.v[i]);
-    modal(c.v[1], [['RESPONSABLE', 'Responsable o coordinador/a'], ['CORREO', 'Correo'], ['TELEFONO', 'Teléfono'], ['FRECUENCIA_REUNIONES', 'Frecuencia de reuniones'], ['ULTIMA_REUNION', 'Última reunión', 'date'], ['OBSERVACIONES', 'Observaciones', null, 1]], o, v => guardarFicha('comite', c.fila, Object.assign(o, v))); });
+    modal(c.v[1], [['RESPONSABLE', 'Responsable o coordinador/a'], ['CORREO', 'Correo'], ['TELEFONO', 'Teléfono'], ['OBSERVACIONES', 'Observaciones', null, 1]], o, v => guardarFicha('comite', c.fila, Object.assign(o, v))); });
 }
 async function guardarFicha(tipo, fila, datos) {
   const r = await api('p_ficha_guardar', { cod: FICHA.cod, tipo: tipo, fila: fila, datos: datos });
