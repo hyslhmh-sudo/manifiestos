@@ -100,7 +100,7 @@ function doPost0_(e) {
   if (!acc.ok) return json_(acc);
   if (!accPermite_(d.accion, acc)) return json_({ ok: false, error: 'permiso', mensaje: 'No tenés asignado este módulo. Consultá con Higiene y Seguridad.' });
   d._yo = { nombre: acc.maestra ? '' : (acc.nombre || ''), maestra: !!acc.maestra, servicio: acc.maestra ? '' : (acc.servicio || ''), todo: !!acc.corrigeTodo };   // 30/11/2026: para que cada uno corrija solo lo que cargó (Registros.gs › regMio_)
-  if (!/^(config|m_tablero|m_registros|m_auditorias|m_plg_insp_datos|m_imprimir|i_datos|i_novedades|i_persona|r_datos|r_dni|k_personas)$/.test(String(d.accion)) && typeof pcBump_ === 'function') pcBump_();   // una carga desde la aplicación renueva la caché del portal (Portal.gs, 14.50)
+  if (!/^(config|m_tablero|m_registros|m_auditorias|m_plg_insp_datos|m_imprimir|i_datos|i_novedades|i_persona|r_datos|r_dni|r_ent_datos|k_personas)$/.test(String(d.accion)) && typeof pcBump_ === 'function') pcBump_();   // una carga desde la aplicación renueva la caché del portal (Portal.gs, 14.50)
   if (acc.nombre && d.datos && typeof d.datos === 'object') {   // con clave personal, cada carga queda a nombre de quien ingresó
     d.datos.quien = acc.nombre; d.datos.persona = Object.assign({}, d.datos.persona || {}, { nombre: acc.nombre, dni: acc.dni, funcion: acc.rol || (d.datos.persona || {}).funcion || '' });
   }
@@ -108,6 +108,7 @@ function doPost0_(e) {
     if (String(d.accion).indexOf('d_') === 0) return json_(diagRed_(d));   // diagnóstico de residuos (referentes)
     if (String(d.accion).indexOf('a_') === 0) return json_(audRed_(d));   // auditoría interna de residuos (referentes)
     if (String(d.accion).indexOf('k_') === 0) return json_(typeof cocRed_ === 'function' ? cocRed_(d) : { ok: false, mensaje: 'El módulo de cocinas todavía no está instalado.' });   // módulo 6 · cocinas (personas y relevamiento)
+    if (String(d.accion).indexOf('r_ent_') === 0) return json_(typeof entRed_ === 'function' ? entRed_(d) : { ok: false, mensaje: 'Falta instalar RadEntrega.gs.' });   // 5 · Radiaciones › entrega y devolución de dosímetros (RadEntrega.gs, 26/12/2026)
     if (String(d.accion).indexOf('r_') === 0) return json_(typeof radRed_ === 'function' ? radRed_(d) : { ok: false, mensaje: 'El módulo de radiaciones todavía no está instalado.' });   // módulo 9 · radiaciones (personal con dosímetro y eventos)
     if (String(d.accion).indexOf('i_') === 0) return json_(typeof incRed_ === 'function' ? incRed_(d, acc) : { ok: false, mensaje: 'El módulo de incendio todavía no está instalado.' });   // módulo 10 · control de extintores (Incendio.gs)
     if (String(d.accion).indexOf('q_') === 0) return json_(typeof qRed_ === 'function' ? qRed_(d, acc) : { ok: false, mensaje: 'El módulo de capacitaciones todavía no está instalado.' });   // 9 · Capacitaciones · carga de la secretaría (CapCarga.gs, 14.72)

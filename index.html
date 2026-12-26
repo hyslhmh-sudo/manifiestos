@@ -885,7 +885,7 @@ const miEstTxt = { vencida: ['Vencida', 'er'], porvencer: ['Por vencer', 'wa'], 
 function limpiarCachesEst() {
   if (!SES || limpiarCachesEst.est === SES.est + '|' + (SES.servicio || SES.dni || '')) return;
   limpiarCachesEst.est = SES.est + '|' + (SES.servicio || SES.dni || '');
-  INCX = null; INCSIT = ''; INCN = null; RX = null; KP = null; SIN = null; REG = null; IDN = null;
+  INCX = null; INCSIT = ''; INCN = null; RX = null; ENTD = null; ENTC = {}; KP = null; SIN = null; REG = null; IDN = null;
 }
 function inicio() {
   if (!SES) return ingreso();
@@ -927,7 +927,8 @@ function inicio() {
     (puede('Plagas') ? '<h2>3 · Plagas</h2><div class="menu">' + tile('plagaInter', 'Registrar intervención', 'Con la foto del F-PLG-02 · abre el caso si es nuevo') + tile('plagaSeg', 'Seguimiento de un caso', 'Con la foto del F-PLG-03') + tile('plagaRec', 'Recorrida preventiva', 'Con la foto del F-PLG-04') + (maudHys() ? tile('plInsp', 'Inspección del trabajo de los operarios', 'Higiene y Seguridad: control en el lugar, con puntos críticos y fotos') : '') + '</div>' : '') +
     (puede('Cocina') || puede('Relevamiento de cocina') ? '<h2>4 · Cocina</h2><div class="menu">' + (puede('Cocina') ? tile('cocPers', 'Personas de cocina', 'Carnet de manipulador y libreta sanitaria') : '') + (puede('Relevamiento de cocina') ? tile('irCocina', 'Relevamiento de cocina', 'Buenas prácticas (BPM) y HACCP, con fotos') : '') + '</div>' : '') +   // 14.70: se habilitan aparte
     (SES.modulos && SES.modulos.indexOf('Relevamiento CAPS') >= 0 && SES.est !== 'HSST' ? '<h2>6 · Servicios e infraestructura</h2><div class="menu">' + tile('capsRel', 'Relevamiento de CAPS', 'Recorrida por cada CAPS: locales, baños, tachos, residuos y preguntas al coordinador, con fotos', true) + tile('capsLista', 'Relevamientos cargados', 'El último de cada CAPS, con su resumen, y los que faltan') + '</div>' : '') +   // RelevCaps.gs (06/11/2026)
-    (SES.modulos && SES.modulos.indexOf('Radiaciones') >= 0 ? '<h2>5 · Radiaciones</h2><div class="menu">' + tile('rxPers', 'Personal con dosímetro', 'Altas, bajas y nuevas altas de dosímetros', true) + tile('rxEve', 'Eventos', 'Extravío, dosímetro dañado, registro anormal') + tile('rxForms', 'Formularios del dosímetro', 'F-RAD-01 alta, F-RAD-02 baja y F-RAD-03 novedad: con los datos del trabajador o en blanco') + '</div>' : '') +
+    (entVe() || (SES.modulos && SES.modulos.indexOf('Radiaciones') >= 0) ? '<h2>5 · Radiaciones</h2><div class="menu">' + (entVe() ? tile('entIni', 'Entrega y devolución de dosímetros', 'Entregar los nuevos, recibir los usados y registrar novedades', true) : '') +
+      (SES.modulos.indexOf('Radiaciones') >= 0 ? tile('rxPers', 'Personal con dosímetro', 'Altas, bajas y nuevas altas de dosímetros', true) + tile('rxEve', 'Eventos', 'Extravío, dosímetro dañado, registro anormal') + tile('rxForms', 'Formularios del dosímetro', 'F-RAD-01 alta, F-RAD-02 baja y F-RAD-03 novedad: con los datos del trabajador o en blanco') : '') + '</div>' : '') +
     (SES.modulos && SES.modulos.indexOf('Incendio') >= 0 ? '<h2>7 · Incendio</h2><div class="menu">' +   /* 26/11/2026 (Belén): cargar equipos · control mensual · cargar novedad · informe de novedades, según ACCESOS › INCENDIO */
       (incP().alta ? tile('incCargar', 'Cargar equipos', (SES.est === 'HMH' ? 'Extintores, hidrantes y pulsadores' : 'Extintores') + ' nuevos: sus datos y fotos', true) : '') +
       (incP().alta ? tile('incMover', '✏️ Corregir o mover un equipo', 'Cambiar el N.º de puesto, el lugar, la ubicación o los datos de un equipo que ya está cargado (sin cargarlo de nuevo)') : '') +   /* 10/12/2026 (Belén: «no ve cómo cambiar de lugar los extintores») */
@@ -1003,7 +1004,7 @@ const refHsst = () => !!SES && SES.est === 'HSST' && !maudHys();   // 29/10/2026
 const sinDesv = () => !!(CFG && CFG.acceso && !CFG.acceso.maestra && /sin\s*desv/i.test(CFG.acceso.rol || ''));
 // 24/12/2026 (Belén): vista corta. Quien tiene solo Residuos y/o Incendio en BASE COMÚN › ACCESOS › MODULOS ve únicamente los botones que usa
 // (manifiestos, certificados y equipos contra incendio). Con otro módulo más, o con la clave de Higiene y Seguridad, la pantalla queda completa.
-const VISTA_CORTA_MODS = ['Residuos', 'Incendio', 'Relevamiento CAPS', 'Auditoría'];
+const VISTA_CORTA_MODS = ['Residuos', 'Dosímetros', 'Incendio', 'Relevamiento CAPS', 'Auditoría'];
 const vistaCorta = () => !!SES && !SES.servicio && !maudHys() && !!SES.modulos && SES.modulos.length > 0 && SES.modulos.every(m => VISTA_CORTA_MODS.indexOf(m) >= 0);
 const maudVe = () => !!SES && !SES.servicio && !vistaCorta() && (maudHys() || (MAUD_NO_EST.indexOf(SES.est) < 0 && (!SES.modulos || SES.modulos.some(m => MAUD_MODS.indexOf(m) >= 0))));
 const maudPct = v => v === '' || v == null ? '' : String(v).replace('.', ',') + ' %';
@@ -3281,6 +3282,85 @@ Object.assign(ACT, { rxPers: () => { F = null; rxPers(); }, rxAct: () => rxPers(
   rxGuardarBaja: () => rxGuardarBaja(), rxGuardarReact: () => rxGuardarReact(),
   rxEve: () => { F = null; rxEve(); }, rxEveAct: () => rxEve(true), rxEveVolver: () => { F = null; rxEve(); }, rxEveEditar: b => rxEveEditar(b.dataset.arg), rxEveGuardar: () => rxEveGuardar() });
 
+// ------------------------------------------------------------------ 5 · Radiaciones · Entrega y devolución de dosímetros (RadEntrega.gs, 26/12/2026)
+// Pedido de Belén: Melani y Macarena entregan los nuevos, reciben los usados y controlan que estén todos. Módulo «Dosímetros» en Accesos.
+let ENTD = null, ENTS = '', ENTC = {};   // datos del sistema · servicio abierto · marcas sin guardar { id: { ent, dev } }
+const entVe = () => !!(SES.modulos && SES.modulos.indexOf('Dosímetros') >= 0);
+const entClave = () => 'ent_camb_' + SES.est + '_' + (ENTD ? ENTD.periodo : '');
+const entVal = (p, k) => ENTC[p.id] && ENTC[p.id][k] != null ? ENTC[p.id][k] : p[k];
+const entServ = () => { const o = {}; ENTD.personas.forEach(p => (o[p.servicio] = o[p.servicio] || []).push(p)); return o; };
+const entNueva = r => { ENTD = r; ENTC = LS.get(entClave()) || {}; };
+async function entApi(accion, d, act, txt) {
+  if (!navigator.onLine) { miErr('No hay señal. Lo que marcaste queda en este celular: guardalo cuando vuelva.'); return null; }
+  const b = act && document.querySelector('[data-act="' + act + '"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  const an = ESPERA_MS; ESPERA_MS = 90000;
+  try { const r = await api(accion, Object.assign({ quien: SES.persona && SES.persona.nombre }, d)); ESPERA_MS = an; if (!r.ok) throw new Error(r.mensaje || 'No se pudo guardar.'); return r; }
+  catch (e) { ESPERA_MS = an; if (b) { b.disabled = false; b.textContent = txt; } miErr(e.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : e.message); return null; }
+}
+async function entIni(per, fresco) {
+  VISTA = 'mi'; MIV = { f: () => entIni() }; vista('wide'); F = null; ENTS = '';
+  if (!ENTD || fresco || per) {
+    $('app').innerHTML = miTit('Entrega y devolución de dosímetros') + fErr + '<p class="mu">Cargando…</p>'; miVolver();
+    const r = await entApi('r_ent_datos', { periodo: per || '' }); if (!r) return; entNueva(r);
+  }
+  const S = entServ(), N = ENTD.personas.length, dev = ENTD.personas.filter(p => p.dev).length, sin = Object.keys(ENTC).length;
+  $('app').innerHTML = miTit('Entrega y devolución de dosímetros', 'Se entrega el nuevo de <b>' + esc(ENTD.nuevo) + '</b> y se recibe el usado de <b>' + esc(ENTD.usado) + '</b>.') + fErr +
+    '<div class="field"><div class="lab"><label for="entPer">Recambio</label></div><select id="entPer">' + ENTD.periodos.map(p => '<option value="' + esc(p[0]) + '"' + (p[0] === ENTD.periodo ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('') + '</select></div>' +
+    (sin ? '<div class="notice"><b>Hay marcas sin guardar</b> de ' + sin + ' persona' + (sin === 1 ? '' : 's') + '. Entrá al servicio y tocá «Guardar».</div>' : '') +
+    (N && dev === N ? '<div class="notice ok"><b>Están todos los usados.</b></div>' : '<div class="notice"><b>Faltan recibir ' + (N - dev) + ' de ' + N + ' usados.</b></div>') +
+    '<div class="lista">' + Object.keys(S).sort((a, b) => a.localeCompare(b, 'es')).map(s => { const L = S[s], e = L.filter(p => p.ent).length, d = L.filter(p => p.dev).length, v = L.filter(p => p.env).length, n = L.filter(p => p.nov).length, t = L.length;
+      return '<button class="item" data-act="entServ" data-arg="' + esc(s) + '" style="text-align:left;cursor:pointer;font:inherit;width:100%"><div><b>' + esc(s) + '</b><small>Nuevos entregados: ' + e + ' de ' + t + '</small><small>Usados recibidos: ' + d + ' de ' + t + '</small>' +
+        '<small>' + (v ? 'Enviados a MKS: ' + v : 'Envío a MKS sin registrar') + (n ? ' · ' + n + (n === 1 ? ' novedad' : ' novedades') : '') + '</small></div><span class="tag ' + (d === t && e === t ? (v === t ? 'ok">Completo' : 'wa">Falta enviar') : e || d ? 'wa">En curso' : 'gr">Sin empezar') + '</span></button>'; }).join('') + '</div>' +
+    '<p class="mu" style="font-size:13px"><button class="link" data-act="entAct">Actualizar la lista</button></p>';
+  $('entPer').onchange = e => entIni(e.target.value); miVolver(); window.scrollTo(0, 0);
+}
+function entLista(arriba) {
+  VISTA = 'mi'; MIV = { f: () => entLista() }; vista('form'); F = null;
+  const L = entServ()[ENTS] || [], falta = L.filter(p => !entVal(p, 'dev')).length, listos = L.filter(p => p.dev && !p.env).length, env = L.filter(p => p.env);
+  const chk = (p, k, t, f, q) => '<label style="display:flex;gap:10px;align-items:center;padding:9px 0;cursor:pointer"><input type="checkbox" data-ent="' + esc(p.id) + '" data-k="' + k + '"' + (entVal(p, k) ? ' checked' : '') + ' style="width:26px;height:26px;flex:none"><span>' + t + (p[k] && entVal(p, k) ? '<small style="display:block;color:var(--mu)">' + esc([fechaTxt(p[f]), p[q]].filter(Boolean).join(' · ')) + '</small>' : '') + '</span></label>';
+  $('app').innerHTML = miTit(ENTS, 'Marcá a cada persona cuando le entregás el nuevo y cuando tenés el usado en la mano.') + fErr +
+    '<div class="notice' + (falta ? '' : ' ok') + '" id="entFalta"><b>' + (falta ? 'Faltan ' + falta + ' de ' + L.length + ' usados.' : 'Están todos los usados.') + '</b></div>' +
+    L.map(p => '<div class="res"><div class="hd"><span>' + esc(p.nombre) + '</span>' + (p.nov ? '<span class="tag wa">' + esc(p.nov) + '</span>' : '') + '</div>' +
+      chk(p, 'ent', 'Entregué el nuevo (' + esc(ENTD.nuevo) + ')', 'fEnt', 'qEnt') + chk(p, 'dev', 'Recibí el usado (' + esc(ENTD.usado) + ')', 'fDev', 'qDev') +
+      (p.novDet ? '<small class="mu">' + esc(p.novDet) + '</small><br>' : '') + '<button class="link" data-act="entNov" data-arg="' + esc(p.id) + '">Registrar una novedad</button></div>').join('') +
+    '<h2>Envío a MKS</h2>' + (env.length ? '<div class="notice ok">Enviados ' + env.length + ' de ' + L.length + ' · ' + esc([fechaTxt(env[0].env), env[0].guia ? 'guía ' + env[0].guia : 'sin número de guía'].join(' · ')) + '</div>' : '') +
+    (listos ? '<div class="menu"><button class="big" data-act="entEnv"><b>Registrar el envío de ' + listos + ' usado' + (listos === 1 ? '' : 's') + '</b><span>Fecha y número de guía: es la constancia si MKS los reclama</span></button></div>' : env.length ? '' : '<p class="mu">Se habilita cuando haya usados recibidos y guardados.</p>');
+  bar('<button class="btn sec" data-act="entVolver">Volver</button><button class="btn pri" data-act="entGuardar">Guardar</button>');
+  document.querySelectorAll('[data-ent]').forEach(c => c.onchange = () => { const p = L.find(x => x.id === c.dataset.ent), k = c.dataset.k, o = ENTC[p.id] = ENTC[p.id] || {};
+    if (c.checked === p[k]) delete o[k]; else o[k] = c.checked; if (!Object.keys(o).length) delete ENTC[p.id]; LS.set(entClave(), ENTC);
+    const n = L.filter(x => !entVal(x, 'dev')).length, e = $('entFalta'); e.className = 'notice' + (n ? '' : ' ok'); e.innerHTML = '<b>' + (n ? 'Faltan ' + n + ' de ' + L.length + ' usados.' : 'Están todos los usados.') + '</b>'; });
+  if (arriba) window.scrollTo(0, 0);
+}
+async function entGuardar() {
+  const ids = Object.keys(ENTC); if (!ids.length) return miErr('No marcaste nada nuevo.');
+  const r = await entApi('r_ent_guardar', { periodo: ENTD.periodo, cambios: ids.map(id => Object.assign({ id: id }, ENTC[id])) }, 'entGuardar', 'Guardar'); if (!r) return;
+  LS.set(entClave(), {}); entNueva(r); entLista(true); $('app').querySelector('h1').insertAdjacentHTML('afterend', '<div class="notice ok"><b>Guardado.</b></div>');
+}
+function formEntNov() {
+  VISTA = 'mi'; vista('form');
+  $('app').innerHTML = miTit('Novedad del dosímetro', esc(F.nombre) + ' · ' + esc(ENTS)) + fErr + fSeg('NOVEDAD', '¿Qué pasó?', ENTD.novedades) + fTxt('DETALLE', 'Detalle', 'Ej.: lo dejó en el consultorio del CAPS, lo trae el lunes') +
+    (F.NOVEDAD && !/licencia/.test(F.NOVEDAD) ? fFoto('doc', 'Foto o documento (opcional)', 'El dosímetro dañado, la denuncia o el F-RAD-03 firmado') + '<p class="mu">Queda también en Radiaciones › Eventos, para que Higiene y Seguridad lo siga.</p>' : '');
+  bar('<button class="btn sec" data-act="entCanc">Cancelar</button><button class="btn pri" data-act="entNovG">Guardar</button>');
+}
+async function entNovG() {
+  if (!F.NOVEDAD) return miErr('Elegí qué pasó.');
+  const d = { periodo: ENTD.periodo, id: F.id, novedad: F.NOVEDAD, detalle: F.DETALLE || '' }; if (F.doc && !/licencia/.test(F.NOVEDAD)) d.archivo = miArch(F, 'doc');
+  const r = await entApi('r_ent_novedad', d, 'entNovG', 'Guardar'); if (!r) return; RX = null; entNueva(r); entLista(true);
+}
+function formEntEnv() {
+  VISTA = 'mi'; vista('form'); const L = entServ()[ENTS], fal = L.filter(p => !p.dev), v = L.filter(p => p.dev && !p.env);
+  $('app').innerHTML = miTit('Envío a MKS · ' + ENTS, 'Van ' + v.length + ' usados de ' + esc(ENTD.usado) + '.') + fErr +
+    (fal.length ? '<div class="notice"><b>No van en este envío:</b> ' + fal.map(p => esc(p.nombre)).join(' · ') + '</div>' : '') + fInp('FECHA', 'Fecha del envío', 'date') + fInp('GUIA', 'Número de guía o de seguimiento', 'text', 'Como figura en el comprobante del correo');
+  bar('<button class="btn sec" data-act="entCanc">Cancelar</button><button class="btn pri" data-act="entEnvG">Guardar</button>');
+}
+async function entEnvG() {
+  if (!F.FECHA) return miErr('Falta la fecha del envío.');
+  const r = await entApi('r_ent_envio', { periodo: ENTD.periodo, servicio: ENTS, fecha: F.FECHA, guia: F.GUIA || '' }, 'entEnvG', 'Guardar'); if (!r) return; entNueva(r); entLista(true);
+}
+Object.assign(ACT, { entIni: () => entIni('', true), entAct: () => entIni(ENTD && ENTD.periodo, true), entVolver: () => entIni(), entServ: b => { ENTS = b.dataset.arg; entLista(true); }, entGuardar: () => entGuardar(), entCanc: () => entLista(true),
+  entNov: b => { const p = ENTD.personas.find(x => x.id === b.dataset.arg); F = { _f: 'entn', id: p.id, nombre: p.nombre, NOVEDAD: p.nov, DETALLE: p.novDet }; MIV = { f: formEntNov }; formEntNov(); window.scrollTo(0, 0); }, entNovG: () => entNovG(),
+  entEnv: () => { F = { _f: 'ente', FECHA: new Date().toISOString().slice(0, 10) }; MIV = { f: formEntEnv }; formEntEnv(); window.scrollTo(0, 0); }, entEnvG: () => entEnvG() });
+
 // ------------------------------------------------------------------ Ayuda general con buscador (botón «Ayuda» de arriba)
 const AYG = [
   { m: '', t: 'Entrar y salir', p: ['Elegí el establecimiento, escribí tu DNI (si tenés clave personal) y tu clave, y tocá «Ingresar».', 'Si tu establecimiento todavía usa la clave común, dejá el DNI vacío y escribí la clave común.', '«Recordar la clave en este equipo» solo en la computadora del servicio, nunca en un equipo compartido.', 'Para salir, tocá «Salir» arriba a la derecha.'] },
@@ -3311,6 +3391,7 @@ const AYG = [
   { m: 'Accidentes', t: 'Cargar un siniestro nuevo', p: ['Inicio › Siniestros › «Cargar un siniestro nuevo». Copiá los datos de la denuncia del Autoseguro en el mismo orden.', 'N.º de siniestro: el que empieza con CH. Con el DNI se completan nombre, servicio y función.', 'CIE 10 y diagnóstico como figuran (si no los trae, s/d): son datos de salud reservados.', 'Adjuntá el PDF o las fotos de la denuncia (hasta 8 archivos).'] },
   { m: 'Accidentes', t: 'Novedades, correcciones y anulaciones de siniestros', p: ['Inicio › Siniestros › «Siniestros y novedades»: tocá uno y «+ Cargar novedad» (alta, reingreso, parte, rechazo…), con su comprobante.', '«Corregir datos» o «Corregir» en una novedad; «Anular» solo si se cargó dos veces o no corresponde (pide motivo).', 'Una vez por mes revisá que los abiertos sigan abiertos.'] },
   { m: 'Radiaciones', t: 'Personal con dosímetro', p: ['Inicio › Radiaciones › «Personal con dosímetro»: la lista de quienes usan dosímetro en este establecimiento.', '«+ Dar de alta una persona»: DNI («Buscar el DNI» completa los datos de la base de personal), sitio, sector y número de dosímetro. También se puede tocar una persona de «En la base de personal».', '«Dar de baja el dosímetro»: a pedido del trabajador o por fin de exposición, con fecha y motivo. La persona no se borra.', '«Volver a dar de alta»: cuando la persona vuelve a usar dosímetro. Queda en la misma fila, con el historial.', 'Cada alta o baja hay que comunicarla a la autoridad sanitaria (Dto. 6320/68, art. 22): avisale a Higiene y Seguridad.'] },
+  { m: 'Dosímetros', t: 'Entrega y devolución de dosímetros', p: ['Inicio › 5 · Radiaciones › «Entrega y devolución de dosímetros»: cada dos meses llega un sobre por servicio con los dosímetros nuevos y hay que devolver los usados.', 'Tocá el servicio y marcá a cada persona: «Entregué el nuevo» y «Recibí el usado», solo cuando lo tenés en la mano. Tocá «Guardar». Si no hay señal, las marcas quedan en el celular hasta que guardes.', '«Registrar una novedad»: no lo devolvió, lo perdió, se lo robaron, está dañado o la persona está de licencia. Le queda a Higiene y Seguridad en Eventos.', '«Registrar el envío»: fecha y número de guía del correo a MKS. Es la constancia si después los reclaman.'] },
   { m: 'Radiaciones', t: 'Eventos de radiaciones', p: ['Inicio › Radiaciones › «Eventos» › «+ Registrar un evento»: extravío de dosímetro, dosímetro dañado o no devuelto, registro anormal o exposición accidental.', 'Un extravío deja el dosímetro de la persona como «Extraviado». Cuando llegue el nuevo, en «Personal con dosímetro» › «Actualizar datos», cargá el número nuevo y marcá «Dosímetro repuesto».', 'Avisá a Higiene y Seguridad en el día: la exposición accidental se notifica de inmediato a la autoridad (Dto. 6320/68, art. 20).'] },
   { m: 'Documentos', t: 'Formularios, contratos y documentos', p: ['«Formularios para imprimir» y «Contratos y documentación»: «Ver» o «Descargar».', '«Manuales, guías, POE, protocolos y PTS»: «Abrir» para leer; «+ Cargar un documento» para subir uno nuevo, solo en PDF, con nombre completo, tipo, código, versión, vigencia y vencimiento.', 'Si cargás uno con el mismo código o nombre, el anterior queda «Reemplazado».'] },
   { m: 'Notas', t: 'Notas recibidas y envío y respuesta', p: ['Inicio › Notas › «Registrar una nota recibida»: fecha, número, quién la manda, asunto, si requiere respuesta y el escaneo de todas las hojas.', '«Envío y respuesta»: tocá una nota para registrar cuándo se envió y qué respondieron. Revisala una vez por semana.', 'Se abre en otra pestaña con la cuenta de Google habilitada por Higiene y Seguridad.'] },
