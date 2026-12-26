@@ -29,7 +29,10 @@ const TZ = 'America/Argentina/Buenos_Aires';
 const VERSION_SISTEMA = '2026-10-20 · 14.73';
 function versionSistema() { Logger.log('Sistema HyS · versión ' + VERSION_SISTEMA); }
 const FOTO_OBLIGATORIA_DESDE = '2027-01-01';   // certificados: desde esta fecha la foto es obligatoria al cargarlos
-// Manifiestos: la foto (o el escaneo en el lote .zip del mes) nunca es obligatoria al cargar, pero tiene que estar antes del día 10 del mes siguiente.
+// Manifiestos (Belén, 26/12/2026: «a partir del lunes solo se puede cargar con foto»): desde esta fecha de carga, sin foto ni PDF no se guardan.
+// Vale para «Mi establecimiento» y para la hoja CARGA MANUAL. No alcanza a la clave de Higiene y Seguridad ni a las correcciones de uno ya cargado.
+const FOTO_MANIFIESTO_DESDE = '2026-12-28';
+// Para los cargados antes de esa fecha sin foto: tiene que estar antes del día 10 del mes siguiente.
 // Desde FOTO_REGLA_DESDE, si un mes queda con manifiestos sin foto pasado ese día, el establecimiento no puede cargar manifiestos nuevos hasta regularizar.
 // Antes de esa fecha, solo recordatorios. La clave de Higiene y Seguridad nunca queda bloqueada.
 const FOTO_REGLA_DESDE = '2027-01';
@@ -123,6 +126,7 @@ function doPost0_(e) {
       return json_(conLock_(() => remObsGuardar_(d.est, d.datos, acc.nombre || quien_((d.datos || {}).persona)))); }
     // Si trae «reemplaza», es una corrección desde «Mis registros» (Registros.gs): guarda la nueva y anula la anterior
     if (d.accion === 'manifiesto' && !(d.datos && d.datos.reemplaza) && !esMaestra_(d.clave)) { const b = fotosBloqueo_(d.est); if (b) return json_({ ok: false, error: 'bloqueo', mensaje: b }); }
+    if (d.accion === 'manifiesto' && !(d.datos && d.datos.reemplaza) && !esMaestra_(d.clave) && fotoManFalta_(d.datos)) return json_({ ok: false, error: 'foto', mensaje: 'Falta la foto del manifiesto. Tocá «Corregir», agregá la foto y guardalo de nuevo.' });
     if (d.accion === 'manifiesto') return json_(conLock_(() => d.datos && d.datos.reemplaza ? regCorregir_(d.est, 'manifiesto', d.datos.reemplaza, esMaestra_(d.clave), quien_(d.datos.persona), () => guardarManifiesto_(d.est, d.datos), d.datos.idLocal, d._yo) : guardarManifiesto_(d.est, d.datos)));
     if (d.accion === 'certificado') return json_(conLock_(() => d.datos && d.datos.reemplaza ? regCorregir_(d.est, 'certificado', d.datos.reemplaza, esMaestra_(d.clave), quien_(d.datos.persona), () => guardarCertificado_(d.est, d.datos), d.datos.idLocal, d._yo) : guardarCertificado_(d.est, d.datos)));
     if (d.accion === 'lote') return json_(conLock_(() => guardarLote_(d.est, d.datos)));
@@ -157,7 +161,7 @@ function config_(est) {
   const ultimas = agruparManifiestos_(man.slice(-400)).slice(-60);
   return { ok: true, est: est, nombre: E.nombre, sitios: sitios, empresas: CFG.EMPRESAS, corrientes: CFG.CORRIENTES,
     referente: { nombre: dato('Referente de residuos'), mail: dato('Correo de la referente') },
-    ultimas: ultimas, certificados: cert.slice(-24), avance: avance, lotes: leerLotes_(ss), fotoObligatoriaDesde: FOTO_OBLIGATORIA_DESDE, fotosPend: fotosPendientes_(est, ss), bloqueo: fotosBloqueo_(est, ss), diaLimite: FOTO_DIA_LIMITE,
+    ultimas: ultimas, certificados: cert.slice(-24), avance: avance, lotes: leerLotes_(ss), fotoObligatoriaDesde: FOTO_OBLIGATORIA_DESDE, fotoManifiestoDesde: FOTO_MANIFIESTO_DESDE, fotosPend: fotosPendientes_(est, ss), bloqueo: fotosBloqueo_(est, ss), diaLimite: FOTO_DIA_LIMITE,
     remision: (() => { try { return typeof remEst_ === 'function' ? remEst_(est) : null; } catch (e) { return null; } })(),   // remisión semanal de manifiestos (ResiduosRemision.gs)
     actualizado: new Date().toISOString() };
 }
@@ -538,13 +542,20 @@ function registrarError_(d, err) {
 const MESES_TXT = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesNombre_ = m => MESES_TXT[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
 function mesLimiteFoto_(m) { const y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)); const d = new Date(n === 12 ? y + 1 : y, n === 12 ? 0 : n, FOTO_DIA_LIMITE); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+// ¿Falta la foto de un manifiesto nuevo? «hecho» es cuándo se guardó en el teléfono: los que esperaban señal desde antes de la fecha entran igual
+function fotoManFalta_(m) {
+  if (!m || (m.foto && m.foto.length) || String(m.fotoUrl || '').trim()) return false;
+  const dia = v => { const f = new Date(v); return isNaN(f) ? '' : Utilities.formatDate(f, TZ, 'yyyy-MM-dd'); };
+  return dia(new Date()) >= FOTO_MANIFIESTO_DESDE && !(m.hecho && dia(m.hecho) && dia(m.hecho) < FOTO_MANIFIESTO_DESDE);
+}
 function fotosPendientes_(est, ss) {
   try {
     ss = ss || SpreadsheetApp.openById(est_(est).libro);
     const lotes = leerLotes_(ss).filter(l => l.tipo !== 'certificados'), desde = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), TZ, 'yyyy-MM');
     const g = {};
     leerManifiestos_(ss).forEach(x => {
-      if (x.origen !== 'App' && x.origen !== 'Carga manual') return;   // la carga manual cuenta igual que la aplicación (14.62) const mes = x.fecha.slice(0, 7); if (mes < desde) return;
+      if (x.origen !== 'App' && x.origen !== 'Carga manual') return;   // la carga manual cuenta igual que la aplicación (14.62)
+      const mes = x.fecha.slice(0, 7); if (mes < desde) return;
       if (/(Foto|Escaneo): *https?:/.test(String(x.obs || ''))) return;
       if (lotes.some(l => mes >= l.desde && mes <= l.hasta)) return;
       const k = x.sitio + '|' + x.nro + '|' + x.fecha; (g[mes] = g[mes] || {})[k] = x.nro;
