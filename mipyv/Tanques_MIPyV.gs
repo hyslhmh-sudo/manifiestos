@@ -135,6 +135,7 @@ function tqFotos_(data, cod, fecha, nombreBase, minimo) {
   const links = fotos.map((b64, i) => {
     const nombre = nombreBase + (fotos.length > 1 ? ' (' + (i + 1) + ')' : '') + '.jpg', previo = dir.getFilesByName(nombre);
     if (previo.hasNext()) return previo.next().getUrl();
+    const camino = fotoDeCamino_(b64, dir, nombre); if (camino) return camino.getUrl();   // ya había llegado sola (Fotos_MIPyV.gs)
     const m = String(b64).match(/^data:([^;]+);base64,(.*)$/);
     return dir.createFile(Utilities.newBlob(Utilities.base64Decode(m ? m[2] : String(b64)), m ? m[1] : 'image/jpeg', nombre)).getUrl();
   });

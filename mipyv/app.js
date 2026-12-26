@@ -68,6 +68,7 @@ const brandLabel = document.getElementById("brandLabel");
 const homeBtn = document.getElementById("homeBtn");
 
 function goHome() {
+  if (typeof btGuardar === "function") btGuardar();   // fotos.js: lo que estaba cargando no se pierde
   currentModule = null;
   if (hayVersionNueva) { window.location.reload(); return; }
   cargarCatalogosGuardados(); // por si se descargaron listas nuevas mientras cargaba
@@ -80,6 +81,7 @@ function goHome() {
   screensEl.scrollTop = 0;
   if (typeof avisosPintar === "function") avisosPintar();
   borradorMostrarAviso();
+  if (typeof btMostrarAviso === "function") btMostrarAviso();   // fotos.js
   if (typeof tqAvisoHome === "function") { tqPintarHome(); tqAvisoHome(); }
   if (typeof edPintarHome === "function") edPintarHome();
   if (typeof jorRevisar === "function") jorRevisar();   // jornada diaria (jornada.js, 08/11/2026)
@@ -164,6 +166,7 @@ function showStep(name) {
   if (name === "t-main" && typeof tqRender === "function") tqRender();
   if (name === "e-main" && typeof edRender === "function") edRender();
   if (currentModule === "hys" && name !== "h-sent") borradorProgramar();
+  if (typeof btProgramar === "function") { if (name === "m-sent" || name === "s-sent") btBorrar(currentModule); else btProgramar(); }   // fotos.js
 }
 
 function canAdvance(name) {
@@ -720,6 +723,7 @@ function elegirOrigenFoto(camInput, varias, cb) {
     <button type="button" data-o="no" style="font-size:16px;padding:10px;border:0;background:none;color:#4F616B">Cancelar</button></div>`;
   ov.addEventListener("click", (e) => {
     const b = e.target.closest("[data-o]"); if (!b && e.target !== ov) return; ov.remove(); if (!b) return;
+    if (typeof btGuardar === "function") btGuardar();   // antes de abrir la cámara (fotos.js)
     if (b.dataset.o === "cam") camInput.click();
     else if (b.dataset.o === "gal") { galeriaInput.multiple = !!varias; galeriaCb = cb; galeriaInput.click(); }
   });
@@ -730,6 +734,7 @@ async function agregarFotos(lista, files, render) {
   let error = false, sobra = false;
   for (const f of files) { if (lista.length >= 5) { sobra = true; break; } try { lista.push(await comprimirFoto(f)); } catch (err) { error = true; } }
   render();
+  if (typeof btGuardar === "function") btGuardar();   // la foto queda en el celular enseguida (fotos.js)
   if (sobra) alert("Se cargaron 5 fotos, que es el máximo.");
   else if (error) alert(AVISO_FOTO_FALLO);
 }
@@ -2150,7 +2155,7 @@ async function updateQueueBadge() {
 // Envía un registro y devuelve la respuesta del servidor ({ ok, error }).
 // Si no hay red o el servidor no contesta, lanza un error.
 async function enviarRegistro(item) {
-  const { qid, intentos, ultimo_error, agregado, ...paraEnviar } = item;
+  const { qid, intentos, ultimo_error, agregado, fotoSerie, fotoN, ...paraEnviar } = item;
   const ctrl = new AbortController();
   const corte = setTimeout(() => ctrl.abort(), 90000); // 90 s máximo por registro
   try {
@@ -2209,7 +2214,7 @@ async function trySync(manual) {
     const idTrabajo = item.data && item.data.id_trabajo;
     if (idTrabajo && trabajosTrabados.has(idTrabajo)) continue;
     try {
-      const resp = await enviarRegistro(item);
+      const resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
       if (resp && resp.ok === true) {
         await colaBorrar(item.qid);
         enviados++;

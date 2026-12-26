@@ -290,6 +290,8 @@ function doPost(e) {
       return respuesta(Object.assign({ ok: true }, r));
     }
 
+    if (tipo === "foto") return respuesta(Object.assign({ ok: true }, guardarFotoSuelta_(data)));   // una foto sola, antes que su registro (Fotos_MIPyV.gs, 26/12/2026)
+
     const nombreHoja = {
       trabajo_nuevo: SHEET_TRABAJOS,
       avance: SHEET_AVANCES,
@@ -415,6 +417,7 @@ function guardarFotos(fotos, data, idRegistro) {
     const nombre = idRegistro + "_foto" + (i + 1) + ".jpg";
     const previo = carpeta.getFilesByName(nombre);
     if (previo.hasNext()) return previo.next().getUrl();
+    const camino = fotoDeCamino_(dataUrl, carpeta, nombre); if (camino) return camino.getUrl();   // ya había llegado sola (Fotos_MIPyV.gs)
 
     const m = String(dataUrl).match(/^data:([^;]+);base64,(.*)$/);
     const tipoMime = m ? m[1] : "image/jpeg";

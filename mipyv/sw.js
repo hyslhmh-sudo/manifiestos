@@ -13,6 +13,7 @@ const FILES_TO_CACHE = [
   "./index.html",
   "./version.js",
   "./app.js",
+  "./fotos.js",
   "./avisos.js",
   "./tanques.js",
   "./extintores.js",
