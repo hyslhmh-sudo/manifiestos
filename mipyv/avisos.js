@@ -12,7 +12,7 @@
 // ---------- Nota de HyS que se lee una vez (27/11/2026, pedido de Belén) ----------
 // En rojo arriba del inicio hasta que se toca «Entendido»; después no vuelve a aparecer en ese celular.
 var AV_NOTA_UNA_VEZ = { id: "ext-2026-12-26", titulo: "📢 URGENTE · Extintores: tarea para Paulo",
-  texto: "Paulo: hay que cargar los extintores que faltan en la Sede ex ADOS y en los CAPS. Se cargan desde esta app: «Otra tarea de Higiene y Seguridad» › «Control de extintores» › elegí el lugar › «Agregar un extintor que no está en la lista». Llevá la lista impresa." };
+  texto: "Paulo: hay que cargar los extintores que faltan en la Sede ex ADOS y en los CAPS. Se cargan desde esta app: «Otra tarea de Higiene y Seguridad» › «Control de extintores» › elegí el lugar › «Agregar un extintor que no está en la lista». Lo que ya está cargado se ve en «Extintores cargados»." };
 var AV_NOTA_KEY = "mipyv_nota_una_vez_v1";
 function avNotaUnaVez() {
   if (typeof AV_NOTA_UNA_VEZ === "undefined") return "";
