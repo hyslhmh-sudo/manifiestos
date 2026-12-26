@@ -158,7 +158,7 @@ function accIncPermisos_(rol, servicio, txt) {
 }
 // ¿Puede hacer esta acción? (las de consulta, como config, tablero o registros, no piden módulo)
 function accPermite_(accion, acc) {
-  const a = String(accion || ''), m = a === 'd_abrir' || a === 'd_lista' ? '' : /^d_/.test(a) ? 'Diagnóstico' : /^a_/.test(a) ? 'Auditoría' : /^s_/.test(a) ? 'Accidentes' : /^q_/.test(a) ? 'Capacitaciones' : /^k_(abrir|guardar|foto)$/.test(a) ? 'Relevamiento de cocina' : /^k_/.test(a) ? 'Cocina' : /^r_/.test(a) ? 'Radiaciones' : /^i_/.test(a) ? 'Incendio' : ACC_PERMISO[a];
+  const a = String(accion || ''), m = a === 'd_abrir' || a === 'd_lista' ? '' : /^d_/.test(a) ? 'Diagnóstico' : /^a_/.test(a) ? 'Auditoría' : /^s_/.test(a) ? 'Accidentes' : /^q_/.test(a) ? 'Capacitaciones' : /^k_(abrir|guardar|foto)$/.test(a) ? 'Relevamiento de cocina' : /^k_/.test(a) ? 'Cocina' : /^r_ent_/.test(a) ? 'Dosímetros' : /^r_/.test(a) ? 'Radiaciones' : /^i_/.test(a) ? 'Incendio' : ACC_PERMISO[a];
   return !m || acc.modulos.indexOf(m) >= 0;
 }
 

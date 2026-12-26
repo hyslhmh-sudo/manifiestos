@@ -698,6 +698,7 @@ function radRed_(d) {
 function radPortal_(accion, x) {
   if (!PropertiesService.getScriptProperties().getProperty(RAD.P_LIBRO)) return { ok: false, instalado: false, mensaje: 'El módulo 9 todavía no está instalado: en el editor de Apps Script, ejecutá una vez construirModuloRadiaciones().' };
   const quien = x.quien || 'Higiene y Seguridad (portal)';
+  if (/^p_rad_ent_/.test(accion)) return typeof entRed_ === 'function' ? entRed_({ accion: accion.slice(2).replace('rad_', 'r_'), est: 'HZT', datos: Object.assign({}, x, { quien: quien }) }) : { ok: false, mensaje: 'Falta instalar RadEntrega.gs.' };   // entrega y devolución de dosímetros, red Trelew (26/12/2026)
   switch (accion) {
     case 'p_rad_tablero': return radTablero_(x.fresco);
     case 'p_rad_detalle': return radDetalle_(x.cod);

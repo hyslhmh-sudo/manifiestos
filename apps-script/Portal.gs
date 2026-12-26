@@ -76,7 +76,7 @@ const PC_NO_CAMBIA = /^p_(eq_|lib_lista|ind_tabla|ping|desv_listar|resumen|table
 // 26/12/2026 (Belén: «mejorar los tiempos de respuesta del portal, tarda mucho»): estas acciones solo leen, pero no estaban en la lista de arriba.
 // «Hoy» pide cuatro de ellas al abrir (equipo, historial, comparación de capacitaciones, novedades) y cada una borraba la memoria de todas las pantallas.
 // p_tc_hist guarda la foto diaria del tablero, que ninguna pantalla con memoria usa. Al sumar una acción nueva que solo lee, agregarla acá.
-const PC_SOLO_LEE = /^p_(eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas)$/;
+const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas)$/;
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
   const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
