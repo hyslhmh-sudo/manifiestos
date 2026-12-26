@@ -839,7 +839,7 @@ const AYUDA_TEXTOS = {
   "t-main": "TANQUES Y CISTERNAS (RELEVAMIENTO Y LIMPIEZA) · red Trelew, sin el HMH. Cada tanque tiene DOS tareas distintas: 🧽 LIMPIARLO (cada 12 meses) y 📋 RELEVAMIENTO: revisar cómo está (cada 6 meses, sin limpiar). En cada lugar y en cada tanque dice cuál está hecha (✅), cuál toca pronto (⏰) y cuál hay que hacer (❗). Los lugares con algo para hacer aparecen arriba. 1) Elegí el lugar. 2) ¿LIMPIASTE? Tocá el botón azul de arriba «🧽 Registrar una limpieza». Aparecen todos los tanques del lugar tildados: destildá el que no limpiaste. Poné el día de la limpieza (se empieza y se termina el mismo día). Si después se hizo una cloración otro día, tildá «Se hizo una cloración otro día» y poné ese día. Completá las horas que quedó cerrado, la tapa y sacale una foto al F-AGU-01-T firmado (las 2 hojas). Arriba te dice cuánta agua y cuánta lavandina va en cada tanque: si usaste eso, dejá tildado «Usé el agua y la lavandina que dice arriba». Al final contestá «¿Pudiste hacer todo?»: ✅ Sí o ❌ No. Si tocás No: 1) qué no pudiste hacer (limpiar una canilla, cambiar o tocar un flexible, algo del tanque u otra cosa), 2) por qué (está roto, se puede romper, falta algo, no llego o no es seguro) y 3) sacale una foto y escribí qué pasó. La limpieza queda como PARCIAL y a Belén le llega el aviso. Se guarda una limpieza para cada tanque. NO agregues un tanque nuevo para cargar una limpieza: los tanques del lugar ya están en la lista. 3) Cada 6 meses tocá el tanque › «📋 Relevamiento: lo revisé (sin limpiar)»: tapa, 8 preguntas de Sí o No y una foto; si al tanque le faltan datos (litros, tipo, acceso), completalos ahí mismo. ¿No sabés cuántos litros tiene? Tocá el tamaño más parecido (500, 750, 1.000, 1.100, 2.500, 5.000 o 10.000 L) y queda anotado como ESTIMADO. Si hay barro, olor, agua turbia o bichos, hay que limpiarlo aunque no toque. 4) Si un tanque dice «📝 Falta decir dónde está», tocalo › «✏️ Corregir los datos» y escribí dónde está (por ejemplo «torre del fondo, el de la izquierda»), así se reconoce. 5) Solo si hay un tanque que NO está en la lista, tocá «➕ Agregar un tanque que NO está en la lista» (la app te pregunta antes si de verdad es nuevo). Queda con un código (por ejemplo HZT-T01 o HZT-C01) cuando se envía. 6) Para desinfectar se carga solo el 20 % del tanque (1.000 L → 200 L de agua) y en esa agua va lavandina al 5,5 %: 2 mL por litro (200 L → 400 mL). El cloro no se mide: lo mide Saneamiento (DPSB). «📘 Cómo se limpia un tanque» tiene el resumen de nuestro protocolo y anda sin señal. Lo que cargás se guarda en el celular y se manda solo con señal; si la app se cierra al sacar una foto, en el inicio aparece «Seguir con el formulario». El papel firmado se entrega a Belén.",
   quien: "Tocá tu nombre en la lista.",
   acompanante: "Si hoy trabajaste solo/a, tocá esa opción. Si estuviste con el otro operario, tocá la otra — así queda registrado que fueron los dos.",
-  horario: "La app te propone la hora. Si está bien, tocá «Sí, está bien». Si no, tocá «Cambiar la hora» y usá − y +. Sin la hora no se puede enviar. Se suma sola en «⏱️ Mis horas». Si un día de semana no cargaste nada, al otro día la app te pregunta si trabajaste",
+  horario: "Tocá la hora en que empezaste y después los minutos. La app pasa sola a la hora en que terminaste. Para corregir, tocá «Empecé» o «Terminé». Sin la hora no se puede enviar. Se suma sola en «⏱️ Mis horas». Si el día anterior no cargaste nada, la app te pregunta si trabajaste.",
   "b-lugar": "Tocá el lugar donde estás. En Plagas, arriba elegís CAPS, Hospital u Otros lugares. Si te cuesta leer, tocá 🔊 Escuchar y el celular te lee la pantalla.",
   "b-parte": "Tocá la parte del lugar donde trabajaste. En el hospital, elegí también el servicio.",
   "b-plaga": "Tocá el dibujo de lo que viste. Si no había nada, tocá «No vi nada».",
@@ -849,7 +849,7 @@ const AYUDA_TEXTOS = {
   "b-epp": "¿Usaste los elementos de protección que van para esta tarea? Tocá Sí o No. Si no sabés cuáles van, preguntale a Belén.",
   "b-quedo": "Tocá «Sí, terminé» si ya no hay que volver. Si falta algo, tocá «No, falta» y después por qué.",
   "b-fotos": "Tocá la cámara para sacar una foto o elegirla del teléfono. Hasta 5. Para borrar una, tocá la ✕. Si no hace falta, tocá «Siguiente».",
-  "b-hora": "La app te propone la hora. Si está bien, tocá «Sí, está bien». Si no, tocá «Cambiar la hora» y usá − y +. Si el trabajo fue ayer, tocá «Ayer». Después decí si estabas solo o con tu compañero. Sin la hora no se puede enviar.",
+  "b-hora": "Tocá la hora en que empezaste y después los minutos. La app pasa sola a la hora en que terminaste. Para corregir, tocá «Empecé» o «Terminé». Si el trabajo fue ayer, tocá «Ayer». Después decí si estabas solo o con tu compañero. Sin la hora no se puede enviar.",
   "b-fin": "Si te lastimaste o casi te lastimás, tocá el botón: le avisa a Belén. Si querés contar algo más, escribilo en Observaciones. Mirá abajo lo que se va a mandar y tocá «Enviar».",
   "m-sent": "Listo, la visita quedó guardada. Si arriba dice \"sin enviar\", no pasa nada: se manda sola cuando haya señal. No borres la app ni los datos del navegador mientras haya registros sin enviar.",
   "h-tipo": "Tocá la tarea que hiciste. Si no está en la lista, tocá «Otra» y después escribí qué hiciste.",
@@ -1212,6 +1212,7 @@ homeBtn.addEventListener("click", goHome);
 
 function enterModule(mod) {
   currentModule = mod;
+  if (typeof hrLimpiar === "function") hrLimpiar();   // horas.js
   resetTareaHys();
   operarioAcompanante = null;
   acompananteRespondido = false;
@@ -1395,8 +1396,8 @@ function pideHorarioAcompanante() {
 
 function actualizarPantallaHorario() {
   const caja = document.getElementById("hrHys");   // los mismos dos campos de siempre, adentro de horas.js
-  caja.innerHTML = hrHtml("hys", ["", ""], "", "", currentOperario ? currentOperario.nombre : "");
-  const I = hrCampos(caja); [horaInicioEl, horaFinEl].forEach((el, i) => I[i].replaceWith(el));
+  caja.innerHTML = hrHtml("hys", ["", ""], "", "");
+  const I = hrCampos(caja); [horaInicioEl, horaFinEl].forEach((el, i) => { el.hidden = true; I[i].replaceWith(el); });
   const hayAcompanante = pideHorarioAcompanante();
   horarioAcompananteWrap.style.display = hayAcompanante ? "block" : "none";
   if (hayAcompanante) {
@@ -1407,9 +1408,9 @@ function actualizarPantallaHorario() {
 
 // 27/11/2026 (Belén): cada tarea pide entrada y salida. Para tanques y relevamiento de edificios (un solo horario; si trabajaron
 // juntos, vale para los dos). Los campos usan data-dato="hora_inicio" / "hora_fin".
-function horarioTareaHtml(ini, fin, fecha) {   // 26/12/2026: horas.js propone el horario y se confirma con un toque
+function horarioTareaHtml(ini, fin) {   // 26/12/2026: con botones (horas.js)
   return `<div class="ext-preg" style="margin-top:16px">🕐 Horario de esta tarea</div><div class="step-sub">A qué hora empezaste y terminaste${operarioAcompanante ? " (vale para los dos)" : ""}. Suma en «Mis horas».</div>
-    ${hrHtml("tarea", ['data-dato="hora_inicio"', 'data-dato="hora_fin"'], ini, fin, currentOperario ? currentOperario.nombre : "", fecha)}`;
+    ${hrHtml("tarea", ['data-dato="hora_inicio"', 'data-dato="hora_fin"'], ini, fin)}`;
 }
 function horarioTareaFalta(ini, fin) {
   if (!ini || !fin) return "horario (entrada y salida)";
@@ -2843,7 +2844,7 @@ function bPasos() {
   return P;
 }
 function bEmpezar() {
-  bo = bNuevo(); fotosDataUrls = []; hrEditando.clear();
+  bo = bNuevo(); fotosDataUrls = []; hrLimpiar();
   const yo = typeof accesoOperarioId === "function" ? OPERARIOS.find((o) => o.id === accesoOperarioId()) : null;
   if (yo) currentOperario = yo;   // entró con su contraseña: no hace falta preguntarle quién es
   stepList = yo ? [] : ["quien"]; stepList = bPasos();
@@ -2943,8 +2944,8 @@ function bPintar(arriba) {
     h += `<div class="b-fotos">${fotosDataUrls.map((u, i) => `<div class="b-foto"><img src="${u}" alt="Foto ${i + 1}"><button type="button" data-sacar="${i}" aria-label="Borrar la foto ${i + 1}">✕</button></div>`).join("")}
       ${fotosDataUrls.length < 5 ? '<button type="button" class="b-foto mas" data-foto="1" aria-label="Agregar una foto">📷</button>' : ""}</div><div class="b-sub">${fotosDataUrls.length} de 5 fotos</div>`;
   } else if (p === "b-hora") {
-    const par = (i, quien) => hrHtml("b" + i, [`data-hora="${i}"`, `data-hora="${i + 1}"`], bo.h[i], bo.h[i + 1], quien, bo.ayer ? hrAyer() : jorHoyISO());   // horas.js
-    h += `<div class="b-tres b-dos">${["Hoy", "Ayer"].map((t, i) => `<button type="button" data-ayer="${i}" aria-pressed="${bo.ayer === !!i}">${t}</button>`).join("")}</div>` + par(0, currentOperario ? currentOperario.nombre : "") + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
+    const par = (i, quien) => hrHtml("b" + i, [`data-hora="${i}"`, `data-hora="${i + 1}"`], bo.h[i], bo.h[i + 1], quien);   // horas.js
+    h += `<div class="b-tres b-dos">${["Hoy", "Ayer"].map((t, i) => `<button type="button" data-ayer="${i}" aria-pressed="${bo.ayer === !!i}">${t}</button>`).join("")}</div>` + par(0) + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
     if (bo.con) h += `<div class="b-sub">¿Tu compañero hizo la misma hora?</div>` + bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => (t === "No") === bo.otraHora, "igual") + (bo.otraHora ? `<div style="height:14px"></div>` + par(2, bCompanero()) : "");
   } else if (p === "b-fin") {
     h += `<div class="b-gr">${bOp("⚠️", "Me lastimé o casi me lastimo", bo.accidente, 'data-accidente="1"', "lar")}</div>
@@ -2984,8 +2985,8 @@ document.getElementById("bPantalla").addEventListener("click", (e) => {
   if (D.foto) { elegirOrigenFoto(document.getElementById("bFotoInput"), true, bAgregarFotos); return; }
   if (D.sacar) fotosDataUrls.splice(+D.sacar, 1);
   if (D.con) { bo.con = D.con === "1"; if (!bo.con) bo.otraHora = false; }
-  if (D.ayer && bo.ayer !== (D.ayer === "1")) { bo.ayer = D.ayer === "1"; bo.h = ["", "", "", ""]; hrEditando.clear(); }
-  if (D.igual) { bo.otraHora = D.igual === "1"; if (bo.otraHora && !bo.h[2]) { bo.h[2] = bo.h[0]; bo.h[3] = bo.h[1]; hrEditando.add("b2"); } }
+  if (D.ayer && bo.ayer !== (D.ayer === "1")) { bo.ayer = D.ayer === "1"; }
+  if (D.igual) { bo.otraHora = D.igual === "1"; }
   if (D.accidente) bo.accidente = !bo.accidente;
   bPintar();
   if (D.prod) screensEl.scrollTop = 0;   // que vean la dosis y los cuidados
@@ -3004,7 +3005,7 @@ document.getElementById("bFotoInput").addEventListener("change", (e) => { const 
 // Lee la pregunta y los botones, para quien le cuesta leer
 function bEscuchar(p) {
   try {
-    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-cartel").forEach((x) => t.push(x.innerText));
+    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-dos").forEach((x) => t.push(x.innerText));
     const u = new SpeechSynthesisUtterance(t.join(". ")); u.lang = "es-AR"; u.rate = .9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { alert("Este celular no puede leer en voz alta."); }
@@ -3887,7 +3888,7 @@ function tqRenderForm() {
     const tit = f.accion === "limp" ? "Foto del F-AGU-01-T firmado (opcional por ahora)" : "Fotos del tanque (de afuera y, si se puede, de adentro)";
     h += `<div class="ext-preg" style="margin-top:16px">${tit} · hasta 5</div><div class="foto-grid" id="tqFotoGrid"></div>`;
   }
-  if (f.accion !== "edit") h += horarioTareaHtml(d.hora_inicio, d.hora_fin, f.FECHA);   // 27/11/2026: horario de cada tarea
+  if (f.accion !== "edit") h += horarioTareaHtml(d.hora_inicio, d.hora_fin);   // 27/11/2026: horario de cada tarea
   h += `<div class="ext-preg" style="margin-top:16px">Observaciones${f.accion === "edit" ? "" : " (opcional)"}</div><textarea class="ext-com" rows="3" data-dato="obs" placeholder="Lo que quieras contar">${escX(f.obs)}</textarea>`;
   const faltan = tqFaltan(f);
   h += `<button type="button" class="ext-listo" data-f="guardar"${faltan.length ? " disabled" : ""}>${faltan.length ? "Falta: " + escX(faltan.join(", ")) : "Listo, guardar"}</button></div>`;
@@ -4428,7 +4429,7 @@ function edRenderForm() {
     ED_RIESGOS.map(([id, p, ph]) => `<div class="ext-preg">${escX(p)}</div>` + opc("rg_" + id, ["Sí", "No"], r["rg_" + id]) + (r["rg_" + id] === "Sí" ? det("rg_" + id, ph, "¿Dónde exactamente y qué se ve, se siente o se huele?") : "")).join("") +
     (hayRg ? `<div class="ext-preg ed-req">Fotos del riesgo · hasta 5 (al menos 1)</div><div class="foto-grid" data-fotos="riesgos"></div><small class="ext-vto er">Queda marcado como URGENTE.</small>` : "") + `</div>`;
   const faltan = edFaltan(f);
-  h += horarioTareaHtml(f.hora_inicio, f.hora_fin, f.FECHA);   // 27/11/2026: horario de cada tarea
+  h += horarioTareaHtml(f.hora_inicio, f.hora_fin);   // 27/11/2026: horario de cada tarea
   h += `<div class="ext-preg">Observaciones generales (opcional)</div><textarea class="ext-com" rows="3" data-dato="obs" placeholder="Lo que quieras contar del lugar">${escX(f.obs)}</textarea>
     <button type="button" class="ext-listo" data-f="guardar"${faltan.length ? " disabled" : ""}>${faltan.length ? "Falta completar (" + faltan.length + ")" : "Listo, guardar el relevamiento"}</button>` +
     (faltan.length ? `<div class="ed-faltan"><b>Para poder guardar falta:</b><ul>${faltan.map(t => `<li>${escX(t)}</li>`).join("")}</ul></div>` : "");
@@ -4663,14 +4664,14 @@ function jorDatos(datos) { if (datos && datos.jornadas && Array.isArray(datos.jo
 const jorHechas = () => jorLeer(JOR_HECHAS_KEY, {});
 const jorEsHecha = (f, p) => !!jorHechas()[f + "|" + jorNorm(p)] || ((jorLeer(JOR_SRV_KEY, {}).cargadas || []).some(c => c.fecha === f && jorNorm(c.persona) === jorNorm(p)));
 function jorMarcar(f, p) { const h = jorHechas(); h[f + "|" + jorNorm(p)] = Date.now(); Object.keys(h).forEach(k => { if (Date.now() - h[k] > 60 * 864e5) delete h[k]; }); jorGuardarLS(JOR_HECHAS_KEY, h); }
-function jorPendientesDe(p) { return ((jorLeer(JOR_SRV_KEY, {}).pendientes) || []).filter(x => jorNorm(x.persona) === jorNorm(p) && !jorEsHecha(x.fecha, x.persona)); }
+function jorPendientesDe(p) { return ((jorLeer(JOR_SRV_KEY, {}).pendientes) || []).filter(x => jorNorm(x.persona) === jorNorm(p) && !jorEsHecha(x.fecha, x.persona) && x.fecha >= hrDiaAnterior()); }   // solo el día anterior (Belén, 26/12/2026)
 
 // Al abrir la app y al volver al inicio: si falta la jornada de un día anterior, el cartel bloquea hasta cargarla
 function jorRevisar() {
   if (document.getElementById("jorOverlay")) return;
   if (typeof currentModule !== "undefined" && currentModule) return;   // no interrumpe una carga en curso: aparece al volver al inicio
   const yo = jorYo(); jorPintarHome(); if (!yo) return;
-  const p = jorPendientesDe(yo)[0]; if (!p) { if (typeof hrPreguntarDia === "function") hrPreguntarDia(yo); return; }   // horas.js: días de semana sin ninguna carga
+  const p = jorPendientesDe(yo)[0]; if (!p) { hrPreguntarDia(yo); return; }   // horas.js: el día anterior sin ninguna carga
   const con = (p.con || []).filter(o => !jorEsHecha(p.fecha, o));
   jorAbrir({ fecha: p.fecha, persona: yo, lugares: p.lugares || [], con: con, obligatorio: true, faltan: jorPendientesDe(yo).length });
 }
@@ -4865,153 +4866,115 @@ setTimeout(jorRevisar, 1200);
 </script>
 <script>
 // ============================================================
-// HORAS RÁPIDAS (26/12/2026, pedido de Belén: «es requisito obligatorio completar; facilitar que la completen, agilizar»)
-// En vez de dos relojes vacíos, la app propone el horario y se confirma con un toque. Vale en todas las tareas: Plagas, Limpieza,
-// otra tarea de HyS, tanques y edificios. Sin horario confirmado no se puede enviar.
-// Cómo propone: empezó = cuando terminó su tarea anterior de ese día o, si es la primera, su hora de siempre (últimos 10 días);
-// terminó = ahora, salvo que ya pasó más de una hora de su salida de siempre: ahí propone la de siempre.
-// Días de semana sin ninguna carga: al abrir la app los pregunta uno por uno y no deja seguir. Se guardan como jornada (hoja JORNADAS).
+// HORAS CON BOTONES (26/12/2026, pedido de Belén: «es requisito obligatorio completar; facilitar que la completen, agilizar»)
+// En vez del reloj del celular: dos casilleros (Empecé y Terminé) y botones con la hora y los minutos. Vale en todas las tareas: Plagas,
+// Limpieza, otra tarea de HyS, tanques y edificios. Sin las dos horas no se puede enviar.
+// Belén, mismo día: «la app no debe proponer la hora» (los casilleros empiezan vacíos), «licencias no cargan ellos», «preguntar solo del
+// día anterior»: si el último día de semana no cargó nada, al abrir la app pregunta si trabajó y no deja seguir. Se guarda como jornada.
 // ============================================================
-const HR_DESDE = "2026-12-28";        // desde este día se preguntan los días sin carga (lo anterior no se reclama)
-const HR_MAX_DIAS = 20;               // no pregunta por días de semana más viejos que esto
-const HR_PASO = 15;                   // minutos de cada toque en − y +
-const hrAhora = () => { const d = new Date(); return Math.floor((d.getHours() * 60 + d.getMinutes()) / 5) * 5; };
-const hrMedio = (L) => { const o = L.slice().sort((a, b) => a - b); return Math.round(o[Math.floor((o.length - 1) / 2)] / 5) * 5; };
-const hrAyer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return hrISO(d); };
+const HR_DESDE = "2026-12-28";        // desde este día se pregunta por el día anterior sin carga (lo de antes no se reclama)
+const HR_HORAS = [5, 22], HR_MINUTOS = 5;   // botones: de las 5 a las 22, de a 5 minutos
 const hrISO = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const hrAyer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return hrISO(d); };
 const hrTxt = (m) => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
 
-// Tramos ya cargados de un día, en minutos
-function hrDelDia(x) {
-  const j = x && x.jornada; if (!j) return jorUnir((x && x.tramos) || []);
-  return j.no_trabajo ? [] : jorUnir([{ ini: j.entrada1, fin: j.salida1 }, { ini: j.entrada2, fin: j.salida2 }]);
-}
-// Su horario de siempre: el del medio de los últimos 10 días con horas
-function hrSiempre(persona) {
-  const D = persona ? jorDiasDe(persona) : {}, L = Object.keys(D).sort().reverse().map((f) => hrDelDia(D[f])).filter((T) => T.length).slice(0, 10);
-  return L.length ? { ini: hrMedio(L.map((T) => T[0][0])), fin: hrMedio(L.map((T) => T[T.length - 1][1])) } : { ini: 480, fin: 840 };
-}
-function hrProponer(persona, fecha) {
-  const S = hrSiempre(persona), T = persona ? hrDelDia(jorDiasDe(persona)[fecha]) : [], ini = T.length ? T[T.length - 1][1] : S.ini, ahora = hrAhora();
-  let fin = fecha !== jorHoyISO() || ahora > S.fin + 60 ? S.fin : ahora;
-  if (fin <= ini && fecha === jorHoyISO()) fin = ahora;
-  return { ini: ini, fin: fin - ini >= 5 ? fin : null };
-}
+// Lo que va tocando en cada horario de la pantalla: cuál casillero está eligiendo y la hora tocada que todavía no tiene minutos
+const hrEstado = {};
+const hrE = (k) => hrEstado[k] = hrEstado[k] || { cual: 0, hora: [null, null] };
+const hrLimpiar = () => Object.keys(hrEstado).forEach((k) => delete hrEstado[k]);
 
-// attr: los atributos de cada campo, para que el módulo que lo usa los lea como siempre
-const hrEditando = new Set();
-function hrHtml(clave, attr, ini, fin, persona, fecha) {
-  const fila = (i, txt, v) => `<div class="hr-fila"><b>${txt}</b><button type="button" data-hrmas="${i},-1" aria-label="${txt}: 15 minutos antes">−</button><input type="time" ${attr[i]} value="${v || ""}" aria-label="${txt}"><button type="button" data-hrmas="${i},1" aria-label="${txt}: 15 minutos después">+</button></div>`;
+// attr: los atributos de cada campo, para que el módulo que lo usa los lea como siempre. de: de quién es («Horario de Javier»)
+function hrHtml(clave, attr, ini, fin, de) {
   setTimeout(hrRefrescar, 0);
-  return `<div class="hr" data-clave="${clave}" data-persona="${escX(persona || "")}" data-fecha="${fecha || jorHoyISO()}">
-    <div class="hr-cartel"><small></small><b></b><span></span></div>
-    <button type="button" class="hr-si" data-hrsi="1">✅ Sí, está bien</button>
-    <div class="hr-edit">${fila(0, "Empecé", ini)}${fila(1, "Terminé", fin)}<button type="button" class="hr-ahora" data-hrahora="1">🕐 Terminé recién</button></div>
-    <button type="button" class="hr-cambiar" data-hrcambiar="1">✏️ Cambiar la hora</button><p class="hr-mal"></p></div>`;
+  return `<div class="hr" data-clave="${clave}">${de ? `<div class="hr-de">Horario de ${escX(de.split(" ")[0])}</div>` : ""}
+    <div class="hr-dos">${["Empecé", "Terminé"].map((t, i) => `<button type="button" data-hrcual="${i}"><small>${de ? ["Empezó", "Terminó"][i] : t}</small><b></b></button>`).join("")}</div>
+    <input type="time" hidden ${attr[0]} value="${ini || ""}"><input type="time" hidden ${attr[1]} value="${fin || ""}">
+    <div class="hr-pad"></div><p class="hr-pie"></p></div>`;
 }
 const hrCampos = (el) => el.querySelectorAll('input[type="time"]');
-function hrPoner(el, vals) {
-  const I = hrCampos(el);
-  vals.forEach((m, i) => { if (m != null) I[i].value = jorHHMM(Math.max(0, Math.min(1439, m))); });
-  I.forEach((x) => { x.dispatchEvent(new Event("input", { bubbles: true })); x.dispatchEvent(new Event("change", { bubbles: true })); });
-  hrRefrescar();
-}
 function hrRefrescar() {
   document.querySelectorAll(".hr").forEach((el) => {
-    const I = hrCampos(el), a = jorMin(I[0].value), b = jorMin(I[1].value), P = hrProponer(el.dataset.persona, el.dataset.fecha), hoy = el.dataset.fecha === jorHoyISO();
-    const vacio = a == null && b == null, modo = hrEditando.has(el.dataset.clave) || (vacio ? P.fin == null : a == null || b == null || b <= a) ? "edit" : vacio ? "prop" : "ok";
-    el.dataset.modo = modo;
-    const x = modo === "prop" ? P.ini : a, y = modo === "prop" ? P.fin : b, bien = x != null && y != null && y > x, C = el.querySelector(".hr-cartel");
-    const otro = typeof currentOperario !== "undefined" && currentOperario && el.dataset.persona && el.dataset.persona !== currentOperario.nombre ? el.dataset.persona.split(" ")[0] : "";
-    C.children[0].textContent = modo === "prop" ? "¿Trabajaste a esta hora?" : otro ? (modo === "ok" ? "✅ " : "") + "Horario de " + otro : modo === "ok" ? "✅ Tu horario" : "Poné tu horario";
-    C.children[1].textContent = bien ? hrTxt(x) + " a " + hrTxt(y) : (x != null ? hrTxt(x) : "¿?") + " a ¿?";
-    C.children[2].textContent = bien ? "Son " + jorHs(y - x) : "";
-    el.querySelector(".hr-ahora").style.display = hoy ? "" : "none";
-    el.querySelector(".hr-cambiar").textContent = modo === "edit" ? "✅ Listo" : "✏️ Cambiar la hora";
-    el.querySelector(".hr-cambiar").style.display = modo === "edit" && !bien ? "none" : "";
-    el.querySelector(".hr-mal").textContent = a != null && b != null && b <= a ? "La hora de terminar tiene que ser después de la de empezar." : modo !== "prop" && bien && y - x > 600 ? "Son más de 10 horas. Fijate si está bien." : modo !== "prop" && bien && hoy && y > hrAhora() + 20 ? "Todavía no es esa hora. Fijate si está bien." : "";
+    const I = hrCampos(el), E = hrE(el.dataset.clave), v = [jorMin(I[0].value), jorMin(I[1].value)], c = E.cual;
+    el.querySelectorAll("[data-hrcual]").forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(i === c));
+      b.querySelector("b").textContent = E.hora[i] != null ? E.hora[i] + ":__" : v[i] != null ? hrTxt(v[i]) : "__:__";
+    });
+    const pad = el.querySelector(".hr-pad"), h = c == null ? null : E.hora[c] != null ? E.hora[c] : v[c] != null ? Math.floor(v[c] / 60) : null, piso = c === 1 && v[0] != null ? v[0] : -1;
+    if (c == null) pad.innerHTML = "";
+    else {
+      // Primero las horas; al tocar una, en el mismo lugar aparecen los minutos de esa hora (sin bajar la pantalla)
+      const eligeMin = E.hora[c] != null, pre = v[c], fila = (n, dato, si, no, txt) => `<button type="button" ${dato}="${n}" aria-pressed="${si}"${no ? " disabled" : ""}>${txt}</button>`;
+      let s = `<div class="hr-t">${eligeMin ? "¿Y cuántos minutos?" : `¿A qué hora ${el.querySelector(".hr-de") ? ["empezó", "terminó"][c] : ["empezaste", "terminaste"][c]}?`}</div><div class="hr-bot${eligeMin ? " min" : ""}">`;
+      if (eligeMin) for (let m = 0; m < 60; m += HR_MINUTOS) s += fila(m, "data-hrm", false, h * 60 + m <= piso, hrTxt(h * 60 + m));
+      else for (let x = HR_HORAS[0]; x <= HR_HORAS[1]; x++) s += fila(x, "data-hrh", pre != null && x === h, x * 60 + 55 <= piso, x);
+      s += `</div>`;
+      pad.innerHTML = s;
+    }
+    const bien = v[0] != null && v[1] != null && v[1] > v[0], total = v[1] - v[0], pie = el.querySelector(".hr-pie");
+    pie.className = "hr-pie" + (bien && total > 600 || (v[0] != null && v[1] != null && !bien) ? " mal" : "");
+    pie.textContent = bien ? "Son " + jorHs(total) + (total > 600 ? ". Son muchas horas: fijate si está bien." : "") : v[0] != null && v[1] != null ? "La hora de terminar tiene que ser después de la de empezar." : "";
   });
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest(".hr button"); if (!b) return;
-  const el = b.closest(".hr"), k = el.dataset.clave, I = hrCampos(el), P = hrProponer(el.dataset.persona, el.dataset.fecha), v = [jorMin(I[0].value), jorMin(I[1].value)];
-  if (b.dataset.hrsi) hrPoner(el, [P.ini, P.fin]);
-  else if (b.dataset.hrcambiar) {
-    if (el.dataset.modo === "edit") { hrEditando.delete(k); hrRefrescar(); }
-    else { hrEditando.add(k); hrPoner(el, v[0] == null && v[1] == null ? [P.ini, P.fin] : v); }
-  } else if (b.dataset.hrahora) hrPoner(el, [v[0] == null ? P.ini : v[0], hrAhora()]);
-  else if (b.dataset.hrmas) {
-    hrEditando.add(k);
-    const [i, s] = b.dataset.hrmas.split(",").map(Number), base = i ? (P.fin || (v[0] == null ? P.ini : v[0])) : P.ini;
-    if (v[i] == null) v[i] = base; else v[i] = s > 0 ? Math.floor(v[i] / HR_PASO) * HR_PASO + HR_PASO : Math.ceil(v[i] / HR_PASO) * HR_PASO - HR_PASO;
-    if (v[0] == null) v[0] = P.ini;
-    hrPoner(el, v);
+  const el = b.closest(".hr"), E = hrE(el.dataset.clave), I = hrCampos(el), D = b.dataset;
+  const poner = (i, val) => { I[i].value = val; I[i].dispatchEvent(new Event("input", { bubbles: true })); I[i].dispatchEvent(new Event("change", { bubbles: true })); };
+  if (D.hrcual) { E.cual = +D.hrcual; E.hora[E.cual] = null; }   // tocar el casillero vuelve a mostrar las horas
+  else if (D.hrh) { E.hora[E.cual] = +D.hrh; if (I[E.cual].value) poner(E.cual, ""); }   // falta tocar los minutos: hasta entonces no vale
+  else if (D.hrm) {
+    const c = E.cual, h = E.hora[c];
+    E.hora[c] = null; poner(c, jorHHMM(h * 60 + +D.hrm));
+    E.cual = c === 0 && !I[1].value ? 1 : null;   // pasa solo a «Terminé»; con las dos, se cierran los botones
   }
+  hrRefrescar();
 });
-document.addEventListener("input", (e) => { const el = e.isTrusted && e.target.closest && e.target.closest(".hr"); if (el) { hrEditando.add(el.dataset.clave); hrRefrescar(); } });
 
-// ---------- Días de semana sin ninguna carga ----------
-function hrDiasVacios(yo) {
-  const srv = jorLeer(JOR_SRV_KEY, {}); if (srv.hoy !== jorHoyISO()) return [];   // sin los datos de hoy no se pregunta: el compañero pudo haber cargado por los dos
-  const D = jorDiasDe(yo), out = [], d = new Date();
-  for (let i = 0; i < 60 && out.length < HR_MAX_DIAS; i++) {
-    d.setDate(d.getDate() - 1); const f = hrISO(d); if (f < HR_DESDE || i > HR_MAX_DIAS * 7 / 5) break;
-    if (d.getDay() % 6 && !D[f] && !jorEsHecha(f, yo)) out.push(f);
-  }
-  return out.reverse();
-}
-function hrPreguntarDia(yo) {   // la llama jorRevisar (jornada.js) cuando no hay otro día pendiente
-  const L = hrDiasVacios(yo), f = L[0]; if (!f || document.getElementById("jorOverlay")) return;
-  const ov = document.createElement("div"), S = hrSiempre(yo), h = ["", ""]; ov.id = "jorOverlay"; let otro = false, licencia = false;
+// ---------- El día anterior sin ninguna carga ----------
+function hrDiaAnterior() { const d = new Date(); do d.setDate(d.getDate() - 1); while (d.getDay() % 6 === 0); return hrISO(d); }   // el lunes pregunta por el viernes
+function hrPreguntarDia(yo) {   // la llama jorRevisar (jornada.js) cuando no hay otro horario pendiente
+  const f = hrDiaAnterior(), srv = jorLeer(JOR_SRV_KEY, {});
+  if (f < HR_DESDE || srv.hoy !== jorHoyISO()) return;   // sin los datos de hoy no se pregunta: el compañero pudo haber cargado por los dos
+  if (jorDiasDe(yo)[f] || jorEsHecha(f, yo) || document.getElementById("jorOverlay")) return;
+  const ov = document.createElement("div"), h = ["", ""]; ov.id = "jorOverlay"; let si = false;
   ov.style.cssText = "position:fixed;inset:0;z-index:9998;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit";
-  const guardar = async (d, dias) => {   // dias: con licencia o baja, todos los que marcó de una vez
-    const its = (dias || [f]).map((f) => ({ tipo: "jornada", data: Object.assign({ id_jornada: "J-" + f + "-" + jorNorm(yo).replace(/[^a-z]+/g, ""), fecha: f, persona: yo, entrada1: "", salida1: "", entrada2: "", salida2: "", no_trabajo: "", cargado_por: yo, nota: "Ese día no cargó ninguna tarea" }, d) }));
+  const guardar = async (d) => {
+    const it = { tipo: "jornada", data: Object.assign({ id_jornada: "J-" + f + "-" + jorNorm(yo).replace(/[^a-z]+/g, ""), fecha: f, persona: yo, entrada1: "", salida1: "", entrada2: "", salida2: "", no_trabajo: "", cargado_por: yo, nota: "Ese día no cargó ninguna tarea" }, d) };
     ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    if (!(await guardarEnCola(its))) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
-    its.forEach((it) => { jorMarcar(it.data.fecha, yo); jorGuardarPropia(it.data); }); hrEditando.delete("dia"); ov.remove(); jorPintarHome();
+    if (!(await guardarEnCola([it]))) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
+    jorMarcar(f, yo); jorGuardarPropia(it.data); delete hrEstado.dia; ov.remove(); jorPintarHome();
     try { await updateQueueBadge(); } catch (e) { /* sin aviso */ } if (typeof trySync === "function") trySync();
-    setTimeout(jorRevisar, 200);
   };
+  const listo = () => { const b = ov.querySelector('[data-d="ok"]'); if (b) b.disabled = !(jorMin(h[0]) != null && jorMin(h[1]) > jorMin(h[0])); };
   const pintar = () => {
-    if (licencia) {
-      ov.innerHTML = `<div class="hr-dia"><h2>¿Hasta qué día estuviste de licencia o de baja?</h2><p>Empezando el ${jorFechaTxt(f)}. Tocá el último día.</p>` +
-        L.slice().reverse().map((x) => `<button type="button" class="hr-op" data-hasta="${x}">${jorFechaTxt(x)}</button>`).join("") + `<button type="button" class="hr-op" data-d="volver">← Volver</button></div>`;
-      ov.scrollTop = 0; return;
-    }
-    ov.innerHTML = `<div class="hr-dia"><small>${L.length > 1 ? "Faltan " + L.length + " días" : "Falta 1 día"}</small><h2>¿Trabajaste el ${jorFechaTxt(f)}?</h2><p>Ese día no cargaste nada.</p>` +
-      (otro ? hrHtml("dia", ['data-dia="0"', 'data-dia="1"'], h[0], h[1], yo, f) + `<button type="button" class="hr-si" data-d="ok" style="display:block">Guardar</button><button type="button" class="hr-op" data-d="dos">🕐 Trabajé en dos partes</button><button type="button" class="hr-op" data-d="volver">← Volver</button>`
-        : `<button type="button" class="hr-op" data-d="si">✅ Sí, de ${hrTxt(S.ini)} a ${hrTxt(S.fin)}</button><button type="button" class="hr-op" data-d="otro">🕐 Sí, a otra hora</button><button type="button" class="hr-op" data-d="no">🚫 No trabajé</button><button type="button" class="hr-op" data-d="lic">📄 Estaba de licencia o de baja</button>`) + `</div>`;
-    if (otro && !h[0]) { hrEditando.add("dia"); h[0] = jorHHMM(S.ini); h[1] = jorHHMM(S.fin); hrCampos(ov)[0].value = h[0]; hrCampos(ov)[1].value = h[1]; }
+    ov.innerHTML = `<div class="hr-dia"><h2>¿Trabajaste el ${jorFechaTxt(f)}?</h2><p>Ese día no cargaste nada.</p>` +
+      (si ? hrHtml("dia", ['data-dia="0"', 'data-dia="1"'], h[0], h[1]) + `<button type="button" class="hr-si" data-d="ok">Guardar</button><button type="button" class="hr-op" data-d="dos">🕐 Trabajé en dos partes</button><button type="button" class="hr-op" data-d="volver">← Volver</button>`
+        : `<button type="button" class="hr-op" data-d="si">✅ Sí, trabajé</button><button type="button" class="hr-op" data-d="no">🚫 No trabajé</button>`) + `</div>`;
+    listo();
   };
-  ov.addEventListener("input", (e) => { if (e.target.dataset.dia) h[+e.target.dataset.dia] = e.target.value; });
-  const deLicencia = (hasta) => guardar({ no_trabajo: "Sí", nota: "Licencia o baja (lo contestó en la app)" }, L.filter((x) => x <= hasta));
+  ov.addEventListener("input", (e) => { if (e.target.dataset.dia) { h[+e.target.dataset.dia] = e.target.value; listo(); } });
   ov.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-hasta]"); if (c) { deLicencia(c.dataset.hasta); return; }
     const b = e.target.closest("[data-d]"); if (!b) return; const q = b.dataset.d;
-    if (q === "si") guardar({ entrada1: jorHHMM(S.ini), salida1: jorHHMM(S.fin) });
+    if (q === "si") { si = true; pintar(); }
+    if (q === "volver") { si = false; pintar(); }
     if (q === "no") guardar({ no_trabajo: "Sí" });
-    if (q === "otro") { otro = true; pintar(); }
-    if (q === "lic") { if (L.length === 1) deLicencia(f); else { licencia = true; pintar(); } }
-    if (q === "volver") { otro = licencia = false; pintar(); }
-    if (q === "ok" && jorMin(h[1]) > jorMin(h[0])) guardar({ entrada1: h[0], salida1: h[1] });
-    if (q === "dos") { ov.remove(); jorAbrir({ fecha: f, persona: yo, lugares: [], con: [], obligatorio: true, faltan: L.length }); }
+    if (q === "ok") guardar({ entrada1: h[0], salida1: h[1] });
+    if (q === "dos") { ov.remove(); jorAbrir({ fecha: f, persona: yo, lugares: [], con: [], obligatorio: true, faltan: 1 }); }
   });
   pintar(); document.body.appendChild(ov);
 }
 
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: `
-.hr{margin:6px 0 14px}.hr button,.hr input,.hr-dia button{font-family:inherit;color:#12252d}
-.hr-cartel{background:var(--mod-claro,#EAF1F2);border-radius:18px;padding:16px;text-align:center;margin-bottom:12px}.hr-cartel small{display:block;font-size:1.05rem;font-weight:700}.hr-cartel b{display:block;font-size:2.1rem;line-height:1.2;font-weight:800}.hr-cartel span{font-size:1.05rem}
-.hr .hr-si,.hr-dia .hr-si{display:none;width:100%;min-height:72px;border:0;border-radius:18px;background:#1F7A3D;color:#fff!important;font-size:1.35rem;font-weight:800;margin-bottom:10px}
-.hr .hr-cambiar,.hr .hr-ahora{width:100%;min-height:56px;border:3px solid #c9d7db;border-radius:16px;background:#fff;font-size:1.1rem;font-weight:800}.hr .hr-ahora{margin-bottom:10px}
-.hr-edit{display:none}.hr[data-modo=prop] .hr-si{display:block}.hr[data-modo=edit] .hr-edit{display:block}
-.hr-fila{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center;margin-bottom:14px}.hr-fila b{grid-column:1/-1;font-size:1.15rem}
-.hr-fila button{height:60px;border:0;border-radius:16px;background:var(--mod-claro,#EAF1F2);font-size:1.9rem;font-weight:800}.hr-fila input{width:100%;height:60px;text-align:center;font-size:1.4rem;font-weight:800;border:3px solid #c9d7db;border-radius:16px;background:#fff;padding:0 4px}
-.hr-dia .hr-cambiar{display:none}.hr-mal{color:#B4261E;font-weight:700;margin:8px 0 0}
-.hr-dia{max-width:560px;margin:0 auto;padding:26px 18px 60px}.hr-dia small{font-size:1rem;font-weight:700}.hr-dia h2{font-size:1.8rem;line-height:1.15;margin:6px 0}.hr-dia p{font-size:1.1rem;margin:0 0 18px}
-.hr-dia .hr-op{display:block;width:100%;min-height:80px;margin-bottom:12px;border:3px solid #c9d7db;border-radius:18px;background:#fff;font-size:1.3rem;font-weight:800;text-align:left;padding:12px 18px}` }));
-// Si cambian la fecha de la tarea (tanques, edificios), la propuesta de hora es la de ese día
-document.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.dato === "FECHA") { document.querySelectorAll(".hr").forEach((x) => (x.dataset.fecha = e.target.value || jorHoyISO())); hrRefrescar(); } });
+.hr{margin:6px 0 14px}.hr button,.hr-dia button{font-family:inherit;color:#12252d}.hr-de{font-weight:800;font-size:1.15rem;margin-bottom:8px}
+.hr-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hr-dos button{border:3px solid #c9d7db;border-radius:18px;background:#fff;padding:10px 6px}.hr-dos small{display:block;font-size:1.05rem;font-weight:700}.hr-dos b{font-size:1.8rem;line-height:1.2}
+.hr-dos button[aria-pressed=true]{border-color:var(--mod-primary,#0D313F);background:var(--mod-claro,#EAF1F2)}
+.hr-t{font-weight:800;font-size:1.1rem;margin:14px 0 8px}.hr-bot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.hr-bot button{min-height:48px;border:2px solid #c9d7db;border-radius:12px;background:#fff;font-size:1.2rem;font-weight:800;padding:0}
+.hr-bot.min{grid-template-columns:repeat(4,minmax(0,1fr))}.hr-bot.min button{min-height:56px}
+.hr .hr-bot button[aria-pressed=true]{background:var(--mod-primary,#0D313F);border-color:var(--mod-primary,#0D313F);color:#fff!important}.hr-bot button:disabled{opacity:.28}
+.hr-pie{font-weight:800;font-size:1.15rem;text-align:center;margin:12px 0 0}.hr-pie:empty{display:none}.hr-pie.mal{color:#B4261E}
+.hr-dia{max-width:560px;margin:0 auto;padding:26px 18px 60px}.hr-dia h2{font-size:1.8rem;line-height:1.15;margin:6px 0}.hr-dia p{font-size:1.1rem;margin:0 0 18px}.hr-dia .hr-pie{margin:12px 0 0}
+.hr-dia .hr-si{width:100%;min-height:68px;border:0;border-radius:18px;background:#1F7A3D;color:#fff;font-size:1.35rem;font-weight:800;margin-bottom:12px}.hr-dia .hr-si:disabled{opacity:.4}
+.hr-dia .hr-op{display:block;width:100%;min-height:76px;margin-bottom:12px;border:3px solid #c9d7db;border-radius:18px;background:#fff;font-size:1.3rem;font-weight:800;text-align:left;padding:12px 18px}` }));
 </script>
 </body>
 </html>

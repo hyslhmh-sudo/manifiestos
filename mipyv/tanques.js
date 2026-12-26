@@ -363,7 +363,7 @@ function tqRenderForm() {
     const tit = f.accion === "limp" ? "Foto del F-AGU-01-T firmado (opcional por ahora)" : "Fotos del tanque (de afuera y, si se puede, de adentro)";
     h += `<div class="ext-preg" style="margin-top:16px">${tit} · hasta 5</div><div class="foto-grid" id="tqFotoGrid"></div>`;
   }
-  if (f.accion !== "edit") h += horarioTareaHtml(d.hora_inicio, d.hora_fin, f.FECHA);   // 27/11/2026: horario de cada tarea
+  if (f.accion !== "edit") h += horarioTareaHtml(d.hora_inicio, d.hora_fin);   // 27/11/2026: horario de cada tarea
   h += `<div class="ext-preg" style="margin-top:16px">Observaciones${f.accion === "edit" ? "" : " (opcional)"}</div><textarea class="ext-com" rows="3" data-dato="obs" placeholder="Lo que quieras contar">${escX(f.obs)}</textarea>`;
   const faltan = tqFaltan(f);
   h += `<button type="button" class="ext-listo" data-f="guardar"${faltan.length ? " disabled" : ""}>${faltan.length ? "Falta: " + escX(faltan.join(", ")) : "Listo, guardar"}</button></div>`;

@@ -28,14 +28,14 @@ function jorDatos(datos) { if (datos && datos.jornadas && Array.isArray(datos.jo
 const jorHechas = () => jorLeer(JOR_HECHAS_KEY, {});
 const jorEsHecha = (f, p) => !!jorHechas()[f + "|" + jorNorm(p)] || ((jorLeer(JOR_SRV_KEY, {}).cargadas || []).some(c => c.fecha === f && jorNorm(c.persona) === jorNorm(p)));
 function jorMarcar(f, p) { const h = jorHechas(); h[f + "|" + jorNorm(p)] = Date.now(); Object.keys(h).forEach(k => { if (Date.now() - h[k] > 60 * 864e5) delete h[k]; }); jorGuardarLS(JOR_HECHAS_KEY, h); }
-function jorPendientesDe(p) { return ((jorLeer(JOR_SRV_KEY, {}).pendientes) || []).filter(x => jorNorm(x.persona) === jorNorm(p) && !jorEsHecha(x.fecha, x.persona)); }
+function jorPendientesDe(p) { return ((jorLeer(JOR_SRV_KEY, {}).pendientes) || []).filter(x => jorNorm(x.persona) === jorNorm(p) && !jorEsHecha(x.fecha, x.persona) && x.fecha >= hrDiaAnterior()); }   // solo el día anterior (Belén, 26/12/2026)
 
 // Al abrir la app y al volver al inicio: si falta la jornada de un día anterior, el cartel bloquea hasta cargarla
 function jorRevisar() {
   if (document.getElementById("jorOverlay")) return;
   if (typeof currentModule !== "undefined" && currentModule) return;   // no interrumpe una carga en curso: aparece al volver al inicio
   const yo = jorYo(); jorPintarHome(); if (!yo) return;
-  const p = jorPendientesDe(yo)[0]; if (!p) { if (typeof hrPreguntarDia === "function") hrPreguntarDia(yo); return; }   // horas.js: días de semana sin ninguna carga
+  const p = jorPendientesDe(yo)[0]; if (!p) { hrPreguntarDia(yo); return; }   // horas.js: el día anterior sin ninguna carga
   const con = (p.con || []).filter(o => !jorEsHecha(p.fecha, o));
   jorAbrir({ fecha: p.fecha, persona: yo, lugares: p.lugares || [], con: con, obligatorio: true, faltan: jorPendientesDe(yo).length });
 }

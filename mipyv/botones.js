@@ -40,7 +40,7 @@ function bPasos() {
   return P;
 }
 function bEmpezar() {
-  bo = bNuevo(); fotosDataUrls = []; hrEditando.clear();
+  bo = bNuevo(); fotosDataUrls = []; hrLimpiar();
   const yo = typeof accesoOperarioId === "function" ? OPERARIOS.find((o) => o.id === accesoOperarioId()) : null;
   if (yo) currentOperario = yo;   // entró con su contraseña: no hace falta preguntarle quién es
   stepList = yo ? [] : ["quien"]; stepList = bPasos();
@@ -140,8 +140,8 @@ function bPintar(arriba) {
     h += `<div class="b-fotos">${fotosDataUrls.map((u, i) => `<div class="b-foto"><img src="${u}" alt="Foto ${i + 1}"><button type="button" data-sacar="${i}" aria-label="Borrar la foto ${i + 1}">✕</button></div>`).join("")}
       ${fotosDataUrls.length < 5 ? '<button type="button" class="b-foto mas" data-foto="1" aria-label="Agregar una foto">📷</button>' : ""}</div><div class="b-sub">${fotosDataUrls.length} de 5 fotos</div>`;
   } else if (p === "b-hora") {
-    const par = (i, quien) => hrHtml("b" + i, [`data-hora="${i}"`, `data-hora="${i + 1}"`], bo.h[i], bo.h[i + 1], quien, bo.ayer ? hrAyer() : jorHoyISO());   // horas.js
-    h += `<div class="b-tres b-dos">${["Hoy", "Ayer"].map((t, i) => `<button type="button" data-ayer="${i}" aria-pressed="${bo.ayer === !!i}">${t}</button>`).join("")}</div>` + par(0, currentOperario ? currentOperario.nombre : "") + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
+    const par = (i, quien) => hrHtml("b" + i, [`data-hora="${i}"`, `data-hora="${i + 1}"`], bo.h[i], bo.h[i + 1], quien);   // horas.js
+    h += `<div class="b-tres b-dos">${["Hoy", "Ayer"].map((t, i) => `<button type="button" data-ayer="${i}" aria-pressed="${bo.ayer === !!i}">${t}</button>`).join("")}</div>` + par(0) + `<div class="b-sub">¿Con quién?</div>` + bGrilla([["🧍", "Solo"], ["👥", "Con " + bCompanero()]], (t) => bo.con !== null && (t === "Solo") === !bo.con, "con");
     if (bo.con) h += `<div class="b-sub">¿Tu compañero hizo la misma hora?</div>` + bGrilla([["✅", "Sí"], ["❌", "No"]], (t) => (t === "No") === bo.otraHora, "igual") + (bo.otraHora ? `<div style="height:14px"></div>` + par(2, bCompanero()) : "");
   } else if (p === "b-fin") {
     h += `<div class="b-gr">${bOp("⚠️", "Me lastimé o casi me lastimo", bo.accidente, 'data-accidente="1"', "lar")}</div>
@@ -181,8 +181,8 @@ document.getElementById("bPantalla").addEventListener("click", (e) => {
   if (D.foto) { elegirOrigenFoto(document.getElementById("bFotoInput"), true, bAgregarFotos); return; }
   if (D.sacar) fotosDataUrls.splice(+D.sacar, 1);
   if (D.con) { bo.con = D.con === "1"; if (!bo.con) bo.otraHora = false; }
-  if (D.ayer && bo.ayer !== (D.ayer === "1")) { bo.ayer = D.ayer === "1"; bo.h = ["", "", "", ""]; hrEditando.clear(); }
-  if (D.igual) { bo.otraHora = D.igual === "1"; if (bo.otraHora && !bo.h[2]) { bo.h[2] = bo.h[0]; bo.h[3] = bo.h[1]; hrEditando.add("b2"); } }
+  if (D.ayer && bo.ayer !== (D.ayer === "1")) { bo.ayer = D.ayer === "1"; }
+  if (D.igual) { bo.otraHora = D.igual === "1"; }
   if (D.accidente) bo.accidente = !bo.accidente;
   bPintar();
   if (D.prod) screensEl.scrollTop = 0;   // que vean la dosis y los cuidados
@@ -201,7 +201,7 @@ document.getElementById("bFotoInput").addEventListener("change", (e) => { const 
 // Lee la pregunta y los botones, para quien le cuesta leer
 function bEscuchar(p) {
   try {
-    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-cartel").forEach((x) => t.push(x.innerText));
+    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-dos").forEach((x) => t.push(x.innerText));
     const u = new SpeechSynthesisUtterance(t.join(". ")); u.lang = "es-AR"; u.rate = .9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { alert("Este celular no puede leer en voz alta."); }
