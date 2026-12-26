@@ -80,6 +80,7 @@ const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
   const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
+  if (x0.fresco && typeof aguaLabOlvidar_ === 'function') aguaLabOlvidar_();   // «Actualizar» vuelve a leer también el libro de agua
   if (usaCache) { const c = cacheGet_(kc); if (c) return c; }
   const t0 = Date.now(), r = portalAccion_(d);
   if (usaCache && r && r.ok !== false) cachePut_(kc, r, 900);
@@ -318,22 +319,13 @@ function pFichaCalc_(cod) {
   const de = (hoja, n) => pTabla_(bc.getSheetByName(hoja), n).filter(x => limpio_(x.v[0]) === cod).map(x => ({ fila: x.fila, v: x.v.map(c => c instanceof Date ? pFecha_(c) : c) }));
   const comDueno = pComiteDueno_(cod), deCom = (hoja, n) => pTabla_(bc.getSheetByName(hoja), n).filter(x => limpio_(x.v[0]) === comDueno).map(x => ({ fila: x.fila, v: x.v.map(c => c instanceof Date ? pFecha_(c) : c) }));
   const sitios = de('SITIOS', 7), red = de('RED_HYS', 14), comites = deCom('COMITES', 8), integrantes = deCom('INTEGRANTES', 9), contactos = bc.getSheetByName('CONTACTOS') ? de('CONTACTOS', 15) : [];
-  // Residuos: últimos manifiestos y certificados del libro general
-  const g = SpreadsheetApp.openById(CFG.GENERAL), nombre = limpio_(e.v[1]);
-  const gm = g.getSheetByName('MANIFIESTOS'), nm = gm.getLastRow() - 5;
-  const man = nm > 0 ? gm.getRange(6, 1, nm, 12).getValues().filter(r => limpio_(r[0]) === nombre && r[3]).map(r => ({ fecha: pFecha_(new Date(r[3])), sitio: r[1], nro: String(r[6]), corriente: r[7], cantidad: r[9], unidad: r[10], origen: r[11] })) : [];
-  man.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const gc = g.getSheetByName('CERTIFICADOS'), nc = gc.getLastRow() - 5;
-  // 19/10/2026: si el certificado de otro establecimiento lo cubre (RES_CERT_DE, ResiduosTablero.gs; p. ej. HMH ← HZT), se muestran también los de ese
-  const certDe = typeof RES_CERT_DE !== 'undefined' && RES_CERT_DE[cod] ? E.filas.find(f => limpio_(f.v[0]) === RES_CERT_DE[cod]) : null, nomCert = certDe ? limpio_(certDe.v[1]) : '';
-  const cert = nc > 0 ? gc.getRange(6, 1, nc, 7).getValues().filter(r => (limpio_(r[0]) === nombre || (nomCert && limpio_(r[0]) === nomCert)) && r[4]).map(r => ({ empresa: r[1], mes: r[2] + '-' + String(r[3]).padStart(2, '0'), nro: String(r[4]) + (nomCert && limpio_(r[0]) === nomCert ? ' (' + RES_CERT_DE[cod] + ')' : ''), origen: r[6] })) : [];
+  // 26/12/2026: ya no lee manifiestos, certificados ni la planilla de claves: ninguna pantalla los mostraba y abrían dos libros más
   // Trabajadores
   const sh = pBT_().getSheetByName(cod);
   let tot = 0, act = 0;
   const capDni = pCapsDnis_(); let cap = 0;
   if (sh && sh.getLastRow() >= 6) sh.getRange(6, 2, sh.getLastRow() - 5, 19).getValues().forEach(r => { if (r[0] !== '') { tot++; if (r[18] === 'Activo' || r[18] === '') { act++; if (capDni[pDni_(r[0])]) cap++; } } });
-  return { ok: true, cod: cod, datos: datos, estadoApp: clavesEstados_()[cod] || 's/d', sitios: sitios, red: red, comites: comites, comitesDe: comDueno !== cod ? comDueno : '', integrantes: integrantes, contactos: contactos,
-    residuos: { manifiestos: man.slice(0, 15), totalManifiestos: man.length, ultimo: man[0] ? man[0].fecha : '', certificados: cert.slice(-6).reverse() },
+  return { ok: true, cod: cod, datos: datos, sitios: sitios, red: red, comites: comites, comitesDe: comDueno !== cod ? comDueno : '', integrantes: integrantes, contactos: contactos,
     trabajadores: { total: tot, activos: act, capacitados: cap, url: sh ? pBT_().getUrl() + '#gid=' + sh.getSheetId() : '' } };
 }
 
