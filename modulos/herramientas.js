@@ -17,7 +17,7 @@ const herApps = () => [
   ['Sitio público de HyS', 'La página que ve todo el personal', HER_WEB, 'public', 'web pagina'],
   ['Residuos hospitalarios', 'Página de residuos HZT y HMH, con el etiquetador SIEQ', HER_WEB + 'residuos-hmh/', 'recycling', 'etiquetas sieq'],
   ['Emergencias (STAR-H)', 'Preparación y respuesta a emergencias y desastres', HER_WEB + 'starh/', 'emergency', 'comite crisis coe contingencia'],
-  ['Circuitos sobre planos', 'Planos con circuitos de residuos, evacuación y extintores', 'https://claude.ai/artifact/WTUemmDoPztxnSyxqcJBGr', 'map', 'croquis hzt hsst caps'],
+  ['Circuitos sobre planos', 'Planos con circuitos de residuos, evacuación y extintores', 'https://hyslhmh-sudo.github.io/planos-hys/', 'map', 'croquis hzt hsst caps'],
   ['Planos de evacuación HMH', 'Editor de los planos de evacuación', 'https://claude.ai/artifact/TeVy56YJY8rQHZkJbHibtY', 'floor', 'evacuacion croquis']
 ];
 const herForm = () => [

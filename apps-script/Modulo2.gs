@@ -99,7 +99,7 @@ function docEstLista_() {
   const hoy = miHoy_(), E = pEstablecimientos_().filas.map(f => ({ cod: limpio_(f.v[0]), nombre: limpio_(f.v[1]), tipo: limpio_(f.v[3]), area: limpio_(f.v[4]) })).filter(e => e.cod);
   const docs = miLeer_('DOCUMENTOS_EST').map(d => ({ id: d.ID, cod: d.ESTABLECIMIENTO, tema: d.TEMA, tipo: d.TIPO, codigo: d.CODIGO, titulo: d.TITULO, version: d.VERSION, vigencia: d.FECHA_VIGENCIA,
     vence: d.FECHA_VENCIMIENTO || '', url: d.ARCHIVO, cargo: d.CARGO, cargado: d.CARGADO, obs: d.OBSERVACIONES, lugar: d.LUGAR, punto: d.PUNTO_LEGAJO, estado: docEstEstado_(d, hoy) }));
-  return { ok: true, legajo: legajoLeer_(), nte: legajoNte_(), hoy: hoy, documentos: docs, establecimientos: E, temas: DOCEST_TEMAS, tipos: DOCEST_TIPOS, avisoDias: DOCEST_AVISO_DIAS };
+  return { ok: true, legajo: legajoLeer_(), planos: planosLeer_(), nte: legajoNte_(), hoy: hoy, documentos: docs, establecimientos: E, temas: DOCEST_TEMAS, tipos: DOCEST_TIPOS, avisoDias: DOCEST_AVISO_DIAS };
 }
 // Alta (con archivo) o corrección (ID_EDITAR) de cualquier establecimiento
 function docEstGuardar_(x) {
@@ -141,6 +141,20 @@ function legajoGuardar_(x) {
   const log = ['APLICA', 'RESPONSABLE', 'OBSERVACIONES'].filter(k => String(f ? f[k] : '') !== o[k]).map(k => [new Date(), 'LEGAJO_TECNICO', cod, k + ' · ' + (lugar || cod) + ' · punto ' + punto, f ? f[k] : '', o[k], 'Portal HyS']);
   if (log.length) pHistorial_(pBC_(), log);
   return { ok: true };
+}
+// Planos de la herramienta «Circuitos sobre planos» (26/12/2026; Belén: «debería de alguna manera estar unido a esto»). Solo lee: la planilla la escribe la
+// herramienta. Cada renglón de «capas» es un archivo de trabajo (mapa de riesgos, evacuación, extintores…) y «plano» dice de qué edificio y planta es.
+// x = cuántos puntos y rutas tiene cargados (0 = todavía vacío); f = el último cambio. Si no se puede leer, el legajo sigue como si no hubiera planos.
+const PLANOS_LIBRO = '1_GPvgh0zfiZsCkv-ds5n8N0ZGV_t788fa6HYb36TVKw', PLANOS_PISOS = { ss: 'Subsuelo', pb: 'Planta baja', pa: 'Planta alta', p1: '1.er piso', p2: '2.º piso', te: 'Terraza', az: 'Azotea' };
+function planosLeer_() {
+  const c = CacheService.getScriptCache(), k = c.get('planos_legajo'); if (k) return JSON.parse(k);
+  try {
+    const ss = SpreadsheetApp.openById(PLANOS_LIBRO), leer = (h, col, n) => { const s = ss.getSheetByName(h), u = s ? s.getLastRow() : 0; return u < 2 ? [] : s.getRange(2, col, u - 1, n).getValues(); }, x = {}, u = {}, dia = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : '';
+    ['marcas', 'circuitos'].forEach(h => leer(h, 5, 2).forEach(f => { if (f[0]) { x[f[0]] = (x[f[0]] || 0) + 1; const d = dia(f[1]); if (d > (u[f[0]] || '')) u[f[0]] = d; } }));
+    const L = leer('capas', 1, 6).map(f => { const m = /^f[hp]-(hmh|hzt|hsst)-(\w+)$/.exec(String(f[1])); return m && { id: String(f[0]), cod: m[1].toUpperCase(), lugar: '', piso: PLANOS_PISOS[m[2]] || 's/d', tema: limpio_(f[2]), n: limpio_(f[3]), f: [dia(f[5]), u[f[0]] || ''].sort().pop(), x: x[f[0]] || 0 }; }).filter(Boolean);
+    try { c.put('planos_legajo', JSON.stringify(L), 600); } catch (e) {}
+    return L;
+  } catch (e) { return []; }
 }
 // Última NTE generada por el sistema para cada hospital (la guarda Riesgos.gs › nteGenerar_)
 function legajoNte_() {
