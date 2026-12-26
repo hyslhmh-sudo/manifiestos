@@ -766,7 +766,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.26a";
+const APP_VERSION = "2026.12.26b";
 </script>
 <script>
 // ============================================================
@@ -3686,6 +3686,7 @@ async function trySync(manual) {
   sincronizando = false;
   const quedan = await colaContar();
   if (enviados > 0) actualizarCatalogosDesdePlanilla(); // refrescar listas abiertas
+  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");   // fotos.js
   if (quedan === 0) showSyncFeedback(`Listo — se enviaron ${enviados} registro(s)`);
   else if (sinRed) showSyncFeedback(`Sin señal — quedan ${quedan} pendientes, se reintenta solo`);
   else if (ocupado) { showSyncFeedback(`Servidor ocupado — quedan ${quedan}, se mandan solos en un minuto`); setTimeout(() => trySync(), 60000); }
@@ -4022,6 +4023,8 @@ btMostrarAviso();
 
 // ---------- Envío: las fotos, de a una ----------
 let fotosSueltas = true;   // false si el servidor todavía no las recibe de a una
+// Lo que ve el operario después de «Enviar» (el botón de arriba queda cortado en un celular chico)
+function fotosEstado(t) { ["sentSub", "sSentSub", "hSentSub"].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = t; }); }
 // Lugares del registro donde hay una foto sin mandar: [objeto o lista, clave]
 function fotosDe(x, out) {
   out = out || [];
@@ -4035,6 +4038,7 @@ async function fotosMandar(item) {
   for (let i = 0; i < F.length; i++) {
     const [o, k] = F[i];
     btn.textContent = "📷 " + (i + 1) + " de " + F.length;
+    fotosEstado("📷 Mandando foto " + (i + 1) + " de " + F.length + ". No cierres la app.");
     if (!item.fotoSerie) item.fotoSerie = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     item.fotoN = item.fotoN || 0;
     const r = await enviarRegistro({ tipo: "foto", data: { id_foto: item.fotoSerie + "-" + item.fotoN, foto: o[k] } });
