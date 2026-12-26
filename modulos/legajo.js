@@ -19,6 +19,11 @@ const LEG_P = [
   { n: 10, t: 'Nómina de trabajadores expuestos (NTE)', nac: true, norma: 'Res. SRT 37/2010, 81/2019 y 13/2018', frec: 'Ante cambios (norma) y una vez por año (guía)', fd: '' },
   { n: 11, t: 'Ascensores y montacargas', nac: true, norma: 'Dto. 351/79, art. 137 (seguridad)', frec: 'Mantenimiento una vez por mes', fd: 'g' }
 ];
+// Planos de «Circuitos sobre planos» (planos-hys) que van en el legajo, por tema: mapa de riesgos (1), evacuación (5) e incendio (6). si: viene tildado al armar
+const LEG_PLANOS = 'https://hyslhmh-sudo.github.io/planos-hys/', LEG_PISO = ['Subsuelo', 'Planta baja', '1.er piso', '2.º piso', 'Planta alta', 'Terraza', 'Azotea'];
+function legPlanos(cod, L, p, vacios) { const re = { 1: /mapa de riesgo/i, 5: /^evacuaci/i, 6: /^incendio/i }[p], K = lugClaves(cod); if (!re) return [];
+  return ((DE.L && DE.L.planos) || []).filter(x => x.cod === cod && (x.lugar ? K(x.lugar).kk === L.k : !L.k) && re.test(x.tema) && !x.x === !!vacios).map(x => { const n = x.n.replace(/\s*\((bomberos|bloques|v0)[^)]*\)/i, ''); return Object.assign({}, x, { t: n + (tcNorm(n).includes(tcNorm(x.piso)) ? '' : ' · ' + x.piso), u: LEG_PLANOS + '#archivo=' + encodeURIComponent(x.id), si: p !== 6 || /extintores|detecci/i.test(n) }); })
+    .sort((a, b) => (b.si - a.si) || a.t.split(' · ')[0].localeCompare(b.t.split(' · ')[0], 'es') || LEG_PISO.indexOf(a.piso) - LEG_PISO.indexOf(b.piso)); }
 const LEG_EST = { ok: 'Al día', wa: 'Ver', er: 'Pendiente', gr: 'Sin cargar' };
 const LEG_NOAP = { 11: true };   // en los CAPS (una sola planta) no se pide, salvo que se marque «Sí corresponde»
 const legHoy = () => (DE.L && DE.L.hoy) || new Date().toISOString().slice(0, 10);
@@ -44,7 +49,9 @@ function legFilas(cod, L) {
   const lee = (p, k, t, dep, o) => { const l = docs(k).map(x => ({ t: x.titulo, u: x.url })); add(p, k, t, dep, Object.assign({ e: nada, d: ley }, o, { docs: l.concat(o && o.docs || []) })); };
   const venc = (v, dias) => !v ? 'ok' : v < hoy ? 'er' : -legDias(v) <= (dias || 60) ? 'wa' : 'ok';
 
-  sube(1, '2', '', 'hys', /mapa de riesgo/, 0);
+  const pl = p => { const l = legPlanos(cod, L, p), sin = Array.from(new Set(legPlanos(cod, L, p, true).map(x => x.piso))).filter(k => !l.some(x => x.piso === k));   // plantas con el archivo creado y nada dibujado
+    return l.length ? { e: sin.length ? 'wa' : 'ok', d: hoyPl(l.length, 'plano', 'planos') + (sin.length ? '. Falta dibujar: ' + hoyLista(sin.map(k => k.toLowerCase()), 3) : ''), f: l.map(x => x.f).filter(Boolean).sort().pop() || '', planos: l } : null; };
+  { const m = pl(1); sube(1, '2', '', 'hys', /mapa de riesgo/, 0, m); if (m) F[F.length - 1].planos = m.planos; }
   { const r = RG && RG.ok ? (RG.rgrl || []).filter(x => x.ESTABLECIMIENTO === cod && del(x.LUGAR)).sort((a, b) => String(b.VENCE).localeCompare(String(a.VENCE)))[0] : null;
     lee(2, '3a', 'Relevamiento general (RGRL)', 'hys', RG && RG.ok ? { e: r ? venc(legIso(r.VENCE)) : 'gr', d: '', f: r ? legIso(r.FECHA) : '', v: r ? legIso(r.VENCE) : '', h: r ? '#rgrl/' + encodeURIComponent(r.ID) : '#rgrl' } : { h: '#rgrl' }); }
   sube(2, '3b', 'Agentes de riesgo (RAR)', 'hys', /\brar\b|agentes de riesgo/, 12);
@@ -55,10 +62,12 @@ function legFilas(cod, L) {
   sube(5, '7a', 'Plan', 'hys', /evacuacion|plan de incendio|autoproteccion/, 12);
   { const s = hosp && FICHAS[cod] && FICHAS[cod].datos ? FICHAS[cod].datos.SIMULACRO_ULTIMO : '', f = legIso(s) || (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s || '') ? s.split('/').reverse().map(x => x.padStart(2, '0')).join('-') : ''), v = legMas(f, 6);
     sube(5, '7b', 'Simulacro', 'inst', /simulacro/, 6, f ? { e: venc(v), f: f, v: v } : /^no/i.test(s || '') ? { e: 'er', d: 'Nunca se hizo' } : null); }
+  if (pl(5)) add(5, '7c', 'Planos de evacuación', 'hys', pl(5));
   if (INCT && INCT.lugares) { const l = INCT.lugares.filter(x => x.cod === cod && del(x.sitio) && x.r && x.r.total), s = k => l.reduce((a, x) => a + (x.r[k] || 0), 0), at = s('controlAtrasado') + s('sinControl'), cv = s('cargaVencida'), c = l.map(x => legIso(x.ultimoControl)).filter(Boolean).sort().pop() || '';
     lee(6, '8', '', 'inst', { e: !l.length ? 'gr' : cv ? 'er' : at || s('porVencer') ? 'wa' : 'ok', f: c, h: '#incest/' + ce,
       d: !l.length ? 'No hay extintores cargados' : [cv ? cv + ' de ' + hoyPl(s('total'), 'equipo', 'equipos') + ' con la carga vencida' : hoyPl(s('total'), 'equipo', 'equipos') + ' con la carga al día', s('porVencer') ? hoyPl(s('porVencer'), 'carga vence', 'cargas vencen') + ' pronto' : '', at ? hoyPl(at, 'control mensual pendiente', 'controles mensuales pendientes') : ''].filter(Boolean).join('. ') });
   } else lee(6, '8', '', 'inst', { h: '#incest/' + ce });
+  if (pl(6)) add(6, '8b', 'Planos', 'hys', pl(6));
   [['9a', 'Iluminación', /iluminacion/], ['9b', 'Ruido', /ruido/], ['9c', 'Puesta a tierra', /tierra/]].forEach(t => { const m = RG && RG.ok ? (RG.mediciones || []).filter(x => x.ESTABLECIMIENTO === cod && x.ESTADO === 'Vigente' && del(x.LUGAR) && t[2].test(tcNorm(x.TIPO))).sort((a, b) => String(a.VENCE).localeCompare(String(b.VENCE)))[0] : null;
     lee(7, t[0], t[1], 'inst', RG && RG.ok ? { e: m ? venc(legIso(m.VENCE)) : 'gr', d: '', f: m ? legIso(m.FECHA_MEDICION) : '', v: m ? legIso(m.VENCE) : '', res: m ? m.RESULTADO : '', docs: m && /^https?:/.test(m.ARCHIVO || '') ? [{ t: 'Protocolo', u: m.ARCHIVO }] : [], h: '#medic' } : { h: '#medic' }); });
   { const listo = !!TB && !TB.vacio && TB.lab, x = listo ? agLugares().find(a => a.cod === cod && del(a.lugar)) : null, r = x ? aguaResp(x) : '', ha = '#agua/' + (cod === 'HSST' ? 'Rawson' : 'Trelew'), v = x ? [legIso(x.parcial) || legMas(x.ultimo, 6), legIso(x.completo)].filter(Boolean).sort()[0] || '' : '', mal = x ? agMal(x) : [];
@@ -77,7 +86,7 @@ function legFilas(cod, L) {
   sube(11, '13', '', 'inst', /ascensor|montacargas/, 1);
   return F;
 }
-const legDet = x => [x.d, x.f ? (x.k === '10a' ? 'Análisis del ' : x.k === '10b' ? 'Última limpieza ' : x.k === '8' ? 'Último control ' : x.k === '11' ? 'Último registro ' : 'Del ') + fechaTxt(x.f) : '', x.v ? (x.v < legHoy() ? 'venció el ' : 'vence el ') + fechaTxt(x.v) : ''].filter(Boolean).join(' · ');
+const legDet = x => [x.d, x.f ? (x.k === '10a' ? 'Análisis del ' : x.k === '10b' ? 'Última limpieza ' : x.k === '8' ? 'Último control ' : x.k === '11' ? 'Último registro ' : x.planos && !x.docs.length ? 'Último cambio ' : 'Del ') + fechaTxt(x.f) : '', x.v ? (x.v < legHoy() ? 'venció el ' : 'vence el ') + fechaTxt(x.v) : ''].filter(Boolean).join(' · ');
 const legResp = x => x.dep === 'hys' ? 'HyS' : 'Institución';
 const LEG_TAG = p => p.nac ? '<span class="lgN">Obligación nacional</span>' : '<span class="lgG">Solo guía de Buenos Aires</span>';
 
@@ -88,6 +97,7 @@ function legHtml(cod, L) {
   const F = legFilas(cod, L), V = F.filter(x => x.aplica), no = F.filter(x => !x.aplica), falta = d => V.filter(x => x.dep === d && (x.e === 'er' || x.e === 'gr')).length, lug = legLugares(cod), ult = legUltimo(cod, L);
   const res = V.some(x => x.e === null) ? 'Leyendo los datos…' : 'Faltan o están pendientes: ' + falta('hys') + ' de HyS y ' + falta('inst') + ' de la institución. Al día: ' + V.filter(x => x.e === 'ok').length + '.';
   const fila = x => '<div class="lgF">' + (x.t ? '<b>' + esc(x.t) + '</b>' : '') + '<div class="lgD"><span>' + (esc(legDet(x)) || '<span class="mu">Sin documento ni fecha</span>') + '</span>' +
+      (x.planos ? '<details class="lgV"><summary>Ver los planos (' + x.planos.length + ')</summary><span class="lgL">' + x.planos.map(d => '<a href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(d.t) + ' ↗</a>').join('') + '</span></details>' : '') +
       (x.docs.length ? '<span class="lgL">' + x.docs.slice(0, 3).map(d => '<a href="' + esc(d.u) + '" target="_blank" rel="noopener">' + esc(d.t) + ' ↗</a>').join('') + (x.docs.length > 3 ? '<a href="#docest/' + encodeURIComponent(cod) + '">y ' + (x.docs.length - 3) + ' más</a>' : '') + '</span>' : '') + (x.obs ? '<span class="mu">' + esc(x.obs) + '</span>' : '') + '</div>' +
     '<div class="lgQ"><span>' + legResp(x) + '</span><button type="button" class="link" data-lgr="' + x.k + '">' + (x.resp ? esc(x.resp) : 'Responsable: s/d') + '</button></div>' +
     '<div class="lgE">' + (x.e ? '<i class="chip ' + x.e + '">' + LEG_EST[x.e] + '</i>' : '') + '</div>' +
@@ -139,6 +149,6 @@ function legHoja(cod, L) {
 }
 (function () { const s = document.createElement('style'); s.id = 'lgCss';
   s.textContent = '.lgH{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}.lgH .filtros{align-items:flex-end}.lgP{border-top:1px solid var(--ln);display:grid;grid-template-columns:250px minmax(0,1fr);gap:4px 22px;padding:12px 18px}.lgT h3{margin:0 0 5px;font-size:15px;display:flex;gap:8px;color:var(--az)}.lgT h3 span{min-width:20px}.lgN,.lgG{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:28px;background:#E3EEF2;color:var(--az)}.lgG{background:#fff;border:1px dashed #8A9BA4;color:var(--mu)}.lgT details{margin:5px 0 0 28px;font-size:12.5px;color:var(--mu)}.lgT summary{cursor:pointer}.lgT p{margin:4px 0 0}' +
-    '.lgF{display:grid;grid-template-columns:minmax(0,1fr) 140px 88px 150px;gap:2px 14px;align-items:center;padding:5px 0;font-size:14px}.lgF+.lgF{border-top:1px solid #EEF2F4;margin-top:4px;padding-top:9px}.lgF>b{grid-column:1/-1}.lgD{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.lgL{display:flex;flex-direction:column;font-size:13px}.lgQ{display:flex;flex-direction:column;align-items:flex-start;font-size:13px}.lgQ .link{text-align:left;font-size:12.5px;padding:2px 0}.lgE i{font-style:normal}.lgA{display:flex;gap:6px;justify-content:flex-end}.lgA .btn{padding:6px 11px;font-size:13px}.lgX{display:block;font-size:14px}.lgU{margin:0;padding:0 18px 12px;font-size:14px}.lgN0{margin:0;padding:12px 18px;border-top:1px solid var(--ln)}' +
+    '.lgF{display:grid;grid-template-columns:minmax(0,1fr) 140px 88px 150px;gap:2px 14px;align-items:center;padding:5px 0;font-size:14px}.lgF+.lgF{border-top:1px solid #EEF2F4;margin-top:4px;padding-top:9px}.lgF>b{grid-column:1/-1}.lgD{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.lgL{display:flex;flex-direction:column;font-size:13px}.lgQ{display:flex;flex-direction:column;align-items:flex-start;font-size:13px}.lgQ .link{text-align:left;font-size:12.5px;padding:2px 0}.lgE i{font-style:normal}.lgA{display:flex;gap:6px;justify-content:flex-end}.lgA .btn{padding:6px 11px;font-size:13px}.lgX{display:block;font-size:14px}.lgV summary{cursor:pointer;font-size:13px;color:var(--az);padding:2px 0}.lgU{margin:0;padding:0 18px 12px;font-size:14px}.lgN0{margin:0;padding:12px 18px;border-top:1px solid var(--ln)}' +
     '@media(max-width:1100px){.lgP{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.lgH,.lgP,.lgN0{padding-left:14px;padding-right:14px}.lgF{grid-template-columns:minmax(0,1fr) auto}.lgF .lgD{grid-column:1/-1}.lgF .lgE{justify-self:end;grid-row:auto}.lgA{grid-column:1/-1;justify-content:flex-start}.lgA .btn{min-height:40px}.lgH .filtros,.lgH label.f{width:100%}}';
   document.head.appendChild(s); })();
