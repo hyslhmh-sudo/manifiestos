@@ -4962,29 +4962,37 @@ function hrDiasVacios(yo) {
 }
 function hrPreguntarDia(yo) {   // la llama jorRevisar (jornada.js) cuando no hay otro día pendiente
   const L = hrDiasVacios(yo), f = L[0]; if (!f || document.getElementById("jorOverlay")) return;
-  const ov = document.createElement("div"), S = hrSiempre(yo), h = ["", ""]; ov.id = "jorOverlay"; let otro = false;
+  const ov = document.createElement("div"), S = hrSiempre(yo), h = ["", ""]; ov.id = "jorOverlay"; let otro = false, licencia = false;
   ov.style.cssText = "position:fixed;inset:0;z-index:9998;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit";
-  const guardar = async (d) => {
-    const it = { tipo: "jornada", data: Object.assign({ id_jornada: "J-" + f + "-" + jorNorm(yo).replace(/[^a-z]+/g, ""), fecha: f, persona: yo, entrada1: "", salida1: "", entrada2: "", salida2: "", no_trabajo: "", cargado_por: yo, nota: "Ese día no cargó ninguna tarea" }, d) };
+  const guardar = async (d, dias) => {   // dias: con licencia o baja, todos los que marcó de una vez
+    const its = (dias || [f]).map((f) => ({ tipo: "jornada", data: Object.assign({ id_jornada: "J-" + f + "-" + jorNorm(yo).replace(/[^a-z]+/g, ""), fecha: f, persona: yo, entrada1: "", salida1: "", entrada2: "", salida2: "", no_trabajo: "", cargado_por: yo, nota: "Ese día no cargó ninguna tarea" }, d) }));
     ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    if (!(await guardarEnCola([it]))) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
-    jorMarcar(f, yo); jorGuardarPropia(it.data); hrEditando.delete("dia"); ov.remove(); jorPintarHome();
+    if (!(await guardarEnCola(its))) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
+    its.forEach((it) => { jorMarcar(it.data.fecha, yo); jorGuardarPropia(it.data); }); hrEditando.delete("dia"); ov.remove(); jorPintarHome();
     try { await updateQueueBadge(); } catch (e) { /* sin aviso */ } if (typeof trySync === "function") trySync();
     setTimeout(jorRevisar, 200);
   };
   const pintar = () => {
+    if (licencia) {
+      ov.innerHTML = `<div class="hr-dia"><h2>¿Hasta qué día estuviste de licencia o de baja?</h2><p>Empezando el ${jorFechaTxt(f)}. Tocá el último día.</p>` +
+        L.slice().reverse().map((x) => `<button type="button" class="hr-op" data-hasta="${x}">${jorFechaTxt(x)}</button>`).join("") + `<button type="button" class="hr-op" data-d="volver">← Volver</button></div>`;
+      ov.scrollTop = 0; return;
+    }
     ov.innerHTML = `<div class="hr-dia"><small>${L.length > 1 ? "Faltan " + L.length + " días" : "Falta 1 día"}</small><h2>¿Trabajaste el ${jorFechaTxt(f)}?</h2><p>Ese día no cargaste nada.</p>` +
       (otro ? hrHtml("dia", ['data-dia="0"', 'data-dia="1"'], h[0], h[1], yo, f) + `<button type="button" class="hr-si" data-d="ok" style="display:block">Guardar</button><button type="button" class="hr-op" data-d="dos">🕐 Trabajé en dos partes</button><button type="button" class="hr-op" data-d="volver">← Volver</button>`
-        : `<button type="button" class="hr-op" data-d="si">✅ Sí, de ${hrTxt(S.ini)} a ${hrTxt(S.fin)}</button><button type="button" class="hr-op" data-d="otro">🕐 Sí, a otra hora</button><button type="button" class="hr-op" data-d="no">🚫 No trabajé</button>`) + `</div>`;
+        : `<button type="button" class="hr-op" data-d="si">✅ Sí, de ${hrTxt(S.ini)} a ${hrTxt(S.fin)}</button><button type="button" class="hr-op" data-d="otro">🕐 Sí, a otra hora</button><button type="button" class="hr-op" data-d="no">🚫 No trabajé</button><button type="button" class="hr-op" data-d="lic">📄 Estaba de licencia o de baja</button>`) + `</div>`;
     if (otro && !h[0]) { hrEditando.add("dia"); h[0] = jorHHMM(S.ini); h[1] = jorHHMM(S.fin); hrCampos(ov)[0].value = h[0]; hrCampos(ov)[1].value = h[1]; }
   };
   ov.addEventListener("input", (e) => { if (e.target.dataset.dia) h[+e.target.dataset.dia] = e.target.value; });
+  const deLicencia = (hasta) => guardar({ no_trabajo: "Sí", nota: "Licencia o baja (lo contestó en la app)" }, L.filter((x) => x <= hasta));
   ov.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-hasta]"); if (c) { deLicencia(c.dataset.hasta); return; }
     const b = e.target.closest("[data-d]"); if (!b) return; const q = b.dataset.d;
     if (q === "si") guardar({ entrada1: jorHHMM(S.ini), salida1: jorHHMM(S.fin) });
     if (q === "no") guardar({ no_trabajo: "Sí" });
     if (q === "otro") { otro = true; pintar(); }
-    if (q === "volver") { otro = false; pintar(); }
+    if (q === "lic") { if (L.length === 1) deLicencia(f); else { licencia = true; pintar(); } }
+    if (q === "volver") { otro = licencia = false; pintar(); }
     if (q === "ok" && jorMin(h[1]) > jorMin(h[0])) guardar({ entrada1: h[0], salida1: h[1] });
     if (q === "dos") { ov.remove(); jorAbrir({ fecha: f, persona: yo, lugares: [], con: [], obligatorio: true, faltan: L.length }); }
   });
