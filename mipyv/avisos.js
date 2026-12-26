@@ -11,8 +11,8 @@
 // ============================================================
 // ---------- Nota de HyS que se lee una vez (27/11/2026, pedido de Belén) ----------
 // En rojo arriba del inicio hasta que se toca «Entendido»; después no vuelve a aparecer en ese celular.
-var AV_NOTA_UNA_VEZ = { id: "ext-2026-11-27", titulo: "📢 Novedad de Higiene y Seguridad: extintores",
-  texto: "Desde hoy ya no cargan extintores nuevos. Solo hacen el control de los extintores del HZT y sus dependencias (CAPS, Sede ex ADOS y demás lugares de la red). Los extintores que falten los carga Macarena Schischke desde «Mi establecimiento»: si ven uno que no está en la lista, avísenle cuál es y dónde está." };
+var AV_NOTA_UNA_VEZ = { id: "ext-2026-12-26", titulo: "📢 URGENTE · Extintores: tarea para Paulo",
+  texto: "Paulo: hay que cargar los extintores que faltan en la Sede ex ADOS y en los CAPS. Se cargan desde esta app: «Otra tarea de Higiene y Seguridad» › «Control de extintores» › elegí el lugar › «Agregar un extintor que no está en la lista». Llevá la lista impresa." };
 var AV_NOTA_KEY = "mipyv_nota_una_vez_v1";
 function avNotaUnaVez() {
   if (typeof AV_NOTA_UNA_VEZ === "undefined") return "";
@@ -76,8 +76,8 @@ function avisosPintar() {
     .concat(tq.length ? [`<button type="button" class="av-item" data-av="tq"><span class="av-emo">💧</span><span><b>Tanques · limpiar en ${tq.length === 1 ? "1 lugar" : tq.length + " lugares"}</b><small>${tq.map((x) => avEsc(x.lugar.nombre) + " (" + x.n + ")").join(" · ")} · tocá para ver cuáles</small></span></button>`] : [])
     .concat(edp.length ? [`<button type="button" class="av-item" data-av="ed"><span class="av-emo">🏚️</span><span><b>Relevamiento de edificios · faltan ${edp.length === 1 ? "1 lugar" : edp.length + " lugares"}</b><small>Agua, desagües, canaletas y techos (lo pide la Dirección): ${edp.map((x) => avEsc(x.nombre)).join(" · ")}</small></span></button>`] : [])
     // 03/11/2026 (Belén: «poner lo de extintores carga en caps/hzt/etc»): lugares de la red sin ningún extintor cargado
-    // 27/11/2026 (Belén): ya no se pide «falta cargarlos» (los carga Macarena desde «Mi establecimiento»); queda solo el aviso de la carga vencida para el control
-    .concat(ext && ext.venc ? [`<button type="button" class="av-item" data-av="ext"><span class="av-emo">🧯</span><span><b>Extintores · ${ext.venc + (ext.venc === 1 ? " con la carga vencida" : " con la carga vencida")}</b><small>Tocá › elegí el lugar › «Control de extintores»</small></span></button>`] : []);
+    // 26/12/2026 (Belén: «que los cargue Paulo»): vuelve a decir en qué lugares falta cargarlos
+    .concat(ext && (ext.faltan.length || ext.venc) ? [`<button type="button" class="av-item" data-av="ext"><span class="av-emo">🧯</span><span><b>Extintores · ${ext.faltan.length ? "falta cargarlos en " + (ext.faltan.length === 1 ? "1 lugar" : ext.faltan.length + " lugares") : ext.venc + " con la carga vencida"}</b><small>${ext.faltan.length ? "Sin ningún extintor cargado: " + ext.faltan.map((x) => avEsc(x.nombre)).join(" · ") + (ext.venc ? "<br>⚠️ " + ext.venc + (ext.venc === 1 ? " extintor con la carga vencida" : " extintores con la carga vencida") : "") + "<br>" : ""}Tocá › elegí el lugar › «Control de extintores»</small></span></button>`] : []);
   box.innerHTML = avNotaUnaVez() + `<div class="av-ahora"><div class="av-ahora-t">${items.length ? "❗ Para hacer ahora" : "✅ No hay nada urgente sin hacer"}</div>${items.join("")}${items.length ? "" : '<div class="av-gris">Igual mirá cada tarjeta: ahí dice qué está hecho y qué falta.</div>'}</div>` + avMensajeHtml();
   box.querySelectorAll("[data-av=caso]").forEach((b) => (b.onclick = () => avCasosLista()));
   box.querySelectorAll("[data-av=tq]").forEach((b) => (b.onclick = () => { const go = document.getElementById("goTanques"); if (go) go.click(); }));   // la lista ya muestra arriba los lugares para limpiar
