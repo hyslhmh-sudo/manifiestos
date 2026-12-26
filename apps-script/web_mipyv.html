@@ -4880,7 +4880,7 @@ const hrAyer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return 
 // Lo escrito en cada horario de la pantalla, [hora, minutos, hora, minutos]: si la pantalla se vuelve a dibujar, no se pierde lo que está a medias
 const hrEstado = {};
 const hrLimpiar = () => Object.keys(hrEstado).forEach((k) => delete hrEstado[k]);
-const hrArmar = (h, m) => /^\d{1,2}$/.test(h) && /^\d\d$/.test(m) && +h < 24 && +m < 60 ? h.padStart(2, "0") + ":" + m : "";
+const hrArmar = (h, m) => /^\d{1,2}$/.test(h) && /^\d{1,2}$/.test(m) && +h < 24 && +m < 60 ? h.padStart(2, "0") + ":" + m.padStart(2, "0") : "";   // «5» minutos es «05»
 
 // attr: los atributos de cada campo, para que el módulo que lo usa los lea como siempre. de: de quién es («Horario de Javier»)
 function hrHtml(clave, attr, ini, fin, de) {
