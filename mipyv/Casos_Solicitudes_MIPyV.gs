@@ -38,7 +38,11 @@ function hojaCon_(ss, nombre, cols) {
   if (!sh) { sh = ss.insertSheet(nombre); sh.getRange(1, 1, 1, cols.length).setValues([cols]); sh.setFrozenRows(1); return sh; }
   const lc = Math.max(sh.getLastColumn(), 1), h = sh.getRange(1, 1, 1, lc).getValues()[0];
   const faltan = cols.filter((c) => h.indexOf(c) === -1);
-  if (faltan.length) sh.getRange(1, h.filter(String).length ? lc + 1 : 1, 1, faltan.length).setValues([faltan]);
+  if (faltan.length) {
+    const desde = h.filter(String).length ? lc + 1 : 1, sobran = desde + faltan.length - 1 - sh.getMaxColumns();
+    if (sobran > 0) sh.insertColumnsAfter(sh.getMaxColumns(), sobran);   // sin columnas libres a la derecha, escribir ahí daba error (26/12/2026)
+    sh.getRange(1, desde, 1, faltan.length).setValues([faltan]);
+  }
   return sh;
 }
 function filasComoObjetos_(sh) {
