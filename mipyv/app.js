@@ -242,7 +242,7 @@ function actualizarPantallaHorario() {
 
 // 27/11/2026 (Belén): cada tarea pide entrada y salida. Para tanques y relevamiento de edificios (un solo horario; si trabajaron
 // juntos, vale para los dos). Los campos usan data-dato="hora_inicio" / "hora_fin".
-function horarioTareaHtml(ini, fin) {   // 26/12/2026: con botones (horas.js)
+function horarioTareaHtml(ini, fin) {   // 26/12/2026: se escriben (horas.js)
   return `<div class="ext-preg" style="margin-top:16px">🕐 Horario de esta tarea</div><div class="step-sub">A qué hora empezaste y terminaste${operarioAcompanante ? " (vale para los dos)" : ""}. Suma en «Mis horas».</div>
     ${hrHtml("tarea", ['data-dato="hora_inicio"', 'data-dato="hora_fin"'], ini, fin)}`;
 }

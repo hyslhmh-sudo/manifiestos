@@ -1,65 +1,67 @@
 // ============================================================
-// HORAS CON BOTONES (26/12/2026, pedido de Belén: «es requisito obligatorio completar; facilitar que la completen, agilizar»)
-// En vez del reloj del celular: dos casilleros (Empecé y Terminé) y botones con la hora y los minutos. Vale en todas las tareas: Plagas,
+// HORAS ESCRITAS (26/12/2026, pedido de Belén: «es requisito obligatorio completar; facilitar que la completen, agilizar»)
+// En vez del reloj del celular: cuatro casilleros a la vista, hora y minutos de «Empecé» y de «Terminé», que se escriben con el teclado de
+// números y pasan solos al siguiente («que completen directamente horas y minutos en una sola pantalla»). Vale en todas las tareas: Plagas,
 // Limpieza, otra tarea de HyS, tanques y edificios. Sin las dos horas no se puede enviar.
 // Belén, mismo día: «la app no debe proponer la hora» (los casilleros empiezan vacíos), «licencias no cargan ellos», «preguntar solo del
 // día anterior»: si el último día de semana no cargó nada, al abrir la app pregunta si trabajó y no deja seguir. Se guarda como jornada.
 // ============================================================
 const HR_DESDE = "2026-12-28";        // desde este día se pregunta por el día anterior sin carga (lo de antes no se reclama)
-const HR_HORAS = [5, 22], HR_MINUTOS = 5;   // botones: de las 5 a las 22, de a 5 minutos
 const hrISO = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const hrAyer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return hrISO(d); };
-const hrTxt = (m) => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
 
-// Lo que va tocando en cada horario de la pantalla: cuál casillero está eligiendo y la hora tocada que todavía no tiene minutos
+// Lo escrito en cada horario de la pantalla, [hora, minutos, hora, minutos]: si la pantalla se vuelve a dibujar, no se pierde lo que está a medias
 const hrEstado = {};
-const hrE = (k) => hrEstado[k] = hrEstado[k] || { cual: 0, hora: [null, null] };
 const hrLimpiar = () => Object.keys(hrEstado).forEach((k) => delete hrEstado[k]);
+const hrArmar = (h, m) => /^\d{1,2}$/.test(h) && /^\d\d$/.test(m) && +h < 24 && +m < 60 ? h.padStart(2, "0") + ":" + m : "";
 
 // attr: los atributos de cada campo, para que el módulo que lo usa los lea como siempre. de: de quién es («Horario de Javier»)
 function hrHtml(clave, attr, ini, fin, de) {
-  setTimeout(hrRefrescar, 0);
+  const E = hrEstado[clave] || [], v = [ini, fin].flatMap((x, i) => hrArmar(E[2 * i] || "", E[2 * i + 1] || "") === (x || "") && E.length ? [E[2 * i], E[2 * i + 1]] : x ? x.split(":") : ["", ""]);
+  hrEstado[clave] = v; setTimeout(hrRefrescar, 0);
+  const cas = (i) => `<label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-hr="${i}" value="${escX(v[i] || "")}" aria-label="${["Hora", "Minutos"][i % 2]} en que ${i < 2 ? "empezó" : "terminó"}"><small>${["hora", "minutos"][i % 2]}</small></label>`;
   return `<div class="hr" data-clave="${clave}">${de ? `<div class="hr-de">Horario de ${escX(de.split(" ")[0])}</div>` : ""}
-    <div class="hr-dos">${["Empecé", "Terminé"].map((t, i) => `<button type="button" data-hrcual="${i}"><small>${de ? ["Empezó", "Terminó"][i] : t}</small><b></b></button>`).join("")}</div>
+    ${(de ? ["Empezó", "Terminó"] : ["Empecé", "Terminé"]).map((t, i) => `<div class="hr-fila"><b>${t}</b>${cas(2 * i)}<i>:</i>${cas(2 * i + 1)}</div>`).join("")}
     <input type="time" hidden ${attr[0]} value="${ini || ""}"><input type="time" hidden ${attr[1]} value="${fin || ""}">
-    <div class="hr-pad"></div><p class="hr-pie"></p></div>`;
+    <p class="hr-pie"></p></div>`;
 }
 const hrCampos = (el) => el.querySelectorAll('input[type="time"]');
+function hrAviso(v, foco) {   // [texto, está mal]; foco: casillero en el que está escribiendo, del que todavía no se reclama nada
+  for (const i of [0, 2]) {
+    if (v[i] !== "" && +v[i] > 23) return ["La hora va de 0 a 23.", true];
+    if (v[i + 1] !== "" && +v[i + 1] > 59) return ["Los minutos van de 00 a 59.", true];
+    if (v[i] !== "" && v[i + 1] === "" && foco !== i && foco !== i + 1) return ["Faltan los minutos. Si fue en punto, poné 00.", true];
+  }
+  const a = jorMin(hrArmar(v[0], v[1])), b = jorMin(hrArmar(v[2], v[3])); if (a == null || b == null) return ["", false];
+  if (b <= a) return [b + 720 > a && b < 720 ? `Si terminaste a la tarde, poné ${+v[2] + 12} en vez de ${+v[2]}.` : "La hora de terminar tiene que ser después de la de empezar.", true];
+  return b - a > 600 ? ["Son " + jorHs(b - a) + ". Son muchas horas: fijate si está bien.", true] : ["Son " + jorHs(b - a), false];
+}
 function hrRefrescar() {
   document.querySelectorAll(".hr").forEach((el) => {
-    const I = hrCampos(el), E = hrE(el.dataset.clave), v = [jorMin(I[0].value), jorMin(I[1].value)], c = E.cual;
-    el.querySelectorAll("[data-hrcual]").forEach((b, i) => {
-      b.setAttribute("aria-pressed", String(i === c));
-      b.querySelector("b").textContent = E.hora[i] != null ? E.hora[i] + ":__" : v[i] != null ? hrTxt(v[i]) : "__:__";
-    });
-    const pad = el.querySelector(".hr-pad"), h = c == null ? null : E.hora[c] != null ? E.hora[c] : v[c] != null ? Math.floor(v[c] / 60) : null, piso = c === 1 && v[0] != null ? v[0] : -1;
-    if (c == null) pad.innerHTML = "";
-    else {
-      // Primero las horas; al tocar una, en el mismo lugar aparecen los minutos de esa hora (sin bajar la pantalla)
-      const eligeMin = E.hora[c] != null, pre = v[c], fila = (n, dato, si, no, txt) => `<button type="button" ${dato}="${n}" aria-pressed="${si}"${no ? " disabled" : ""}>${txt}</button>`;
-      let s = `<div class="hr-t">${eligeMin ? "¿Y cuántos minutos?" : `¿A qué hora ${el.querySelector(".hr-de") ? ["empezó", "terminó"][c] : ["empezaste", "terminaste"][c]}?`}</div><div class="hr-bot${eligeMin ? " min" : ""}">`;
-      if (eligeMin) for (let m = 0; m < 60; m += HR_MINUTOS) s += fila(m, "data-hrm", false, h * 60 + m <= piso, hrTxt(h * 60 + m));
-      else for (let x = HR_HORAS[0]; x <= HR_HORAS[1]; x++) s += fila(x, "data-hrh", pre != null && x === h, x * 60 + 55 <= piso, x);
-      s += `</div>`;
-      pad.innerHTML = s;
-    }
-    const bien = v[0] != null && v[1] != null && v[1] > v[0], total = v[1] - v[0], pie = el.querySelector(".hr-pie");
-    pie.className = "hr-pie" + (bien && total > 600 || (v[0] != null && v[1] != null && !bien) ? " mal" : "");
-    pie.textContent = bien ? "Son " + jorHs(total) + (total > 600 ? ". Son muchas horas: fijate si está bien." : "") : v[0] != null && v[1] != null ? "La hora de terminar tiene que ser después de la de empezar." : "";
+    const N = [...el.querySelectorAll("[data-hr]")], [t, mal] = hrAviso(N.map((x) => x.value), N.indexOf(document.activeElement)), pie = el.querySelector(".hr-pie");
+    pie.className = "hr-pie" + (mal ? " mal" : ""); pie.textContent = t;
   });
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest(".hr button"); if (!b) return;
-  const el = b.closest(".hr"), E = hrE(el.dataset.clave), I = hrCampos(el), D = b.dataset;
-  const poner = (i, val) => { I[i].value = val; I[i].dispatchEvent(new Event("input", { bubbles: true })); I[i].dispatchEvent(new Event("change", { bubbles: true })); };
-  if (D.hrcual) { E.cual = +D.hrcual; E.hora[E.cual] = null; }   // tocar el casillero vuelve a mostrar las horas
-  else if (D.hrh) { E.hora[E.cual] = +D.hrh; if (I[E.cual].value) poner(E.cual, ""); }   // falta tocar los minutos: hasta entonces no vale
-  else if (D.hrm) {
-    const c = E.cual, h = E.hora[c];
-    E.hora[c] = null; poner(c, jorHHMM(h * 60 + +D.hrm));
-    E.cual = c === 0 && !I[1].value ? 1 : null;   // pasa solo a «Terminé»; con las dos, se cierran los botones
-  }
+function hrPasar(el) {   // lleva lo escrito a los dos campos que lee cada módulo
+  const v = [...el.querySelectorAll("[data-hr]")].map((x) => x.value); hrEstado[el.dataset.clave] = v;
+  hrCampos(el).forEach((I, i) => {
+    const x = hrArmar(v[2 * i], v[2 * i + 1]); if (I.value === x) return;
+    I.value = x; ["input", "change"].forEach((t) => I.dispatchEvent(new Event(t, { bubbles: true })));
+  });
   hrRefrescar();
+}
+document.addEventListener("input", (e) => {
+  const c = e.target; if (!c.dataset || c.dataset.hr == null) return;
+  c.value = c.value.replace(/\D/g, "").slice(0, 2); const el = c.closest(".hr"), i = +c.dataset.hr;
+  // Pasa solo al siguiente: con dos números, o con uno si ya no puede haber otro (de 3 a 9 en la hora)
+  if (i < 3 && !/^delete/.test(e.inputType || "") && (c.value.length === 2 || (i % 2 === 0 && +c.value > 2))) { const s = el.querySelector(`[data-hr="${i + 1}"]`); s.focus(); }
+  hrPasar(el);
+});
+document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.hr != null) { e.target.select(); hrRefrescar(); } });   // al volver a un casillero, lo nuevo reemplaza a lo escrito
+document.addEventListener("focusout", (e) => {
+  const c = e.target; if (!c.dataset || c.dataset.hr == null) return;
+  if (+c.dataset.hr % 2 && c.value.length === 1) { c.value = "0" + c.value; hrPasar(c.closest(".hr")); }   // «5» es «05»
+  setTimeout(hrRefrescar, 0);
 });
 
 // ---------- El día anterior sin ninguna carga ----------
@@ -98,12 +100,10 @@ function hrPreguntarDia(yo) {   // la llama jorRevisar (jornada.js) cuando no ha
 
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: `
 .hr{margin:6px 0 14px}.hr button,.hr-dia button{font-family:inherit;color:#12252d}.hr-de{font-weight:800;font-size:1.15rem;margin-bottom:8px}
-.hr-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hr-dos button{border:3px solid #c9d7db;border-radius:18px;background:#fff;padding:10px 6px}.hr-dos small{display:block;font-size:1.05rem;font-weight:700}.hr-dos b{font-size:1.8rem;line-height:1.2}
-.hr-dos button[aria-pressed=true]{border-color:var(--mod-primary,#0D313F);background:var(--mod-claro,#EAF1F2)}
-.hr-t{font-weight:800;font-size:1.1rem;margin:14px 0 8px}.hr-bot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.hr-bot button{min-height:48px;border:2px solid #c9d7db;border-radius:12px;background:#fff;font-size:1.2rem;font-weight:800;padding:0}
-.hr-bot.min{grid-template-columns:repeat(4,minmax(0,1fr))}.hr-bot.min button{min-height:56px}
-.hr .hr-bot button[aria-pressed=true]{background:var(--mod-primary,#0D313F);border-color:var(--mod-primary,#0D313F);color:#fff!important}.hr-bot button:disabled{opacity:.28}
+.hr-fila{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 12px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:10px}.hr-fila b{font-size:1.3rem;line-height:68px}.hr-fila i{font-style:normal;font-weight:800;font-size:2rem;line-height:64px;text-align:center}
+.hr-fila label{display:block;margin:0;text-align:center}.hr-fila small{display:block;font-size:.95rem;font-weight:600;color:#41565E;margin-top:2px}
+.hr .hr-fila input{box-sizing:border-box;width:100%;height:68px;margin:0;padding:0;border:3px solid #c9d7db;border-radius:16px;background:#fff;text-align:center;font-family:inherit;font-size:2rem;font-weight:800;color:#12252d}
+.hr .hr-fila input:focus{outline:0;border-color:var(--mod-primary,#0D313F);background:var(--mod-claro,#EAF1F2)}
 .hr-pie{font-weight:800;font-size:1.15rem;text-align:center;margin:12px 0 0}.hr-pie:empty{display:none}.hr-pie.mal{color:#B4261E}
 .hr-dia{max-width:560px;margin:0 auto;padding:26px 18px 60px}.hr-dia h2{font-size:1.8rem;line-height:1.15;margin:6px 0}.hr-dia p{font-size:1.1rem;margin:0 0 18px}.hr-dia .hr-pie{margin:12px 0 0}
 .hr-dia .hr-si{width:100%;min-height:68px;border:0;border-radius:18px;background:#1F7A3D;color:#fff;font-size:1.35rem;font-weight:800;margin-bottom:12px}.hr-dia .hr-si:disabled{opacity:.4}

@@ -201,7 +201,7 @@ document.getElementById("bFotoInput").addEventListener("change", (e) => { const 
 // Lee la pregunta y los botones, para quien le cuesta leer
 function bEscuchar(p) {
   try {
-    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-dos").forEach((x) => t.push(x.innerText));
+    const t = [bPregunta(p)]; document.querySelectorAll("#bPantalla .b-cuid, #bPantalla .b-op span, #bPantalla .b-queda, #bPantalla .hr-fila").forEach((x) => t.push(x.innerText));
     const u = new SpeechSynthesisUtterance(t.join(". ")); u.lang = "es-AR"; u.rate = .9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { alert("Este celular no puede leer en voz alta."); }
