@@ -1028,7 +1028,7 @@ function routerPantalla() {
   if (ruta === 'mas') { location.replace('#herr'); return; }   // «Más opciones» pasó a «Mis herramientas» (24/12/2026)
   if (ruta === 'herr') return herPantalla();   // modulos/herramientas.js
   if (ruta === 'agua') return agua();
-  if (ruta === 'plagas') return agua('plagas');
+  if (ruta === 'plagas') return pantallaPlagas();   // modulos/agua-plagas.js
   if (ruta === 'plghs') return pantallaHoras();
   if (ruta === 'edif') return pantallaEdificios();
   if (ruta === 'rcaps') return pantallaRelevCaps();
