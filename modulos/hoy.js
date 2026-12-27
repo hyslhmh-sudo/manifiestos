@@ -15,7 +15,7 @@ const NAVM = [
   ['#plagas', 'pest_control', 'Plagas', [], [[() => API_URL + '?p=mipyv', 'Registro MIPyV']]],
   ['#cocper', 'soup_kitchen', 'Cocinas', [['#cocper', 'Personas'], ['#coc', 'Tablero'], ['#cocdiag', 'Relevamiento']]],
   ['#rad', 'radiology', 'Radiaciones', [['#rad', 'Tablero'], ['#radent', 'Entrega y devolución de dosímetros'], ['#radest', 'Personas, dosis y equipos']], [['#radform', 'Formularios del dosímetro']]],
-  ['#m8', 'domain', 'Infraestructura', [['#m8', 'Tablero'], ['#m8serv', 'Edificios y servicios'], ['#medic', 'Mediciones'], ['#rgrl', 'RGRL'], ['#edif', 'Relevamiento de edificios'], ['#rcaps', 'Relevamiento de CAPS']], [['#m8rel/nuevo', 'Nuevo relevamiento']]],
+  ['#m8', 'domain', 'Infraestructura', [['#m8', 'Tablero'], ['#m8serv', 'Edificios y servicios'], ['#medic', 'Mediciones'], ['#asc', 'Ascensores'], ['#rgrl', 'RGRL'], ['#edif', 'Relevamiento de edificios'], ['#rcaps', 'Relevamiento de CAPS']], [['#m8rel/nuevo', 'Nuevo relevamiento']]],
   ['#inc', 'fire_extinguisher', 'Incendio', [['#inc', 'Tablero'], ['#incest/HMH', 'HMH'], ['#incest/HZT', 'HZT y CAPS'], ['#incest/HSST', 'HSST y CAPS'], ['#incnov', 'Novedades']], [['#inc/qr', 'Etiquetas QR']]],
   ['#sin', 'badge', 'Personal y siniestros', [['#sin', 'Siniestros'], ['#sinest', 'Estadísticas'], ['#trab', 'Personas', [['#trab', 'Buscar'], ['#bandeja', 'Para revisar'], ['#nte', 'NTE · expuestos'], ['#importar', 'Importar base'], ['#modelos', 'Modelos']]]]],
   ['#cap', 'school', 'Capacitaciones', [['#cap', 'Tablero'], ['#capcump', 'Cumplimiento', [['#capcump', 'Por servicio'], ['#capmat', 'Matriz']]], ['#capdic', 'Clases', [['#capdic', 'Dictados'], ['#capag', 'Agenda'], ['#capcat', 'Catálogo'], ['#capfir', 'Firmantes']]],

@@ -86,6 +86,9 @@ function legFilas(cod, L) {
   { const n = DE.L && DE.L.nte && DE.L.nte[cod], v = n ? legMas(n.fecha, 12) : '';
     sube(10, '12', '', 'hys', /\bnte\b|trabajadores expuestos/, 12, n ? { e: venc(v), f: n.fecha, v: v, docs: [{ t: n.codigo, u: n.url }], h: '#nte/' + ce } : { h: '#nte/' + ce }); }
   sube(11, '13', '', 'inst', /ascensor|montacargas/, 1);
+  // Informes mensuales (modulos/ascensores.js): vale hasta fin del mes siguiente al último cargado
+  if (hosp && /^(HMH|HZT|HSST)$/.test(cod)) { const x = F[F.length - 1], i = vivos ? ascInformes(cod) : [], u = i[i.length - 1], n = i.length ? ascFaltan(cod).length : 0; x.h = '#asc/' + cod; x.up = false;
+    if (u) { x.v = legMas(ascMas(u.mes, 1) + '-31', 0); x.e = x.v < hoy ? 'er' : n || u.obs ? 'wa' : 'ok'; x.d = hoyPl(i.length, 'informe mensual', 'informes mensuales') + (n ? '. ' + (n === 1 ? 'Falta ' : 'Faltan ') + hoyPl(n, 'mes', 'meses') : '') + (u.obs ? '. El último tiene observaciones' : ''); } }
   // El plan es un documento; los planos de residuos se leen de la herramienta. Si el plan está cargado ya los trae: al armar el legajo no vienen tildados, para no repetirlos
   { const m = pl(12); sube(12, '14', '', 'hys', /plan de gestion.*residuos/, 12); const x = F[F.length - 1]; if (m) { x.planos = m.planos.map(d => Object.assign({}, d, { si: !x.docs.length })); if (!x.docs.length && x.e === 'gr') x.d = 'Falta el plan. Los planos están'; } }
   return F;
