@@ -136,7 +136,7 @@ async function recAccion(a, i) {
   const col = re => REC.d[i.k].cab.find(c => re.test(c)) || '';
   if (a === 'editar') return recForm(i);
   if (a === 'listo') return modal('¿Está listo?', [['f', 'Fecha', 'date']], { f: recHoy() }, async v => { const e = await recGuardar(i, { ESTADO: 'Hecho', HECHO_EL: recAr(v.f || recHoy()) }); if (!e) recMarcar(i, 'Listo. Sale de la lista.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p>');
-  if (a === 'enviada') return modal('Ya la envié', [['f', 'Fecha de envío', 'date'], ['n', 'N.º de nota (si tiene)'], ['m', 'Medio de envío', { lista: ['Mesa de Entradas', 'Correo', 'En mano'] }]], { f: recHoy(), n: /^\d+$/.test(i.o['N.º'] || '') ? i.o['N.º'] : '', m: i.o['Medio de envío'] }, async v => {
+  if (a === 'enviada') return modal('Ya la envié', [['f', 'Fecha de envío', 'date'], ['n', 'N.º de nota (si tiene)'], ['m', 'Medio de envío', { lista: ['Mesa de Entradas', 'Correo electrónico', 'Entrega en mano', 'Expediente', 'Otro'] }]], { f: recHoy(), n: /^\d+$/.test(i.o['N.º'] || '') ? i.o['N.º'] : '', m: i.o['Medio de envío'] }, async v => {
     if (!v.f) return 'Falta la fecha de envío.';
     const c = { Estado: 'Enviada' }; c['Fecha de envío'] = recAr(v.f); if (v.n.trim()) c['N.º'] = v.n.trim(); if (v.m.trim()) c['Medio de envío'] = v.m.trim();
     const e = await recGuardar(i, c); if (!e) recMarcar(i, 'Quedó como enviada en el registro.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p>');
