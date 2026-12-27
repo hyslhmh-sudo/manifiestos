@@ -17,6 +17,9 @@ function edifPortal_(accion, x) {
 function edifLista_() {
   const ss = plagMipyvLibro_(), sh = ss.getSheetByName(EDIF_HOJA);
   const out = { ok: true, filas: [], libro: ss.getUrl() + '#gid=' + (sh ? sh.getSheetId() : 0) };
+  // Correcciones de ortografía que agrega Belén en la hoja «ORTOGRAFIA» (MAL | BIEN). Solo cambian lo que se ve en el portal (modulos/ortografia.js).
+  const so = ss.getSheetByName('ORTOGRAFIA');
+  out.orto = so && so.getLastRow() > 1 ? so.getRange(2, 1, so.getLastRow() - 1, 2).getValues().map(r => [String(r[0]).trim(), String(r[1]).trim()]).filter(r => r[0] && r[1]) : [];
   if (!sh || sh.getLastRow() < 2) return out;
   const V = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), H = V[0].map(h => String(h).trim()), c = k => H.indexOf(k);
   const txt = (r, k) => { const j = c(k); if (j < 0) return ''; const v = r[j]; return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : String(v == null ? '' : v).trim(); };
