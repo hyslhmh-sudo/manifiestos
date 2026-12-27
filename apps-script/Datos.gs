@@ -19,7 +19,7 @@ const DAT = {
     ['1OZmvW2-FypFH78tUMrxT_xSGGBtpCckGPAw8MkHyRuw', 'Notas · antecedentes (módulo 2)', 'Módulos']
   ],
   // Cachés que se borran después de cada cambio (las demás se renuevan solas o de madrugada)
-  CACHES: ['libros', 'accesos', 'acc_est', 'acc_hab', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'caps_dnis', 'caps_res', 'inv_listas', 'claves', 'cfg_inf', 'p_resumen', 'p_resumen_trab', 'rem_red', 'res_tablero', 'res_tablero2']
+  CACHES: ['libros', 'accesos', 'acc_est', 'acc_hab', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'caps_dnis', 'caps_temas', 'caps_res', 'inv_listas', 'claves', 'cfg_inf', 'p_resumen', 'p_resumen_trab', 'rem_red', 'res_tablero', 'res_tablero2']
 };
 
 function datTxt_(v) {
