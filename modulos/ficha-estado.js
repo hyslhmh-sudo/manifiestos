@@ -27,7 +27,7 @@ function feAguaEdificio(cod, L, F) {
   if (!listo) R.push(feR('¿El agua es potable?', feLey));
   else if (!x) R.push(feR('¿El agua es potable?', 'No hay ningún análisis de este lugar.', 'gr'));
   else { const r = aguaResp(x); R.push(feR('¿El agua es potable?', esc(agPorque(x)), { si: 'ok', no: 'er', ns: 'wa' }[r], { si: 'Sí', no: 'No', ns: 'No se sabe' }[r])); }
-  const t = F.find(f => f.k === '10b'); if (t) R.push(feR('Tanques', esc(legDet(t)) || feNo('Sin datos'), t.e || 'gr', t.e === 'ok' ? 'Limpios' : t.e === 'gr' || !t.e ? 's/d' : /obra/.test(t.d) ? 'Falta obra' : /sin fecha/.test(t.d) ? 'Sin fecha' : 'Falta limpieza'));
+  const t = F.find(f => f.k === '10b'); if (t) R.push(feR('Tanques', esc(legDet(t)) || feNo('Sin datos'), t.e, t.e === 'ok' ? 'Limpios' : t.e === 'gr' || !t.e ? 's/d' : /obra/.test(t.d) ? 'Falta obra' : /sin fecha/.test(t.d) ? 'Sin fecha' : 'Falta limpieza'));
   const E = feEdif(cod, L), N = { agua: 'Cañerías y canillas', desagues: 'Desagües y cloacas', canaletas: 'Canaletas', techos: 'Techos' };
   if (E === null) R.push(feR('Edificio', FE.edErr ? feNo('No se pudo leer') : feLey));
   else if (!E.length) R.push(feR('Edificio', feNo(cod === 'HZT' ? 'Javier y Paulo todavía no lo relevaron.' : 'No entra en el relevamiento de Javier y Paulo. Desagües, canaletas y techos: s/d.'), 'gr'));
@@ -46,7 +46,7 @@ function feTrabajos(cod, L) {
   const K = lugClaves(cod), R = [], de = a => (a || []).filter(x => (x.cod ? x.cod === cod : cod === 'HZT') && K(x.sitio || x.lugar).kk === L.k && feSd(x.sitio || x.lugar)), corto = (t, n) => { t = feSd(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, '') + '…' : t; };
   if (!MIPYV) return feG('Plagas y trabajos de Javier y Paulo', '#plagas', [feR('Plagas', FL.falla ? feNo('No se pudo leer') : feLey)], 'Ir a Plagas');
   const V = de(MIPYV.visitas), to = TB && !TB.vacio ? (TB.acciones || []).filter(a => a.cod === cod && K(a.sitio).kk === L.k && tcEsPlagas(a)) : [], sa = to.filter(a => /saneamiento/i.test(a.que)), ab = to.filter(a => sa.indexOf(a) < 0), u = V[0], S = de(MIPYV.saneamiento);
-  R.push(feR('Plagas', (ab.length ? esc(ab.map(a => String(a.que || 'Caso abierto').replace(/^Caso (abierto|de plagas): /, '')).join(' · ')) : 'No hay casos abiertos') + (u ? '. Última visita: ' + fechaTxt(u.fecha) + (feSd(u.plaga) ? ', ' + esc(u.plaga.toLowerCase()) : '') : '. Sin visitas cargadas'), ab.length ? 'wa' : u ? 'ok' : 'gr', ab.length ? hoyPl(ab.length, 'caso abierto', 'casos abiertos') : u ? 'Sin casos' : 's/d'));
+  R.push(feR('Plagas', (ab.length ? esc(ab.map(a => String(a.que || 'Caso abierto').replace(/^Caso (abierto|de plagas): /, '')).join(' · ')) : u || cod === 'HZT' ? 'No hay casos abiertos' : 'No hay nada cargado de plagas') + (u ? '. Última visita: ' + fechaTxt(u.fecha) + (feSd(u.plaga) ? ', ' + esc(u.plaga.toLowerCase()) : '') : ab.length || cod === 'HZT' ? '. Sin visitas cargadas' : ''), ab.length ? 'wa' : u ? 'ok' : 'gr', ab.length ? hoyPl(ab.length, 'caso abierto', 'casos abiertos') : u ? 'Sin casos' : 's/d'));
   if (!S.length && sa.length) R.push(feR('Limpieza y saneamiento', hoyPl(sa.length, 'trabajo sin terminar', 'trabajos sin terminar'), 'wa', 'Sin terminar'));
   if (S.length) R.push(feR('Limpieza y saneamiento', hoyPl(S.length, 'trabajo sin terminar', 'trabajos sin terminar') + ', desde el ' + fechaTxt(S.map(x => x.desde).sort()[0]), 'wa', 'Sin terminar'));
   const T = [].concat(V.map(x => ({ f: x.fecha, q: 'Plagas · ' + feSd(x.plaga), d: feSd(x.resultado) || feSd(x.motivo), o: x })), de(MIPYV.avances).map(x => ({ f: x.fecha, q: 'Limpieza y saneamiento', d: [feSd(x.tareas), feSd(x.detalle)].filter(Boolean).join('. '), o: x })),
@@ -54,7 +54,7 @@ function feTrabajos(cod, L) {
   const it = x => '<li><b>' + fechaTxt(x.f) + '</b> ' + esc(x.q) + (x.d ? '. ' + esc(corto(x.d, 170)) : '') + ' <span class="mu">' + esc([x.o.operario, x.o.acompanante].filter(feSd).join(' y ')) + '</span>' + (x.o.fotos || []).slice(0, 5).map((h, i) => ' <a href="' + esc(h) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + ' ↗</a>').join('') + '</li>';
   if (T.length) R.push('<div class="feR feRl"><b>Lo último que cargaron</b><ul class="feU">' + T.slice(0, 3).map(it).join('') + '</ul></div>' + (T.length > 3 ? feMas('mip', 'Ver todo lo que cargaron (' + T.length + ')', '<ul class="feU">' + T.slice(3).map(it).join('') + '</ul>') : ''));
   else if (cod === 'HZT') R.push(feR('Lo que cargaron', feNo('Todavía no cargaron nada de este lugar')));
-  return feG('Plagas y trabajos de Javier y Paulo', '#plagas', R, 'Ir a Plagas');
+  return feG(cod === 'HZT' ? 'Plagas y trabajos de Javier y Paulo' : 'Plagas', '#plagas', R, 'Ir a Plagas');
 }
 function feSeguridad(cod, L, F) {
   const N = { '3a': 'RGRL', '9c': 'PAT (puesta a tierra)', '8': 'Extintores', '7a': 'Plan de evacuación' };
@@ -78,6 +78,8 @@ function feResiduos(cod, L, F) {
   else { const S = E && (E.sitios || []).filter(s => K(s.sitio).kk === L.k).sort((a, b) => a.dias - b.dias)[0];
     R.push(S && S.dias != null ? feR('Último retiro cargado', fechaTxt(S.ultimo) + ', hace ' + hoyPl(S.dias, 'día', 'días') + (feSd(S.frecuencia) ? '. Frecuencia: ' + esc(S.frecuencia) : '') + (S.atrasado ? '. Puede faltar cargar manifiestos.' : ''), S.atrasado ? 'wa' : 'ok', S.atrasado ? 'Ver' : 'Al día') : feR('Último retiro cargado', feNo('Sin manifiestos de este lugar'), 'gr')); }
   const p = F.find(f => f.k === '14'); if (p) R.push(feR('Plan de gestión', (esc(legDet(p)) || feNo('Sin documento')) + (p.docs || []).slice(0, 1).map(d => ' <a href="' + esc(d.u) + '" target="_blank" rel="noopener">Abrir ↗</a>').join(''), p.e || null, p.e === 'gr' ? 's/d' : p.e === 'ok' ? 'Cargado' : LEG_EST[p.e]));
+  const P = FE.per[cod], G = P && P.filas ? P.filas.filter(x => feSd(x.t) && K(x.t).kk === L.k) : [];   // meta de los planes de residuos: 5 por CAPS (Belén, 27/12/2026)
+  if (L.k && L.caps && G.length) { const n = G.filter(x => x.c.some(t => /residuo/i.test(t))).length; R.push(feR('Capacitados en residuos', hoyPl(n, 'persona', 'personas') + '. La meta del plan es de 5 como mínimo.', n >= 5 ? 'ok' : 'wa', n >= 5 ? 'Cumplida' : 'Faltan ' + (5 - n))); }
   return feG('Residuos', hr, R, 'Ir a Residuos');
 }
 function feHtml(cod, L) { const F = legFilas(cod, L);
