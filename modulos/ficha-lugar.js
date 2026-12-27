@@ -19,6 +19,7 @@ function flPedir(cod) {
   una(!MIPYV, 'p_mipyv', r => { MIPYV = r; });
   una(!TCI.d, 'p_ind_tabla', r => { TCI.d = r; LS.set('tcInd', r); });
   una(!DE.L, 'p_docest_lista', r => { DE.L = r; });
+  fePedir(cod);   // relevamiento de edificios y personal (modulos/ficha-estado.js)
 }
 // Renglones: [nombre, estado, detalle, dirección]. Estados: ok, wa (vence pronto), er (vencido o falta), gr (sin cargar), null (leyendo)
 function flFilas(cod) {
@@ -49,6 +50,8 @@ function flPintar(cod) {
   const L = legLugar(cod, FL.lugar), abiertos = Array.from(b.querySelectorAll('.lgP details')).map(d => d.open);
   if (L.k) flSoloLugar(cod, L);
   else { const X = hoyDelModulo(x => hoyEs(x, cod), location.hash, () => { if (flVigente(cod)) flPintar(cod); }); a.innerHTML = X.html; X.enlazar(); }
+  fePintar(cod, L);   // «Cómo está»: agua, edificio, plagas, seguridad, personal, residuos (27/12/2026)
+  b.hidden = !!L.otro; if (L.otro) return;   // las otras sedes (Pichi Anai, CIT, Sede ex ADOS…) no tienen legajo técnico propio
   const F = L.k ? [] : flFilas(cod), EST = { ok: 'Al día', wa: 'Pronto', er: 'Pendiente', gr: 'Sin cargar' };
   b.innerHTML = legHtml(cod, L) + (F.length ? '<h3 class="flG">También se controla en este hospital</h3>' + F.map(x => '<a class="flR" href="' + esc(x.h) + '"><b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span>' + (x.e ? '<i class="chip ' + x.e + '">' + EST[x.e] + '</i>' : '<i></i>') + '</a>').join('') : '');
   b.querySelectorAll('.lgP details').forEach((d, i) => { if (abiertos[i]) d.open = true; });
@@ -57,7 +60,7 @@ function flPintar(cod) {
 // La ficha de un CAPS: su legajo. Las tareas, los datos y los registros son del hospital y quedan en la ficha del hospital
 function flSoloLugar(cod, L) {
   const cab = document.querySelector('#main .cab'); if (!cab || cab.dataset.lug) return; cab.dataset.lug = L.s;
-  cab.innerHTML = '<div><a href="#est" class="peq" style="font-weight:700;text-decoration:none">‹ Volver a Lugares</a><h1>' + esc((tcEsCaps(L.s) ? '' : 'CAPS ') + L.s) + '</h1><span class="mu">Depende del ' + esc(cod) + ' · <a href="#ficha/' + encodeURIComponent(cod) + '">Abrir la ficha del hospital</a></span></div>';
+  cab.innerHTML = '<div><a href="#est" class="peq" style="font-weight:700;text-decoration:none">‹ Volver a Lugares</a><h1>' + esc((L.otro || tcEsCaps(L.s) ? '' : 'CAPS ') + L.s) + '</h1><span class="mu">Depende del ' + esc(cod) + ' · <a href="#ficha/' + encodeURIComponent(cod) + '">Abrir la ficha del hospital</a></span></div>';
   ['fHacer', 'fReg', 'fMi'].forEach(i => { if ($(i)) $(i).hidden = true; }); const d = document.querySelector('.flD'); if (d) d.hidden = true;
 }
 (function () { const s = document.createElement('style'); s.id = 'flCss';

@@ -71,12 +71,12 @@ function pcGen_() {
 function pcBump_() { try { const c = CacheService.getScriptCache(); c.put('pc_gen', String(Date.now()), 21600); pcLimpiarInternas_(c); } catch (e) {} }
 // Clave de la caché: misma acción y mismos datos (sin «fresco», en orden) = misma respuesta.
 function pcClave_(accion, x) { const o = {}; Object.keys(x || {}).filter(k => k !== 'fresco').sort().forEach(k => o[k] = x[k]); return 'pc|' + pcGen_() + '|' + accion + '|' + JSON.stringify(o); }
-const PC_LEER = ['p_ficha', 'p_mi', 'p_res_tablero', 'p_rad_detalle', 'p_inc_detalle', 'p_tablero', 'p_res_frecuencias', 'p_res_costos', 'p_res_inf_opciones', 'p_rgrl_datos', 'p_sin_est', 'p_coc_tablero', 'p_dgm_tablero', 'p_rad_tablero', 'p_inc_tablero', 'p_ges_datos', 'p_ind_tabla'];
+const PC_LEER = ['p_ficha', 'p_mi', 'p_res_tablero', 'p_rad_detalle', 'p_inc_detalle', 'p_tablero', 'p_res_frecuencias', 'p_res_costos', 'p_res_inf_opciones', 'p_rgrl_datos', 'p_sin_est', 'p_coc_tablero', 'p_dgm_tablero', 'p_rad_tablero', 'p_inc_tablero', 'p_ges_datos', 'p_ind_tabla', 'p_trab_lugar'];
 const PC_NO_CAMBIA = /^p_(eq_|lib_lista|ind_tabla|ping|desv_listar|resumen|tablero|buscar|trab|caps|registros?|ficha|mi|rad_(tablero|detalle|dni)|inc_(tablero|detalle|novedades|resumen|notas|etiq|etiq_hoja|ubic|ubic_lista)|res_(tablero|frecuencias|costos|inf_opciones|informe)|bib_listar|plan_listar|plan_abrir|aud_(listar|opciones|abrir|resultado)|diag_(tablero|abrir)|dgm_(tablero|abrir)|coc_(tablero|personas|abrir|dni)|sin_(lista|est|persona|expo)|inv_abrir|nte_revisar|notas|docest_(lista|archivo|crear|anexar)|bj_listar|acc_listar|mipyv|rgrl_(datos|lugares|detalle|med_correo)|informe_trim_op|dat_(libros|hojas|hoja|papelera|historial|props)|ges_(datos|alcance)|imp_(opciones|hoja))$/;
 // 26/12/2026 (Belén: «mejorar los tiempos de respuesta del portal, tarda mucho»): estas acciones solo leen, pero no estaban en la lista de arriba.
 // «Hoy» pide cuatro de ellas al abrir (equipo, historial, comparación de capacitaciones, novedades) y cada una borraba la memoria de todas las pantallas.
 // p_tc_hist guarda la foto diaria del tablero, que ninguna pantalla con memoria usa. Al sumar una acción nueva que solo lee, agregarla acá.
-const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas)$/;
+const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas|trab_lugar)$/;
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
   const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
@@ -125,6 +125,7 @@ function portalAccion_(d) {
     case 'p_punto': return conLock_(() => miGuardarInv_(limpio_(x.cod), 'PUNTOS_MUESTREO', 'CODIGO_PUNTO', 'P', Object.assign({}, x, { quien: 'Portal HyS' })));   // canillas desde la ficha   // agua, plagas y documentos de un establecimiento (Establecimiento.gs)
     case 'p_ficha': return pFicha_(x.cod);
     case 'p_trab': return pTrab_(x);
+    case 'p_trab_lugar': return pTrabLugar_(x);   // ficha de cada lugar › personal y capacitación (27/12/2026)
     case 'p_trab_guardar': return conLock_(() => pTrabGuardar_(x));
     case 'p_ficha_guardar': return conLock_(() => pFichaGuardar_(x));
     case 'p_caps': return { ok: true, caps: pCapsDe_(x.dni) };
@@ -392,6 +393,15 @@ function pTrab_(x) {
   filas.sort((a, b) => String(a.v[2]).localeCompare(String(b.v[2])));
   const muestra = filas.slice(0, 400); pExtrasLeer_(bt.getSheetByName(cod), muestra);
   return { ok: true, cols: TRAB_COLS, filas: muestra, total: filas.length };
+}
+// 27/12/2026 (Belén: «cuántos trabajan en el CAPS, quiénes, función»): personal activo de un hospital con su lugar (SITIO) y sus capacitaciones, para la ficha de
+// cada lugar. Solo lee. No manda DNI, CUIL, correo ni teléfono.
+function pTrabLugar_(x) {
+  const cod = limpio_(x.cod), sh = cod && !/^(TODOS|HISTORIAL)$/i.test(cod) ? pBT_().getSheetByName(cod) : null; if (!sh) return { ok: false, mensaje: 'Establecimiento no encontrado en la base de trabajadores.' };
+  let T = cjGet_('caps_temas');
+  if (!T) { T = {}; pCapsLeer_().forEach(r => { if (/^no/i.test(r.aprobo) || !r.tema) return; const l = T[r.dni] = T[r.dni] || []; if (l.indexOf(r.tema) < 0) l.push(r.tema); }); cjPut_('caps_temas', T, 1800); }
+  const t = v => limpio_(v);
+  return { ok: true, cod: cod, filas: pFilasTrab_(sh).filter(f => f.v[19] === 'Activo' || f.v[19] === '').map(f => ({ n: [t(f.v[2]), t(f.v[3])].filter(Boolean).join(', '), t: t(f.v[4]), f: t(f.v[5]), d: t(f.v[6]), s: t(f.v[7]), v: t(f.v[8]), c: T[pDni_(f.v[1])] || [] })) };
 }
 // Buscador general del panel: personas (por DNI, apellido o nombre, en todos los establecimientos) y siniestros (por N.º CH, DNI o apellido)
 function pBuscar_(q) {

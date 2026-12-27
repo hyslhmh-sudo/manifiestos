@@ -35,7 +35,7 @@ function legMas(f, m) { if (!legIso(f)) return ''; const [y, mo, d] = f.slice(0,
 
 // El hospital y sus CAPS, sin los otros dispositivos
 function legLugares(cod) { const L = lugFilas(cod), c = L.find(x => x.central) || { s: cod, k: '', central: true }; return [c].concat(L.filter(x => x.caps && !x.central)); }
-function legLugar(cod, nombre) { const L = legLugares(cod); if (!nombre) return L[0]; const k = lugClaves(cod)(nombre).kk; return L.find(x => x.k === k) || L[0]; }
+function legLugar(cod, nombre) { const L = legLugares(cod); if (!nombre) return L[0]; const k = lugClaves(cod)(nombre).kk; const o = !L.some(x => x.k === k) && lugFilas(cod).find(x => x.k === k); return L.find(x => x.k === k) || (o ? Object.assign({ otro: true }, o) : L[0]); }
 
 // Renglones del legajo de un lugar: { p: punto, k: clave (2, 7a…), t: nombre si el punto tiene partes, dep, e: estado, d: detalle, f: fecha, v: vence, docs, h: dirección, up: se sube acá, m: meses que vale }
 function legFilas(cod, L) {

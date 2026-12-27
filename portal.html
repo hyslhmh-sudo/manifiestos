@@ -320,7 +320,7 @@ const SWR_LEER = {   // acción de lectura → cómo olvidar la copia en memoria
   p_inc_tablero: () => { INCT = null; }, p_inc_detalle: d => { delete INCD[d.cod]; }, p_inc_novedades: () => { INCNP = null; }, p_resnov_listar: () => { RNP = null; }, p_desv_listar: () => { DAC = null; }, p_rgrl_datos: () => { RG = null; },
   p_coc_tablero: () => { COCT = null; }, p_coc_personas: () => { COCP.cargado = ''; }, p_mipyv: () => { MIPYV = null; }, p_acc_listar: () => { ACCPD = null; },
   p_docest_lista: () => { DE.L = null; }, p_notas: () => { NT.R = null; }, p_sin_lista: () => { SINP = null; }, p_dgm_tablero: d => { delete DGMT[d.m]; },
-  p_bib_listar: () => { BIB = null; }, p_registro: () => {}, p_bj_listar: () => {}, p_sin_est: () => {}, p_diag_tablero: () => { TAB = null; }, p_trab: () => {}, p_nte_revisar: () => {}
+  p_bib_listar: () => { BIB = null; }, p_registro: () => {}, p_bj_listar: () => {}, p_sin_est: () => {}, p_diag_tablero: () => { TAB = null; }, p_trab: () => {}, p_trab_lugar: d => { delete FE.per[d.cod]; }, p_nte_revisar: () => {}
 };
 const SWR_SIN_BORRAR = /^p_(docest_(archivo|crear|anexar)$|eq_(datos|actividad)|ping|resumen|tablero|buscar|plan_listar|aud_listar|aud_opciones|res_|informe_trim_op|rgrl_lugares|rgrl_detalle|imp_(opciones|hoja)|plan_abrir|aud_abrir|aud_resultado|inv_abrir|caps|sin_persona|sin_expo|cv_(datos|cuenta|comparar)|ergo$|cg_(buscar|persona$|participantes|contactos|mails_previa|informe_op|correos$|correo_ver)|.*_dni)/;
 // 26/12/2026: estas acciones solo leen, pero borraban lo guardado en el equipo cada vez que se abría «Hoy» (y toda pantalla volvía a esperar al servidor).
@@ -1018,6 +1018,7 @@ function fichaPunto(cod, R, p) {
 <script src="modulos/herramientas.js?v=16.21"></script>
 <script src="modulos/legajo.js?v=16.24"></script>
 <script src="modulos/ascensores.js?v=16.24"></script>
+<script src="modulos/ficha-estado.js?v=16.25"></script>
 <script src="modulos/legajo-armar.js?v=16.22"></script>
 <script src="modulos/ficha-lugar.js?v=16.21"></script>
 <script>
