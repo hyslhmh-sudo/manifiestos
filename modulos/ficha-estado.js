@@ -3,6 +3,7 @@
 // No guarda nada ni necesita planillas nuevas. Lee: libro de agua (TB.lab), app MIP (p_edif y p_mipyv), legajo (legFilas), residuos (REST) y BASE DE TRABAJADORES (p_trab_lugar).
 // Si un dato no está cargado dice s/d. Vale para el hospital, sus CAPS y las otras sedes.
 const FE = { per: {}, ab: {} };   // per: personal por hospital; ab: listas abiertas, para no cerrarlas al redibujar
+const FE_CARGO = { HMH: 'SOMI' };   // edificio y plagas a cargo de una empresa: no se piden ni figuran como falta (Belén, 27/12/2026: «hmh solo lo hace somi […] en hmh no hago ese trabajo»)
 const FE_CH = { ok: 'Bien', wa: 'Ver', er: 'Urgente', gr: 's/d' };
 const feGen = t => String(t || '').replace(/\/as?\b/g, '');   // «Enfermero/a» → «Enfermero»
 const feSd = t => { t = String(t || '').trim(); return /^(s\s*\/\s*[dn]|-)?$/i.test(t) ? '' : t; };
@@ -29,7 +30,8 @@ function feAguaEdificio(cod, L, F) {
   else { const r = aguaResp(x); R.push(feR('¿El agua es potable?', esc(agPorque(x)), { si: 'ok', no: 'er', ns: 'wa' }[r], { si: 'Sí', no: 'No', ns: 'No se sabe' }[r])); }
   const t = F.find(f => f.k === '10b'); if (t) R.push(feR('Tanques', esc(legDet(t)) || feNo('Sin datos'), t.e, t.e === 'ok' ? 'Limpios' : t.e === 'gr' || !t.e ? 's/d' : /obra/.test(t.d) ? 'Falta obra' : /sin fecha/.test(t.d) ? 'Sin fecha' : 'Falta limpieza'));
   const E = feEdif(cod, L), N = { agua: 'Cañerías y canillas', desagues: 'Desagües y cloacas', canaletas: 'Canaletas', techos: 'Techos' };
-  if (E === null) R.push(feR('Edificio', FE.edErr ? feNo('No se pudo leer') : feLey));
+  if (FE_CARGO[cod]) R.push(feR('Cañerías, desagües, canaletas y techos', 'Lo hace ' + FE_CARGO[cod] + '. No es trabajo de HyS.', 'ok', 'A cargo de ' + FE_CARGO[cod]));
+  else if (E === null) R.push(feR('Edificio', FE.edErr ? feNo('No se pudo leer') : feLey));
   else if (!E.length) R.push(feR('Edificio', feNo(cod === 'HZT' ? 'Javier y Paulo todavía no lo relevaron.' : 'No entra en el relevamiento de Javier y Paulo. Desagües, canaletas y techos: s/d.'), 'gr'));
   else { const O = { er: 0, wa: 1, nd: 2, ok: 3 };
     const raro = t => /^((el|la|los|las|esta|estan) )*(techos?|canaletas?|desagues?|agua)?( ?(esta|estan))?( el techo| la canaleta)? ?(todo )?(bien|en (buenas |buen )?(condiciones|estado))\.?$/.test(tcNorm(t));   // marcaron «Requiere arreglo» pero escribieron que está bien
@@ -44,6 +46,7 @@ function feAguaEdificio(cod, L, F) {
 }
 function feTrabajos(cod, L) {
   const K = lugClaves(cod), R = [], de = a => (a || []).filter(x => (x.cod ? x.cod === cod : cod === 'HZT') && K(x.sitio || x.lugar).kk === L.k && feSd(x.sitio || x.lugar)), corto = (t, n) => { t = feSd(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, '') + '…' : t; };
+  if (FE_CARGO[cod]) return feG('Plagas', '', [feR('Plagas', 'Lo hace ' + FE_CARGO[cod] + '. No es trabajo de HyS.', 'ok', 'A cargo de ' + FE_CARGO[cod])]);
   if (!MIPYV) return feG('Plagas y trabajos de Javier y Paulo', '#plagas', [feR('Plagas', FL.falla ? feNo('No se pudo leer') : feLey)], 'Ir a Plagas');
   const V = de(MIPYV.visitas), to = TB && !TB.vacio ? (TB.acciones || []).filter(a => a.cod === cod && K(a.sitio).kk === L.k && tcEsPlagas(a)) : [], sa = to.filter(a => /saneamiento/i.test(a.que)), ab = to.filter(a => sa.indexOf(a) < 0), u = V[0], S = de(MIPYV.saneamiento);
   R.push(feR('Plagas', (ab.length ? esc(ab.map(a => String(a.que || 'Caso abierto').replace(/^Caso (abierto|de plagas): /, '')).join(' · ')) : u || cod === 'HZT' ? 'No hay casos abiertos' : 'No hay nada cargado de plagas') + (u ? '. Última visita: ' + fechaTxt(u.fecha) + (feSd(u.plaga) ? ', ' + esc(u.plaga.toLowerCase()) : '') : ab.length || cod === 'HZT' ? '. Sin visitas cargadas' : ''), ab.length ? 'wa' : u ? 'ok' : 'gr', ab.length ? hoyPl(ab.length, 'caso abierto', 'casos abiertos') : u ? 'Sin casos' : 's/d'));
