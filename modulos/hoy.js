@@ -7,7 +7,7 @@
 
 // ---- Menú: [ruta, ícono, nombre, pestañas [[ruta, nombre, subpestañas]], botones [[ruta o dirección, nombre]]]
 const NAVM = [
-  ['#inicio', 'checklist', 'Hoy', [['#inicio', 'Tareas'], ['#capval', 'Para validar']]],
+  ['#rec', 'checklist', 'Hoy', [['#rec', 'Recordatorios'], ['#inicio', 'Tareas'], ['#capval', 'Para validar']]],
   ['#est', 'apartment', 'Lugares', []],
   ['#herr', 'apps', 'Mis herramientas', []],
   ['#res', 'recycling', 'Residuos', [['#res', 'Tablero'], ['#desvacc', 'Desvíos'], ['#resnov', 'Novedades'], ['#resfrec', 'Frecuencias'], ['#rescosto', 'Contrato y costos'], ['#aud', 'Evaluación', [['#aud', 'Auditorías'], ['#resmat', 'Matrices de Nación']]]], [['#resinf', 'Hacer informe']]],

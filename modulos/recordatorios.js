@@ -1,0 +1,173 @@
+// ------------------------------------------------------------------ Recordatorios (27/12/2026)
+// Belén: «una especie de pantalla recordatoria principal en donde me resumas lo que trabajamos, las notas que debo enviar, informes, averiguaciones, etc».
+// Es la primera pestaña de «Hoy» y lo primero que se ve al entrar. «Tareas» (modulos/hoy.js) queda igual, al lado: ahí está lo que avisan los módulos; acá, lo que tiene que hacer ella.
+// Dos fuentes, un solo lugar por dato:
+//   · DOCUMENTOS › REGISTRO: las notas en Borrador son «para enviar»; las enviadas con el plazo de respuesta vencido van a «Espero respuesta».
+//   · BASE COMÚN › RECORDATORIOS: todo lo demás. Se carga desde acá o a mano en la planilla.
+// Una fila de tipo Nota con el mismo enlace que una nota del registro no se repite: agrega su aviso y su plazo a esa nota.
+// No cambia el Apps Script: lee con p_dat_hoja y escribe con p_dat_guardar y p_dat_agregar (avisan si la fila cambió y dejan HISTORIAL).
+const REC_REG = '1OZmvW2-FypFH78tUMrxT_xSGGBtpCckGPAw8MkHyRuw';   // libro de documentos (hoja REGISTRO, encabezados en la fila 3)
+const REC_H = { r: { id: () => HOY_BC, hoja: 'RECORDATORIOS', enc: 5 }, n: { id: () => REC_REG, hoja: 'REGISTRO', enc: 3 } };
+const REC_SEC = [   // [clave, título, tipo en la planilla, qué dice si no hay nada]
+  ['notas', 'Notas para enviar', 'Nota', 'No hay notas en borrador.'],
+  ['inf', 'Informes y documentos', 'Informe', 'Ningún informe pendiente.'],
+  ['ave', 'Para averiguar', 'Averiguar', 'Nada para averiguar.'],
+  ['dec', 'Para decidir', 'Decidir', 'Nada para decidir.'],
+  ['esp', 'Espero respuesta', 'Espero respuesta', 'No se espera ninguna respuesta.']
+];
+const REC_VIEJA = 30, REC_VER = 4, REC_DIAS = 3;   // días para que un borrador sea viejo · renglones a la vista · días de trabajo a la vista
+const REC = { d: null, t: 0, pide: false, err: {}, mas: new Set(), cerr: new Set(['viejas'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
+
+const recIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
+const recAr = iso => iso ? iso.split('-').reverse().join('/') : '';
+const recHoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const recDias = iso => Math.round((Date.parse(iso) - Date.parse(recHoy())) / 864e5);
+const recDoc = u => (/[-\w]{25,}/.exec(String(u || '')) || [''])[0];
+const recUrl = u => /^(https:\/\/|#)/.test(String(u || '').trim()) ? String(u).trim() : '';
+
+// Trae la hoja entera (de a 100 filas) y la devuelve por nombre de columna, así no importa si se mueven
+async function recHoja(k) {
+  const h = REC_H[k], out = { filas: [], cab: [], url: '' }; let desde = 0, r;
+  do {
+    r = await api('p_dat_hoja', { id: h.id(), hoja: h.hoja, enc: h.enc, orden: 'nuevas', desde: desde }, 60000);
+    if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo leer ' + h.hoja + '.');
+    out.cab = r.cab; out.url = r.url;
+    r.filas.forEach(f => { if (out.filas.some(x => x.fila === f.fila)) return; const o = { fila: f.fila }; r.cab.forEach((c, j) => { o[c] = String(f.v[j] == null ? '' : f.v[j]).trim(); }); out.filas.push(o); });
+    desde += r.porPagina || 100;
+  } while (r.filas.length && desde < r.total);
+  return out;
+}
+async function recPedir(fresco) {
+  if (REC.pide || (!fresco && Date.now() - REC.t < 120000)) return;
+  REC.pide = true; REC.err = {};
+  const [r, n] = await Promise.all(['r', 'n'].map(k => recHoja(k).catch(e => { REC.err[k] = e.message || 'error'; return null; })));
+  REC.pide = false; REC.t = Date.now();
+  REC.d = { r: r || (REC.d && REC.d.r) || null, n: n || (REC.d && REC.d.n) || null, t: r && n ? Date.now() : (REC.d && REC.d.t) || 0 };
+  if (r && n) { LS.set('rec', REC.d); REC.listos = {}; }
+  if (location.hash === '#rec' && $('ov').hidden) recPintar();
+}
+
+// ---- Qué va en cada sección
+function recArmar(d) {
+  const S = {}, hechos = []; REC_SEC.forEach(s => S[s[0]] = []); S.viejas = [];
+  const R = (d.r ? d.r.filas : []).filter(f => f.TEMA || f.DETALLE), abierto = f => !/^(hecho|listo|anulad)/i.test(f.ESTADO || ''), extra = {};
+  const N = d.n ? d.n.filas : [], cn = d.n ? d.n.cab : [], col = re => cn.find(c => re.test(c)) || '', cDest = col(/^destinatario/i), cEnl = col(/^enlace/i), cVence = col(/^vence resp/i), cResp = col(/^fecha de resp/i);
+  const enReg = new Set(N.map(f => recDoc(f[cEnl])).filter(Boolean));
+  R.forEach(f => {
+    if (/^trabajad/i.test(f.TIPO)) { hechos.push({ f: recIso(f.FECHA), t: f.TEMA, d: f.DETALLE, u: recUrl(f.LINK) }); return; }
+    if (!abierto(f)) return;
+    const s = REC_SEC.find(x => tcNorm(x[2]) === tcNorm(f.TIPO)) || REC_SEC[2], id = recDoc(f.LINK);
+    if (s[0] === 'notas' && id && enReg.has(id)) { extra[id] = f; return; }
+    S[s[0]].push({ k: 'r', fila: f.fila, o: f, t: f.TEMA || f.DETALLE, d: f.TEMA ? f.DETALLE : '', u: recUrl(f.LINK), p: recIso(f.PLAZO) });
+  });
+  N.forEach(f => {
+    if (!/^nota/i.test(f.Tipo || '')) return;
+    const id = recDoc(f[cEnl]), x = extra[id], F = recIso(f.Fecha), nro = /^\d+$/.test(f['N.º'] || '') ? 'N.º ' + f['N.º'] : '';
+    const it = { k: 'n', fila: f.fila, o: f, t: f.Asunto || 's/d', u: recUrl(f[cEnl]), f: F };
+    if (/^borrador/i.test(f.Estado || '')) {
+      it.d = ['Para ' + (f[cDest] || 's/d'), x ? x.DETALLE : ''].filter(Boolean).join('. '); it.p = x ? recIso(x.PLAZO) : '';
+      S[!x && F && recDias(F) <= -REC_VIEJA ? 'viejas' : 'notas'].push(it);
+    } else if (/^enviada/i.test(f.Estado || '') && !f[cResp] && recIso(f[cVence]) && recIso(f[cVence]) < recHoy()) {
+      it.d = [nro, f[cDest], 'enviada el ' + recAr(recIso(f['Fecha de envío']) || F)].filter(Boolean).join(' · '); it.p = recIso(f[cVence]); it.resp = true; S.esp.push(it);
+    }
+  });
+  const orden = (a, b) => (a.p || '9') < (b.p || '9') ? -1 : (a.p || '9') > (b.p || '9') ? 1 : (b.f || '') < (a.f || '') ? -1 : 1;
+  Object.keys(S).forEach(k => S[k].sort(orden));
+  const dias = {}; hechos.forEach(h => (dias[h.f] = dias[h.f] || []).push(h));
+  return { S: S, dias: Object.keys(dias).sort().reverse().map(f => ({ f: f, L: dias[f] })) };
+}
+
+// ---- Dibujo
+const recChip = i => { if (!i.p) return ''; const n = recDias(i.p); return '<span class="chip ' + (n < 0 ? 'er' : n <= 7 ? 'wa' : 'gr') + '">' + (i.resp ? 'Venció el ' + recAr(i.p).slice(0, 5) : n < 0 ? 'Atrasado, ' + recAr(i.p).slice(0, 5) : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'Hasta el ' + recAr(i.p).slice(0, 5)) + '</span>'; };
+const recAbrir = u => u ? '<a class="btn sec" href="' + esc(u) + '"' + (u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>Abrir</a>' : '';
+function recFila(i) {
+  const c = i.k + i.fila, b = (a, t) => '<button class="btn sec" type="button" data-rec="' + a + '" data-c="' + c + '">' + t + '</button>';
+  if (REC.listos[c]) return '<div class="rcI listo"><div>' + esc(i.t) + '<small>' + esc(REC.listos[c]) + '</small></div></div>';
+  return '<div class="rcI"><div><b>' + esc(i.t) + '</b>' + (i.d ? '<small>' + esc(i.d) + '</small>' : '') + recChip(i) + '</div><div class="rcB">' + recAbrir(i.u) +
+    (i.k === 'r' ? b('listo', 'Listo') + b('editar', 'Editar') : i.resp ? b('contesto', 'Ya contestaron') : b('enviada', 'Ya la envié') + b('anular', 'Ya no va')) + '</div></div>';
+}
+function recSeccion(k, tit, L, vacio, nota) {
+  const todo = REC.mas.has(k), V = todo ? L : L.slice(0, REC_VER);
+  return '<details class="hyT rcS" id="rc_' + k + '" data-rs="' + k + '"' + (REC.cerr.has(k) ? '' : ' open') + '><summary><span><b>' + tit + '</b>' + (nota ? '<small>' + nota + '</small>' : '') + '</span><span class="chip ' + (L.length ? 'pa' : 'gr') + '">' + L.length + '</span></summary><div class="hyC">' +
+    (V.map(recFila).join('') || '<p class="mu" style="margin:0">' + vacio + '</p>') + (L.length > V.length ? '<div class="hyA"><button class="link" type="button" data-rm="' + k + '">Ver más (' + (L.length - V.length) + ')</button></div>' : '') + '</div></details>';
+}
+function recPintar() {
+  if (!REC.d) REC.d = LS.get('rec', null);
+  const fecha = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (!REC.d || (!REC.d.r && !REC.d.n)) {
+    if (REC.err.r || REC.err.n) marco('#rec', '<div class="cab"><h1>Recordatorios</h1></div><div class="aviso error">No se pudieron leer los recordatorios. <button class="link" id="rcAct" type="button">Probar de nuevo</button></div>');
+    else cargando('#rec', 'Buscando los recordatorios…');
+    if ($('rcAct')) $('rcAct').onclick = () => { REC.err = {}; recPedir(true); recPintar(); };
+    return;
+  }
+  const A = recArmar(REC.d), S = A.S, V = REC.mas.has('dias') ? A.dias : A.dias.slice(0, REC_DIAS);
+  const falla = [REC.err.r ? 'los recordatorios' : '', REC.err.n ? 'el registro de notas' : ''].filter(Boolean);
+  const dia = f => f === recHoy() ? 'Hoy' : f ? new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sin fecha';
+  marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn pri" id="rcMas" type="button">Agregar</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
+    (falla.length ? '<div class="aviso error">No se pudo leer ' + falla.join(' ni ') + '. ' + (REC.d.t ? 'Se muestra lo último guardado.' : 'Falta esa parte.') + '</div>' : '') +
+    '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + S[s[0]].length + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
+    '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + '</div>' +
+    '<section class="card rcD" id="rc_dias"><h2>Lo que trabajamos</h2>' + (V.map(d => '<h3>' + esc(dia(d.f)) + '</h3><ul>' + d.L.map(h => '<li>' + (h.u ? '<a href="' + esc(h.u) + '"' + (h.u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(h.t) + '</a>' : '<b>' + esc(h.t) + '</b>') + (h.d ? ' <span>' + esc(h.d) + '</span>' : '') + '</li>').join('') + '</ul>').join('') || '<p class="mu">Todavía no hay nada anotado.</p>') +
+    (A.dias.length > V.length ? '<button class="link" type="button" data-rm="dias">Ver días anteriores</button>' : '') + '</section></div>' +
+    '<p class="mu peq" style="margin:0">Las notas salen solas del ' + (REC.d.n ? '<a href="' + esc(REC.d.n.url) + '" target="_blank" rel="noopener">registro de notas</a>' : 'registro de notas') + '. Lo demás está en ' + (REC.d.r ? '<a href="' + esc(REC.d.r.url) + '" target="_blank" rel="noopener">la planilla de recordatorios</a>' : 'la planilla de recordatorios') + '.</p>' +
+    '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
+  const T = [].concat.apply([], Object.keys(S).map(k => S[k])), busca = c => T.find(i => i.k + i.fila === c);
+  document.querySelectorAll('[data-rs]').forEach(x => x.addEventListener('toggle', () => REC.cerr[x.open ? 'delete' : 'add'](x.dataset.rs)));
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { REC.mas.add(b.dataset.rm); recPintar(); });
+  document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const x = $('rc_' + b.dataset.ir); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recAccion(b.dataset.rec, busca(b.dataset.c)));
+  $('rcMas').onclick = () => recForm(null);
+  $('rcAct').onclick = () => { toast('Actualizando…'); recPedir(true); };
+}
+function recordatorios() { tcEstilos(); if (!REC.d) REC.d = LS.get('rec', null); recPintar(); recPedir(); }
+
+// ---- Cambios: solo las celdas tocadas, y avisando si la fila cambió en la planilla
+async function recGuardar(i, cambios) {   // cambios: { nombre de columna: valor }. Devuelve '' o el mensaje de error
+  const h = REC_H[i.k], cab = REC.d[i.k].cab, C = {}, antes = {}, id = i.k === 'r' ? 'ID' : 'Asunto';
+  for (const c of Object.keys(cambios)) { const j = cab.indexOf(c); if (j < 0) return 'En la planilla no está la columna «' + c + '».'; C[j] = cambios[c]; antes[j] = i.o[c] || ''; }
+  if (cab.indexOf(id) >= 0) antes[cab.indexOf(id)] = i.o[id] || '';   // si la fila se movió, no se escribe en otra
+  const r = await api('p_dat_guardar', { id: h.id(), hoja: h.hoja, enc: h.enc, fila: i.fila, cambios: C, antes: antes }, 60000);
+  if (!r || !r.ok) return (r && r.mensaje) || 'No se pudo guardar.';
+  Object.assign(i.o, cambios); LS.set('rec', REC.d); return '';
+}
+function recMarcar(i, texto) { REC.listos[i.k + i.fila] = texto; toast(texto); recPedir(true); }
+async function recAccion(a, i) {
+  if (!i) return;
+  const col = re => REC.d[i.k].cab.find(c => re.test(c)) || '';
+  if (a === 'editar') return recForm(i);
+  if (a === 'listo') return modal('¿Está listo?', [['f', 'Fecha', 'date']], { f: recHoy() }, async v => { const e = await recGuardar(i, { ESTADO: 'Hecho', HECHO_EL: recAr(v.f || recHoy()) }); if (!e) recMarcar(i, 'Listo. Sale de la lista.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p>');
+  if (a === 'enviada') return modal('Ya la envié', [['f', 'Fecha de envío', 'date'], ['n', 'N.º de nota (si tiene)'], ['m', 'Medio de envío', { lista: ['Mesa de Entradas', 'Correo', 'En mano'] }]], { f: recHoy(), n: /^\d+$/.test(i.o['N.º'] || '') ? i.o['N.º'] : '', m: i.o['Medio de envío'] }, async v => {
+    if (!v.f) return 'Falta la fecha de envío.';
+    const c = { Estado: 'Enviada' }; c['Fecha de envío'] = recAr(v.f); if (v.n.trim()) c['N.º'] = v.n.trim(); if (v.m.trim()) c['Medio de envío'] = v.m.trim();
+    const e = await recGuardar(i, c); if (!e) recMarcar(i, 'Quedó como enviada en el registro.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p>');
+  if (a === 'anular') return modal('Ya no va', [], {}, async () => { const e = await recGuardar(i, { Estado: 'Anulada' }); if (!e) recMarcar(i, 'Quedó como anulada en el registro.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p><p class="mu" style="margin:0">No se borra: en el registro queda como «Anulada». El documento tampoco se toca.</p>');
+  if (a === 'contesto') return modal('Ya contestaron', [['f', 'Fecha de respuesta', 'date'], ['r', 'Qué contestaron', null, true]], { f: recHoy(), r: i.o[col(/^respuesta/i)] }, async v => {
+    if (!v.f) return 'Falta la fecha de respuesta.';
+    const c = { Estado: 'Respondida' }; c[col(/^fecha de resp/i)] = recAr(v.f); if (v.r.trim()) c[col(/^respuesta/i)] = v.r.trim();
+    const e = await recGuardar(i, c); if (!e) recMarcar(i, 'Quedó como respondida en el registro.'); return e; }, '<p style="margin:0">' + esc(i.t) + '</p>');
+}
+function recForm(i) {
+  const o = i ? i.o : {}, tipos = REC_SEC.map(s => s[2]).concat('Trabajado');
+  modal(i ? 'Editar recordatorio' : 'Nuevo recordatorio', [['TIPO', 'Tipo', tipos], ['PLAZO', 'Hasta cuándo (si tiene)', 'date'], ['TEMA', 'Qué hay que recordar', null, true], ['DETALLE', 'Detalle', null, true], ['LINK', 'Enlace']], { TIPO: o.TIPO || 'Averiguar', PLAZO: recIso(o.PLAZO), TEMA: o.TEMA, DETALLE: o.DETALLE, LINK: o.LINK }, async v => {
+    if (!v.TEMA.trim()) return 'Escribí qué hay que recordar.';
+    if (v.LINK.trim() && !recUrl(v.LINK)) return 'El enlace tiene que empezar con https://';
+    const c = { TIPO: v.TIPO || 'Averiguar', PLAZO: recAr(v.PLAZO), TEMA: v.TEMA.trim(), DETALLE: v.DETALLE.trim(), LINK: v.LINK.trim() };
+    if (i) { Object.keys(c).forEach(k => { if (c[k] === (o[k] || '') || (k === 'PLAZO' && recIso(o.PLAZO) === v.PLAZO)) delete c[k]; }); const e = Object.keys(c).length ? await recGuardar(i, c) : ''; if (!e) { toast('Guardado.'); recPedir(true); } return e; }
+    let h; try { h = await recHoja('r'); } catch (e) { return e.message; }   // el número sale de la planilla como está ahora
+    const n = Math.max(0, ...h.filas.map(f => Number((/^RC-(\d+)$/.exec(f.ID || '') || [0, 0])[1]))) + 1, val = {};
+    Object.assign(c, { ID: 'RC-' + String(n).padStart(3, '0'), FECHA: recAr(recHoy()), ESTADO: v.TIPO === 'Trabajado' ? 'Hecho' : 'Pendiente' });
+    for (const k of Object.keys(c)) { const j = h.cab.indexOf(k); if (j < 0) return 'En la planilla no está la columna «' + k + '».'; val[j] = c[k]; }
+    const r = await api('p_dat_agregar', { id: REC_H.r.id(), hoja: REC_H.r.hoja, enc: REC_H.r.enc, valores: val }, 60000);
+    if (!r || !r.ok) return (r && r.mensaje) || 'No se pudo guardar.';
+    toast('Agregado.'); recPedir(true); return '';
+  });
+}
+(function () {
+  const s = document.createElement('style'); s.id = 'recCss';
+  s.textContent = '.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
+    '.rcG{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.rcS{scroll-margin-top:12px}.rcI{display:flex;gap:10px 16px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid #EEF2F4}.rcI>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.rcI b{font-size:14.5px;font-weight:600;color:inherit}.rcI small{display:block;color:var(--mu);font-size:13px;margin:2px 0 0}.rcI .chip{margin-top:6px}.rcI.listo{color:var(--mu)}' +
+    '.rcB{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:270px}.rcB .btn{min-height:36px;padding:6px 11px;font-size:13px;border-color:var(--ln)}' +
+    '.rcD h3{margin:16px 0 6px;font-size:13px;color:var(--mu)}.rcD h3::first-letter{text-transform:uppercase}.rcD ul{margin:0;padding:0;list-style:none}.rcD li{padding:7px 0;border-top:1px solid #EEF2F4;font-size:14px;overflow-wrap:anywhere}.rcD li a,.rcD li b{font-weight:600}.rcD li span{color:var(--mu)}' +
+    '@media(max-width:1100px){.rcG{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.rcN{grid-template-columns:repeat(2,minmax(0,1fr))}.rcI{flex-direction:column}.rcB{max-width:none;justify-content:flex-start}.rcB .btn{min-height:42px}}';
+  document.head.appendChild(s);
+})();
