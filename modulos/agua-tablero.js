@@ -14,9 +14,10 @@ function aguaResp(x) { return x.noAptas > 0 ? 'no' : agIso(x.ultimo) && !(x.sinC
 // Lo que toca hacer ahora en ese lugar. El análisis completo necesita los tanques limpios antes; el de 6 meses, no.
 // Lo usan esta pantalla, Hoy y el mapa: así dicen lo mismo.
 function aguaPaso(x) {
-  const t = x.tanques || {}, q = aguaTanques(x), n = Math.max(0, (t.n || 0) - (t.limpios || 0)), pide = /urgente|vencido|pedir/i.test(x.aviso || ''), comp = /COMPLETO|URGENTE/.test(x.que || '');
+  const t = x.tanques || {}, q = aguaTanques(x), n = q === 'obra' ? 0 : Math.max(0, (t.n || 0) - (t.limpios || 0)), pide = /urgente|vencido|pedir/i.test(x.aviso || ''), comp = /COMPLETO|URGENTE/.test(x.que || '');
   if (/^solicitado|^muestra tomada/i.test(x.aviso || '')) return { k: 'espera', n: n, comp: comp };
   if (/URGENTE/.test(x.que || '')) return { k: 'na', n: n, comp: true };
+  if (q === 'obra' && (comp || !pide)) return { k: 'obra', n: 0, comp: comp, pide: pide };   // 27/12/2026: sin acceso a los tanques, el problema es la obra y no la limpieza
   if (pide && comp) return { k: q === 'sd' ? 'tanques' : q === 'mant' ? 'mant' : q === 'ok' ? 'pedir' : 'limpiar', n: n, comp: true, pide: true };
   if (pide) return { k: 'pedir', n: n, comp: false, pide: true };
   return q === 'urg' || q === 'na' ? { k: 'limpiar', n: n } : { k: 'nada', n: n };
@@ -26,6 +27,7 @@ function agPasoTxt(x) {
   return { na: ['Limpiar ' + (p.n ? tq + ' y ' : '') + (mal.length > 1 ? 'las canillas' : 'la canilla') + (mal.length ? ' de ' + hoyLista(mal.map(m => m.toLowerCase()), 3) : ' afectada') + '. Después, pedir otro análisis', agIso(x.limite) ? 'Hasta el ' + fechaTxt(x.limite) : ''],
     limpiar: [p.pide ? 'Limpiar ' + tq + ' y después pedir el análisis' : 'Limpiar ' + tq, ''],
     tanques: ['Cargar sus tanques, limpiarlos y después pedir el análisis', ''],
+    obra: ['Pedir la obra: no hay acceso a los tanques y no se pueden limpiar', ''],
     mant: ['Pedirle a Mantenimiento la limpieza del tanque y después pedir el análisis', ''],
     pedir: ['Pedir el análisis', agIso(x.limite) ? (x.limite < new Date().toISOString().slice(0, 10) ? 'Venció el ' : 'Hasta el ') + fechaTxt(x.limite) : ''],
     espera: ['Esperar el resultado', agIso(x.solicitado) ? 'Pedido el ' + fechaTxt(x.solicitado) : ''],
@@ -51,8 +53,9 @@ function agEstilos() {
 function agPasos(x) {
   const p = aguaPaso(x), t = x.tanques || {}, q = aguaTanques(x), mal = agMal(x), L = [], li = (h, tx) => L.push('<li' + (h ? ' class="hecho"' : '') + '>' + tx + (h ? ' <b>Hecho.</b>' : '') + '</li>');
   if (p.k === 'nada') return '';
+  if (p.k === 'obra') return '<ol><li>Pedir a la Dirección la obra para poder llegar a los tanques. Depende de la institución, no de HyS.</li><li>Con la obra hecha, limpiarlos y desinfectarlos.</li>' + (p.pide ? '<li>Después, pedir al DPSB el análisis completo.</li>' : '') + '</ol>';
   const quien = q === 'mant' ? 'La hace el mantenimiento del lugar, no HyS: pedir el comprobante.' : x.cod === 'HZT' ? 'La hacen Javier y Paulo, y la registran con el F-AGU-01.' : 'La hace el establecimiento y la registra en «Mi establecimiento».';
-  if (p.comp || p.k === 'limpiar') { if (q === 'sd') li(false, 'Cargar los tanques y cisternas del lugar: todavía no hay ninguno cargado.');
+  if (q !== 'obra' && (p.comp || p.k === 'limpiar')) { if (q === 'sd') li(false, 'Cargar los tanques y cisternas del lugar: todavía no hay ninguno cargado.');
     if (q === 'ok') li(true, 'Limpiar los tanques (última limpieza: ' + agF(t.ultima) + ').'); else li(false, 'Limpiar y desinfectar ' + (q === 'sd' ? 'los tanques' : hoyPl(p.n, 'tanque', 'tanques') + (t.n > p.n ? ' de ' + t.n : '')) + '. ' + (q === 'na' ? 'La última limpieza (' + agF(t.ultima) + ') fue antes del análisis que dio no apta. ' : q === 'sd' ? '' : agIso(t.ultima) && !t.limpios ? 'Última limpieza: ' + agF(t.ultima) + '. ' : 'Sin limpieza registrada. ') + quien); }
   if (p.k === 'na') li(false, 'Limpiar y desinfectar ' + (mal.length ? (mal.length > 1 ? 'las canillas' : 'la canilla') + ' que dio mal: ' + esc(mal.join(', ')) : 'las canillas que dieron mal') + '.');
   if (p.k === 'espera') { li(true, 'Pedir el análisis al DPSB' + (agIso(x.solicitado) ? ' (' + fechaTxt(x.solicitado) + ')' : '') + '.'); li(false, 'Esperar a que el DPSB tome la muestra y mande el informe.'); }
@@ -78,7 +81,7 @@ function agPedidos() {
   c.innerHTML = '<h2 style="margin:0">Pedidos de análisis al DPSB · ' + AGT.red + '</h2>' +
     '<div class="agP"><label class="f">Lugar<select class="c" id="agPl"><option value="">Elegí un lugar</option>' + L.map(y => '<option' + (y === x ? ' selected' : '') + '>' + esc(y.lugar) + '</option>').join('') + '</select></label>' +
     (x ? '<label class="f">Análisis<select class="c" id="agPt">' + agTipos(aglTipo(x)) + '</select></label>' : '') + '</div>' +
-    (x ? (pend ? '<div class="aviso">Ya hay un pedido del ' + fechaTxt(pend.fecha) + ' en espera.</div>' : pl.comp && pl.k !== 'pedir' ? '<div class="aviso">Para el completo, primero hay que limpiar los tanques: sin la limpieza el DPSB no toma la muestra.</div>' : '') +
+    (x ? (pend ? '<div class="aviso">Ya hay un pedido del ' + fechaTxt(pend.fecha) + ' en espera.</div>' : pl.k === 'obra' ? '<div class="aviso">Los tanques no se pueden limpiar hasta que se haga la obra. Consultá al DPSB si toma la muestra igual.</div>' : pl.comp && pl.k !== 'pedir' ? '<div class="aviso">Para el completo, primero hay que limpiar los tanques: sin la limpieza el DPSB no toma la muestra.</div>' : '') +
       '<div class="agP"><button type="button" class="btn pri" id="agPa">' + (pend ? 'Volver a abrir el formulario' : 'Pedir el análisis') + ' ↗</button><span class="mu peq">' + (pend ? 'La fecha guardada no cambia.' : 'Abre el formulario del DPSB con los datos puestos y guarda la fecha de hoy.') + '</span></div>' +
       '<div class="agP"><label class="f">¿Ya lo pediste? Fecha<input class="c" type="date" id="agPf" value="' + agHoy() + '" max="' + agHoy() + '"></label><button type="button" class="btn sec" id="agPg">Guardar la fecha</button></div>' : '') +
     '<div><h3>Esperando el resultado <span class="mu">(' + E.length + ')</span></h3>' + (E.length ? E.map(z => agPedFila(z[0], z[1], true)).join('') : '<p class="mu" style="margin:0">No hay pedidos en espera.</p>') + '</div>' +
@@ -104,10 +107,10 @@ function agDetalle(x) {
   const res = R.map(m => '<div class="agM"><b>' + esc(m.donde) + '</b><span>' + esc(m.analisis) + '</span><span' + (/no apta/i.test(m.resultado) ? ' style="color:var(--er);font-weight:700"' : '') + '>' + esc(m.resultado) + '</span>' + (m.detalle && m.detalle !== 's/d' ? '<span class="mu" style="flex-basis:100%">' + esc(m.detalle) + '</span>' : '') + '<span class="mu">N.º ' + esc(m.nro) + '</span>' + (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">Ver informe ↗</a>' : '') + '</div>').join('');
   const pleg = (tt, h) => '<details class="plg"><summary>' + tt + '</summary><div>' + h + '</div></details>';
   return '<p>' + esc(agPorque(x)) + '</p>' + agPasos(x) +
-    ('<div class="cpn" style="margin-bottom:12px"><button type="button" class="btn ' + (listo ? 'pri' : 'sec') + '" onclick="aglPedir(' + i + ')">' + (p.k === 'espera' ? 'Volver a abrir el pedido' : 'Pedir el análisis') + ' ↗</button>' + (p.k === 'nada' || (p.k === 'limpiar' && !p.pide) ? '' : '<button type="button" class="btn sec" id="aglAv' + i + '" onclick="aglAviso(' + i + ')">Avisar al lugar (borrador)</button>') + '</div>') +
+    ('<div class="cpn" style="margin-bottom:12px"><button type="button" class="btn ' + (listo ? 'pri' : 'sec') + '" onclick="aglPedir(' + i + ')">' + (p.k === 'espera' ? 'Volver a abrir el pedido' : 'Pedir el análisis') + ' ↗</button>' + (p.k === 'nada' || p.k === 'obra' || (p.k === 'limpiar' && !p.pide) ? '' : '<button type="button" class="btn sec" id="aglAv' + i + '" onclick="aglAviso(' + i + ')">Avisar al lugar (borrador)</button>') + '</div>') +
     ((x.pedidos || []).length ? pleg('Pedidos al DPSB <span class="mu">(' + x.pedidos.length + ')</span>', x.pedidos.map(q => agPedFila(x, q)).join('')) : '') +
     (R.length ? pleg('Resultados del último análisis <span class="mu">(' + R.length + ')</span>', res) : '') +
-    pleg('Tanques <span class="mu">(' + (t.n ? t.limpios + ' de ' + t.n + ' con la limpieza al día' : 'sin cargar') + ')</span>', '<p style="margin:0">' + (t.n ? 'Última limpieza: ' + agF(t.ultima) + '. La limpieza vale un año.' + (q === 'na' ? ' Hay que repetirla porque el agua dio no apta.' : '') + (t.quien ? ' Limpia: ' + esc(t.quien) + '.' : '') : 'No hay tanques ni cisternas cargados.') + '</p>') +
+    pleg('Tanques <span class="mu">(' + (q === 'obra' ? 'necesitan una obra' : t.n ? t.limpios + ' de ' + t.n + ' con la limpieza al día' : 'sin cargar') + ')</span>', '<p style="margin:0">' + (q === 'obra' ? 'No hay acceso a los tanques: no se pueden limpiar hasta que se haga una obra.' : t.n ? 'Última limpieza: ' + agF(t.ultima) + '. La limpieza vale un año.' + (q === 'na' ? ' Hay que repetirla porque el agua dio no apta.' : '') + (t.quien ? ' Limpia: ' + esc(t.quien) + '.' : '') : 'No hay tanques ni cisternas cargados.') + '</p>') +
     pleg('Fechas y canillas', '<p style="margin:0 0 6px">Último bacteriológico: ' + agF(x.bact) + '. Último físico-químico: ' + agF(x.fq) + '.</p><p style="margin:0 0 6px">Próximo de 6 meses: ' + agF(x.parcial) + '. Próximo completo: ' + (agIso(x.completo) ? agF(x.completo) : 'nunca se hizo uno') + '.</p><p style="margin:0">Canillas: ' + esc(can) + '.</p>') +
     '<p style="margin:12px 0 0"><a class="link" href="#ficha/' + encodeURIComponent(x.cod) + '/agua">Cargar o corregir tanques e historial en la ficha ›</a></p>';
 }

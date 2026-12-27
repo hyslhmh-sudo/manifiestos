@@ -144,6 +144,7 @@ function tcHallazgos(ctx) {
     // 24/12/2026: un solo aviso por lugar, con lo que toca ahora (aguaPaso, en agua-tablero.js). Primero los tanques, después el pedido.
     const p = aguaPaso(y), h = aguaRuta(y), e = (t, m, l) => add('2', k, l || 'er', t + ' · ' + y.lugar, h, 'hys', y.limite, m, { s: y.lugar, cod: y.cod, k: p.n });
     if (p.k === 'na') e('Agua NO APTA', 'na'); else if (p.k === 'limpiar') e('Limpiar ' + p.n + (p.n > 1 ? ' tanques' : ' tanque'), 'tan', p.pide ? 'er' : 'wa'); else if (p.k === 'tanques') e('Cargar los tanques', 'tinv');
+    else if (p.k === 'obra') add('2', k, 'wa', 'Pedir la obra de los tanques · ' + y.lugar, h, 'inst', '', 'obr', { s: y.lugar, cod: y.cod });
     else if (p.k === 'pedir' || p.k === 'mant') e(p.k === 'mant' ? 'Pedir la limpieza a Mantenimiento y el análisis' : 'Pedir el análisis', 'mue', /pedir ahora/i.test(y.aviso) ? 'wa' : 'er'); });
   const tq = TB.tanques || [];
   // 08/11/2026: tanques y canillas traen el SITIO (Tablero.gs), así los de los CAPS van en su columna

@@ -67,8 +67,12 @@ const tqDe = (idLugar) => tqTanques().filter(t => (t.lugares || []).indexOf(idLu
 // cada una con su estado en palabras simples: ✅ hecha · ⏰ toca pronto · ❗ hay que hacerla.
 //  · Limpieza (cada 12 meses): vaciar, cepillar y desinfectar el tanque, con el F-AGU-01-T firmado.
 //  · Revisión (relevamiento, cada 6 meses): mirar cómo está el tanque (tapa, fisuras, barro, olor…). No se limpia.
+// 27/12/2026 (Belén, CAPS Constitución): tanques sin acceso, que no se pueden limpiar ni revisar hasta que se haga una obra.
+// Sale de RESERVORIOS › ACCESO («Sin acceso: requiere obra»). No es una tarea de los operarios: no cuenta como pendiente.
+const tqObra = t => /\bobra\b/i.test(t.acceso || "");
 function tqDos(t) {
   const uso = String(t.uso || ""), r = {};
+  if (tqObra(t)) return { limp: { nivel: "ok", txt: "🚧 No se puede limpiar: falta hacer una obra" }, rev: { nivel: "ok", txt: "🚧 No se puede llegar: falta hacer una obra" }, extra: [] };
   if (/riego/i.test(uso)) r.limp = { nivel: "ok", txt: "No se limpia por norma (agua de riego)" };
   else {
     const pl = t.proxima_limpieza || (t.ultima_limpieza ? tqMas(t.ultima_limpieza, 12) : ""), dl = tqDias(pl);
@@ -95,6 +99,7 @@ const tqFaltaLimp = t => tqDos(t).limp.nivel === "er";
 const tqFaltaRev = t => tqDos(t).rev.nivel === "er";
 // Resumen de un lugar: dos renglones, uno por tarea
 function tqResumenLugar(T) {
+  if (T.length && T.every(tqObra)) return { limp: { nivel: "ok", txt: "🚧 No se pueden limpiar: falta hacer una obra" }, rev: { nivel: "ok", txt: "No tenés que hacer nada. Lo gestiona Higiene y Seguridad" } };
   const nL = T.filter(tqFaltaLimp).length, nR = T.filter(tqFaltaRev).length, wL = T.filter(t => tqDos(t).limp.nivel === "wa").length, wR = T.filter(t => tqDos(t).rev.nivel === "wa").length;
   const n = T.length, de = x => x === n ? (n === 1 ? "el tanque" : "los " + n) : x + " de " + n;
   const u = T.map(t => t.ultima_limpieza).filter(Boolean).sort().pop();
@@ -152,12 +157,12 @@ function tqRenderLugares() {
   let h = tqAvisoHtml() + (typeof avMensajeTanquesHtml === "function" ? avMensajeTanquesHtml() : "") + tqBotonesDoc();   // 08/11/2026: el mensaje de HyS sobre tanques va acá, no en el inicio
   if (!L.length) h += `<div class="ext-card"><div class="ext-preg">Todavía no se descargó la lista de lugares.</div><div class="step-sub">Tocá «Sincronizar» arriba, con señal, y volvé a entrar.</div></div>`;
   h += `<div class="step-sub" style="margin:6px 0 8px">Elegí el lugar. Arriba, los que tienen algo para hacer (❗).</div>`;
-  const orden = l => { const T = tqDe(l.id); if (!T.length) return 3; const R = tqResumenLugar(T); return R.limp.nivel === "er" ? 0 : R.rev.nivel === "er" ? 1 : 2; };
+  const orden = l => { const T = tqDe(l.id); if (!T.length) return 3; if (T.every(tqObra)) return 4; const R = tqResumenLugar(T); return R.limp.nivel === "er" ? 0 : R.rev.nivel === "er" ? 1 : 2; };
   L.slice().sort((a, b) => orden(a) - orden(b)).forEach(l => {
     const T = tqDe(l.id);
     if (!T.length) { h += `<button type="button" class="ext-fila" data-lugar="${escX(l.id)}"><span class="ext-ico">➕</span><span class="ext-txt"><b>${escX(l.nombre)}</b><small>Sin tanques cargados · tocá para agregarlos</small></span></button>`; return; }
     const R = tqResumenLugar(T), peor = [R.limp.nivel, R.rev.nivel].indexOf("er") >= 0 ? "er" : [R.limp.nivel, R.rev.nivel].indexOf("wa") >= 0 ? "wa" : "ok";
-    h += `<button type="button" class="ext-fila${peor === "ok" ? " ok" : ""}" data-lugar="${escX(l.id)}"><span class="ext-ico">${peor === "er" ? "❗" : peor === "wa" ? "⏰" : "✅"}</span><span class="ext-txt"><b>${escX(l.nombre)}</b><small>${T.length + (T.length === 1 ? " tanque o cisterna" : " tanques o cisternas")}</small>` +
+    h += `<button type="button" class="ext-fila${peor === "ok" ? " ok" : ""}" data-lugar="${escX(l.id)}"><span class="ext-ico">${T.every(tqObra) ? "🚧" : peor === "er" ? "❗" : peor === "wa" ? "⏰" : "✅"}</span><span class="ext-txt"><b>${escX(l.nombre)}</b><small>${T.every(tqObra) ? "Tanques sin acceso" : T.length + (T.length === 1 ? " tanque o cisterna" : " tanques o cisternas")}</small>` +
       [R.limp, R.rev].map(x => `<small class="ext-vto ${x.nivel === "ok" ? "" : x.nivel}">${escX(x.txt)}</small>`).join("") + `</span></button>`;
   });
   box.innerHTML = h;
@@ -167,7 +172,7 @@ function tqRenderLugares() {
 // 26/11/2026 (Belén: «Javier y Paulo no saben cargar la limpieza en tanques, por eso agregan uno»): la limpieza se carga
 // desde el lugar, con un botón grande arriba, y se eligen todos los tanques que se limpiaron juntos.
 // Antes de agregar un tanque, si el lugar ya tiene, se pregunta si de verdad es uno nuevo.
-const tqReales = (idLugar) => tqDe(idLugar).filter(t => !t.pendiente && t.codigo);
+const tqReales = (idLugar) => tqDe(idLugar).filter(t => !t.pendiente && t.codigo && !tqObra(t));
 const tqUbicGenerica = (u) => !String(u || "").trim() || /^s\/d/i.test(String(u).trim()) || /^(tanque|cisterna)\s*(n\.?\s*º?\s*)?\d*\s*$/i.test(String(u).trim());
 function tqRenderLugar() {
   const box = tqBox(), l = tq.lugar, T = tqDe(l.id), R = tqReales(l.id);
@@ -180,8 +185,9 @@ function tqRenderLugar() {
     const D = tqDos(t), avs = tqEstado(t), peor = tqPeor(avs), abierto = !t.pendiente && tq.codigo === t.codigo;
     h += `<button type="button" class="ext-fila${peor === "ok" ? " ok" : ""}${abierto ? " abierta" : ""}${t.pendiente ? " nuevo" : ""}" data-cod="${escX(t.codigo)}"${t.pendiente ? " disabled" : ""}>
       <span class="ext-ico">${/cisterna/i.test(t.tipo) ? "🛢️" : "💧"}</span><span class="ext-txt"><b>${escX(t.codigo || "Nuevo")}${t.tipo && !/^s\/d/i.test(t.tipo) ? " · " + escX(t.tipo) : ""}${Number(t.capacidad) ? " · " + escX(Number(t.capacidad).toLocaleString("es-AR") + " L") : ""}</b>
-      <small>${escX(t.ubicacion || "s/d")}</small>${!t.pendiente && tqUbicGenerica(t.ubicacion) ? `<small class="ext-vto wa">📝 Falta decir dónde está (por ejemplo «torre del fondo, el de la izquierda»): tocá el tanque › ✏️ Corregir los datos</small>` : ""}<small class="ext-vto ${D.limp.nivel === "ok" ? "" : D.limp.nivel}"><b>🧽 Limpieza:</b> ${escX(D.limp.txt)}</small><small class="ext-vto ${D.rev.nivel === "ok" ? "" : D.rev.nivel}"><b>📋 Relevamiento:</b> ${escX(D.rev.txt)}</small>${D.extra.map(a => `<small class="ext-vto ${a.nivel}">${escX(a.txt)}</small>`).join("")}</span></button>`;
-    if (abierto) h += `<div class="ext-panel"><div class="step-sub" style="margin:0 0 8px">¿Qué hiciste hoy con este tanque?</div>
+      <small>${escX(t.ubicacion || "s/d")}</small>${!t.pendiente && !tqObra(t) && tqUbicGenerica(t.ubicacion) ? `<small class="ext-vto wa">📝 Falta decir dónde está (por ejemplo «torre del fondo, el de la izquierda»): tocá el tanque › ✏️ Corregir los datos</small>` : ""}<small class="ext-vto ${D.limp.nivel === "ok" ? "" : D.limp.nivel}"><b>🧽 Limpieza:</b> ${escX(D.limp.txt)}</small><small class="ext-vto ${D.rev.nivel === "ok" ? "" : D.rev.nivel}"><b>📋 Relevamiento:</b> ${escX(D.rev.txt)}</small>${D.extra.map(a => `<small class="ext-vto ${a.nivel}">${escX(a.txt)}</small>`).join("")}</span></button>`;
+    if (abierto && tqObra(t)) h += `<div class="ext-panel"><div class="step-sub" style="margin:0">No se puede llegar a los tanques. Hace falta una obra, que gestiona Higiene y Seguridad. No tenés que hacer nada.</div></div>`;
+    else if (abierto) h += `<div class="ext-panel"><div class="step-sub" style="margin:0 0 8px">¿Qué hiciste hoy con este tanque?</div>
       <button type="button" class="ext-listo tq-azul" data-accion="limp">🧽 Lo limpié<br><small style="font-weight:600">Vaciar, cepillar y desinfectar · con el F-AGU-01-T firmado</small></button>
       <button type="button" class="ext-listo" data-accion="insp">📋 Relevamiento: lo revisé (sin limpiar)<br><small style="font-weight:600">Tapa, fisuras, barro, olor, bichos y los datos que falten (litros)</small></button>
       <button type="button" class="ext-editar" data-accion="edit">✏️ Corregir los datos de este tanque (dónde está, litros…)</button>

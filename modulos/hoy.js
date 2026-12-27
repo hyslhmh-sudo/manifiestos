@@ -93,6 +93,7 @@ const HOY_G = {
   mat: { o: 5.5, dep: 'hys', t: () => 'Hacer las matrices de Nación', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => (L.length === 1 ? 'Pedir el análisis de agua de ' : 'Pedir los análisis de agua de ') + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
   tan: { o: 5.5, dep: 'hys', porRed: 1, t: (L, r) => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques') + (r === 'R' ? ' en Rawson' : ' en Trelew'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes de pedir el análisis.'; } },
+  obr: { o: 5.6, dep: 'inst', porRed: 1, t: L => 'Pedir la obra de los tanques de agua de ' + hoyLista(L.map(x => x.s)), d: () => 'No hay acceso para limpiarlos.', p: L => hoyPedir('la obra que permita acceder a los tanques de agua para su limpieza y desinfección en los siguientes lugares', L.map(x => x.s)) },
   inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
   incx: { o: 9, dep: 'inst', t: L => 'Resolver ' + hoyPl(L.length, 'problema', 'problemas') + ' de extintores y equipos de incendio', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   desv: { o: 10, dep: 'hys', t: () => 'Verificar los desvíos del recorrido de residuos', d: L => L.map(x => String(x.t).split(' · ')[0].replace(' (se repiten o persisten)', '')).join('; ') + '.' },
@@ -134,7 +135,7 @@ const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la instit
 const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
 
 // El agua de un lugar está en una sola tarea, la del paso que toca: lo que hable del muestreo puede estar en la de los tanques
-const HOY_JUNTAS = { mue: ['mue', 'tan', 'tinv'], tan: ['tan', 'tinv'] };
+const HOY_JUNTAS = { mue: ['mue', 'tan', 'tinv', 'obr'], tan: ['tan', 'tinv', 'obr'] };
 function hoyTareas(H) {
   const conDias = new Set(H.filter(x => x.g === 'ret' && x.dias).map(x => hoyCod(x) + '|' + x.s)); H = H.filter(x => !(x.g === 'ret' && !x.dias && conDias.has(hoyCod(x) + '|' + x.s)));   // un renglón por sitio
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };

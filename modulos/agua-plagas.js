@@ -111,6 +111,7 @@ let AGL = { lab: [] };
 //   · Urgente limpiar: algún tanque con la última limpieza de hace más de un año o sin limpieza registrada.
 //   · Repetir por agua no apta: la última limpieza es anterior al muestreo que dio no apta (regla de toda la red).
 //   · Limpieza a cargo de Mantenimiento: todos sus tanques dicen en QUIEN_LIMPIA «No corresponde a HySL…» (Internación de Salud Mental).
+//   · Necesita una obra: QUIEN_LIMPIA dice «No corresponde a HySL: requiere obra…» (27/12/2026, CAPS Constitución: tanques en un nicho sin acceso).
 //   · Sin tanques cargados: el lugar no tiene tanques en BASE COMÚN › RESERVORIOS (columna AA del Tablero; «SITIO|LUGAR_MIPYV» separa los de la Sede ex ADOS).
 // 3) Qué hay que hacer: limpiar griferías (NO APTA) y pedir el muestreo (avisos «Urgente», «Vencido · pedir ya» y «Pedir ahora»).
 // Se usa en 2 · Agua (todas las redes) y en Relevamiento de edificios (solo red Trelew). El grupo «Otros» no cuenta.
@@ -126,6 +127,7 @@ const AGUA_TQ = [
   ['urg', '🔴 Urgente limpiar', 'pasó más de un año de la última limpieza, o no hay limpieza registrada', '#B4361F', '#FBE3DE'],
   ['na', '🔴 Repetir la limpieza por agua no apta', 'la última limpieza es anterior al muestreo que dio no apta', '#B4361F', '#FBE3DE'],
   ['mant', '🔧 Limpieza a cargo de Mantenimiento', 'no la hace HyS: la gestiona el mantenimiento del lugar', '#55606A', '#EEF1F3'],
+  ['obra', '🚧 Necesita una obra', 'los tanques no tienen acceso: no se pueden limpiar hasta que se haga la obra', '#8A5A00', '#FFF1D6'],
   ['sd', '⬜ Sin tanques cargados', 'cargar los tanques y cisternas del lugar (app MIP o ficha › Agua)', '#55606A', '#EEF1F3']];
 const AGUA_TAREAS = [
   ['gr', '🚰 Hay que limpiar griferías', 'canillas que dieron no apta', '#B4361F'],
@@ -140,6 +142,7 @@ function aguaEstado(x) {
 function aguaTanques(x) {
   const t = x.tanques;
   if (!t || !t.n) return 'sd';
+  if (t.ajenos >= t.n && /\bobra\b/i.test(t.quien || '')) return 'obra';
   if (t.ajenos && t.ajenos >= t.n) return 'mant';   // 10/11/2026: p. ej. Internación de Salud Mental (QUIEN_LIMPIA «No corresponde a HySL…»)
   if (t.antesNoApta) return 'na';
   return t.limpios >= t.n ? 'ok' : 'urg';
@@ -172,6 +175,7 @@ function aguaEstadoCard(lab, redes, nota) {
   const tqDet = x => { const t = x.tanques || {}, e = aguaTanques(x);
     if (e === 'ok') return 'limpieza vigente hasta el ' + fd(anio(t.primera));
     if (e === 'mant') return 'a cargo de: ' + (t.quien || 'mantenimiento del lugar') + (t.ultima ? ' · última limpieza informada ' + fd(t.ultima) : ' · sin limpieza informada');
+    if (e === 'obra') return 'sin acceso a los tanques: la obra depende de la institución';
     if (e === 'na') return 'última limpieza ' + fd(t.ultima) + ', antes del muestreo no apto del ' + fd(x.ultimo);
     if (e === 'urg') return (t.ultima ? 'última limpieza ' + fd(t.primera) + (t.primera !== t.ultima ? ' a ' + fd(t.ultima) : '') + ' (venció el ' + fd(anio(t.primera)) + ')' : 'sin limpieza registrada') + ' · ' + t.limpios + ' de ' + t.n + ' al día';
     return ''; };

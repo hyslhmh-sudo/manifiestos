@@ -73,7 +73,8 @@ function tanquesParaApp_(ss) {
   L.forEach((l) => { const k = l.cod + '|' + tqNorm_(l.sitio); (porSitio[k] = porSitio[k] || []).push(l.id); });
   const R = tqTabla_('RESERVORIOS'), I = tqTabla_('AGUA_INSPECCIONES', TQ_INSP_H), ultI = {};
   I.filas.forEach((x) => { const k = String(x.CODIGO_TANQUE), f = tqIso_(x.FECHA); if (!ultI[k] || f >= ultI[k].fecha) ultI[k] = { fecha: f, resultado: String(x.RESULTADO || ''), proxima: tqIso_(x.PROXIMA_INSPECCION) }; });
-  const tanques = R.filas.filter((t) => !/fuera/i.test(t.ESTADO) && TQ_COD_EXCLUIDOS.indexOf(String(t.ESTABLECIMIENTO).trim()) < 0).map((t) => {
+  const tanques = R.filas.filter((t) => (!/fuera/i.test(t.ESTADO) || /\bobra\b/i.test(t.ACCESO)) &&   // 27/12/2026: los que requieren obra van, para que la app diga por qué no se limpian
+     TQ_COD_EXCLUIDOS.indexOf(String(t.ESTABLECIMIENTO).trim()) < 0).map((t) => {
     // 03/11/2026 (Belén: «no usan los mismos tanques»): si el tanque tiene LUGAR_MIPYV, es SOLO de ese lugar. Sin ese dato se usa
     // el sitio, que en la Sede ex ADOS es compartido por varios lugares (Adolescencia, PROSATE, Vacunatorio, etc.).
     const propio = String(t.LUGAR_MIPYV || '').trim(), ids = L.map((l) => l.id);
@@ -96,7 +97,7 @@ function cronogramaTanques_(ss, dias) {
   const tope = (() => { const x = new Date(hoy + 'T12:00:00'); x.setDate(x.getDate() + (dias || 60)); return Utilities.formatDate(x, ZONA_HORARIA, 'yyyy-MM-dd'); })();
   d.lugares.forEach((l) => (nom[l.id] = l.nombre));
   const f = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : 's/d';
-  d.tanques.filter((t) => !/riego/i.test(t.uso)).forEach((t) => {
+  d.tanques.filter((t) => !/riego/i.test(t.uso) && !/\bobra\b/i.test(t.acceso)).forEach((t) => {
     const k = t.lugares.join('|'); const g = por[k] = por[k] || { n: 0, prox: '', ult: '', sin: 0 };
     g.n++; if (!t.ultima_limpieza) g.sin++;
     if (t.ultima_limpieza && (!g.ult || t.ultima_limpieza > g.ult)) g.ult = t.ultima_limpieza;
