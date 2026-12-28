@@ -116,17 +116,18 @@ function incFotosOnchange(fotos) {
     try { if (!/^image\//.test(f.type)) throw new Error('Tiene que ser una foto.'); fotos[k] = await achicar(f); msg.textContent = 'Lista: ' + f.name; msg.style.color = 'var(--ok)'; } catch (x) { delete fotos[k]; msg.textContent = x.message || 'No se pudo leer la foto.'; msg.style.color = 'var(--er)'; } });
 }
 
-// ---------- Control mensual con 3 fotos obligatorias
+// ---------- Control mensual: las 3 fotos, solo si algo está mal (28/12/2026, pedido de Belén)
+const incHayMal = (chequeos, out) => chequeos.some(c => out[c[0]] === 'No') || !!document.querySelector('#ov [data-incprob]:checked') || (!!out.ESTADO && out.ESTADO !== 'Operativo');
 function incControlForm(D, e) {
   const L = D.listas, fotos = {}, hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const campos = [['FECHA', 'Fecha del control', 'date']].concat(L.chequeos.map(c => [c[0], c[1], ['Sí', 'No']]), [['ESTADO', 'Estado del extintor (si cambió)', L.estados], ['VTO_CARGA', 'Vencimiento de la carga (tarjeta) · obligatorio', 'date'], ['PRUEBA_HIDRAULICA_VENCE', 'Vencimiento de la prueba hidráulica (si figura)', 'date'], ['OBSERVACIONES', 'Observaciones', null, 1]]);
   const extra = (L.problemas ? '<div class="card" style="margin:12px 0;padding:12px 14px"><b>¿Tiene algún problema?</b> <span class="mu peq">Marcá todos los que correspondan; si no tiene ninguno, no marques nada.' + (e.ESTABLECIMIENTO === 'HMH' ? ' En el HMH, si hay un problema o alguna verificación da «No», se avisa por correo a SOMI y a Mantenimiento.' : '') + '</span><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px;margin-top:8px">' +
-    L.problemas.map(p => '<label class="peq" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-incprob value="' + esc(p) + '">' + esc(p) + '</label>').join('') + '</div></div>' : '') + incFotosHtml(L, '3 fotos obligatorias') +
-    '<p class="mu peq" style="margin:0">' + esc([e.ID, e.SITIO, e.SECTOR, e.UBICACION].filter(Boolean).join(' · ')) + ' · carga ' + (e.VTO_CARGA ? 'hasta ' + fechaTxt(e.VTO_CARGA) : 'sin dato') + '. Revisá los vencimientos contra la tarjeta y corregilos si no coinciden. Si alguna verificación da «No» o la carga está vencida, el control queda «Con observaciones» (y en el HMH se avisa por correo).</p>';
+    L.problemas.map(p => '<label class="peq" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-incprob value="' + esc(p) + '">' + esc(p) + '</label>').join('') + '</div></div>' : '') + incFotosHtml(L, 'Fotos: solo si algo está mal (ahí van las 3)') +
+    '<p class="mu peq" style="margin:0">Si está todo bien, dejalas vacías: quedan las que ya están guardadas. ' + esc([e.ID, e.SITIO, e.SECTOR, e.UBICACION].filter(Boolean).join(' · ')) + ' · carga ' + (e.VTO_CARGA ? 'hasta ' + fechaTxt(e.VTO_CARGA) : 'sin dato') + '. Revisá los vencimientos contra la tarjeta y corregilos si no coinciden. Si alguna verificación da «No» o la carga está vencida, el control queda «Con observaciones» (y en el HMH se avisa por correo).</p>';
   modal('Control · ' + (e.NRO_EXTINTOR ? 'extintor N.º ' + e.NRO_EXTINTOR : e.ID), campos, { FECHA: hoy, VTO_CARGA: /^\d{4}-/.test(e.VTO_CARGA || '') ? e.VTO_CARGA.slice(0, 10) : '', PRUEBA_HIDRAULICA_VENCE: /^\d{4}-/.test(e.PRUEBA_HIDRAULICA_VENCE || '') ? e.PRUEBA_HIDRAULICA_VENCE.slice(0, 10) : '' }, async out => {
     if (!out.VTO_CARGA) return 'Completá el vencimiento de la carga (está en la tarjeta del extintor).';
     const faltan = L.chequeos.filter(c => !out[c[0]]).map(c => c[1]); if (faltan.length) return 'Falta responder: ' + faltan.join(', ') + '.';
-    const sinF = L.fotos.filter(f => !fotos[f[0]]).map(f => f[1]); if (sinF.length) return 'Faltan las fotos: ' + sinF.join(', ') + '. Son obligatorias las 3.';
+    const mal = incHayMal(L.chequeos, out) || out.VTO_CARGA < out.FECHA, sinF = mal ? L.fotos.filter(f => !fotos[f[0]]).map(f => f[1]) : []; if (sinF.length) return 'Hay algo mal en este extintor y faltan las fotos: ' + sinF.join(', ') + '. Son obligatorias las 3.';
     const datos = Object.assign({ ID_EXTINTOR: e.ID, fotos: fotos, PROBLEMAS: Array.from(document.querySelectorAll('#ov [data-incprob]:checked')).map(x => x.value) }, out); if (!datos.ESTADO) delete datos.ESTADO; if (!datos.PRUEBA_HIDRAULICA_VENCE) delete datos.PRUEBA_HIDRAULICA_VENCE;
     const r = await api('p_inc_control', datos, 180000); if (!r.ok) return r.mensaje || 'No se pudo guardar.';
     incRecargar(D, 'Control guardado: ' + r.resultado + '.' + (r.aviso ? ' Correo: ' + r.aviso : '')); return '';
@@ -167,11 +168,11 @@ function incEqControlForm(D, e) {
   const C = incEqCfg(D, incEqDe(e)) || { chequeos: [], problemas: [], nombre: incEqDe(e) }, fotos = {}, hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const campos = [['FECHA', 'Fecha del control', 'date']].concat(C.chequeos.map(c => [c[0], c[1], ['Sí', 'No']]), [['ESTADO', 'Estado (si cambió)', ['Operativo', 'Fuera de servicio']], ['OBSERVACIONES', 'Observaciones', null, 1]]);
   const extra = '<div class="card" style="margin:12px 0;padding:12px 14px"><b>¿Tiene algún problema?</b> <span class="mu peq">Marcá todos los que correspondan; si no tiene ninguno, no marques nada.</span><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px;margin-top:8px">' +
-    C.problemas.map(p => '<label class="peq" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-incprob value="' + esc(p) + '">' + esc(p) + '</label>').join('') + '</div></div>' + incEqFotosHtml('Fotos: al menos una') +
-    '<p class="mu peq" style="margin:0">' + esc([e.ID, e.SITIO, e.SECTOR, e.UBICACION].filter(Boolean).join(' · ')) + '. Si alguna verificación da «No» o marcás un problema, el control queda «Con observaciones».</p>';
+    C.problemas.map(p => '<label class="peq" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-incprob value="' + esc(p) + '">' + esc(p) + '</label>').join('') + '</div></div>' + incEqFotosHtml('Fotos: solo si algo está mal (al menos una)') +
+    '<p class="mu peq" style="margin:0">Si está todo bien, dejalas vacías: quedan las que ya están guardadas. ' + esc([e.ID, e.SITIO, e.SECTOR, e.UBICACION].filter(Boolean).join(' · ')) + '. Si alguna verificación da «No» o marcás un problema, el control queda «Con observaciones».</p>';
   modal('Control · ' + C.nombre.toLowerCase() + ' ' + (incEqNroP(D, e) || e.ID), campos, { FECHA: hoy }, async out => {
     const faltan = C.chequeos.filter(c => !out[c[0]]).map(c => c[1]); if (faltan.length) return 'Falta responder: ' + faltan.join(', ') + '.';
-    if (!(fotos.FOTO_PANORAMICA || []).length) return 'Falta al menos una foto.';
+    if (incHayMal(C.chequeos, out) && !(fotos.FOTO_PANORAMICA || []).length) return 'Hay algo mal en este equipo: falta al menos una foto.';
     const datos = Object.assign({ ID_EXTINTOR: e.ID, fotos: fotos, PROBLEMAS: Array.from(document.querySelectorAll('#ov [data-incprob]:checked')).map(x => x.value) }, out); if (!datos.ESTADO) delete datos.ESTADO;
     const r = await api('p_inc_control', datos, 180000); if (!r.ok) return r.mensaje || 'No se pudo guardar.';
     incRecargar(D, 'Control guardado: ' + r.resultado + '.'); return '';
