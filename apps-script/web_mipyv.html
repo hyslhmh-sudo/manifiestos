@@ -557,7 +557,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.27a";
+const APP_VERSION = "2026.12.28a";
 </script>
 <script>
 // ============================================================
@@ -1817,7 +1817,7 @@ function extRevisar(d) {
   const out = [];
   if (n && !/^\d{1,3}$/.test(n)) out.push("el N.º de puesto lleva solo números (es el del cartel)");
   if (n && inv && inv === n) out.push("el inventario quedó igual al puesto (revisá que no estén cruzados)");
-  ["VTO_CARGA", "PRUEBA_HIDRAULICA_VENCE"].forEach(k => { const v = String(d[k] || ""); if (/^\d{4}-/.test(v) && (v < "2020-01-01" || v > "2040-12-31")) out.push((k === "VTO_CARGA" ? "la fecha de la carga" : "la fecha de la prueba hidráulica") + " tiene que ser entre 2020 y 2040"); });
+  ["VTO_CARGA", "PRUEBA_HIDRAULICA_VENCE"].forEach(k => { const v = String(d[k] || ""); if (/^\d{4}-/.test(v) && (v < "2000-01-01" || v > "2040-12-31")) out.push((k === "VTO_CARGA" ? "la fecha de la carga" : "la fecha de la prueba hidráulica") + " tiene que ser entre 2000 y 2040"); });
   return out;
 }
 const extintoresList = document.getElementById("extintoresList");
