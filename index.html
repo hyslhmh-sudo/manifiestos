@@ -288,7 +288,7 @@ async function sincronizar() {
   ENVIANDO = true; pintarRed();
   for (const c of COLA.filter(x => x.estado === 'pendiente')) {
     try {
-      const antes = ESPERA_MS; if (c.tipo === 'm_relev_dep' || c.tipo === 'm_caps_guardar') ESPERA_MS = 180000;   // 30/10/2026: varios tanques en una carga: puede tardar más de 25 s
+      const antes = ESPERA_MS; if (c.tipo === 'm_relev_dep' || c.tipo === 'm_caps_guardar' || c.tipo === 'm_quim_guardar') ESPERA_MS = 180000;   // 30/10/2026: varios tanques en una carga: puede tardar más de 25 s
       let res; try { res = await api(c.tipo, c.tipo === 'manifiesto' ? Object.assign({ hecho: c.creado }, c.datos) : c.datos, { est: c.est, clave: c.clave, dni: c.dni || (SES && SES.est === c.est && SES.clave === c.clave ? SES.dni || '' : '') }); } finally { ESPERA_MS = antes; }
       if (res.ok) { COLA = COLA.filter(x => x.datos.idLocal !== c.datos.idLocal); }
       else if (res.error === 'interno') { /* se reintenta luego */ }
@@ -935,6 +935,7 @@ function inicio() {
     (puede('Plagas') ? '<h2>3 · Plagas</h2><div class="menu">' + tile('plagaInter', 'Registrar intervención', 'Con la foto del F-PLG-02 · abre el caso si es nuevo') + tile('plagaSeg', 'Seguimiento de un caso', 'Con la foto del F-PLG-03') + tile('plagaRec', 'Recorrida preventiva', 'Con la foto del F-PLG-04') + (maudHys() ? tile('plInsp', 'Inspección del trabajo de los operarios', 'Higiene y Seguridad: control en el lugar, con puntos críticos y fotos') : '') + '</div>' : '') +
     (puede('Cocina') || puede('Relevamiento de cocina') ? '<h2>4 · Cocina</h2><div class="menu">' + (puede('Cocina') ? tile('cocPers', 'Personas de cocina', 'Carnet de manipulador y libreta sanitaria') : '') + (puede('Relevamiento de cocina') ? tile('irCocina', 'Relevamiento de cocina', 'Buenas prácticas (BPM) y HACCP, con fotos') : '') + '</div>' : '') +   // 14.70: se habilitan aparte
     (SES.modulos && SES.modulos.indexOf('Relevamiento CAPS') >= 0 && SES.est !== 'HSST' ? '<h2>6 · Servicios e infraestructura</h2><div class="menu">' + tile('capsRel', 'Relevamiento de CAPS', 'Recorrida por cada CAPS: locales, baños, tachos, residuos y preguntas al coordinador, con fotos', true) + tile('capsLista', 'Relevamientos cargados', 'El último de cada CAPS, con su resumen, y los que faltan') + '</div>' : '') +   // RelevCaps.gs (06/11/2026)
+    (quimVe() ? '<h2>Sustancias químicas</h2><div class="menu">' + tile('quimIni', 'Inventario por servicio', 'Qué productos hay, dónde se guardan y cómo están, con foto', true) + '</div>' : '') +   // Quimicos.gs (28/12/2026)
     (entVe() || (SES.modulos && SES.modulos.indexOf('Radiaciones') >= 0) ? '<h2>5 · Radiaciones</h2><div class="menu">' + (entVe() ? tile('entIni', 'Entrega y devolución de dosímetros', 'Entregar los nuevos, recibir los usados y registrar novedades', true) : '') +
       (SES.modulos.indexOf('Radiaciones') >= 0 ? tile('rxPers', 'Personal con dosímetro', 'Altas, bajas y nuevas altas de dosímetros', true) + tile('rxEve', 'Eventos', 'Extravío, dosímetro dañado, registro anormal') + tile('rxForms', 'Formularios del dosímetro', 'F-RAD-01 alta, F-RAD-02 baja y F-RAD-03 novedad: con los datos del trabajador o en blanco') : '') + '</div>' : '') +
     (SES.modulos && SES.modulos.indexOf('Incendio') >= 0 ? '<h2>7 · Incendio</h2><div class="menu">' +   /* 26/11/2026 (Belén): cargar equipos · control mensual · cargar novedad · informe de novedades, según ACCESOS › INCENDIO */
@@ -1012,7 +1013,7 @@ const refHsst = () => !!SES && SES.est === 'HSST' && !maudHys();   // 29/10/2026
 const sinDesv = () => !!(CFG && CFG.acceso && !CFG.acceso.maestra && /sin\s*desv/i.test(CFG.acceso.rol || ''));
 // 24/12/2026 (Belén): vista corta. Quien tiene solo Residuos y/o Incendio en BASE COMÚN › ACCESOS › MODULOS ve únicamente los botones que usa
 // (manifiestos, certificados y equipos contra incendio). Con otro módulo más, o con la clave de Higiene y Seguridad, la pantalla queda completa.
-const VISTA_CORTA_MODS = ['Residuos', 'Dosímetros', 'Incendio', 'Relevamiento CAPS', 'Auditoría'];
+const VISTA_CORTA_MODS = ['Residuos', 'Dosímetros', 'Incendio', 'Relevamiento CAPS', 'Auditoría', 'Sustancias químicas'];
 const vistaCorta = () => !!SES && !SES.servicio && !maudHys() && !!SES.modulos && SES.modulos.length > 0 && SES.modulos.every(m => VISTA_CORTA_MODS.indexOf(m) >= 0);
 const maudVe = () => !!SES && !SES.servicio && !vistaCorta() && (maudHys() || (MAUD_NO_EST.indexOf(SES.est) < 0 && (!SES.modulos || SES.modulos.some(m => MAUD_MODS.indexOf(m) >= 0))));
 const maudPct = v => v === '' || v == null ? '' : String(v).replace('.', ',') + ' %';
@@ -3415,6 +3416,7 @@ const AYG = [
   { m: '', t: 'Qué ve cada persona', p: ['Referentes: ver y cargar manifiestos y certificados de disposición final.', 'Melani: lo mismo, y el control de extintores, hidrantes y pulsadores.', 'Macarena: lo mismo que Melani, y además cargar y corregir esos equipos.', 'Se cambia en BASE COMÚN › ACCESOS, columnas MODULOS e INCENDIO (o en el portal › Más › Accesos). Quien tiene solo Residuos e Incendio ve la pantalla corta; con otro módulo más, ve la completa.'] },
   { m: 'Plagas', t: 'Inspección del trabajo de los operarios (Higiene y Seguridad)', p: ['Solo con la clave de Higiene y Seguridad: Inicio › 3 · Plagas › «Inspección del trabajo de los operarios».', 'Elegí la visita de MIPyV que vas a controlar (o «Sin visita de MIPyV» si es otra empresa), completá sector y quién hizo el trabajo, y contestá cada punto con Sí, No o No aplica. Cada «No» lleva una nota; un «No» en un punto crítico deja la inspección «No conforme».', 'Queda en la BASE COMÚN (PLAGAS_REGISTROS y PLAGAS_INSP_RESP), se ve en el portal y en «Auditorías y diagnósticos por tema», y si elegiste una visita de MIPyV la marca como revisada. Los puntos se cambian en BASE COMÚN › PLAGAS_INSP_ITEMS.'] },
   { m: 'Radiaciones', t: 'Formularios del dosímetro (F-RAD-01, 02 y 03)', p: ['Inicio › 5 · Radiaciones › «Formularios del dosímetro»: elegí el formulario y el trabajador; los datos se completan solos, los corregís si hace falta y tocás «Imprimir con estos datos». «Imprimir en blanco» lo saca vacío para completar a mano.', 'Alta: «Dar de alta una persona» › completá los datos (teléfono, correo, servicios, título y matrícula) › «Imprimir el F-RAD-01». Sale en dos copias (Personal y Higiene y Seguridad) con el anexo «Compromiso de uso del dosímetro personal». Se firma (trabajador y jefe del servicio) y se adjunta la foto o el PDF en el mismo alta.', 'Baja: «Dar de baja el dosímetro» › motivo, fecha y si entrega el dosímetro › «Imprimir el F-RAD-02» › firmado, se adjunta en la baja.', 'Pérdida, extravío, robo o daño: Eventos › «Registrar un evento» (Extravío de dosímetro o Dosímetro dañado) › qué pasó y la fecha en que cree que ocurrió › «Imprimir el F-RAD-03» (Informe de novedad de dosímetro). Se entrega de inmediato a Higiene y Seguridad y se adjunta firmado en el evento.', 'En blanco: Formularios para imprimir › Radiaciones, o Hojas para imprimir › Radiaciones (también con los datos de una persona ya cargada).'] },
+  { m: 'Sustancias químicas', t: 'Inventario de sustancias químicas', p: ['Inicio › Sustancias químicas › «Inventario por servicio»: elegí el servicio que vas a recorrer. Lo que ya figuraba aparece en «Para revisar»: si está igual, tocá «✓ Está»; si falta algo o cambió, «Completar».', '«+ Agregar un producto»: foto de la etiqueta, cómo está, qué es, cuánto hay, dónde se guarda, etiqueta y ficha de seguridad. «Guardar y cargar otro» sigue con el próximo y recuerda el lugar. Lo demás está en «Más datos» y es opcional.', 'Sin etiqueta o ilegible: marcá «Sin identificar»; no hace falta el nombre. No abras, no huelas y no muevas nada.', 'Sin señal se carga igual: queda en el teléfono y se envía solo. Al final, «✓ Terminé este servicio».', '«Imprimir la planilla de este servicio» trae lo cargado y renglones libres; en la pantalla de servicios está la planilla en blanco. Lo que se completa a mano se carga después acá.'] },
   { m: '', t: 'Hojas para imprimir', p: ['Inicio › «Hojas para imprimir»: cada tema que tenés asignado (auditorías y diagnóstico de residuos, agua, plagas, cocina, extintores y recorridas; infraestructura y RGRL solo Higiene y Seguridad).', '«Imprimir en blanco»: elegí el tipo, el lugar o el servicio. La hoja se arma con los puntos de este establecimiento, con la ayuda y la referencia normativa de cada punto y lugar para las firmas.', '«Imprimir» en una completada: la misma hoja con las respuestas. Se ve en pantalla; desde ahí se imprime o se guarda como PDF. Si el celular no imprime, tocá «Abrir en otra pestaña».', 'Lo que se completó en papel se carga en su pantalla de siempre; después, acá, «Adjuntar hoja firmada»: hasta 5 fotos o un PDF. Si adjuntás otra, la anterior queda reemplazada.', 'También se imprime desde la ficha de cada auditoría o diagnóstico («Auditorías y diagnósticos por tema» › «Imprimir»).'] },
   { m: 'Auditoría', t: 'Auditoría interna de residuos (una vez por mes)', p: ['La hace Higiene y Seguridad: Belén o Macarena. La primera es en la semana del 18/01/2027 y cuenta como la de enero; antes de esa fecha no aparece como pendiente. Desde ahí, mientras falte la del mes, aparece en «Lo que tenés pendiente».', 'Inicio › Residuos › «Auditoría interna» › «Empezar una auditoría»: marcá los lugares que vas a recorrer. En cada pregunta tocá «Sí, se cumple», «No se cumple» o «No aplica». En «No se cumple», contá qué viste o sacá una foto.', 'Podés dejarla por la mitad con «Guardar» y seguir después. Las respuestas quedan en el celular aunque no haya señal; para subir fotos hace falta señal.', 'Al terminar, tocá «Terminar la auditoría». El resultado y lo que no se cumple quedan en el portal, en Residuos › Auditorías, para pasarlo al plan de acción.', 'La auditoría formal es otra: la hace Belén tres veces por año, desde el portal.',
     'Si algo no funciona (Macarena, durante la licencia de Belén del 16/01 al 28/02/2027): 1) Fijate que el celular tenga señal, cerrá la página y volvé a abrirla en el mismo celular y el mismo navegador: lo que respondiste sigue ahí. No borres los datos del navegador.', '2) Si no te deja entrar o no ves «Auditoría interna», revisá el DNI y la clave, o probá desde otro celular o computadora.', '3) Si no sube una foto, contá qué viste en la nota: alcanza para terminar la auditoría. Guardá la foto en el celular.', '4) Si igual no podés, hacela en papel o en las notas del celular: fecha, hospital, lugares recorridos, qué no se cumple y las fotos. Cargala cuando vuelva a andar; si no se puede, se la pasás a Belén cuando vuelva. No se pierde nada ni hay que hacer dos.'] },
@@ -3877,6 +3879,195 @@ Object.assign(ACT, {
 });
 // Al elegir qué es el local, se vuelve a dibujar (aparecen las preguntas del baño o «¿Qué es?»)
 document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.f === 'L_FUNCION' && F && F._f === 'caps') { F.L_FUNCION = t.value; capsPantalla(); } });
+
+// ------------------------------------------------------------------ Sustancias químicas · inventario por servicio (Quimicos.gs · 28/12/2026, pedido de Belén)
+// Lo carga Macarena recorriendo cada servicio. Tres pantallas: servicios › productos del servicio › un producto. «Está» de un toque para lo que ya
+// figuraba. Los datos quedan en el equipo: sin señal se carga igual y se envía solo. Va a la planilla «Relevamiento de sustancias químicas».
+let QUIM = null, QUIMS = '', QUIMV = false;   // datos del hospital, servicio abierto y si se muestran los ya revisados
+// Declarada como función (y con el nombre del módulo escrito) porque «inicio» se dibuja antes de que se lea este bloque
+function quimVe() { return !!SES && !SES.servicio && ['HZT', 'HMH'].indexOf(SES.est) >= 0 && !!SES.modulos && SES.modulos.indexOf('Sustancias químicas') >= 0; }
+const QUIM_SIT = ['En uso', 'Vencido', 'En desuso', 'Sin identificar'], QUIM_ETIQ = ['Original', 'Trasvasado', 'Ilegible', 'Sin etiqueta'], QUIM_FDS = ['Sí', 'No', 'No sé'];
+const QUIM_CAMPOS = ['prod', 'cant', 'lugar', 'sit', 'etiq', 'fds', 'envase', 'uso', 'consumo', 'vence', 'junto', 'obs'];
+const quimK = () => 'quim_' + SES.est, quimSD = v => !v || v === 's/d' ? '' : v;
+const quimPend = () => miCola().filter(c => /^m_quim_/.test(c.tipo) && c.estado === 'pendiente').length;
+const quimDe = s => ((QUIM && QUIM.productos) || []).filter(p => p.serv === s);
+const quimOk = p => p.ok === 'Sí' || p.sit === 'Ya no está';
+const quimFalta = p => [quimSD(p.cant) ? '' : 'cuánto hay', quimSD(p.etiq) ? '' : 'etiqueta', quimSD(p.fds) ? '' : 'ficha', quimSD(p.lugar) ? '' : 'dónde se guarda'].filter(Boolean);
+const quimClave = p => p.n ? 'n' + p.n : 'r' + p.clave;
+const quimBusca = k => (QUIM.productos || []).find(p => quimClave(p) === k);
+const quimGuardarEq = () => LS.set(quimK(), QUIM);
+
+async function quimLeer() {   // trae la planilla; si hay cargas sin enviar, no pisa lo que se ve en el equipo
+  if (!QUIM || QUIM.est !== SES.est) QUIM = LS.get(quimK(), null);
+  if (!navigator.onLine || quimPend() || quimLeer.en) return false;
+  quimLeer.en = true; const antes = ESPERA_MS, est = SES.est, v = quimLeer.v = (quimLeer.v || 0) + 1; ESPERA_MS = 60000;
+  try { const r = await api('m_quim_datos'); if (!r.ok) throw new Error(r.mensaje || r.error || 'No se pudo abrir.'); if (!SES || SES.est !== est || quimPend() || v !== quimLeer.v) return false; QUIM = r; quimGuardarEq(); return true; }
+  finally { quimLeer.en = false; ESPERA_MS = antes; }
+}
+async function quimIni() {
+  VISTA = 'mi'; F = null; QUIMS = ''; MIV = { f: quimServicios }; vista('form');
+  if (!QUIM || QUIM.est !== SES.est) QUIM = LS.get(quimK(), null);
+  if (QUIM) quimServicios(); else { $('app').innerHTML = miTit('Sustancias químicas') + '<p class="mu">' + (navigator.onLine ? 'Cargando los servicios…' : 'La primera vez hace falta señal para traer la lista de servicios.') + '</p>'; miVolver(); }
+  try { if (await quimLeer() && !F && MIV && (MIV.f === quimServicios || MIV.f === quimServ)) MIV.f(); }
+  catch (e) { if (!QUIM && MIV && MIV.f === quimServicios) { $('app').innerHTML = miTit('Sustancias químicas') + fErr; miErr((/^(tiempo|red|respuesta)$/.test(e.message) ? 'No hay conexión con el sistema.' : e.message) + ' Probá de nuevo.'); bar('<button class="btn sec" data-act="inicio">Volver al inicio</button><button class="btn pri" data-act="quimIni">Reintentar</button>'); } }
+}
+// Envía lo pendiente y, cuando no queda nada, vuelve a leer la planilla sin mover la pantalla si se está escribiendo
+function quimEnviarPend() {
+  clearTimeout(quimEnviarPend.t); sincronizar();
+  quimEnviarPend.t = setTimeout(async () => { if (!SES || !MIV || [quimServicios, quimServ, quimProd, quimLugar].indexOf(MIV.f) < 0) return;
+    if (quimPend()) { if (navigator.onLine) quimEnviarPend(); return; }
+    try { if (await quimLeer() && !F && (MIV.f === quimServicios || MIV.f === quimServ)) MIV.f(); } catch (e) {} }, 5000);
+}
+// Pone una carga en la cola (o la envía en el momento si no entra en el teléfono). Devuelve true si quedó.
+async function quimCola(tipo, datos, texto) {
+  datos.idLocal = datos.idLocal || idNuevo(); datos.quien = SES.persona.nombre; datos._txt = texto; quimLeer.v = (quimLeer.v || 0) + 1;
+  COLA.push({ tipo: tipo, est: SES.est, clave: SES.clave, dni: SES.dni || '', datos: datos, estado: 'pendiente', creado: new Date().toISOString() });
+  if (guardarCola()) { quimEnviarPend(); return true; }
+  COLA.pop(); guardarCola(); if (!navigator.onLine) { alertaEspacio(); return false; }
+  const antes = ESPERA_MS; ESPERA_MS = 180000;
+  try { const r = await api(tipo, datos); if (!r.ok) throw new Error(r.mensaje || r.error); return true; } catch (e) { miErr((/^(tiempo|red|respuesta)$/.test(e.message) ? 'No se pudo enviar y el teléfono no tiene más lugar.' : e.message) + ' Probá con menos fotos.'); return false; } finally { ESPERA_MS = antes; }
+}
+const quimAviso = () => { const n = quimPend(); return n ? '<p class="mu" style="font-size:13px">' + n + (n === 1 ? ' carga guardada' : ' cargas guardadas') + ' en este teléfono: ' + (navigator.onLine ? 'se está enviando.' : 'se envía cuando vuelva la señal.') + '</p>' : ''; };
+const QUIM_CUIDADO = '<div class="notice"><b>Mirá sin abrir, sin oler y sin mover.</b> Si hay cristales en la tapa, o el envase está hinchado o rajado: no lo toques, alejá a las personas y avisá a Higiene y Seguridad. <button class="link" data-act="quimAyuda">Más</button></div>';
+
+function quimServicios() {
+  VISTA = 'mi'; MIV = { f: quimServicios }; vista('form'); QUIMS = '';
+  const S = QUIM.servicios.slice().sort((a, b) => (a.estado === 'Terminado') - (b.estado === 'Terminado') || a.orden - b.orden);
+  $('app').innerHTML = miTit('Sustancias químicas', 'Elegí el servicio que vas a recorrer. Van en orden de prioridad.') + fErr + quimAviso() + QUIM_CUIDADO + '<div class="lista">' + S.map(s => {
+    const L = quimDe(s.serv), ok = L.filter(quimOk).length, fin = s.estado === 'Terminado';
+    return '<button class="item" data-act="quimServ" data-arg="' + esc(s.serv) + '" style="text-align:left;cursor:pointer;font:inherit;width:100%"><div><b>' + esc(s.serv) + '</b><small>' + (L.length ? ok + ' de ' + L.length + (L.length === 1 ? ' producto revisado' : ' productos revisados') : 'Todavía sin productos') + '</small></div>' +
+      '<span class="tag ' + (fin ? 'ok' : s.estado === 'En proceso' ? 'wa' : 'gr') + '">' + esc(fin ? 'Terminado' : s.estado) + '</span></button>'; }).join('') + '</div>' +
+    '<div class="menu" style="margin-top:12px"><button class="big" data-act="quimOtro"><b>Falta un servicio en la lista</b><span>Agregarlo</span></button><button class="big" data-act="quimImp" data-arg=""><b>Imprimir la planilla en blanco</b><span>Para completar a mano y cargar después</span></button></div>';
+  miVolver(); window.scrollTo(0, 0);
+}
+function quimServ() {
+  VISTA = 'mi'; F = null; MIV = { f: quimServ }; vista('form');
+  const s = QUIM.servicios.find(x => x.serv === QUIMS); if (!s) return quimServicios();
+  const L = quimDe(QUIMS), falta = L.filter(p => !quimOk(p)), hechos = L.filter(quimOk), lug = (QUIM.lugares || []).filter(l => l.serv === QUIMS), k = p => esc(quimClave(p));
+  const det = p => [quimSD(p.cant), quimSD(p.envase), quimSD(p.lugar)].filter(Boolean).map(esc).join(' · ') || 's/d';
+  const marca = p => p.sit !== 'En uso' && p.sit ? '<span class="tag ' + (p.sit === 'Ya no está' ? 'gr' : 'er') + '">' + esc(p.sit) + '</span>' : '';
+  const card = p => { const f = quimFalta(p); return '<div class="card" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0"><b>' + esc(p.prod) + '</b> ' + marca(p) + '<br><small class="mu">' + det(p) + '</small>' + (f.length ? '<br><small style="color:var(--wa,#8A5A00)">Falta: ' + f.join(', ') + '</small>' : '') +
+    '<div class="grid2" style="margin-top:10px"><button class="btn pri" data-act="quimEsta" data-arg="' + k(p) + '">✓ Está</button><button class="btn sec" data-act="quimProd" data-arg="' + k(p) + '">Completar</button></div></div>'; };
+  $('app').innerHTML = miTit(QUIMS, L.length ? hechos.length + ' de ' + L.length + ' revisados' : 'Todavía no hay productos cargados') + fErr + quimAviso() +
+    '<div class="menu"><button class="big main" data-act="quimProd" data-arg=""><b>+ Agregar un producto</b><span>Foto de la etiqueta y pocos datos</span></button></div>' +
+    (falta.length ? '<h2>Para revisar (' + falta.length + ')</h2><p class="mu" style="font-size:14px;margin-top:-4px">Ya figuraban. Si está igual, tocá «Está». Si hay algo para agregar o cambiar, «Completar».</p>' + falta.map(card).join('') : '') +
+    (hechos.length ? '<h2>Revisados (' + hechos.length + ')</h2><button class="link" data-act="quimVer">' + (QUIMV ? 'Ocultar' : 'Ver la lista') + '</button>' + (QUIMV ? '<div class="lista">' + hechos.map(p => '<button class="item" data-act="quimProd" data-arg="' + k(p) + '" style="text-align:left;cursor:pointer;font:inherit;width:100%"><div><b>' + esc(p.prod) + '</b><small>' + det(p) + '</small></div>' + (marca(p) || '<span class="tag ok">Está</span>') + '</button>').join('') + '</div>' : '') : '') +
+    '<h2>Para terminar</h2><div class="menu"><button class="big" data-act="quimLugar"><b>Revisar un lugar de guardado</b><span>Armario, estantería o depósito: preguntas de sí o no' + (lug.length ? ' · ' + lug.length + ' cargado(s)' : '') + '</span></button>' +
+    '<button class="big" data-act="quimImp" data-arg="' + esc(QUIMS) + '"><b>Imprimir la planilla de este servicio</b><span>Con lo cargado y renglones libres</span></button>' +
+    (s.estado === 'Terminado' ? '<button class="big" data-act="quimEstado" data-arg="En proceso"><b>Volver a abrir este servicio</b><span>Figura como terminado</span></button>' : '<button class="big" data-act="quimFin"><b>✓ Terminé este servicio</b><span>Higiene y Seguridad lo ve en el portal</span></button>') + '</div>';
+  bar('<button class="btn sec" data-act="quimIni">Volver a los servicios</button>');
+}
+// Un producto: lo indispensable a la vista; lo demás, en «Más datos»
+function quimProd() {
+  VISTA = 'mi'; MIV = { f: quimProd }; vista('form'); if (!F || F._f !== 'quim') return quimServ();
+  const dl = (id, L) => '<datalist id="' + id + '">' + Array.from(new Set(L.filter(Boolean))).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>';
+  const conLista = (h, id) => h.replace('<input data-f=', '<input autocomplete="off" list="' + id + '" data-f=');
+  const p = F._p, sinId = F.sit === 'Sin identificar';
+  $('app').innerHTML = miTit(p ? p.prod : 'Agregar un producto', esc(QUIMS)) + fErr + (F._hecho ? '<div class="notice ok">' + esc(F._hecho) + '</div>' : '') +
+    fFoto('foto', 'Foto de la etiqueta', p && p.foto ? 'Ya tiene fotos: las nuevas se suman' : 'Que se lea el nombre', 0, true) +
+    fSeg('sit', '¿Cómo está?', QUIM_SIT) + (sinId ? '<p class="mu" style="font-size:13px;margin-top:-4px">No intentes saber qué es por el olor o el aspecto. El nombre puede quedar vacío.</p>' : '') +
+    conLista(fInp('prod', '¿Qué producto es?', 'text', sinId ? 'Sin identificar' : 'Ej.: Alcohol 70 %'), 'quimNom') + dl('quimNom', QUIM.nombres || []) +
+    fInp('cant', '¿Cuánto hay?', 'text', 'Ej.: 3 botellas de 1 L') +
+    conLista(fInp('lugar', '¿Dónde se guarda?', 'text', 'Ej.: armario bajo mesada'), 'quimLug') + dl('quimLug', quimDe(QUIMS).map(x => quimSD(x.lugar))) +
+    fSeg('etiq', '¿Qué etiqueta tiene?', QUIM_ETIQ) + '<p class="mu" style="font-size:13px;margin-top:-4px">Trasvasado: está en un envase que no es el original.</p>' +
+    fSeg('fds', '¿El servicio tiene la ficha de seguridad?', QUIM_FDS) +
+    '<div class="menu"><button class="big" data-act="quimMas"><b>' + (F._mas ? 'Ocultar más datos' : 'Más datos') + '</b><span>Opcional: vencimiento, envase, para qué se usa, observaciones</span></button></div>' +
+    (F._mas ? fInp('vence', 'Vencimiento', 'date') + fInp('envase', 'Envase y tamaño', 'text', 'Ej.: bidón plástico, 5 L') + fInp('uso', '¿Para qué se usa?', 'text', 'Ej.: desinfección') + fInp('consumo', '¿Cuánto gastan?', 'text', 'Ej.: 5 L por mes') + fInp('junto', '¿Junto a qué está?', 'text', 'Ej.: al lado de la lavandina') + fTxt('obs', 'Observaciones', 'Lo que haga falta aclarar') : '') +
+    (p && p.sit !== 'Ya no está' ? '<p style="text-align:center;margin:18px 0 6px"><button class="link" data-act="quimNoEsta">Este producto ya no está en el servicio</button></p>' : '');
+  bar(p ? '<button class="btn sec" data-act="quimCancelar">Cancelar</button><button class="btn pri" data-act="quimGuardar">Guardar</button>'
+    : '<button class="btn sec" data-act="quimGuardar">Guardar y volver</button><button class="btn pri" data-act="quimGuardar" data-arg="otro">Guardar y cargar otro</button>');
+  quimBorr();
+}
+// Borrador en el teléfono (sin fotos): al sacar una foto, algunos celulares cierran la página
+function quimBorr() { if (!F || F._f !== 'quim') return; const o = { serv: QUIMS, k: F._p ? quimClave(F._p) : '', dia: hoyISO() }; QUIM_CAMPOS.forEach(k => { o[k] = F[k] || ''; }); o._mas = F._mas; LS.set('quimborr_' + SES.est, o); }
+function quimAbrir(clave) {
+  const p = clave ? quimBusca(clave) : null; if (clave && !p) return quimServ();
+  const b = LS.get('quimborr_' + SES.est, null), sigue = b && b.serv === QUIMS && b.k === (clave || '') && b.dia === hoyISO() && (b.k || b.prod || b.cant || b.obs);
+  F = { _f: 'quim', _p: p, sit: 'En uso', lugar: p ? '' : LS.get('quimlug_' + SES.est + '|' + QUIMS, '') };
+  if (p) QUIM_CAMPOS.forEach(k => { F[k] = quimSD(p[k]); }); if (p && p.sit === 'Ya no está') F.sit = 'En uso';
+  F._antes = {}; QUIM_CAMPOS.forEach(k => { F._antes[k] = p ? quimSD(p[k]) : ''; });
+  if (sigue) { QUIM_CAMPOS.forEach(k => { F[k] = b[k]; }); F._mas = b._mas; }
+  quimProd(); window.scrollTo(0, 0);
+}
+async function quimGuardar(otro) {
+  if (!F || F._f !== 'quim' || quimGuardar.en) return; const p = F._p, c = {};
+  let prod = String(F.prod || '').trim(); if (!prod && F.sit === 'Sin identificar') prod = 'Sin identificar'; F.prod = prod;
+  if (!prod) return miErr('Falta el nombre del producto. Si no se puede leer, marcá «Sin identificar».'); if (!F.sit) return miErr('Marcá cómo está.');
+  const val = k => k === 'fds' && F.fds === 'No sé' ? 's/d' : String(F[k] || '').trim();
+  QUIM_CAMPOS.forEach(k => { if (!p ? val(k) : val(k) !== F._antes[k]) c[k] = val(k); });   // al corregir viajan solo los campos cambiados
+  const d = { serv: QUIMS, campos: c, foto: fotoVal(F, 'foto'), ok: true, fecha: hoyISO() }; if (p) { if (p.n) { d.n = p.n; d.era = p.prod; } else d.ref = p.clave; }
+  quimGuardar.en = true; try { if (!await quimCola('m_quim_guardar', d, prod + ' (' + QUIMS + ')')) return; } finally { quimGuardar.en = false; }
+  const o = p || { n: '', clave: d.idLocal, hosp: SES.est, serv: QUIMS, foto: '' }; Object.keys(c).forEach(k => { o[k] = c[k] || 's/d'; }); o.ok = 'Sí'; o.fecha = d.fecha;
+  if (!p) { QUIM.productos.push(o); if ((QUIM.nombres || []).indexOf(prod) < 0) (QUIM.nombres = QUIM.nombres || []).push(prod); }
+  if (c.lugar) LS.set('quimlug_' + SES.est + '|' + QUIMS, c.lugar); quimEnCurso(); LS.del('quimborr_' + SES.est); quimGuardarEq();
+  if (otro) { quimAbrir(''); F._hecho = '✓ ' + prod + ' guardado. Cargá el que sigue.'; quimProd(); } else { F = null; quimServ(); } window.scrollTo(0, 0);
+}
+const quimEnCurso = () => { const s = QUIM.servicios.find(x => x.serv === QUIMS); if (s && s.estado === 'Sin empezar') s.estado = 'En proceso'; };
+async function quimMarcar(p, campos) {   // «Está» y «Ya no está»: un toque
+  const d = { serv: QUIMS, campos: campos || {}, ok: true, fecha: hoyISO() }; if (p.n) { d.n = p.n; d.era = p.prod; } else d.ref = p.clave;
+  if (!await quimCola('m_quim_guardar', d, p.prod + ' (' + QUIMS + ')')) return;
+  Object.assign(p, campos || {}, { ok: 'Sí', fecha: d.fecha }); quimEnCurso(); LS.del('quimborr_' + SES.est); quimGuardarEq(); const y = window.scrollY; quimServ(); window.scrollTo(0, campos ? 0 : y);
+}
+async function quimEstado(estado) {
+  if (!await quimCola('m_quim_servicio', { serv: QUIMS, estado: estado }, 'Servicio ' + QUIMS + ': ' + estado)) return;
+  const s = QUIM.servicios.find(x => x.serv === QUIMS); if (s) s.estado = estado; quimGuardarEq(); if (estado === 'Terminado') quimServicios(); else quimServ();
+}
+function quimOtro() {
+  VISTA = 'mi'; if (!F || F._f !== 'quimserv') F = { _f: 'quimserv', serv: '' }; MIV = { f: quimOtro }; vista('form');
+  $('app').innerHTML = miTit('Agregar un servicio', esc(SES.nombre)) + fErr + fInp('serv', 'Nombre del servicio', 'text', 'Ej.: Odontología');
+  bar('<button class="btn sec" data-act="quimIni">Cancelar</button><button class="btn pri" data-act="quimOtroOk">Agregar</button>');
+}
+async function quimOtroOk() {
+  const n = String(F.serv || '').trim(), t = x => thSinT(x); if (!n) return miErr('Escribí el nombre del servicio.');
+  const ya = QUIM.servicios.find(s => t(s.serv) === t(n)); if (ya) { QUIMS = ya.serv; F = null; return quimServ(); }
+  if (!await quimCola('m_quim_servicio', { serv: n }, 'Servicio nuevo: ' + n)) return;
+  QUIM.servicios.push({ orden: 999, hosp: SES.est, serv: n, estado: 'Sin empezar' }); quimGuardarEq(); F = null; QUIMS = n; quimServ();
+}
+function quimLugar() {
+  VISTA = 'mi'; if (!F || F._f !== 'quimlug') F = { _f: 'quimlug', lugar: '', obs: '' }; MIV = { f: quimLugar }; vista('form');
+  const L = Array.from(new Set(quimDe(QUIMS).map(p => quimSD(p.lugar)).filter(Boolean)));
+  $('app').innerHTML = miTit('Revisar un lugar de guardado', esc(QUIMS) + ' · uno por armario, estantería, heladera o depósito') + fErr +
+    fInp('lugar', '¿Qué lugar es?', 'text', 'Ej.: armario bajo mesada').replace('<input data-f=', '<input autocomplete="off" list="quimLug2" data-f=') + '<datalist id="quimLug2">' + L.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+    (QUIM.preguntas || []).map((q, i) => fSeg('q' + i, esc(q), ['Sí', 'No', 'No corresponde']).replace(/min-width:30%/g, 'min-width:28%;padding-left:4px;padding-right:4px;font-size:15px')).join('') + fTxt('obs', 'Observaciones (opcional)', 'Qué hay que arreglar o mover');
+  bar('<button class="btn sec" data-act="quimVolver">Cancelar</button><button class="btn pri" data-act="quimLugarOk">Guardar</button>');
+}
+async function quimLugarOk() {
+  const l = String(F.lugar || '').trim(), R = {}; if (!l) return miErr('Falta decir qué lugar es.'); (QUIM.preguntas || []).forEach((q, i) => { if (F['q' + i]) R[q] = F['q' + i]; });
+  if (!Object.keys(R).length) return miErr('Contestá al menos una pregunta.');
+  if (!await quimCola('m_quim_lugar', { serv: QUIMS, lugar: l, resp: R, obs: F.obs || '', fecha: hoyISO() }, l + ' (' + QUIMS + ')')) return;
+  (QUIM.lugares = QUIM.lugares || []).push({ serv: QUIMS, lugar: l, fecha: hoyISO() }); quimEnCurso(); quimGuardarEq(); F = null; quimServ(); window.scrollTo(0, 0);
+}
+// Planilla para imprimir (A4 apaisada): con lo cargado del servicio y renglones libres, o en blanco; la última hoja es la de lugares de guardado
+function quimImp(serv) {
+  const e = s => esc(s == null ? '' : String(s)), cx = (ops, sel) => ops.map(o => '<span class="op">' + (sel && sel === o ? '☒' : '☐') + ' ' + e(o) + '</span>').join(' '), POR = 10;
+  const L = serv ? quimDe(serv).filter(p => p.sit !== 'Ya no está') : [], tot = Math.max(POR, Math.ceil((L.length + (serv ? 5 : POR)) / POR) * POR), hojas = tot / POR, base = 'https://hyslhmh-sudo.github.io/';
+  const cab = (sub, n) => '<header><img src="' + base + 'starh/enc-trelew.png"><div class="tit"><b>Inventario de sustancias químicas</b><br><span>' + sub + '</span></div></header><table class="cab"><tr><td>Establecimiento: <b>' + e(SES.nombre) + '</b></td><td>Servicio: ' + (serv ? '<b>' + e(serv) + '</b>' : '______________________') + '</td><td>Fecha: ____ / ____ / ______</td><td>Hoja ' + n + ' de ' + (hojas + 1) + '</td></tr></table>';
+  const pie = '<div class="firmas"><div><span></span>Relevó · firma y aclaración</div><div><span></span>Acompañó por el servicio · firma y aclaración</div></div><footer><img src="' + base + 'manifiestos/desvios/logo-hysl.png"><span>Servicio de Higiene y Seguridad Laboral · Res. SRT 801/2015 (etiquetas y fichas de seguridad)</span></footer></section>';
+  const w = [3, 17, 11, 11, 14, 11, 12, 7, 8, 6], th = ['N.º', 'Producto y marca', '¿Cuánto hay?', 'Envase y tamaño', '¿Dónde se guarda?', '¿Cómo está?', 'Etiqueta', 'Ficha de seguridad', 'Vencimiento', '¿Está?'];
+  let html = '';
+  for (let h = 0; h < hojas; h++) { html += '<section class="hoja">' + cab('Una línea por producto y lugar. Marcá con una X. Si un dato no se sabe, escribí s/d. No abrir, no oler, no mover.', h + 1) + '<table class="t"><colgroup>' + w.map(x => '<col style="width:' + x + '%">').join('') + '</colgroup><tr>' + th.map(x => '<th>' + x + '</th>').join('') + '</tr>';
+    for (let i = 0; i < POR; i++) { const p = L[h * POR + i] || {}, v = k => e(quimSD(p[k])); html += '<tr><td class="c">' + e(p.n || '') + '</td><td><b>' + v('prod') + '</b></td><td>' + v('cant') + '</td><td>' + v('envase') + '</td><td>' + v('lugar') + '</td><td>' + cx(QUIM_SIT, p.sit) + '</td><td>' + cx(QUIM_ETIQ, p.etiq) + '</td><td>' + cx(['Sí', 'No'], p.fds) + '</td><td>' + (/^\d{4}-/.test(p.vence || '') ? fechaTxt(p.vence) : v('vence')) + '</td><td>' + cx(['Sí', 'No'], p.ok === 'Sí' ? 'Sí' : '') + '</td></tr>'; }
+    html += '</table><p class="obs">Observaciones: ' + '_'.repeat(150) + '</p>' + pie; }
+  html += '<section class="hoja">' + cab('Lugares de guardado: una columna por armario, estantería, heladera o depósito', hojas + 1) + '<table class="t"><colgroup><col style="width:32%">' + '<col style="width:17%">'.repeat(4) + '</colgroup><tr><th>¿Cómo es el lugar?</th>' + [1, 2, 3, 4].map(n => '<th>Lugar ' + n + '</th>').join('') + '</tr><tr class="nom"><td class="lab">¿Qué lugar es? (ej.: armario bajo mesada)</td>' + '<td></td>'.repeat(4) + '</tr>' +
+    (QUIM.preguntas || []).map(q => '<tr class="p"><td class="lab">' + e(q) + '</td>' + ('<td>' + cx(['Sí', 'No', 'No corresponde']) + '</td>').repeat(4) + '</tr>').join('') + '</table><p class="obs">Observaciones: ' + '_'.repeat(150) + '</p>' + pie;
+  impPrev(null, '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Inventario de sustancias químicas' + (serv ? ' · ' + e(serv) : '') + '</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"><style>' +
+    '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#3A4A52;margin:0;font-size:8pt}.hoja{page-break-after:always;height:192mm;overflow:hidden;display:flex;flex-direction:column;padding-right:1px}.hoja:last-child{page-break-after:auto}' +
+    'header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #0D313F;padding-bottom:4px}header img{height:36px}.tit{color:#0D313F;font-size:11.5pt}.tit span{font-size:8pt;color:#3A6F80}table{border-collapse:collapse;width:100%}.cab td{padding:4px;font-size:8.5pt}' +
+    '.t{table-layout:fixed}.t th,.t td{border:0.6pt solid #5894A7;padding:2px 4px;line-height:1.2;overflow-wrap:anywhere}.t th{background:#0D313F;color:#fff;font-size:8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.t td{height:12.6mm;font-size:8pt}.t .c{text-align:center}.op{white-space:nowrap;margin-right:3px;display:inline-block;font-size:7.3pt}' +
+    '.t .p td{height:8.6mm}.t .nom td{height:12mm}.t .lab{font-weight:600;color:#0D313F}.obs{margin:6px 0 0;white-space:nowrap;overflow:hidden}.firmas{margin-top:auto;display:flex;gap:40mm;padding:0 20mm}.firmas div{flex:1;text-align:center;font-size:7.5pt}.firmas span{display:block;border-bottom:1pt solid #0D313F;height:8mm;margin-bottom:1px}' +
+    'footer{display:flex;flex-direction:column;align-items:center;font-size:7pt;color:#6B7A82;margin-top:3px;text-align:center}footer img{height:24px}</style></head><body>' + html + '</body></html>', 'Planilla' + (serv ? ' · ' + serv : ' en blanco'));
+}
+const QUIM_AYUDA = ['No abras, no huelas, no trasvases y no mezcles nada.', 'Mirá sin mover. Si hay cristales en la tapa, la tapa está trabada, el líquido está separado en capas o el envase está hinchado o rajado: no lo toques, alejá a las personas y avisá a Higiene y Seguridad.', 'Un envase sin etiqueta o que no se lee: marcá «Sin identificar».', 'Usá guantes de nitrilo, protección ocular y guardapolvo, con el sector ventilado.', 'Ante una intoxicación: Centro Nacional de Intoxicaciones, 0800-333-0160, las 24 horas.', 'También van los productos de todos los días: lavandina, alcohol y detergentes.'];
+Object.assign(ACT, {
+  quimIni: () => quimIni(), quimServ: b => { F = null; QUIMV = false; QUIMS = b.dataset.arg; quimServ(); window.scrollTo(0, 0); }, quimVer: () => { QUIMV = !QUIMV; quimServ(); },
+  quimProd: b => { F = null; quimAbrir(b.dataset.arg || ''); }, quimMas: () => { F._mas = !F._mas; quimProd(); }, quimGuardar: b => quimGuardar(b.dataset.arg === 'otro'),
+  quimCancelar: () => { LS.del('quimborr_' + SES.est); F = null; quimServ(); }, quimVolver: () => { F = null; quimServ(); window.scrollTo(0, 0); },
+  quimEsta: b => { const p = quimBusca(b.dataset.arg); if (p) quimMarcar(p); }, quimNoEsta: () => { const p = F._p; preguntar('¿«' + p.prod + '» ya no está en ' + QUIMS + '?', 'Sí, ya no está', () => quimMarcar(p, { sit: 'Ya no está' })); },
+  quimFin: () => { const n = quimDe(QUIMS).filter(p => !quimOk(p)).length; preguntar(n ? (n === 1 ? 'Queda 1 producto sin revisar.' : 'Quedan ' + n + ' productos sin revisar.') + ' ¿Terminar igual?' : '¿Terminaste de recorrer ' + QUIMS + '?', 'Sí, terminé', () => quimEstado('Terminado')); },
+  quimEstado: b => quimEstado(b.dataset.arg), quimOtro: () => { F = null; quimOtro(); }, quimOtroOk: () => quimOtroOk(), quimLugar: () => { F = null; quimLugar(); window.scrollTo(0, 0); }, quimLugarOk: () => quimLugarOk(), quimImp: b => quimImp(b.dataset.arg || ''),
+  quimAyuda: () => { $('ov').innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Cuidados"><h3>Antes de tocar algo</h3>' + QUIM_AYUDA.map(p => '<p>' + esc(p) + '</p>').join('') + '<button class="btn pri" style="width:100%;margin-top:16px" data-act="cerrarAyuda">Entendido</button></div>'; $('ov').hidden = false; }
+});
+document.addEventListener('input', e => { if (F && F._f === 'quim' && e.target.dataset && e.target.dataset.f) quimBorr(); });
 
 </script>
 </body>

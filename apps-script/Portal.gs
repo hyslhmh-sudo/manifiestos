@@ -76,7 +76,7 @@ const PC_NO_CAMBIA = /^p_(eq_|lib_lista|ind_tabla|ping|desv_listar|resumen|table
 // 26/12/2026 (Belén: «mejorar los tiempos de respuesta del portal, tarda mucho»): estas acciones solo leen, pero no estaban en la lista de arriba.
 // «Hoy» pide cuatro de ellas al abrir (equipo, historial, comparación de capacitaciones, novedades) y cada una borraba la memoria de todas las pantallas.
 // p_tc_hist guarda la foto diaria del tablero, que ninguna pantalla con memoria usa. Al sumar una acción nueva que solo lee, agregarla acá.
-const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|edif|ges_reglas|trab_lugar)$/;
+const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|ergo|rcaps|quim|edif|ges_reglas|trab_lugar)$/;
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
   const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
@@ -196,6 +196,7 @@ function portalAccion_(d) {
     default: if (String(d.accion).indexOf('p_edif') === 0) return typeof edifPortal_ === 'function' ? edifPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Edificios.gs.' };   // relevamiento de edificios red Trelew (05/11/2026)
       if (String(d.accion).indexOf('p_tc_') === 0) return typeof tcHistPortal_ === 'function' ? tcHistPortal_(d.accion, x) : { ok: false, mensaje: 'Falta actualizar Tablero.gs.' };   // tablero de control: historial diario de urgencias (Tablero.gs, 08/11/2026)
       if (String(d.accion).indexOf('p_rcaps') === 0) return typeof capsPortal_ === 'function' ? capsPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar RelevCaps.gs.' };   // 6 · relevamiento de CAPS (RelevCaps.gs, 06/11/2026)
+      if (String(d.accion).indexOf('p_quim') === 0) return typeof quimPortal_ === 'function' ? quimPortal_(d.accion) : { ok: false, mensaje: 'Falta instalar Quimicos.gs.' };   // sustancias químicas (Quimicos.gs, 28/12/2026)
       if (String(d.accion).indexOf('p_ergo') === 0) return typeof ergoPortal_ === 'function' ? ergoPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Ergonomia.gs.' };   // 12 · Ergonomía (Ergonomia.gs, 07/11/2026)
       if (String(d.accion).indexOf('p_docest_') === 0) return typeof docEstPortal_ === 'function' ? docEstPortal_(d.accion, x) : { ok: false, mensaje: 'Falta actualizar Modulo2.gs.' };   // 2 · Documentos de los establecimientos
       if (String(d.accion).indexOf('p_imp_') === 0) return typeof impPortal_ === 'function' ? impPortal_(d.accion, x) : { ok: false, mensaje: 'Falta instalar Imprimir.gs.' };   // hojas para imprimir (Imprimir.gs, 23/10/2026)
