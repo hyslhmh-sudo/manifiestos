@@ -226,7 +226,7 @@ async function notas(tab, fresco) {
   // Lo que salió por correo y no tiene número se llama «Mail»; en la planilla el tipo no cambia.
   const esMail = n => !cod(n) && /correo|mail/i.test(n.medio || '') && /^nota/i.test(n.tipo || '');
   const arch = l => { const t = l.filter(Boolean).join(' · '); return t ? '<div class="peq">' + t + '</div>' : ''; };
-  const filaEnv = n => '<tr><td><b>' + esc(esMail(n) ? 'Mail' : cod(n) || 'Sin número') + '</b>' + (esMail(n) ? '' : '<div class="mu peq">' + esc(n.tipo) + '</div>') + '<div class="mu peq">' + esc(n.fecha || 's/d') + '</div></td><td>' + esc(n.asunto || 's/d') +
+  const filaEnv = n => '<tr><td><b>' + esc(esMail(n) ? 'Mail' : cod(n) || 'Sin número') + '</b>' + (!cod(n) ? '' : '<div class="mu peq">' + esc(n.tipo) + '</div>') + '<div class="mu peq">' + esc(n.fecha || 's/d') + '</div></td><td>' + esc(n.asunto || 's/d') +
     '<div class="mu peq">' + esc([n.destinatario, n.problematica].filter(Boolean).join(' · ')) + '</div>' + (n.respuesta ? '<div class="peq"><b>Respuesta:</b> ' + esc(n.respuesta) + '</div>' : '') + arch([link(n.archivo, 'Documento'), link(n.adjuntos, 'Adjuntos')]) + '</td><td class="peq">' + esc(n.sitio || '—') + '</td>' +
     '<td class="peq">' + (n.envio ? esc(n.envio) + (n.medio && !esMail(n) ? '<div class="mu">' + esc(n.medio) + '</div>' : '') : '<span class="mu">Sin fecha de envío</span>') + (n.vence ? '<div class="mu">Vence ' + esc(n.vence) + '</div>' : '') + '</td>' +
     '<td>' + chip(n.alerta) + '<div class="mu peq">' + esc(n.estado) + '</div></td></tr>';
