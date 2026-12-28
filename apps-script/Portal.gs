@@ -28,7 +28,7 @@ function cacheGet_(k) {
 //    envío de tanques) y lo que se escribe a mano en el libro de análisis de agua— se detectan por la fecha de modificación del
 //    archivo en Drive, revisada como mucho una vez por minuto: si cambió, se hace lo mismo que pcBump_.
 const PC_INTERNAS = ['p_tablero', 'p_resumen', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'mipyv', 'rem_red', 'dac_avisos', 'rnov_avisos', 'caps_res', 'res_tablero', 'res_tablero3'];
-const PC_FUENTES = ['1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk', '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM'];   // planilla MIP · libro de análisis de agua
+const PC_FUENTES = ['1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk', '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM', '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0'];   // planilla MIP · libro de análisis de agua · protección contra incendios (28/12/2026: lo corregido a mano en la planilla tardaba horas en verse)
 // 01/12/2026: los tres tableros pesados (tablero de control, resumen y tablero de residuos) ya no se borran con cada carga:
 // se sigue mostrando el último cálculo y se recalculan solos en segundo plano (pcRecalcularPesadas).
 // Resumen y residuos (unos 20 s): al minuto de la carga y como mucho una vez cada 15 minutos.
@@ -84,6 +84,7 @@ function portal_(d) {
   if (usaCache) { const c = cacheGet_(kc); if (c) return c; }
   const t0 = Date.now(), r = portalAccion_(d);
   if (usaCache && r && r.ok !== false) cachePut_(kc, r, 900);
+  else if (x0.fresco && r && r.ok !== false && PC_LEER.indexOf(d.accion) >= 0) cachePut_(pcClave_(d.accion, x0), r, 900);   // 28/12/2026: lo leído con «Actualizar» reemplaza a lo guardado (si no, la pantalla volvía a lo viejo)
   if (!PC_NO_CAMBIA.test(String(d.accion)) && !PC_SOLO_LEE.test(String(d.accion)) && r && r.ok !== false) pcBump_();
   const ms = Date.now() - t0;
   if (ms > 4000) try {   // registro de acciones lentas, para revisar la velocidad

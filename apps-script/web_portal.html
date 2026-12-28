@@ -7414,11 +7414,18 @@ function incTbEstilos() {
     '@media(max-width:640px){.icL{grid-template-columns:minmax(0,1fr);padding:12px 14px}.icL.h{display:none}.icL [data-l]::before{content:attr(data-l) ": ";color:var(--mu)}.icE>summary{grid-template-columns:52px minmax(0,1fr)}.icE>summary>span:nth-child(3){grid-column:2}.icE .fin{grid-column:2;text-align:left}.icE .chip{margin:2px 4px 2px 0}}';
   document.head.appendChild(s);
 }
+// 28/12/2026 (Belén: «el portal no actualiza los extintores»): lo leído quedaba en la memoria de la pestaña hasta recargar la página, y «Actualizar»
+// no volvía a leer la lista de equipos. Ahora vale 1 minuto (después se vuelve a pedir, sin borrar lo que se ve) y se revisa al volver a la pestaña.
+const INC_T = {}, incVieja = k => Date.now() - (INC_T[k] || 0) > 60000;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !/^#inc(est)?(\/|$)/.test(location.hash) || !$('ov') || !$('ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) return;
+  if (incVieja(location.hash.split('/')[0] === '#inc' ? 't' : decodeURIComponent(location.hash.split('/')[1] || ''))) { const y = window.scrollY; router(); requestAnimationFrame(() => window.scrollTo(0, y)); }
+});
 // El detalle de cada establecimiento (de ahí sale el control del mes) llega en segundo plano
 function incTbPedir(fresco) {
-  INCP.cods.forEach(c => { if ((INCD[c] && !fresco) || INCP.pidiendo[c] || (INCP.falla[c] && !fresco) || !INCT.lugares.some(L => L.cod === c && L.r.total)) return;
+  INCP.cods.forEach(c => { if ((INCD[c] && !fresco && !incVieja(c)) || INCP.pidiendo[c] || (INCP.falla[c] && !fresco) || !INCT.lugares.some(L => L.cod === c && L.r.total)) return;
     INCP.pidiendo[c] = true; INCP.falla[c] = false;
-    api('p_inc_detalle', { cod: c }, 180000).then(r => { if (r && r.ok) INCD[c] = r; else INCP.falla[c] = true; }).catch(() => { INCP.falla[c] = true; })
+    api('p_inc_detalle', { cod: c, fresco: !!fresco }, 180000).then(r => { if (r && r.ok) { INCD[c] = r; INC_T[c] = Date.now(); } else INCP.falla[c] = true; }).catch(() => { INCP.falla[c] = true; })
       .then(() => { INCP.pidiendo[c] = false; if (location.hash.split('/')[0] === '#inc' && $('icCada') && $('ov').hidden) incTbDatos(); }); });
 }
 // Números y lugares: se redibujan solos cuando llega cada detalle, sin tocar las notas que se estén armando
@@ -7456,7 +7463,7 @@ async function incTablero(fresco) {
   const sub = (location.hash.split('/')[1] || '').toLowerCase(); incTbEstilos();
   if (sub === 'qr') return incQrPantalla(fresco);
   if (/^(trelew|rawson)$/.test(sub)) { INCP.red = sub === 'rawson' ? 'Rawson' : 'Trelew'; LS.set('incRed', INCP.red); history.replaceState(null, '', '#inc'); }
-  if (!INCT || fresco) { cargando('#inc', 'Armando el tablero de incendio…'); try { INCT = await api('p_inc_tablero', { fresco: !!fresco }, 180000); } catch (e) { return; } if (location.hash.split('/')[0] !== '#inc') return; }
+  if (!INCT || fresco || incVieja('t')) { cargando('#inc', 'Armando el tablero de incendio…'); try { INCT = await api('p_inc_tablero', { fresco: !!fresco }, 180000); INC_T.t = Date.now(); } catch (e) { return; } if (location.hash.split('/')[0] !== '#inc') return; }
   if (!INCT.ok) { const r = INCT; INCT = null; return incNoInstalado('#inc', r); }
   if (sub === 'notas') INCP.abiertos.notas = true;
   const X = incTbTareas(fresco), ciudad = r => { const V = INCT.lugares.filter(L => INC_RED[r].indexOf(L.cod) >= 0), n = V.reduce((s, L) => s + (L.r.total || 0), 0), v = V.reduce((s, L) => s + (L.r.cargaVencida || 0), 0);
@@ -7486,7 +7493,7 @@ async function incEst(a, fresco) {
   const sitio = H[0] === cod ? H[1] || '' : '';   // el lugar sale siempre de la dirección
   if (INCP.cod !== cod + '/' + sitio) { if (INCP.cod !== undefined) INCF.q = ''; INCP.cod = cod + '/' + sitio; INCP.n = {}; INCP.filas = {}; }
   INCF.sitio = sitio; incTbEstilos();
-  if (!INCD[cod] || fresco) { cargando('#incest', 'Abriendo los equipos de ' + incNom(cod) + '…'); try { INCD[cod] = await api('p_inc_detalle', { cod: cod }, 180000); } catch (e) { return; } if (location.hash.indexOf('#incest/' + encodeURIComponent(cod)) !== 0) return; }
+  if (!INCD[cod] || fresco || incVieja(cod)) { cargando('#incest', 'Abriendo los equipos de ' + incNom(cod) + '…'); try { INCD[cod] = await api('p_inc_detalle', { cod: cod, fresco: !!fresco }, 180000); INC_T[cod] = Date.now(); } catch (e) { return; } if (location.hash.indexOf('#incest/' + encodeURIComponent(cod)) !== 0) return; }
   const D = INCD[cod]; if (!D.ok) { delete INCD[cod]; return incNoInstalado('#incest', D); }
   const E = D.extintores.filter(e => !sitio || e.SITIO === sitio), uso = E.filter(e => !e.est.baja), eqs = ((D.listas.equipos || {}).disponibles || []);
   const S = D.sitios.find(s => s.SITIO === sitio) || D.sitios[0] || {}, chips = INC_VER.map(v => [v[0], v[1], v[0] === 'todos' ? E.length : E.filter(v[2]).length]).filter(v => v[0] === 'todos' || v[2]);

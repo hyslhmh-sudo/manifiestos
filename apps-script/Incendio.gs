@@ -36,7 +36,7 @@
  *    Desde el 05/11/2026 cada edificio numera sus carteles desde 1 (en la red Trelew no había nada numerado); el N.º de inventario sigue único en el establecimiento.
  *    El N.º de inventario (la chapita) no puede ser igual al de puesto (para que no se crucen) ni estar repetido.
  *  - Plantas por establecimiento (INC.PLANTAS_EST): HMH planta baja, planta alta y terraza; HZT subsuelo, planta baja, 1er a 3er piso, Única (CAPS) y Vehículo (ambulancias); HSST y sus CAPS planta baja y planta alta.
- *  - Fechas de vencimiento entre 2020 y 2040.
+ *  - Fechas de vencimiento entre 2000 y 2040.
  *  - Lugares con dependencias (SITIOS_INC › DEPENDENCIAS, separadas por «·»; hoy Sede ex ADOS): el sector se elige de esa lista.
  *  - «Casa de convivencia» pasa a llamarse «Casa Tutelada»; se agrega «UGD - Ex APT». Ejecutar una vez actualizarModuloIncendio29oct().
  *  - Los errores llevan un código (no_existe, puesto, inventario, datos, fecha, lugar) para que la aplicación los explique.
@@ -84,7 +84,7 @@ const INC = {
   // Única en los CAPS de una planta y Vehículo en ambulancias. Un establecimiento que no está acá usa PLANTAS_OTROS.
   PLANTAS_EST: { HMH: ['Planta baja', 'Planta alta', 'Terraza'], HZT: ['Subsuelo', 'Planta baja', '1er piso', '2do piso', '3er piso', 'Única', 'Vehículo'], HSST: ['Planta baja', 'Planta alta'] },   // HSST y sus CAPS: planta baja y alta (Belén, 29/10/2026)
   PLANTAS_OTROS: ['Subsuelo', 'Planta baja', 'Planta alta', '1er piso', '2do piso', '3er piso', 'Terraza', 'Única', 'Vehículo'],
-  FECHA_MIN: '2020-01-01', FECHA_MAX: '2040-12-31',   // rango aceptado para los vencimientos (evita años mal tipeados, como 0027)
+  FECHA_MIN: '2000-01-01', FECHA_MAX: '2040-12-31',   // rango aceptado para los vencimientos (evita años mal tipeados, como 0027; desde 2000 el 28/12/2026: hay extintores vencidos hace años, CAPS Don Bosco 2019)
   SERVICIO_MIPYV: 'MIPyV',   // nombre del acceso de servicio de MIPyV en BASE COMÚN › ACCESOS
   CONTROL_DIA: 5, CONTROL_PRIMER_VTO: '2027-01-05',   // control mensual: vence el día 5 de cada mes; arranque: todos al día hasta el 05/01/2027 (Belén, 26/11/2026)
   MESES_ALARMA: 3, DIAS_POR_VENCER: 30, INICIO: '2026-10-14',   // los extintores nunca controlados avisan recién a los 3 meses de empezar el módulo
@@ -421,7 +421,7 @@ function incValidar_(o, e, L, sitDep) {
     return { ok: false, codigo: 'lugar', mensaje: 'En ' + o.SITIO + ' el sector es una de estas dependencias: ' + sitDep.join(', ') + '.' };
   if (esExt) for (const [k, nom] of [['VTO_CARGA', 'El vencimiento de la carga'], ['PRUEBA_HIDRAULICA_VENCE', 'El vencimiento de la prueba hidráulica']]) {
     const v = o[k]; if (!v || /^s\/d/i.test(String(v)) || !cambia(k)) continue;
-    const iso = incISO_(v); if (!incFechaOk_(iso)) return { ok: false, codigo: 'fecha', mensaje: nom + ' tiene que ser una fecha entre 2020 y 2040. Revisá el año en la tarjeta.' };
+    const iso = incISO_(v); if (!incFechaOk_(iso)) return { ok: false, codigo: 'fecha', mensaje: nom + ' tiene que ser una fecha entre 2000 y 2040. Revisá el año en la tarjeta.' };
   }
   return null;
 }
@@ -832,9 +832,9 @@ function incControlGuardar_(x, quien, codPermitido) {
       const f0 = incISO_(x.FECHA) || incHoy_(); if (!x.VTO_CARGA || x.VTO_CARGA < f0) return { ok: false, codigo: 'datos', mensaje: 'La carga está vencida o sin fecha: hacé el control completo de abajo, con la fecha de la tarjeta.' }; } }
   const faltan = CH.filter(c => !/^(Sí|No)$/.test(x[c[0]] || '')).map(c => c[1]); if (faltan.length) return { ok: false, codigo: 'datos', mensaje: 'Falta responder: ' + faltan.join(', ') + '.' };
   const cod = limpio_(e.ESTABLECIMIENTO), fecha = incISO_(x.FECHA) || incHoy_(), sub = ['Controles', fecha.slice(0, 7)], et = e.ID + (e.NRO_EXTINTOR ? (esExt ? ' puesto ' + e.NRO_EXTINTOR : ' ' + incEqNro_(e)) : '') + ' · ' + e.SITIO;
-  // Vencimientos: fechas entre 2020 y 2040 (antes de guardar las fotos, para no dejar fotos sueltas si hay que corregir)
+  // Vencimientos: fechas entre 2000 y 2040 (antes de guardar las fotos, para no dejar fotos sueltas si hay que corregir)
   if (esExt && !todoOk) for (const [k, nom] of [['VTO_CARGA', 'El vencimiento de la carga'], ['PRUEBA_HIDRAULICA_VENCE', 'El vencimiento de la prueba hidráulica']]) {
-    const v = x[k]; if (!v || /^s\/d/i.test(String(v))) continue; if (!incFechaOk_(incISO_(v))) return { ok: false, codigo: 'fecha', mensaje: nom + ' tiene que ser una fecha entre 2020 y 2040. Revisá el año en la tarjeta.' };
+    const v = x[k]; if (!v || /^s\/d/i.test(String(v))) continue; if (!incFechaOk_(incISO_(v))) return { ok: false, codigo: 'fecha', mensaje: nom + ' tiene que ser una fecha entre 2000 y 2040. Revisá el año en la tarjeta.' };
   }
   // Vencimientos leídos en el control (pedido de Belén 14/10/2026): carga obligatoria (de la tarjeta), prueba hidráulica si figura
   const vto = !esExt ? '' : /^s\/d/i.test(x.VTO_CARGA || '') ? '' : incISO_(x.VTO_CARGA) || '', ph = !esExt ? '' : /^s\/d/i.test(x.PRUEBA_HIDRAULICA_VENCE || '') ? 's/d (revisar)' : incISO_(x.PRUEBA_HIDRAULICA_VENCE) || '';

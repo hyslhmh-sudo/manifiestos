@@ -2,6 +2,7 @@
 
 Desde el 12/10/2026 la app vive acá: https://hyslhmh-sudo.github.io/manifiestos/mipyv/
 
+- 28/12/2026 · versión 2026.12.28a · **Extintores vencidos hace años**: `app.js › extRevisar` acepta vencimientos desde 2000 (antes, desde 2020; Paulo no podía cargar el de CAPS Don Bosco, vencido en 2019).
 - 27/12/2026 · versión 2026.12.27a · **Tanques sin acceso: 🚧 «falta hacer una obra»** (Belén, CAPS Constitución: están en un nicho y no se pueden limpiar; «inclusive en la app de plagas»). `tanques.js › tqObra` (RESERVORIOS › ACCESO con la palabra «obra»): no cuenta como pendiente, no aparece en «Registrar una limpieza» ni en «Para hacer ahora». `Tanques_MIPyV.gs`: deja pasar a la app esos tanques aunque ESTADO diga «Fuera del alcance…» y no los suma a los avisos. Requiere publicar el Apps Script de MIPyV.
 - 26/12/2026 · versión 2026.12.26h, **PUBLICADO con el ok de Belén** · **Mensaje de una sola vez, solo para Paulo**: aparece arriba del inicio hasta que toca «Entendido». Reemplaza la nota de extintores que veían todos. Se cambia en `avisos.js` › `AV_NOTA_UNA_VEZ` (`para` = id del operario).
 - 26/12/2026 · versión 2026.12.26g, **PUBLICADO con su ok** · **La nota de extintores ya no pide la lista impresa** (Belén: «la idea es que Paulo vea lo que cargó Javier y siga cargando el resto; la lista lo puede confundir»). `avisos.js`: dice que lo cargado se ve en «Extintores cargados». `web_mipyv.html` rearmado en GitHub: falta pegarlo en el editor de Sistema HyS con la próxima publicación.

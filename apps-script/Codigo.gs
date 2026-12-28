@@ -74,7 +74,9 @@ function doGet(e) {
 let DP_ = {};
 function doPost(e) {
   const t0 = Date.now(); DP_ = {};
-  const out = doPost0_(e), ms = Date.now() - t0;
+  const out = doPost0_(e);
+  if (DP_.renueva) pcBump_();   // 28/12/2026: también al terminar de guardar; si el portal leía mientras se guardaba, quedaba 15 minutos con lo anterior
+  const ms = Date.now() - t0;
   if (ms > 4000 && DP_.accion && String(DP_.accion).indexOf('p_') !== 0) try {
     const sh = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('TIEMPOS_PORTAL');
     if (sh) sh.appendRow([new Date(), 'mi · ' + DP_.accion, Math.round(ms / 100) / 10, JSON.stringify({ est: DP_.est || '' })]);
@@ -103,7 +105,7 @@ function doPost0_(e) {
   if (!acc.ok) return json_(acc);
   if (!accPermite_(d.accion, acc)) return json_({ ok: false, error: 'permiso', mensaje: 'No tenés asignado este módulo. Consultá con Higiene y Seguridad.' });
   d._yo = { nombre: acc.maestra ? '' : (acc.nombre || ''), maestra: !!acc.maestra, servicio: acc.maestra ? '' : (acc.servicio || ''), todo: !!acc.corrigeTodo };   // 30/11/2026: para que cada uno corrija solo lo que cargó (Registros.gs › regMio_)
-  if (!/^(config|m_tablero|m_registros|m_auditorias|m_plg_insp_datos|m_imprimir|i_datos|i_novedades|i_persona|r_datos|r_dni|r_ent_datos|k_personas|m_quim_datos)$/.test(String(d.accion)) && typeof pcBump_ === 'function') pcBump_();   // una carga desde la aplicación renueva la caché del portal (Portal.gs, 14.50)
+  if (!/^(config|m_tablero|m_registros|m_auditorias|m_plg_insp_datos|m_imprimir|i_datos|i_novedades|i_persona|r_datos|r_dni|r_ent_datos|k_personas|m_quim_datos)$/.test(String(d.accion)) && typeof pcBump_ === 'function') { DP_.renueva = true; pcBump_(); }   // una carga desde la aplicación renueva la caché del portal (Portal.gs, 14.50)
   if (acc.nombre && d.datos && typeof d.datos === 'object') {   // con clave personal, cada carga queda a nombre de quien ingresó
     d.datos.quien = acc.nombre; d.datos.persona = Object.assign({}, d.datos.persona || {}, { nombre: acc.nombre, dni: acc.dni, funcion: acc.rol || (d.datos.persona || {}).funcion || '' });
   }
