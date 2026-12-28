@@ -58,7 +58,7 @@ const CMM_FORMS = [
       { h: 'ENLACE AL FORMULARIO FIRMADO (Drive)', k: 'fotoUrl', tipo: 'enlace', req: 1 },
       { h: 'OBSERVACIONES', k: 'OBSERVACIONES', tipo: 'texto' }] },
   { id: 'inc_control', modulo: '7 · Incendio', libro: () => pInc_(), hoja: 'CARGA MANUAL · Control de extintores', accion: 'i_control',
-    ayuda: 'Un equipo por fila. «Todo OK» = las 5 verificaciones bien y carga vigente: no lleva fotos. Las 3 fotos se piden solo si algo está mal: ahí respondé las 5 verificaciones, el vencimiento y las 3 fotos (enlace de Drive a cada una).',
+    ayuda: 'Un equipo por fila. «Todo OK» = las 5 verificaciones bien y carga vigente: no lleva fotos. Las 3 fotos se piden solo si tiene una falla (un «No» o un problema; la carga vencida no las pide): ahí respondé las 5 verificaciones, el vencimiento y las 3 fotos (enlace de Drive a cada una).',
     est: x => (incLeer_('EXTINTORES', INC.H_EXT).find(e => e.ID === cmmCodigo_(x.ID_EXTINTOR)) || {}).ESTABLECIMIENTO,
     campos: [{ h: 'EQUIPO', k: 'ID_EXTINTOR', tipo: 'lista', lista: cmmExtintores_, req: 1, codigo: 1 },
       { h: 'FECHA DEL CONTROL', k: 'FECHA', tipo: 'fecha', req: 1 },

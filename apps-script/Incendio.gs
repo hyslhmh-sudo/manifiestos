@@ -387,6 +387,7 @@ function incDependencias_() {
 // ------------------------------------------------------------------ REGLAS COMUNES (portal, «Mi establecimiento» y MIPyV · 29/10/2026)
 const incPlantas_ = cod => INC.PLANTAS_EST[limpio_(cod)] || INC.PLANTAS_OTROS;
 const incFechaOk_ = iso => !!iso && iso >= INC.FECHA_MIN && iso <= INC.FECHA_MAX;
+const incProbTarjeta_ = (p) => p === 'Carga vencida' || p === 'Sin tarjeta (marbete) o ilegible';   // problemas de la tarjeta, no del equipo: no obligan a sacar fotos
 const incFotoNoVa_ = (campo, vto, inv) => (campo === 'FOTO_MARBETE' && /^s\/?d/i.test(limpio_(vto))) || (campo === 'FOTO_INVENTARIO' && /^s\/?d/i.test(limpio_(inv)));
 const incSinNro_ = v => sinTildes_(v).replace(/[\s.\-]/g, '');
 // Revisa un extintor nuevo (e = null) o corregido (e = como estaba) antes de guardarlo. o = cómo va a quedar. L = todos los extintores. sitDep = dependencias del lugar.
@@ -846,7 +847,8 @@ function incControlGuardar_(x, quien, codPermitido) {
   if (esExt && !vto && probs.indexOf('Sin tarjeta (marbete) o ilegible') < 0) probs.push('Sin tarjeta (marbete) o ilegible');
   const res = CH.every(c => x[c[0]] === 'Sí') && !probs.length ? 'Conforme' : 'Con observaciones';
   // Fotos (28/12/2026, pedido de Belén: «si está ok, no debe volver a pedir las fotos»): obligatorias solo si algo está mal. Si está todo bien y no se mandan, quedan las guardadas.
-  const mal = res !== 'Conforme' || (!!x.ESTADO && x.ESTADO !== 'Operativo'), sinFoto = mal ? FOT.filter(f => !(esExt && incFotoNoVa_(f[0], x.VTO_CARGA, e.NRO_INVENTARIO || 's/d'))).filter(f => !(x.fotos && x.fotos[f[0]])).map(f => f[1]) : [];
+  // Regla de Belén (28/12/2026): «las fotos se cargan una vez, o se actualizan (opcional) ante cambio de marbete»: la carga vencida o la tarjeta que no se lee quedan como problema, pero no obligan a sacar fotos.
+  const mal = res !== 'Conforme' || (!!x.ESTADO && x.ESTADO !== 'Operativo'), falla = CH.some(c => x[c[0]] !== 'Sí') || probs.some(p => !incProbTarjeta_(p)) || (!!x.ESTADO && !/^(Operativo|Recargar)$/.test(x.ESTADO)), sinFoto = falla ? FOT.filter(f => !(esExt && incFotoNoVa_(f[0], x.VTO_CARGA, e.NRO_INVENTARIO || 's/d'))).filter(f => !(x.fotos && x.fotos[f[0]])).map(f => f[1]) : [];
   if (sinFoto.length) return { ok: false, codigo: 'datos', mensaje: esExt ? 'Hay algo mal en este extintor y faltan las fotos: ' + sinFoto.join(', ') + '. Son obligatorias las 3.' : 'Hay algo mal en este equipo y falta la foto (al menos una, hasta 5).' };
   const fotos = {}; if (!todoOk) FOT.forEach(f => { if (x.fotos && x.fotos[f[0]]) fotos[f[0]] = incFoto_(cod, x.fotos[f[0]], sub, et + ' · ' + f[1]); });
   const c = { ID: idOrigen ? 'CTL-' + idOrigen : 'CTL-' + cod + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.random().toString(36).slice(2, 4).toUpperCase(), FECHA: incFecha_(fecha), ESTABLECIMIENTO: cod, SITIO: e.SITIO,

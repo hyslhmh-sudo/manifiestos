@@ -689,9 +689,10 @@ function controlVacio(e) { const r = {}; PREGUNTAS_EXTINTOR.forEach(([k]) => r[k
 // «Todo OK» (29/10/2026, como en «Mi establecimiento»): un toque, sin fotos, si la carga está vigente. Si algo está mal, el control completo.
 const vtoDe = (e) => { const ed = e && tareaHys.ediciones && tareaHys.ediciones[e.id]; return (ed && ed.VTO_CARGA) || (e && e.vto) || ""; };   // con la corrección de esta tarea, si la hay (28/12/2026)
 const puedeTodoOk = (e) => /^\d{4}-\d{2}-\d{2}/.test(vtoDe(e)) && vtoDe(e) >= new Date().toISOString().slice(0, 10);
-// Las 3 fotos del control, solo si algo está mal (28/12/2026, pedido de Belén): una respuesta en «No», la carga vencida o la tarjeta que no se lee
+// Las fotos se cargan una vez (28/12/2026, regla de Belén): en el control son obligatorias solo con una respuesta en «No»; con la carga vencida o la tarjeta cambiada, actualizarlas es opcional
 const controlFotos = (c) => FOTOS_EXTINTOR.filter(([k]) => !(k === "FOTO_MARBETE" && c.noSeLee) && !(k === "FOTO_INVENTARIO" && c.sinInv));   // sin tarjeta o sin chapita, no se pide esa foto
-const controlMal = (c) => PREGUNTAS_EXTINTOR.some(([k]) => c.resp[k] === "No") || !!c.noSeLee || (!!c.vto && c.vto < new Date().toISOString().slice(0, 10));
+const controlMal = (c) => PREGUNTAS_EXTINTOR.some(([k]) => c.resp[k] === "No");
+const extFotosOpc = (c) => !!c.verFotos || FOTOS_EXTINTOR.some(([k]) => !!c.fotos[k]);   // abrió «Actualizar las fotos» o ya sacó alguna
 // Completo: 5 respuestas, 3 fotos y el vencimiento de la carga (o «No se lee»)
 function controlCompleto(c) { if (c && c.todoOk) return true; return !!c && PREGUNTAS_EXTINTOR.every(([k]) => c.resp[k] !== null) && (!controlMal(c) || controlFotos(c).every(([k]) => !!c.fotos[k])) && (!!c.vto || !!c.noSeLee); }
 // Lo que falta para poder guardar el control (se muestra en el botón)
@@ -811,7 +812,7 @@ function panelControl(e, l) {
       <button type="button" class="si${c.resp[k] === "Sí" ? " on" : ""}" data-valor="Sí">Sí</button>
       <button type="button" class="no${c.resp[k] === "No" ? " on" : ""}" data-valor="No">No</button></div>`;
   });
-  html += `<div class="ext-sinfotos step-sub" style="margin-top:16px${controlMal(c) ? ";display:none" : ""}">📷 Si está todo bien, no hacen falta fotos.</div><div class="ext-confotos"${controlMal(c) ? "" : ' style="display:none"'}><div class="ext-preg" style="margin-top:16px">Hay algo mal: sacá las fotos</div><div class="ext-fotos">`;
+  html += `<div class="ext-sinfotos step-sub" style="margin-top:16px${controlMal(c) ? ";display:none" : ""}">📷 No hacen falta fotos: quedan las que ya están guardadas.${extFotosOpc(c) ? "" : `<br><button type="button" class="ext-agregar ext-verfotos" style="margin-top:8px">📷 ¿Cambió la tarjeta? Actualizar las fotos (opcional)</button>`}</div><div class="ext-confotos"${controlMal(c) || extFotosOpc(c) ? "" : ' style="display:none"'}><div class="ext-preg" style="margin-top:16px">${controlMal(c) ? "Hay algo mal: sacá las fotos" : "Fotos nuevas (opcional: sacá solo las que cambiaron)"}</div><div class="ext-fotos">`;
   controlFotos(c).forEach(([k, ico, tit, ayuda]) => {
     html += c.fotos[k]
       ? `<button type="button" class="ext-foto lista" data-foto="${k}"><img src="${c.fotos[k]}" alt="${tit}"><b>${tit}</b><small>Lista · tocá para sacarla de nuevo</small></button>`
@@ -827,7 +828,8 @@ function panelControl(e, l) {
   panel.innerHTML = html;
   panel.querySelector(".ext-com").oninput = (ev) => { c.obs = ev.target.value; };
   const bOk = panel.querySelector(".ext-todook"); if (bOk) bOk.onclick = () => { c.todoOk = true; c.editando = false; extAbierto = null; renderExtintores(); borradorGuardar(); };
-  const actListo = () => { const mal = controlMal(c); panel.querySelector(".ext-confotos").style.display = mal ? "" : "none"; panel.querySelector(".ext-sinfotos").style.display = mal ? "none" : ""; const b = panel.querySelector(".ext-listo:not(.ext-ed-ok)"), ok = controlCompleto(c); b.disabled = !ok; b.textContent = textoBotonControl(c); nextBtn.disabled = !canAdvance("h-extintores"); };
+  const bVf = panel.querySelector(".ext-verfotos"); if (bVf) bVf.onclick = () => { c.verFotos = true; renderExtintores(); };
+  const actListo = () => { const mal = controlMal(c); panel.querySelector(".ext-confotos").style.display = mal || extFotosOpc(c) ? "" : "none"; panel.querySelector(".ext-sinfotos").style.display = mal ? "none" : ""; const b = panel.querySelector(".ext-listo:not(.ext-ed-ok)"), ok = controlCompleto(c); b.disabled = !ok; b.textContent = textoBotonControl(c); nextBtn.disabled = !canAdvance("h-extintores"); };
   panel.querySelector(".ext-vto-inp").onchange = panel.querySelector(".ext-vto-inp").oninput = (ev) => { c.vto = ev.target.value; actListo(); };
   panel.querySelector(".ext-ph-inp").onchange = panel.querySelector(".ext-ph-inp").oninput = (ev) => { c.ph = ev.target.value; };
   panel.querySelector(".ext-nose").onchange = (ev) => { c.noSeLee = ev.target.checked; renderExtintores(); };
@@ -972,7 +974,7 @@ function textoExtintores() {
       const c = tareaHys.controles[e.id]; if (!controlCompleto(c)) return;
       const fx = (v) => v ? v.split("-").reverse().join("/") : "";
       if (c.todoOk) { lineas.push(`${l.nombre} · ${extNombre(e)} (${e.id}): Todo OK (control rápido, sin fotos)` + (c.obs && c.obs.trim() ? " · Comentario: " + c.obs.trim() : "")); return; }
-      lineas.push(`${l.nombre} · ${extNombre(e)} (${e.id}): ` + PREGUNTAS_EXTINTOR.map(([k, p]) => p.replace(/[¿?]/g, "").replace(/ \(.*\)/, "") + " " + c.resp[k]).join(" · ") + " · carga hasta " + (c.noSeLee ? "no se lee" : fx(c.vto)) + (c.ph ? " · prueba hidráulica hasta " + fx(c.ph) : "") + (controlMal(c) ? " · con fotos" : " · sin fotos (todo bien)") + (c.obs && c.obs.trim() ? " · Comentario: " + c.obs.trim() : ""));
+      lineas.push(`${l.nombre} · ${extNombre(e)} (${e.id}): ` + PREGUNTAS_EXTINTOR.map(([k, p]) => p.replace(/[¿?]/g, "").replace(/ \(.*\)/, "") + " " + c.resp[k]).join(" · ") + " · carga hasta " + (c.noSeLee ? "no se lee" : fx(c.vto)) + (c.ph ? " · prueba hidráulica hasta " + fx(c.ph) : "") + (FOTOS_EXTINTOR.some(([k]) => c.fotos[k]) ? " · con fotos nuevas" : " · sin fotos nuevas") + (c.obs && c.obs.trim() ? " · Comentario: " + c.obs.trim() : ""));
       const hoyIso = new Date().toISOString().slice(0, 10);
       if (!c.noSeLee && c.vto && c.vto < hoyIso) problemas.push(`${l.nombre} · ${extNombre(e)}: carga vencida (${fx(c.vto)})`);
       if (c.noSeLee) problemas.push(`${l.nombre} · ${extNombre(e)}: la tarjeta no se lee o no tiene`);
@@ -995,7 +997,7 @@ function registrosControlExtintores(idTarea) {
     const c = tareaHys.controles[id]; if (!controlCompleto(c)) return;
     const d = { id_control: idTarea + "-E" + (i + 1), id_tarea: idTarea, ID_EXTINTOR: id, fecha: new Date().toISOString(),
       operario: currentOperario ? currentOperario.nombre : "", operario_acompanante: operarioAcompanante || "",
-      fotos_base64: c.todoOk || !controlMal(c) ? [] : FOTOS_EXTINTOR.map(([k]) => c.fotos[k] || ""), OBSERVACIONES: (c.obs || "").trim(), todoOk: !!c.todoOk,
+      fotos_base64: c.todoOk || !FOTOS_EXTINTOR.some(([k]) => c.fotos[k]) ? [] : FOTOS_EXTINTOR.map(([k]) => c.fotos[k] || ""), OBSERVACIONES: (c.obs || "").trim(), todoOk: !!c.todoOk,
       VTO_CARGA: c.todoOk ? "" : c.noSeLee ? "s/d (no se lee)" : c.vto, PRUEBA_HIDRAULICA_VENCE: c.todoOk ? "" : c.ph || "" };
     PREGUNTAS_EXTINTOR.forEach(([k]) => d[k] = c.todoOk ? "Sí" : c.resp[k]);
     out.push({ tipo: "control_extintor", data: d });
