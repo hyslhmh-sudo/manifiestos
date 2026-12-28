@@ -20,15 +20,28 @@ const feLey = '<span class="mu">Leyendo…</span>', feNo = t => '<span class="mu
 function feEdif(cod, L) {
   if (!EDIF || !EDIF.filas) return null;
   const K = lugClaves(cod), v = {}; if (cod !== 'HZT') return [];
-  EDIF.filas.filter(f => K(f.lugar).kk === L.k).forEach(f => { const p = L.k ? 'uno' : tcNorm(f.parte); if (!v[p]) v[p] = f; });   // vienen del más nuevo al más viejo
+  EDIF.filas.filter(f => K(f.lugar).kk === L.k).forEach(f => { const ex = L.k === LUG_EXADOS.k, p = ex ? tcNorm(f.lugar) : L.k ? 'uno' : tcNorm(f.parte); if (!v[p]) v[p] = ex ? Object.assign({}, f, { parte: f.lugar }) : f; });   // vienen del más nuevo al más viejo
   return Object.values(v);
 }
+// Tanques de un servicio: la limpieza vale un año, igual que en el legajo (punto 10b)
+function feTanques(x) {
+  const t = x.tanques || {}, q = aguaTanques(x), f = legIso(t.primera) || legIso(t.ultima), v = f ? legMas(f, 12) : '', n = hoyPl(t.n || 0, 'tanque', 'tanques');
+  if (q === 'sd') return [feNo('No hay tanques cargados'), 'gr', 's/d'];
+  if (q === 'mant') return [n + '. La limpieza la hace el mantenimiento del lugar', 'gr', 'No es de HyS'];
+  if (q === 'obra') return [n + '. Sin acceso: necesita una obra', 'wa', 'Falta obra'];
+  if (q === 'na') return [n + '. Hay que repetir la limpieza: el último análisis dio no apta', 'er', 'Falta limpieza'];
+  if (!v) return [n + ' sin fecha de limpieza', 'er', 'Sin fecha'];
+  return [n + '. Última limpieza: ' + fechaTxt(f), v < legHoy() ? 'er' : 'ok', v < legHoy() ? 'Falta limpieza' : 'Limpios'];
+}
 function feAguaEdificio(cod, L, F) {
-  const K = lugClaves(cod), R = [], listo = TB && !TB.vacio && TB.lab, x = listo ? agLugares().find(a => a.cod === cod && K(a.lugar).kk === L.k) : null, ha = '#agua/' + (cod === 'HSST' ? 'Rawson' : 'Trelew');
-  if (!listo) R.push(feR('¿El agua es potable?', feLey));
+  const K = lugClaves(cod), R = [], listo = TB && !TB.vacio && TB.lab, X = listo ? agLugares().filter(a => a.cod === cod && K(a.lugar).kk === L.k) : [], x = X[0], ha = '#agua/' + (cod === 'HSST' ? 'Rawson' : 'Trelew');
+  if (X.length > 1) {   // un edificio con tanques por servicio (Sede ex ADOS): un renglón de agua y uno de tanques por cada uno
+    R.push('<p class="feP">Es un solo edificio con varios tanques. Cada servicio tiene los suyos y su propio análisis.</p>');
+    X.forEach(a => { const r = aguaResp(a), t = feTanques(a), n = esc(lugServicio(a.lugar)); R.push(feR(n + '<br><small class="mu">¿Es potable?</small>', esc(agPorque(a)), { si: 'ok', no: 'er', ns: 'wa' }[r], { si: 'Sí', no: 'No', ns: 'No se sabe' }[r]), '<div class="feS">' + feR('<small class="mu">Tanques</small>', t[0], t[1], t[2]) + '</div>'); });
+  } else if (!listo) R.push(feR('¿El agua es potable?', feLey));
   else if (!x) R.push(feR('¿El agua es potable?', 'No hay ningún análisis de este lugar.', 'gr'));
   else { const r = aguaResp(x); R.push(feR('¿El agua es potable?', esc(agPorque(x)), { si: 'ok', no: 'er', ns: 'wa' }[r], { si: 'Sí', no: 'No', ns: 'No se sabe' }[r])); }
-  const t = F.find(f => f.k === '10b'); if (t) R.push(feR('Tanques', esc(legDet(t)) || feNo('Sin datos'), t.e, t.e === 'ok' ? 'Limpios' : t.e === 'gr' || !t.e ? 's/d' : /obra/.test(t.d) ? 'Falta obra' : /sin fecha/.test(t.d) ? 'Sin fecha' : 'Falta limpieza'));
+  const t = X.length > 1 ? null : F.find(f => f.k === '10b'); if (t) R.push(feR('Tanques', esc(legDet(t)) || feNo('Sin datos'), t.e, t.e === 'ok' ? 'Limpios' : t.e === 'gr' || !t.e ? 's/d' : /obra/.test(t.d) ? 'Falta obra' : /sin fecha/.test(t.d) ? 'Sin fecha' : 'Falta limpieza'));
   const E = feEdif(cod, L), N = { agua: 'Cañerías y canillas', desagues: 'Desagües y cloacas', canaletas: 'Canaletas', techos: 'Techos' };
   if (FE_CARGO[cod]) R.push(feR('Cañerías, desagües, canaletas y techos', 'Lo hace ' + FE_CARGO[cod] + '. No es trabajo de HyS.', 'ok', 'A cargo de ' + FE_CARGO[cod]));
   else if (E === null) R.push(feR('Edificio', FE.edErr ? feNo('No se pudo leer') : feLey));
@@ -78,7 +91,7 @@ function fePersonal(cod, L) {
 function feResiduos(cod, L, F) {
   const K = lugClaves(cod), hr = '#res/' + encodeURIComponent(cod), E = REST && REST.ok ? (REST.establecimientos || []).find(e => e.cod === cod) : null, R = [];
   if (!REST) R.push(feR('Último retiro', feLey));
-  else { const S = E && (E.sitios || []).filter(s => K(s.sitio).kk === L.k).sort((a, b) => a.dias - b.dias)[0];
+  else { const S = E && (E.sitios || []).filter(s => K(s.sitio).kk === L.k && s.dias != null).sort((a, b) => a.dias - b.dias)[0];
     R.push(S && S.dias != null ? feR('Último retiro cargado', fechaTxt(S.ultimo) + ', hace ' + hoyPl(S.dias, 'día', 'días') + (feSd(S.frecuencia) ? '. Frecuencia: ' + esc(S.frecuencia) : '') + (S.atrasado ? '. Puede faltar cargar manifiestos.' : ''), S.atrasado ? 'wa' : 'ok', S.atrasado ? 'Ver' : 'Al día') : feR('Último retiro cargado', feNo('Sin manifiestos de este lugar'), 'gr')); }
   const p = F.find(f => f.k === '14'); if (p) R.push(feR('Plan de gestión', (esc(legDet(p)) || feNo('Sin documento')) + (p.docs || []).slice(0, 1).map(d => ' <a href="' + esc(d.u) + '" target="_blank" rel="noopener">Abrir ↗</a>').join(''), p.e || null, p.e === 'gr' ? 's/d' : p.e === 'ok' ? 'Cargado' : LEG_EST[p.e]));
   const P = FE.per[cod], G = P && P.filas ? P.filas.filter(x => feSd(x.t) && K(x.t).kk === L.k) : [];   // meta de los planes de residuos: 5 por CAPS (Belén, 27/12/2026)
@@ -96,6 +109,6 @@ function fePintar(cod, L) {
 (function () { const s = document.createElement('style'); s.id = 'feCss';
   s.textContent = '.feH{padding:14px 18px 10px}.feH h2{margin:0}.feG{border-top:1px solid var(--ln);padding:12px 18px 14px}.feG h3{margin:0 0 4px;font-size:16px;color:var(--az);display:flex;justify-content:space-between;gap:10px;align-items:baseline}.feG h3 a{font-size:13px;font-weight:400;white-space:nowrap}' +
     '.feR{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:8px 0;border-top:1px solid #EEF2F4;font-size:14.5px;line-height:1.45}.feG h3+.feR{border-top:0}.feR>span{overflow-wrap:anywhere}.feR i{font-style:normal;justify-self:end}.feRl{grid-template-columns:190px minmax(0,1fr)}.feU{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;overflow-wrap:anywhere}' +
-    '.feP{margin:6px 0 0;font-size:13.5px;color:var(--mu)}.feM{margin-top:6px}.feM>summary{cursor:pointer;color:var(--az);font-weight:700;font-size:14px;padding:6px 0}.feT{width:100%;font-size:14px}.feT td,.feT th{padding:7px 10px 7px 0;text-align:left;vertical-align:top}' +
+    '.feS .feR{border-top:0;padding-top:0}.feP{margin:6px 0 0;font-size:13.5px;color:var(--mu)}.feM{margin-top:6px}.feM>summary{cursor:pointer;color:var(--az);font-weight:700;font-size:14px;padding:6px 0}.feT{width:100%;font-size:14px}.feT td,.feT th{padding:7px 10px 7px 0;text-align:left;vertical-align:top}' +
     '@media(max-width:640px){.feG,.feH{padding-left:14px;padding-right:14px}.feR{grid-template-columns:minmax(0,1fr) auto}.feR>span{grid-column:1/-1;grid-row:2}.feRl{grid-template-columns:minmax(0,1fr)}.feT thead{display:none}.feT tr{display:block;border-top:1px solid #EEF2F4;padding:6px 0}.feT td{display:block;padding:1px 0;border:0}}';
   document.head.appendChild(s); })();
