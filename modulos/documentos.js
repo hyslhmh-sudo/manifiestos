@@ -196,6 +196,12 @@ async function bandeja(propuesta) {
 // ------------------------------------------------------------------ 10 · Documentos › Notas enviadas y recibidas (solo lectura; 12/10/2026)
 // Lee el libro DOCUMENTOS · Sistema HyS (hojas REGISTRO y RECIBIDAS) con la acción p_notas (Notas_portal.gs).
 // Cargar, registrar envío y respuesta o anular se sigue haciendo en la aplicación de notas o en la planilla.
+(function () {
+  const s = document.createElement('style'); s.id = 'ntCss';
+  s.textContent = '.ntT td{overflow-wrap:break-word}.ntT td:nth-child(1){width:17%}.ntT td:nth-child(3){width:13%}.ntT td:nth-child(4){width:14%}.ntT td:nth-child(5){width:17%}.ntT .chip{white-space:normal}' +
+    '@media(max-width:900px){.ntT thead{display:none}.ntT,.ntT tbody,.ntT tr,.ntT td{display:block;width:auto!important}.ntT tr{padding:12px 16px;border-bottom:1px solid var(--ln)}.ntT td{padding:2px 0;border:0}}';
+  document.head.appendChild(s);
+})();
 let NT = { R: null, tab: 'env', sitio: '', alerta: '', anio: 0, q: '' };
 const NT_ALERTA = { sin_enviar: ['gr', 'Sin enviar'], esperando: ['wa', 'Esperando respuesta'], por_vencer: ['wa', 'Vence en 7 días o menos'], vencida: ['er', 'Respuesta vencida'],
   respondida: ['ok', 'Respondida'], pendiente: ['wa', 'Pendiente de respuesta'], '': ['gr', '—'] };
@@ -209,18 +215,24 @@ async function notas(tab, fresco) {
   const R = NT.R, S = R.resumen || {}, env = NT.tab === 'env', H = R.hojas || {};
   const kpi = (t, v, s, col) => '<div class="kpi2"><span>' + t + '</span><b' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</b><small>' + s + '</small></div>';
   const chip = a => { const c = NT_ALERTA[a] || NT_ALERTA['']; return '<span class="chip ' + c[0] + '">' + esc(c[1]) + '</span>'; };
+  // El N.º (220) y el código son columnas distintas en REGISTRO: el nombre sale del número (NI 220/2026) y, si no lo tiene o el código ya es de una nota (-NT-), del código.
+  const cod = n => { const c = /^#/.test(n.codigo || '') ? '' : n.codigo || '', a = (/(\d{4})\s*$/.exec(n.fecha || '') || [])[1]; return /^\d+$/.test(n.numero || '') && !/-NT-/.test(c) ? (/hsst/i.test(n.tipo || '') ? 'Nota HSST ' : 'NI ') + n.numero + (a ? '/' + a : '') : c; };
   const q = NT.q.toLowerCase();
   const L = (env ? R.enviadas : R.recibidas).filter(n => (!NT.sitio || n.sitio === NT.sitio) && (!NT.alerta || n.alerta === NT.alerta) &&
-    (!q || [n.codigo, n.asunto, n.destinatario, n.remitente, n.problematica, n.ref].join(' ').toLowerCase().indexOf(q) >= 0));
+    (!q || [n.codigo, cod(n), n.asunto, n.destinatario, n.remitente, n.problematica, n.ref].join(' ').toLowerCase().indexOf(q) >= 0));
   const alertasTab = env ? ['sin_enviar', 'esperando', 'por_vencer', 'vencida', 'respondida'] : ['pendiente', 'por_vencer', 'vencida', 'respondida'];
   const link = (u, t) => u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '';
-  const filaEnv = n => '<tr><td><b>' + esc(n.codigo || '—') + '</b><div class="mu peq">' + esc(n.tipo) + '</div></td><td>' + esc(n.fecha || '—') + '</td><td>' + esc(n.asunto || 's/d') +
-    '<div class="mu peq">' + esc([n.destinatario, n.problematica].filter(Boolean).join(' · ')) + '</div>' + (n.respuesta ? '<div class="peq"><b>Respuesta:</b> ' + esc(n.respuesta) + '</div>' : '') + '</td><td class="peq">' + esc(n.sitio || '—') + '</td>' +
-    '<td class="peq">' + (n.envio ? esc(n.envio) + (n.medio ? '<div class="mu">' + esc(n.medio) + '</div>' : '') : '<span class="mu">—</span>') + '</td><td class="peq">' + esc(n.vence || '—') + '</td>' +
-    '<td>' + chip(n.alerta) + '<div class="mu peq">' + esc(n.estado) + '</div></td><td class="peq">' + ([link(n.archivo, 'Documento'), link(n.adjuntos, 'Adjuntos')].filter(Boolean).join(' · ') || '<span class="mu">—</span>') + '</td></tr>';
-  const filaRec = n => '<tr><td><b>' + esc(n.codigo || '—') + '</b>' + (n.ref ? '<div class="mu peq">Ref. ' + esc(n.ref) + '</div>' : '') + '</td><td>' + esc(n.fecha || '—') + '</td><td>' + esc(n.asunto || 's/d') +
-    '<div class="mu peq">' + esc([n.remitente, n.firmante, n.problematica].filter(Boolean).join(' · ')) + '</div>' + (n.respondeA ? '<div class="peq">Responde a ' + esc(n.respondeA) + '</div>' : '') + '</td><td class="peq">' + esc(n.sitio || '—') + '</td>' +
-    '<td class="peq">' + (n.requiere ? 'Sí' : 'No') + '</td><td class="peq">' + esc(n.vence || '—') + '</td><td>' + chip(n.alerta) + '<div class="mu peq">' + esc(n.estado) + '</div></td><td class="peq">' + (link(n.archivo, 'Escaneo') || '<span class="mu">—</span>') + '</td></tr>';
+  // 28/12/2026 (Belén: «se corta, a menos q tenga num de nota interna, no va nota interna para mails»): cinco columnas, con la fecha debajo del código, el archivo debajo del asunto y el vencimiento debajo del envío.
+  // Lo que salió por correo y no tiene número se llama «Mail»; en la planilla el tipo no cambia.
+  const esMail = n => !cod(n) && /correo|mail/i.test(n.medio || '') && /^nota/i.test(n.tipo || '');
+  const arch = l => { const t = l.filter(Boolean).join(' · '); return t ? '<div class="peq">' + t + '</div>' : ''; };
+  const filaEnv = n => '<tr><td><b>' + esc(esMail(n) ? 'Mail' : cod(n) || 'Sin número') + '</b>' + (esMail(n) ? '' : '<div class="mu peq">' + esc(n.tipo) + '</div>') + '<div class="mu peq">' + esc(n.fecha || 's/d') + '</div></td><td>' + esc(n.asunto || 's/d') +
+    '<div class="mu peq">' + esc([n.destinatario, n.problematica].filter(Boolean).join(' · ')) + '</div>' + (n.respuesta ? '<div class="peq"><b>Respuesta:</b> ' + esc(n.respuesta) + '</div>' : '') + arch([link(n.archivo, 'Documento'), link(n.adjuntos, 'Adjuntos')]) + '</td><td class="peq">' + esc(n.sitio || '—') + '</td>' +
+    '<td class="peq">' + (n.envio ? esc(n.envio) + (n.medio && !esMail(n) ? '<div class="mu">' + esc(n.medio) + '</div>' : '') : '<span class="mu">Sin fecha de envío</span>') + (n.vence ? '<div class="mu">Vence ' + esc(n.vence) + '</div>' : '') + '</td>' +
+    '<td>' + chip(n.alerta) + '<div class="mu peq">' + esc(n.estado) + '</div></td></tr>';
+  const filaRec = n => '<tr><td><b>' + esc(n.codigo || '—') + '</b>' + (n.ref ? '<div class="mu peq">Ref. ' + esc(n.ref) + '</div>' : '') + '<div class="mu peq">' + esc(n.fecha || 's/d') + '</div></td><td>' + esc(n.asunto || 's/d') +
+    '<div class="mu peq">' + esc([n.remitente, n.firmante, n.problematica].filter(Boolean).join(' · ')) + '</div>' + (n.respondeA ? '<div class="peq">Responde a ' + esc(n.respondeA) + '</div>' : '') + arch([link(n.archivo, 'Escaneo')]) + '</td><td class="peq">' + esc(n.sitio || '—') + '</td>' +
+    '<td class="peq">' + (n.requiere ? 'Sí' : 'No') + (n.vence ? '<div class="mu">Vence ' + esc(n.vence) + '</div>' : '') + '</td><td>' + chip(n.alerta) + '<div class="mu peq">' + esc(n.estado) + '</div></td></tr>';
   const vacio = env ? 'No hay notas enviadas con estos filtros. Las notas se crean en «Nueva nota» y quedan en la hoja REGISTRO.' : 'No hay notas recibidas con estos filtros. Se cargan en «Nota recibida» y quedan en la hoja RECIBIDAS.';
   marco('#notas', '<div class="cab"><div><span class="mu peq">10 · Documentos</span><h1>Notas enviadas y recibidas</h1><span class="mu">Lo que está en el libro DOCUMENTOS · Sistema HyS. Para cargar o cambiar algo, usá los botones de la derecha o la planilla.</span></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="' + NOTA_URL + '" target="_blank" rel="noopener">Nueva nota ↗</a><a class="btn sec" href="' + SEG_URL + '" target="_blank" rel="noopener">Envío y respuesta ↗</a><a class="btn sec" href="' + REC_URL + '" target="_blank" rel="noopener">Nota recibida ↗</a><button class="btn sec" id="ntAct">Actualizar</button></div></div>' +
@@ -233,7 +245,7 @@ async function notas(tab, fresco) {
       '<label class="f">Sitio<select class="c" id="ntSit"><option value="">Todos</option>' + (R.sitios || []).map(s => '<option' + (s === NT.sitio ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></label>' +
       '<label class="f">Situación<select class="c" id="ntAl"><option value="">Todas</option>' + alertasTab.map(a => '<option value="' + a + '"' + (a === NT.alerta ? ' selected' : '') + '>' + esc(NT_ALERTA[a][1]) + '</option>').join('') + '</select></label>' +
       '<label class="f">Año<select class="c" id="ntAn"><option value="0">Todos</option>' + (R.anios || []).map(y => '<option' + (y === NT.anio ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label></div></div>' +
-    (L.length ? '<table><thead><tr><th>Código</th><th>' + (env ? 'Fecha' : 'Recibida') + '</th><th>Asunto</th><th>Sitio</th><th>' + (env ? 'Envío' : '¿Requiere respuesta?') + '</th><th>Vence</th><th>Situación</th><th>Archivo</th></tr></thead><tbody>' +
+    (L.length ? '<table class="ntT"><thead><tr><th>Nota</th><th>Asunto</th><th>Sitio</th><th>' + (env ? 'Envío' : '¿Pide respuesta?') + '</th><th>Situación</th></tr></thead><tbody>' +
       L.map(env ? filaEnv : filaRec).join('') + '</tbody></table>' : '<div class="vacio">' + vacio + '</div>') + '</section>' +
     '<section class="card peq mu">Planilla: <a href="' + esc(env ? H.registro : H.recibidas) + '" target="_blank" rel="noopener">DOCUMENTOS · Sistema HyS › ' + (env ? 'REGISTRO' : 'RECIBIDAS') + '</a>. «Vence en 7 días o menos» y «vencida» se calculan con la fecha de «Vence».</section>');
   document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { NT.alerta = ''; location.hash = '#notas/' + b.dataset.nt; });
