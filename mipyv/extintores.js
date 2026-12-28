@@ -89,7 +89,7 @@ async function extRender() {
 
 // ---------- lo que no se pudo enviar
 const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Extintor nuevo", editar_extintor: "Corrección de extintor", tarea_hys: "Tarea de Higiene y Seguridad", visita: "Visita MIPyV", hallazgo: "Hallazgo", trabajo_nuevo: "Trabajo de saneamiento", avance: "Avance de saneamiento", cierre_trabajo: "Cierre de trabajo", alta_tanque: "Tanque nuevo", editar_tanque: "Corrección de tanque", inspeccion_tanque: "Relevamiento de tanque", limpieza_tanque: "Limpieza de tanque" };
-const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
+const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["CAPACIDAD_KG", "Kilos"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
 function extResumen(it) {
   const d = it.data || {}, e = EXTINTORES_CAT.find(x => x.id === d.ID_EXTINTOR);
   if (it.tipo === "alta_extintor") return (d.lugar_nombre || "") + " · puesto " + (d.NRO_EXTINTOR || "s/d") + " · " + [d.TIPO, d.CAPACIDAD_KG ? d.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · inventario " + (d.NRO_INVENTARIO || "s/d");

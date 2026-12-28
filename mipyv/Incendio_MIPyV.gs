@@ -143,13 +143,14 @@ function guardarAltaExtintor_(data) {
   return r.ok ? { ok: true, id: r.id, duplicado: !!r.duplicado } : r;
 }
 
-// Corrección del N.º de puesto y la ubicación (queda «Pendiente» de verificar por HyS en el portal)
+// Corrección de los datos de un extintor (queda «Pendiente» de verificar por HyS en el portal)
 function guardarEdicionExtintor_(data) {
   if (!data.id_edit || !data.ID_EXTINTOR) throw new Error('Falta el extintor.');
   const est = incEstDe_(data.ID_EXTINTOR);
   if (!est) return { ok: false, codigo: 'no_existe', mensaje: 'Ese extintor (' + data.ID_EXTINTOR + ') ya no está en la lista: lo dieron de baja o lo borraron.' };
   const d = Object.assign({ ID: data.ID_EXTINTOR, id_origen: data.id_edit }, incQuien_(data));
-  ['NRO_EXTINTOR', 'SECTOR', 'UBICACION'].forEach((k) => { if (k in data && String(data[k] == null ? '' : data[k]).trim() !== '') d[k] = String(data[k]).trim(); });
+  // 28/12/2026 (Belén: «dejar que él cargue y corrija los datos»): también tipo, agente, kilos, inventario y vencimientos
+  ['NRO_EXTINTOR', 'SECTOR', 'UBICACION', 'TIPO', 'AGENTE', 'CAPACIDAD_KG', 'NRO_INVENTARIO', 'VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE'].forEach((k) => { if (k in data && String(data[k] == null ? '' : data[k]).trim() !== '') d[k] = String(data[k]).trim(); });
   if ('PLANTA' in data && String(data.PLANTA || '').trim()) d.PLANTA = incPlanta_(data.PLANTA);
   if (data.lugar_id) {
     const lug = incLugares_(SpreadsheetApp.getActiveSpreadsheet())[String(data.lugar_id).trim()];
