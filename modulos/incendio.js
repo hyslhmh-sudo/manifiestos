@@ -93,7 +93,7 @@ function incRchCard(D) {
 function incRecargar(D, msg) { if (msg) toast(msg); INCT = null; TB = null; INCNL = null; delete INCD[D.cod]; incEst(encodeURIComponent(D.cod), true); }
 
 // ---------- Alta o corrección de un extintor. En el alta todo es obligatorio, también las 3 fotos (pedido de Belén 14/10/2026).
-// Pisos reales de cada edificio (Belén, 29/12/2026): la lista «Planta» sigue al lugar elegido; en los CAPS queda «Planta baja» sola
+// Pisos reales de cada edificio (Belén, 29/12/2026): la lista «Planta» sigue al lugar elegido; en los CAPS queda «Única» sola
 function incPlantasModal(D) {
   const s = document.querySelector('#ov [data-k="SITIO"]'), p = document.querySelector('#ov [data-k="PLANTA"]'), m = D.listas.plantasSitio; if (!s || !p || !m) return;
   const inicial = p.value, poner = () => { const ops = (m[s.value] || D.listas.plantas).slice(), v = p.value; if (inicial && ops.indexOf(inicial) < 0) ops.push(inicial);

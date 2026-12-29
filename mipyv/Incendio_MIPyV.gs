@@ -25,8 +25,8 @@ const INC_LIBRO_ID = '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0';   // PROTEC
 const PORTAL_URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // aplicación web del Portal HyS
 const INC_EST_MIPYV = ['HZT'];   // MIPyV carga extintores solo de la red Trelew sin HMH (el HMH lo llevan Melani y SOMI)
 // Pisos reales de cada edificio (Belén, 29/12/2026): los mismos que Incendio.gs › INC.PLANTAS_SITIO. En los CAPS hay una sola planta.
-const INC_PLANTAS_SITIO = { 'hzt|hzt central': ['Subsuelo', 'Planta baja', '1er piso', '2do piso'], 'hzt|sede ex ados': ['Planta baja', '1er piso', '2do piso', '3er piso'], 'hzt|ambulancias': ['Vehículo'] };
-const INC_PLANTAS = ['Subsuelo', 'Planta baja', '1er piso', '2do piso', '3er piso', 'Única', 'Vehículo'];   // las mismas que el Portal HyS
+const INC_PLANTAS_SITIO = { 'hzt|hzt central': ['Subsuelo', 'Planta baja', '1er piso', '2do piso'], 'hzt|sede ex ados': ['Planta baja', '1er piso', '2do piso', '3er piso', 'Terraza'], 'hzt|ambulancias': ['Vehículo'] };
+const INC_PLANTAS = ['Subsuelo', 'Planta baja', '1er piso', '2do piso', '3er piso', 'Terraza', 'Única', 'Vehículo'];   // las mismas que el Portal HyS
 // Lo usa también Tanques_MIPyV.gs (tqSitio_): NO cambiar sin revisar los tanques. Lugares de MIPyV que en el sistema HyS están dentro de otro sitio.
 const INC_SITIO_ALIAS = { 'casa tutelada': 'Casa de convivencia', 'internacion salud mental': 'Sede ex ADOS', 'prosate': 'Sede ex ADOS', 'consultorios externos': 'Sede ex ADOS' };
 // Solo para extintores (29/10/2026): «Casa de convivencia» pasó a llamarse «Casa Tutelada» en el módulo de incendio.
@@ -70,7 +70,7 @@ function incLugares_(ss, libro) {
 }
 // Para la app: { id_lugar: { cod, sitio, dep, deps, plantas } }
 function lugaresIncendioParaApp_(ss) {
-  const L = incLugares_(ss); Object.keys(L).forEach((k) => L[k].plantas = INC_PLANTAS_SITIO[incNorm_(L[k].cod + '|' + L[k].sitio)] || (L[k].caps ? ['Planta baja'] : INC_PLANTAS)); return L;
+  const L = incLugares_(ss); Object.keys(L).forEach((k) => L[k].plantas = INC_PLANTAS_SITIO[incNorm_(L[k].cod + '|' + L[k].sitio)] || (L[k].caps ? ['Única'] : INC_PLANTAS)); return L;
 }
 
 // ------------------------------------------------------------------ LISTA DE EXTINTORES PARA LA APP (solo lee)

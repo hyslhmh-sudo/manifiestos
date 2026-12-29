@@ -84,7 +84,7 @@ const INC = {
   // Única en los CAPS de una planta y Vehículo en ambulancias. Un establecimiento que no está acá usa PLANTAS_OTROS.
   PLANTAS_EST: { HMH: ['Planta baja', 'Planta alta', 'Terraza'], HZT: ['Subsuelo', 'Planta baja', '1er piso', '2do piso', '3er piso', 'Única', 'Vehículo'], HSST: ['Planta baja', 'Planta alta'] },   // HSST y sus CAPS: planta baja y alta (Belén, 29/10/2026)
   // Pisos reales de cada edificio (Belén, 29/12/2026). Los CAPS tienen una sola planta: no se pregunta. Un lugar que no está acá ni es CAPS usa PLANTAS_EST.
-  PLANTAS_SITIO: { 'hzt|hzt central': ['Subsuelo', 'Planta baja', '1er piso', '2do piso'], 'hzt|sede ex ados': ['Planta baja', '1er piso', '2do piso', '3er piso'], 'hzt|ambulancias': ['Vehículo'] },
+  PLANTAS_SITIO: { 'hzt|hzt central': ['Subsuelo', 'Planta baja', '1er piso', '2do piso'], 'hzt|sede ex ados': ['Planta baja', '1er piso', '2do piso', '3er piso', 'Terraza'], 'hzt|ambulancias': ['Vehículo'] },
   PLANTAS_OTROS: ['Subsuelo', 'Planta baja', 'Planta alta', '1er piso', '2do piso', '3er piso', 'Terraza', 'Única', 'Vehículo'],
   FECHA_MIN: '2000-01-01', FECHA_MAX: '2040-12-31',   // rango aceptado para los vencimientos (evita años mal tipeados, como 0027; desde 2000 el 28/12/2026: hay extintores vencidos hace años, CAPS Don Bosco 2019)
   SERVICIO_MIPYV: 'MIPyV',   // nombre del acceso de servicio de MIPyV en BASE COMÚN › ACCESOS
@@ -236,7 +236,7 @@ const INC_AYUDA = [
   ['Qué es', 'El inventario de extintores de la red y su control mensual. Versión 0: red Trelew (HZT y sus sitios, HMH) y HSST con sus CAPS.'],
   ['Desde dónde se carga', 'Portal HyS › 7 · Protección contra incendios (Higiene y Seguridad: todo). Aplicación «Mi establecimiento» › Incendio (las personas con el módulo Incendio en BASE COMÚN › ACCESOS). Aplicación MIPyV (Javier Tramaleo, red Trelew sin HMH): pasa por las mismas reglas que «Mi establecimiento». También se puede cargar y corregir acá, en cada hoja.'],
   ['Números de cada extintor', 'ID: lo pone el sistema (EXT-HZT-001). N.º de puesto (columna NRO_EXTINTOR): el número del cartel donde va colgado; solo números, obligatorio y único en cada edificio (cada edificio numera desde 1). N.º de inventario: el de la chapita patrimonial; no puede repetirse ni ser igual al de puesto. Si no tiene chapita: s/d.'],
-  ['Plantas', 'HMH: Planta baja, Planta alta y Terraza. HZT Central: Subsuelo, Planta baja, 1er piso y 2do piso. Sede ex ADOS: Planta baja, 1er, 2do y 3er piso. CAPS: Planta baja (una sola planta). HSST: Planta baja y Planta alta. Se cambian en Incendio.gs › INC.PLANTAS_SITIO y PLANTAS_EST.'],
+  ['Plantas', 'HMH: Planta baja, Planta alta y Terraza. HZT Central: Subsuelo, Planta baja, 1er piso y 2do piso. Sede ex ADOS: Planta baja, 1er, 2do y 3er piso y Terraza (la azotea). CAPS: Única (una sola planta, no se pregunta). HSST: Planta baja y Planta alta. Se cambian en Incendio.gs › INC.PLANTAS_SITIO y PLANTAS_EST.'],
   ['SITIOS_INC', 'Cada lugar con extintores y quiénes hacen el control: HMH (Belén, Melani, SOMI y MAREM); HZT, Sede ex ADOS, CAPS, dispositivos (Casa Tutelada, UGD - Ex APT…) y ambulancias de la red Trelew (Belén, Melani y Javier Tramaleo); HSST y sus CAPS (a definir). DEPENDENCIAS: si un edificio tiene varias (Sede ex ADOS: Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental y Áreas comunes), van separadas por «·» y el sector de cada extintor se elige de esa lista. Se pueden agregar o cambiar acá.'],
   ['EXTINTORES', 'Una fila por extintor. La carga inicial salió de la planilla «Inventario de Extintores»; lo que había que revisar quedó escrito en OBSERVACIONES (números de inventario incompletos o repetidos, fechas corregidas, datos faltantes).'],
   ['CONTROLES', 'Control mensual de cada extintor: en su lugar, acceso libre, manómetro, precinto y señalización y 3 fotos opcionales (panorámica con el entorno, marbete y N.º de inventario). Cada control actualiza el último control del extintor.'],
@@ -387,7 +387,7 @@ function incDependencias_() {
 }
 
 // ------------------------------------------------------------------ REGLAS COMUNES (portal, «Mi establecimiento» y MIPyV · 29/10/2026)
-const incPlantas_ = (cod, sit) => (sit && (INC.PLANTAS_SITIO[limpio_(cod).toLowerCase() + '|' + sinTildes_(sit.SITIO).trim()] || (/^caps\b/i.test(limpio_(sit.TIPO_SITIO)) || /^caps\b/i.test(limpio_(sit.SITIO)) ? ['Planta baja'] : null))) || INC.PLANTAS_EST[limpio_(cod)] || INC.PLANTAS_OTROS;
+const incPlantas_ = (cod, sit) => (sit && (INC.PLANTAS_SITIO[limpio_(cod).toLowerCase() + '|' + sinTildes_(sit.SITIO).trim()] || (/^caps\b/i.test(limpio_(sit.TIPO_SITIO)) || /^caps\b/i.test(limpio_(sit.SITIO)) ? ['Única'] : null))) || INC.PLANTAS_EST[limpio_(cod)] || INC.PLANTAS_OTROS;
 const incFechaOk_ = iso => !!iso && iso >= INC.FECHA_MIN && iso <= INC.FECHA_MAX;
 const incFotoNoVa_ = (campo, vto, inv) => (campo === 'FOTO_MARBETE' && /^s\/?d/i.test(limpio_(vto))) || (campo === 'FOTO_INVENTARIO' && /^s\/?d/i.test(limpio_(inv)));
 const incSinNro_ = v => sinTildes_(v).replace(/[\s.\-]/g, '');
@@ -419,7 +419,7 @@ function incValidar_(o, e, L, sitDep, sit) {
     if (r) return { ok: false, codigo: 'inventario', campo: 'NRO_INVENTARIO', escrito: limpio_(o.NRO_INVENTARIO), choca: choca(r), mensaje: no + ': el N.º de inventario ' + limpio_(o.NRO_INVENTARIO) + ' ya está cargado. Lo tiene ' + quienEs(r) + ', en ' + (lugar(r) || 's/d') + '. Mirá de nuevo la chapita. Si es el mismo extintor y lo cambiaron de lugar, no lo cargues otra vez: corregí ese extintor (puesto y ubicación).' };
   }
   const pl = incPlantas_(cod, sit);
-  if (cambia('PLANTA') && limpio_(o.PLANTA) && pl.indexOf(limpio_(o.PLANTA)) < 0) return { ok: false, codigo: 'datos', mensaje: 'La planta tiene que ser una de estas: ' + pl.join(', ') + '.' };
+  if ((cambia('PLANTA') || cambia('SITIO')) && limpio_(o.PLANTA) && pl.indexOf(limpio_(o.PLANTA)) < 0) return { ok: false, codigo: 'datos', mensaje: 'En ' + (limpio_(o.SITIO) || 'este lugar') + ' la planta tiene que ser una de estas: ' + pl.join(', ') + '.' };
   if (sitDep && sitDep.length && (cambia('SECTOR') || cambia('SITIO')) && !sitDep.some(d => sinTildes_(d) === sinTildes_(o.SECTOR)))
     return { ok: false, codigo: 'lugar', mensaje: 'En ' + o.SITIO + ' el sector es una de estas dependencias: ' + sitDep.join(', ') + '.' };
   if (esExt) for (const [k, nom] of [['VTO_CARGA', 'El vencimiento de la carga'], ['PRUEBA_HIDRAULICA_VENCE', 'El vencimiento de la prueba hidráulica']]) {
@@ -549,7 +549,7 @@ function incExtGuardar_(x, quien, codPermitido) {
   ['VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE', 'ULTIMO_CONTROL'].forEach(k => { if (o[k] && !(o[k] instanceof Date) && /^\d{4}-/.test(o[k])) o[k] = incFecha_(o[k]); });
   // Mismas reglas para todos (29/10/2026): puesto, inventario, planta, sector de la dependencia y fechas
   const sitFinal = D.sit.find(s => s.ESTABLECIMIENTO === cod && sinTildes_(s.SITIO) === sinTildes_(o.SITIO));
-  if (e && limpio_(o.PLANTA) !== limpio_(e.PLANTA)) { const unaPl = incPlantas_(cod, sitFinal); if (unaPl.length === 1) o.PLANTA = unaPl[0]; }
+  if (e && (limpio_(o.PLANTA) !== limpio_(e.PLANTA) || sinTildes_(o.SITIO) !== sinTildes_(e.SITIO))) { const unaPl = incPlantas_(cod, sitFinal); if (unaPl.length === 1) o.PLANTA = unaPl[0]; }
   const mal = incValidar_(o, e, L, sitFinal ? sitFinal.DEPENDENCIAS : [], sitFinal); if (mal) return mal;
   const et = o.ID + (o.NRO_EXTINTOR ? (esExt ? ' puesto ' + o.NRO_EXTINTOR : ' ' + incEqNro_(o)) : '') + ' · ' + o.SITIO, sub = ['Altas', incHoy_().slice(0, 7)];
   FOT.forEach(f => { if (/^data:image\//.test(String(fotos[f[0]] || ''))) o[f[0]] = incFoto_(cod, fotos[f[0]], sub, et + ' · ' + f[1]); });
@@ -725,7 +725,7 @@ function incMailResumen_(cod, para, nuevos, siguen, resueltos, E, porVencer) {
   const nom = (pEstablecimientos_().filas.find(r => limpio_(r.v[0]) === cod) || { v: [cod, cod] }).v[1], hoy = incHoy_();
   const esc_ = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ext = id => E.find(x => x.ID === id) || { ID: id }, dias = f => Math.round((new Date(hoy + 'T12:00:00') - new Date((incISO_(f.FECHA) || hoy) + 'T12:00:00')) / 864e5);
-  const nombre = e => (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR + ' · ' : '') + e.ID, ubic = e => [e.PLANTA ? 'Planta ' + String(e.PLANTA).toLowerCase() : '', e.SECTOR, e.UBICACION].filter(Boolean).join(' · ') || 's/d';
+  const nombre = e => (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR + ' · ' : '') + e.ID, ubic = e => [/^(baja|alta)$/i.test(e.PLANTA || '') ? 'Planta ' + String(e.PLANTA).toLowerCase() : e.PLANTA, e.SECTOR, e.UBICACION].filter(Boolean).join(' · ') || 's/d';
   const venc = e => 'Carga: ' + (incISO_(e.VTO_CARGA) ? (incISO_(e.VTO_CARGA) < hoy ? 'vencida el ' : 'hasta ') + incTxt_(incISO_(e.VTO_CARGA)) : 'sin dato') + ' · Prueba hidráulica: ' + (incISO_(e.PRUEBA_HIDRAULICA_VENCE) ? (incISO_(e.PRUEBA_HIDRAULICA_VENCE) < hoy ? 'vencida el ' : 'hasta ') + incTxt_(incISO_(e.PRUEBA_HIDRAULICA_VENCE)) : 'sin dato');
   const fotos = e => INC.FOTOS.filter(f => /^http/.test(String(e[f[0]] || ''))).map(f => '<a href="' + e[f[0]] + '">' + f[1] + '</a>').join(' · ');
   const th = 'style="text-align:left;padding:6px 8px;background:#EEF4F6;color:#4F616B;font-size:12px"', td = 'style="padding:6px 8px;border-top:1px solid #E4EBEE;vertical-align:top;font-size:13px"';
@@ -863,10 +863,11 @@ function incControlGuardar_(x, quien, codPermitido) {
   if (fallas.length) c.AVISO_CORREO = incRegistrarFalla_(Object.assign({}, e, x.ESTADO ? { ESTADO: x.ESTADO } : {}), fallas, { quien: quien, fecha: fecha, obs: c.OBSERVACIONES, fotos: fotos, id: c.ID });
   incEscribir_('CONTROLES', INC.H_CON, null, c);
   const o = Object.assign({}, e); delete o.fila;
-  if (!o.ULTIMO_CONTROL || incISO_(o.ULTIMO_CONTROL) <= fecha) Object.assign(o, { ULTIMO_CONTROL: incFecha_(fecha), RESULTADO_CONTROL: res + (c.OBSERVACIONES ? ': ' + c.OBSERVACIONES : '') }, fotos);
-  if (x.ESTADO && INC.ESTADOS.indexOf(x.ESTADO) >= 0) o.ESTADO = x.ESTADO;
-  if (vto) o.VTO_CARGA = vto;
-  if (ph) o.PRUEBA_HIDRAULICA_VENCE = ph;
+  const ultimo = !o.ULTIMO_CONTROL || incISO_(o.ULTIMO_CONTROL) <= fecha;   // un control atrasado que llega después no pisa los datos del más nuevo (29/12/2026)
+  if (ultimo) Object.assign(o, { ULTIMO_CONTROL: incFecha_(fecha), RESULTADO_CONTROL: res + (c.OBSERVACIONES ? ': ' + c.OBSERVACIONES : '') }, fotos);
+  if (ultimo && x.ESTADO && INC.ESTADOS.indexOf(x.ESTADO) >= 0) o.ESTADO = x.ESTADO;
+  if (vto && (ultimo || !incISO_(e.VTO_CARGA))) o.VTO_CARGA = vto;
+  if (ph && (incISO_(ph) ? ultimo || !incISO_(e.PRUEBA_HIDRAULICA_VENCE) : !incISO_(e.PRUEBA_HIDRAULICA_VENCE))) o.PRUEBA_HIDRAULICA_VENCE = ph;   // «no se lee» no borra una fecha ya cargada
   incAnotarCambio_(o, e, quien + ' (control)', '');   // si el control cambió el vencimiento, queda en CAMBIOS
   ['VTO_CARGA', 'PRUEBA_HIDRAULICA_VENCE'].forEach(k => { if (o[k] && /^\d{4}-/.test(o[k])) o[k] = incFecha_(o[k]); });
   o.ACTUALIZADO = new Date(); incEscribir_('EXTINTORES', INC.H_EXT, e.fila, o);
