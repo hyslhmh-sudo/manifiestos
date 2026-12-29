@@ -46,9 +46,11 @@ function incLugares_(ss, libro) {
   const est = ss.getSheetByName('establecimientos'); if (!est) return {};
   const ev = est.getDataRange().getValues(), eh = ev[0].map(String), c = (k) => eh.indexOf(k);
   // dependencias de cada sitio (SITIOS_INC › DEPENDENCIAS, separadas por «·»)
-  const deps = {}; try {
+  // y los que están en ACTIVO = No: HyS no controla ahí los extintores (UGD - Ex APT, Belén, 29/12/2026). El lugar sigue para lo demás (edificio, plagas, tanques).
+  const deps = {}, fuera = {}; try {
     const S = incTabla_((libro || SpreadsheetApp.openById(INC_LIBRO_ID)).getSheetByName('SITIOS_INC'));
-    S.filas.forEach((s) => { const l = String(s.DEPENDENCIAS || '').split(/\s*[·;]\s*/).map((x) => x.trim()).filter(Boolean); if (l.length) deps[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = l; });
+    S.filas.forEach((s) => { const l = String(s.DEPENDENCIAS || '').split(/\s*[·;]\s*/).map((x) => x.trim()).filter(Boolean); if (l.length) deps[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = l;
+      if (String(s.ACTIVO).trim() === 'No') fuera[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = true; });
   } catch (e) { /* sin la columna, sin dependencias */ }
   const out = {};
   ev.slice(1).forEach((r) => {
@@ -59,6 +61,7 @@ function incLugares_(ss, libro) {
     if (!dep && ds.length) dep = INC_DEP_LUGAR[id] || '';
     if (dep && ds.length && !ds.some((d) => incNorm_(d) === incNorm_(dep))) dep = '';   // una dependencia que no está en la lista no filtra
     out[id] = { cod: cod, sitio: sitio, dep: dep, deps: ds };
+    if (fuera[cod + '|' + incNorm_(sitio)]) out[id].sinExt = true;
   });
   return out;
 }
@@ -128,6 +131,7 @@ function guardarAltaExtintor_(data) {
   if (!data.id_alta || !data.lugar_id) throw new Error('Falta el lugar del extintor.');
   const lug = incLugares_(SpreadsheetApp.getActiveSpreadsheet())[String(data.lugar_id).trim()];
   if (!lug) return { ok: false, codigo: 'lugar', mensaje: 'Ese lugar (' + (data.lugar_nombre || data.lugar_id) + ') no tiene extintores en el sistema HyS desde MIPyV (revisá codigo_sistema y sitio_sistema en la hoja establecimientos).' };
+  if (lug.sinExt) return { ok: false, codigo: 'lugar', mensaje: 'Los extintores de ' + (data.lugar_nombre || lug.sitio) + ' los mantiene el propio lugar: Higiene y Seguridad no los controla.' };
   const fotos = Array.isArray(data.fotos_base64) ? data.fotos_base64 : [];
   let sector = String(data.SECTOR || '').trim(), ubic = String(data.UBICACION || '').trim();
   if (lug.dep) {   // entró por una dependencia (p. ej. Vacunatorio): el sector es esa dependencia; lo que escribió como sector pasa a la ubicación

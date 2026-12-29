@@ -101,7 +101,7 @@ function avisosPintar() {
 // La Sede ex ADOS cuenta como UN lugar (todas sus dependencias juntas), igual que en la carga.
 function avExtPendientes() {
   if (typeof EXTINTORES_LUG === "undefined" || typeof EXTINTORES_CAT === "undefined") return null;
-  const ids = Object.keys(EXTINTORES_LUG || {}); if (!ids.length) return null;
+  const ids = Object.keys(EXTINTORES_LUG || {}).filter((id) => !EXTINTORES_LUG[id].sinExt); if (!ids.length) return null;
   const grupos = {}; ids.forEach((id) => { const s = EXTINTORES_LUG[id].sitio || id; (grupos[s] = grupos[s] || []).push(id); });
   const nombre = (s) => grupos[s].length > 1 ? s : (((typeof ESTABLECIMIENTOS !== "undefined" ? ESTABLECIMIENTOS : []).find((e) => e.id === grupos[s][0]) || {}).nombre || s);
   const faltan = [], hechos = [];

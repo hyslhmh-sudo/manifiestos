@@ -3,6 +3,7 @@
 Copias de respaldo de archivos de los proyectos de Apps Script del Sistema HyS (decisión de Belén, 12/10/2026).
 El código que funciona es el del editor de Apps Script; estas copias sirven para recuperar una versión anterior.
 
+- 29/12/2026 · **UGD (Ex APT) fuera del control de extintores** (Belén: los mantienen ellos). En la planilla, SITIOS_INC › ACTIVO = No; sale del tablero de Incendio, de «Mi establecimiento» y del alta. No cambia ningún archivo del Sistema HyS. App MIP 2026.12.29f.
 - 29/12/2026 · **Botón 🆘 de carga de respaldo en «Mi establecimiento»** (Belén: «a Maca y Melani debería aparecerles en Mi establecimiento»; solo para extintores). `index.html › respTile()`, sección 7 · Incendio: lo ven quienes entran con clave personal y tienen Incendio, y la clave de HyS; no SOMI, MAREM ni referentes. Abre el formulario de Google con «Un extintor nuevo» ya elegido (Belén: «cargan desde 0 los extintores, no hacen control ahí»). Si se cambia el nombre de esa opción en el formulario, cambiarlo también en `RESP_FORM`. No cambia ningún .gs; web_app.html entra al editor con la próxima publicación.
 - 29/12/2026 · **Alta de extintores sin fecha de vencimiento** en «Mi establecimiento» y app MIP: vacía = «s/d», sin exigir la foto del marbete. App web versión 414.
 - 29/12/2026 · **Fotos del control de extintores siempre opcionales** (Belén: «opcional»), también con una falla. `Incendio.gs › incControlGuardar_`, «Mi establecimiento», app MIP, portal y carga manual. El alta sigue con sus fotos; hidrantes y pulsadores, igual que antes. App web versión 414.

@@ -604,7 +604,9 @@ function reiniciarPantallasHys() {
 function renderLugaresHys() {
   hLugarGrid.innerHTML = "";
   const iconFor = { Hospital: "hospital", Dependencia: "building", CAP: "cap" };
-  ESTABLECIMIENTOS.filter(e => hTipoFiltro === "Todos" || e.tipo === hTipoFiltro).forEach(est => {
+  const ext = esTareaExtintores(tareaHys.tipo_tarea);
+  if (ext) tareaHys.lugares = tareaHys.lugares.filter(l => !sinExtHys(l.id));
+  ESTABLECIMIENTOS.filter(e => (hTipoFiltro === "Todos" || e.tipo === hTipoFiltro) && !(ext && sinExtHys(e.id))).forEach(est => {
     const btn = document.createElement("button");
     btn.type = "button";
     const marcado = tareaHys.lugares.some(l => l.id === est.id);
@@ -641,6 +643,8 @@ function actualizarCuentaLugares() {
 const escX = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 let EXTINTORES_CAT = [];   // [{id, lugares:[id_establecimiento], sitio, nro (N.º de puesto), planta, sector, ubicacion, tipo, agente, kg, inv, vto, ph, ultimo, resultado, cargo}]
 let EXTINTORES_LUG = {};   // { id_lugar: { cod, sitio, dep, deps:[dependencias del sitio], plantas } } (Incendio_MIPyV.gs, 29/10/2026)
+// Lugares que mantienen sus propios extintores (SITIOS_INC › ACTIVO = No; UGD - Ex APT, Belén, 29/12/2026): no se eligen ni se cuentan para extintores.
+const sinExtHys = (idLugar) => !!(EXTINTORES_LUG[idLugar] || {}).sinExt;
 const lugarInc = (idLugar) => EXTINTORES_LUG[idLugar] || { cod: "", sitio: "", dep: "", deps: [], plantas: [] };
 // Fotos de ejemplo del N.º de puesto (el cartel) y del N.º de inventario (la chapita); si todavía no están, no se muestran
 const EXT_EJEMPLO = { puesto: "https://hyslhmh-sudo.github.io/manifiestos/img/ejemplo-puesto.jpg", inventario: "https://hyslhmh-sudo.github.io/manifiestos/img/ejemplo-inventario.jpg" };
@@ -782,7 +786,7 @@ function panelControl(e, l) {
       : lg.deps.length ? `<div class="ext-preg">Dependencia (sector)</div><div class="ext-opc" data-ed="SECTOR">${lg.deps.map(x => `<button type="button" class="${b.SECTOR === x ? "on" : ""}" data-valor="${escX(x)}">${escX(x)}</button>`).join("")}</div>`
       : `<div class="ext-preg">Sector o servicio</div><input class="ext-inp" data-ed="SECTOR" value="${escX(b.SECTOR)}">`;
     html += `<div class="ext-edicion"><div class="ext-preg">N.º de puesto (el número del cartel)</div><input class="ext-inp" data-ed="NRO_EXTINTOR" inputmode="numeric" maxlength="3" value="${escX(b.NRO_EXTINTOR)}" placeholder="Ej.: 12">${extEjemplo("puesto")}
-      <div class="ext-preg">¿En qué lugar está?</div><select class="ext-inp" data-ed="lugar_id">${ESTABLECIMIENTOS.map(x => `<option value="${escX(x.id)}"${x.id === b.lugar_id ? " selected" : ""}>${escX(x.nombre)}</option>`).join("")}</select>
+      <div class="ext-preg">¿En qué lugar está?</div><select class="ext-inp" data-ed="lugar_id">${ESTABLECIMIENTOS.filter(x => !sinExtHys(x.id) || x.id === b.lugar_id).map(x => `<option value="${escX(x.id)}"${x.id === b.lugar_id ? " selected" : ""}>${escX(x.nombre)}</option>`).join("")}</select>
       <div class="ext-preg">Planta</div><div class="ext-opc" data-ed="PLANTA">${plantasDe(b.lugar_id, b.PLANTA).map(x => `<button type="button" class="${b.PLANTA === x ? "on" : ""}" data-valor="${escX(x)}">${escX(x)}</button>`).join("")}</div>
       ${sectorHtml}
       <div class="ext-preg">¿Dónde está exactamente?</div><input class="ext-inp" data-ed="UBICACION" value="${escX(b.UBICACION)}">

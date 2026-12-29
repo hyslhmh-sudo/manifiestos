@@ -2,6 +2,7 @@
 
 Desde el 12/10/2026 la app vive acá: https://hyslhmh-sudo.github.io/manifiestos/mipyv/
 
+- 29/12/2026 · versión 2026.12.29f · **La UGD (Ex APT) no se controla en extintores** (Belén: «UGD mantienen ellos sus extintores. No los controlamos nosotros»). PROTECCIÓN CONTRA INCENDIOS › SITIOS_INC › ACTIVO = No: `Incendio_MIPyV.gs › incLugares_` lo marca (`sinExt`) y la app no lo ofrece en «Control de extintores» ni al corregir, ni lo cuenta como pendiente. Sigue para plagas, tanques, edificio y otras tareas. Para volver atrás: ACTIVO = Sí.
 - 29/12/2026 · versión 2026.12.29e · **Ayuda: el formulario de respaldo es para extintores nuevos** (Belén), no para controles.
 - 29/12/2026 · versión 2026.12.29d · **Ayuda del formulario de respaldo**: si las fotos dan error al cargarlas ahí, van por WhatsApp a Maca, Melani o Belén (pedido de Belén; el formulario dice lo mismo).
 - 29/12/2026 · versión 2026.12.29c · **Botón 🆘 de carga de respaldo** (Belén: «si tenés inconveniente con la carga de datos presioná acá»). Al final del inicio, abre un formulario de Google (extintor, tanque o cisterna, trabajo del día; fotos opcionales, hasta 5 por campo). Las respuestas quedan en la planilla «Carga de respaldo · Higiene y Seguridad (Respuestas)» y NO pasan solas al portal: se revisan y se cargan después. No cambia nada más de la app.
