@@ -93,6 +93,7 @@ function incQrPantalla(fresco) {
 
 // ------------------------------------------------------------------ Equipos de un establecimiento (o de un lugar)
 const INC_VER = [['todos', 'Todos', () => true], ['falla', 'Con problema abierto', e => e.falla], ['obs', 'Con observación', e => e.est.conObs], ['vencida', 'Carga vencida', e => e.est.carga === 'vencida'], ['porvencer', 'Vence en 30 días', e => e.est.carga === 'porvencer' || e.est.prueba === 'porvencer'],
+  ['sinfecha', 'Sin fecha de vencimiento', e => !e.est.baja && e.est.carga === 'sd'],
   ['verificar', 'Para verificar', e => incPend(e)], ['sinctl', 'Falta el control del mes', icFaltaCtl], ['baja', 'De baja', e => e.est.baja]];
 async function incEst(a, fresco) {
   if (!RES) { const g = LS.get('res', null); if (g) { RES = g; refrescarRes(); } }
@@ -128,12 +129,14 @@ async function incEst(a, fresco) {
 function incEstFila(D, e) {
   const i = D.extintores.indexOf(e), q = incEqDe(e), ext = q === 'Extintor', ver = incPend(e), camb = String(e.CAMBIOS || '').split('\n')[0], ch = [], s = e.est;
   if (e.falla) ch.push(['er', 'Problema abierto']); if (s.baja) ch.push(['gr', 'De baja']); else if (s.conObs || !/^Operativo/.test(e.ESTADO || '')) ch.push(['er', e.ESTADO || 'Estado s/d']);
-  if (s.carga === 'vencida') ch.push(['er', 'Carga vencida']); else if (s.carga === 'porvencer') ch.push(['wa', 'Vence pronto']); else if (s.carga === 'sd') ch.push(['gr', 'Carga s/d']);
+  if (s.carga === 'vencida') ch.push(['er', 'Carga vencida']); else if (s.carga === 'porvencer') ch.push(['wa', 'Vence pronto']); else if (s.carga === 'sd') ch.push(['wa', 'Sin fecha de vencimiento']);
   if (s.prueba === 'vencida') ch.push(['er', 'Prueba vencida']); else if (s.prueba === 'porvencer') ch.push(['wa', 'Prueba vence pronto']);
   if (s.control === 'atrasado') ch.push(['er', 'Control atrasado']); if (ver && INCF.ver !== 'verificar') ch.push(['wa', 'Para verificar']);
   const dato = (t, v) => '<div><dt>' + t + '</dt><dd>' + v + '</dd></div>', fotos = [incLink(e.FOTO_PANORAMICA, ext ? 'Panorámica' : 'Fotos'), incLink(e.FOTO_MARBETE, 'Marbete'), incLink(e.FOTO_INVENTARIO, 'Inventario')].filter(Boolean).join(' · ');
   const tipo = [e.TIPO, e.AGENTE].filter(x => x && x !== 'No corresponde').join(' · ') || 's/d', kg = e.CAPACIDAD_KG && e.CAPACIDAD_KG !== 'No corresponde' ? String(e.CAPACIDAD_KG).replace('.', ',') + ' kg' : '';
-  return '<details class="icE" data-ice="' + esc(e.ID) + '"' + (INCP.filas[e.ID] ? ' open' : '') + '><summary><b>' + esc(ext ? (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR : 's/n') : incEqNroP(D, e) || 's/n') + '</b><span>' + esc(e.UBICACION || e.SECTOR || 's/d') + '<small>' + esc([INCF.sitio || D.sitios.length < 2 ? '' : e.SITIO, e.PLANTA, e.UBICACION ? e.SECTOR : ''].filter(Boolean).join(' · ')) + '</small>' + (ver && INCF.ver === 'verificar' && camb ? '<small style="color:var(--tx)">' + esc(tcCorto(camb, 130)) + '</small>' : '') + '</span>' +
+  // En un edificio con varios servicios (SITIOS_INC › DEPENDENCIAS, hoy la Sede ex ADOS) va primero el servicio: 29/12/2026, no se veía que eran de Adolescencia
+  const varios = ((D.sitios.find(x => x.SITIO === e.SITIO) || {}).DEPENDENCIAS || []).length > 1 && e.SECTOR, lugar = varios ? e.SECTOR : e.UBICACION || e.SECTOR, resto = varios ? e.UBICACION : e.UBICACION ? e.SECTOR : '';
+  return '<details class="icE" data-ice="' + esc(e.ID) + '"' + (INCP.filas[e.ID] ? ' open' : '') + '><summary><b>' + esc(ext ? (e.NRO_EXTINTOR ? 'N.º ' + e.NRO_EXTINTOR : 's/n') : incEqNroP(D, e) || 's/n') + '</b><span>' + (varios ? '<b>' + esc(lugar) + '</b>' : esc(lugar || 's/d')) + '<small>' + esc([INCF.sitio || D.sitios.length < 2 ? '' : e.SITIO, e.PLANTA, resto].filter(Boolean).join(' · ')) + '</small>' + (ver && INCF.ver === 'verificar' && camb ? '<small style="color:var(--tx)">' + esc(tcCorto(camb, 130)) + '</small>' : '') + '</span>' +
     '<span>' + esc(tipo) + (kg ? '<small>' + esc(kg) + '</small>' : '') + '</span><span class="fin">' + ch.map(c => '<span class="chip ' + c[0] + '">' + esc(c[1]) + '</span>').join('') + '<small>' + (ext ? 'Carga hasta ' + icFecha(e.VTO_CARGA) + ' · ' : '') + (icFecha(e.ULTIMO_CONTROL) === 's/d' ? 'sin control cargado' : 'control ' + icFecha(e.ULTIMO_CONTROL)) + '</small></span></summary><div class="icX">' +
     (e.falla ? '<p><b>Problema desde el ' + fechaTxt(e.falla.FECHA) + ':</b> ' + esc(e.falla.PROBLEMAS || 's/d') + '. ' + icN(e.falla.AVISOS || 0, 'correo enviado', 'correos enviados') + '.</p>' : '') +
     '<dl>' + dato('Código', esc(e.ID)) + (ext ? dato('N.º de inventario', esc(e.NRO_INVENTARIO || 's/d')) + dato('Chapa baliza', esc(e.NRO_CHAPA || 's/d')) + dato('Prueba hidráulica', icFecha(e.PRUEBA_HIDRAULICA_VENCE)) : '') + dato('Estado', esc(e.ESTADO || 's/d')) + dato('Resultado del último control', esc(e.RESULTADO_CONTROL || 's/d')) + dato('Fotos', fotos || 's/d') + '</dl>' +
