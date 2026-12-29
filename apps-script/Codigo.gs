@@ -89,6 +89,7 @@ function doPost0_(e) {
   DP_ = { accion: String(d.accion || ''), est: String(d.est || '') };
   // Portal de gestión (solo con la clave maestra)
   if (String(d.accion || '').indexOf('p_') === 0) {
+    if (ENVIO_IGUAL.test(String(d.accion))) { const ep = envioClave_(d); if (ep) { DP_.envio = ep.k; DP_.envioSeg = ep.seg; } }   // 29/12/2026: una nota de desvíos reenviada no sale dos veces
     try { return json_(portal_(d)); } catch (err) { registrarError_(d, err); return json_({ ok: false, error: 'interno', mensaje: 'No se pudo completar. Probá de nuevo.' }); }
   }
   // Lista completa (activos y pendientes) solo con la clave maestra
@@ -153,7 +154,7 @@ function conLock_(fn) {
   } finally { try { SpreadsheetApp.flush(); } finally { l.releaseLock(); } }
 }
 const ENVIO_SEG = 21600, ENVIO_SEG_IGUAL = 300;   // 6 h con identificador; 5 min cuando se reconoce por ser exactamente igual
-const ENVIO_IGUAL = /^(i_control|i_novedad|i_recorrida|i_ext_alta|q_alta|q_proponer)$/;   // cargas sin identificador que se mandan con un botón: tocar «Guardar» otra vez no las repite
+const ENVIO_IGUAL = /^(i_control|i_novedad|i_recorrida|i_ext_alta|q_alta|q_proponer|m_res_novedad|p_desv_accion)$/;   // cargas sin identificador que se mandan con un botón: tocar «Guardar» otra vez no las repite
 function envioClave_(d) {
   const x = d && d.datos; if (!x || typeof x !== 'object') return null;
   const id = String(x.idLocal || x.id_origen || ''), igual = !id && ENVIO_IGUAL.test(String(d.accion)); if (!id && !igual) return null;

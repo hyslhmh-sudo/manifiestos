@@ -90,7 +90,10 @@ function capsAgregar_(n, filas) {
   let H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(capsTxt_);
   const faltan = []; filas.forEach(o => Object.keys(o).forEach(k => { if (H.indexOf(k) < 0 && faltan.indexOf(k) < 0) faltan.push(k); }));
   if (faltan.length) { sh.getRange(5, H.length + 1, 1, faltan.length).setValues([faltan]).setFontWeight('bold').setBackground('#DCEBF0'); H = H.concat(faltan); }
-  sh.getRange(sh.getLastRow() + 1, 1, filas.length, H.length).setValues(filas.map(o => H.map(h => o[h] == null ? '' : o[h])));
+  // 29/12/2026: un horario como «8-12» o un teléfono con 0 adelante quedan como se escribieron (la planilla los convertía en fecha o número)
+  const ini = sh.getLastRow() + 1; if (ini + filas.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), filas.length);
+  ['HORARIO', 'COORD_TEL'].forEach(k => { const j = H.indexOf(k); if (j >= 0) sh.getRange(ini, j + 1, filas.length, 1).setNumberFormat('@'); });
+  sh.getRange(ini, 1, filas.length, H.length).setValues(filas.map(o => H.map(h => o[h] == null ? '' : o[h])));
 }
 function capsListas_() {
   const caps = capsLeer_('CAPS').filter(c => c.BARRIO && !/^no$/i.test(c.ACTIVO)).map(c => ({ barrio: c.BARRIO, oficial: /^s\/d/i.test(c.NOMBRE_OFICIAL) ? '' : c.NOMBRE_OFICIAL }));
