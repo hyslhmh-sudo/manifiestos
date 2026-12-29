@@ -189,11 +189,17 @@ function config_(est) {
     remision: (() => { try { return typeof remEst_ === 'function' ? remEst_(est) : null; } catch (e) { return null; } })(),   // remisión semanal de manifiestos (ResiduosRemision.gs)
     actualizado: new Date().toISOString() };
 }
+// Fecha de una celda como aaaa-mm-dd. Si a mano se escribió algo que no es una fecha («s/d»), devuelve vacío: antes una sola celda así cortaba toda la pantalla (29/12/2026)
+function isoFecha_(v) {
+  if (v === '' || v == null) return '';
+  if (!(v instanceof Date)) { const m = /^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(String(v)); v = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(v); }
+  return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+}
 function leerManifiestos_(ss) {
   const sh = ss.getSheetByName('MANIFIESTOS'), n = sh.getLastRow() - 5;
   if (n < 1) return [];
-  return sh.getRange(6, 1, n, 13).getValues().filter(r => r[2]).map(r => ({
-    sitio: r[1], fecha: Utilities.formatDate(new Date(r[2]), TZ, 'yyyy-MM-dd'), nro: String(r[5]), corriente: r[6],
+  return sh.getRange(6, 1, n, 13).getValues().filter(r => isoFecha_(r[2])).map(r => ({
+    sitio: r[1], fecha: isoFecha_(r[2]), nro: String(r[5]), corriente: r[6],
     cant: r[7], tam: r[8], vol: r[9], uni: r[10] || 'dm³', origen: r[11], obs: r[12] }));
 }
 function agruparManifiestos_(man) {
@@ -205,7 +211,7 @@ function leerCertificados_(ss) {
   const sh = ss.getSheetByName('CERTIFICADOS'), n = sh.getLastRow() - 5;
   if (n < 1) return [];
   return sh.getRange(6, 1, n, certAncho_(sh)).getValues().filter(r => r[3]).map(r => ({ empresa: r[0], mes: r[1] + '-' + String(r[2]).padStart(2, '0'), ncert: String(r[3]),
-    ftrat: r[4] ? Utilities.formatDate(new Date(r[4]), TZ, 'yyyy-MM-dd') : '', origen: r[6], res: certCantLeer_(r) }));
+    ftrat: isoFecha_(r[4]), origen: r[6], res: certCantLeer_(r) }));
 }
 
 // ------------------------------------------------------------------ CANTIDAD TRATADA EN EL CERTIFICADO (opcional)

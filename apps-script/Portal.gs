@@ -124,7 +124,7 @@ function portalAccion_(d) {
     case 'p_mi': return miTablero_(limpio_(x.cod), { portal: true });
     case 'p_reservorio': return conLock_(() => miGuardarInv_(limpio_(x.cod), 'RESERVORIOS', 'CODIGO_TANQUE', /cisterna/i.test(x.TIPO) ? 'C' : 'T', Object.assign({}, x, { quien: 'Portal HyS' })));   // tanques desde la ficha (14.52)
     case 'p_punto': return conLock_(() => miGuardarInv_(limpio_(x.cod), 'PUNTOS_MUESTREO', 'CODIGO_PUNTO', 'P', Object.assign({}, x, { quien: 'Portal HyS' })));   // canillas desde la ficha   // agua, plagas y documentos de un establecimiento (Establecimiento.gs)
-    case 'p_ficha': return pFicha_(x.cod);
+    case 'p_ficha': return pFicha_(x.cod, x.fresco);
     case 'p_trab': return pTrab_(x);
     case 'p_trab_lugar': return pTrabLugar_(x);   // ficha de cada lugar › personal y capacitación (27/12/2026)
     case 'p_trab_guardar': return conLock_(() => pTrabGuardar_(x));
@@ -262,8 +262,8 @@ function pResumen_(fresco) {
   const porNombre = {}; E.filas.forEach(f => porNombre[limpio_(f.v[1])] = limpio_(f.v[0]));
   const res = {}, hoy = new Date(), mes = Utilities.formatDate(hoy, TZ, 'yyyy-MM');
   if (n > 0) gm.getRange(6, 1, n, 8).getValues().forEach(r => {
-    const cod = porNombre[limpio_(r[0])]; if (!cod || !r[3]) return;
-    const f = pFecha_(new Date(r[3])), x = res[cod] = res[cod] || { ultimo: '', mes: 0 };
+    const cod = porNombre[limpio_(r[0])]; const f = isoFecha_(r[3]); if (!cod || !f) return;
+    const x = res[cod] = res[cod] || { ultimo: '', mes: 0 };
     if (f > x.ultimo) x.ultimo = f;
     if (f.slice(0, 7) === mes && r[7] === 'Y1') x.mes++;
   });
@@ -308,9 +308,9 @@ function clavesEstados_() {
 
 // ------------------------------------------------------------------ FICHA DEL ESTABLECIMIENTO
 function pInvalidar_(cod) { try { const c = CacheService.getScriptCache(); if (cod) c.remove('p_ficha_' + cod); } catch (e) {} }
-function pFicha_(cod) {
+function pFicha_(cod, fresco) {
   cod = limpio_(cod);
-  const cf = CacheService.getScriptCache(), ck = cjGet_('p_ficha_' + cod); if (ck) return ck;
+  const cf = CacheService.getScriptCache(), ck = fresco ? null : cjGet_('p_ficha_' + cod); if (ck) return ck;   // 29/12/2026: «Actualizar» vuelve a leer
   const out = pFichaCalc_(cod);
   if (out.ok) cjPut_('p_ficha_' + cod, out, 1800);
   return out;
@@ -491,6 +491,8 @@ function pTrabGuardar_(x) {
   let filaG = x.fila;
   if (x.fila) {
     const viejo = sh.getRange(x.fila, 1, 1, 19).getDisplayValues()[0];
+    // 29/12/2026: si la hoja se movió mientras la ficha estaba abierta, no se escribe sobre otra persona
+    if (x.dni && pDni_(viejo[1]) !== pDni_(x.dni)) return { ok: false, mensaje: 'La fila cambió mientras estaba abierta. Volvé a abrir la ficha.' };
     nuevo.forEach((val, i) => { if (String(val) !== String(viejo[i])) anotar(dni, cod, campos[i], viejo[i], val); });
     if (d.EMAIL && d.EMAIL !== viejo[11]) nuevo[12] = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy');
     sh.getRange(x.fila, 1, 1, 19).setValues([nuevo]);

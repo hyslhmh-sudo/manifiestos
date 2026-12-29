@@ -55,6 +55,9 @@ function miHoja_(nombre) {
   return sh;
 }
 const miF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+// 29/12/2026: en las columnas de fecha, «s/d» escrito a mano vale como vacío y «05/03/2026» escrito como texto vale como fecha (antes salía «vence en null días»)
+const MI_FECHAS = /^(FECHA|FECHA_TOMA|FECHA_RESULTADO|FECHA_VIGENCIA|FECHA_VENCIMIENTO|ULTIMA_LIMPIEZA|PROXIMA_LIMPIEZA|PROXIMA_REVISION|PROXIMA_INSPECCION|ULTIMO_BACTERIOLOGICO|ULTIMO_FISICOQUIMICO)$/;
+const miFecha_ = v => { const s = miF_(v); if (/^s\/?d$/i.test(s)) return ''; const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : s; };
 let MI_MEMO = null;   // hojas ya leídas mientras se arma un tablero (miTablero_, que solo lee): cada una se lee una sola vez
 function miLeer_(nombre) {
   if (MI_MEMO) return MI_MEMO[nombre] || (MI_MEMO[nombre] = miLeerHoja_(nombre));
@@ -62,7 +65,7 @@ function miLeer_(nombre) {
 }
 function miLeerHoja_(nombre) {
   const sh = miHoja_(nombre), H = MI_H[nombre], n = sh.getLastRow() - 5; if (n < 1) return [];
-  return sh.getRange(6, 1, n, Math.min(H.length, sh.getMaxColumns())).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = miF_(r[j])); return o; }).filter(o => o[H[0]]);
+  return sh.getRange(6, 1, n, Math.min(H.length, sh.getMaxColumns())).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = MI_FECHAS.test(h) ? miFecha_(r[j]) : miF_(r[j])); return o; }).filter(o => o[H[0]]);
 }
 function miAgregar_(nombre, o) { const sh = miHoja_(nombre), H = MI_H[nombre]; sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, H.length).setValues([H.map(h => o[h] == null ? '' : o[h])]); }
 function miCambiar_(nombre, fila, o) { const sh = miHoja_(nombre), H = MI_H[nombre]; Object.keys(o).forEach(k => { const j = H.indexOf(k); if (j >= 0) sh.getRange(fila, j + 1).setValue(o[k]); }); }
@@ -72,8 +75,8 @@ function miEncabezar_(nombre) {
   sh.getRange(5, 1, 1, H.length).getValues()[0].forEach((v, j) => { if (String(v).trim() === '') sh.getRange(5, j + 1).setValue(H[j]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0D313F'); });
 }
 const miHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-const miSumarMeses_ = (f, m) => { if (!f) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
-const miDias_ = f => f ? Math.round((new Date(f + 'T12:00:00') - new Date(miHoy_() + 'T12:00:00')) / 864e5) : null;
+const miSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}/.test(String(f || ''))) return ''; f = String(f).slice(0, 10); const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const miDias_ = f => /^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) ? Math.round((new Date(f + 'T12:00:00') - new Date(miHoy_() + 'T12:00:00')) / 864e5) : null;
 function miSumarHabiles_(f, n) { const d = new Date(f + 'T12:00:00'); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 // Agua, plagas, documentos y carpeta son de cada establecimiento (el HMH tiene sus propios tanques, cisternas y red de incendio).
 // Solo la Red HyS se comparte entre HZT y HMH (miRedCods_).
@@ -178,7 +181,8 @@ function miLimpieza_(cod, x, quien) {
     HORA_CORTE: x.HORA_CORTE || '', HORA_REHABILITACION: x.HORA_REHABILITACION || '', HORAS_CERRADO: x.HORAS_CERRADO || '', DESINFECTANTE: x.DESINFECTANTE || '', CONCENTRACION_GL: x.CONCENTRACION_GL || '',
     VOLUMEN_L: x.VOLUMEN_L || '', CLORO_PPM: x.CLORO_PPM || '', TURBIDEZ_NTU: x.TURBIDEZ_NTU || '', TAPA: x.TAPA || R.TAPA, MUESTRA_TOMADA: x.MUESTRA_TOMADA || '', ARCHIVO: url, CARGO: quien, CARGADO: miHoy_(), OBSERVACIONES: x.OBSERVACIONES || '' });
   const freq = Number(R.FRECUENCIA_LIMPIEZA_MESES) || 12;
-  miCambiar_('RESERVORIOS', R.fila, { ULTIMA_LIMPIEZA: x.FECHA, PROXIMA_LIMPIEZA: miSumarMeses_(x.FECHA, freq), TAPA: x.TAPA || R.TAPA, ACTUALIZADO: miHoy_() });
+  // 29/12/2026: cargar una limpieza vieja no pisa la fecha de una más nueva
+  if (!/^\d{4}-\d{2}-\d{2}/.test(R.ULTIMA_LIMPIEZA) || x.FECHA >= R.ULTIMA_LIMPIEZA) miCambiar_('RESERVORIOS', R.fila, { ULTIMA_LIMPIEZA: x.FECHA, PROXIMA_LIMPIEZA: miSumarMeses_(x.FECHA, freq), TAPA: x.TAPA || R.TAPA, ACTUALIZADO: miHoy_() });
   if (x.POE_CODIGO || poe) { const sh = pBC_().getSheetByName('ESTABLECIMIENTOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String), j = H.indexOf('POE_LIMPIEZA_TANQUES');
     const f = pTabla_(sh, H.length).find(r => limpio_(r.v[0]) === G.dueno); if (j >= 0 && f) sh.getRange(f.fila, j + 1).setValue('Propio: ' + (x.POE_CODIGO || 'POE') + (x.POE_VERSION ? ' v' + x.POE_VERSION : '') + (poe ? ' · ' + poe : '')); }
   return { ok: true, proxima: miSumarMeses_(x.FECHA, freq) };
@@ -263,6 +267,7 @@ function miPlagaAviso_(cod, x, quien) {
 // Desde el 12/10/2026 no hay «aviso de aparición»: la primera intervención (CASO = NUEVO) abre el caso.
 function miPlagaRegistro_(cod, x, quien) {
   const G = miGrupo_(cod);
+  if (!(x.archivo && x.archivo.base64) && !x.fotoUrl) return { ok: false, mensaje: 'Falta la foto del formulario firmado.' };   // 29/12/2026: antes de abrir el caso (si no, cada intento dejaba un caso vacío)
   if (x.TIPO === 'Intervención' && (!x.CASO || x.CASO === 'NUEVO')) {
     if (!x.SECTOR || !x.PLAGA) return { ok: false, mensaje: 'Para el caso nuevo faltan el sector y la plaga.' };
     const C0 = miLeer_('PLAGAS_CASOS'), estN = x.ESTABLECIMIENTO && G.cods.indexOf(x.ESTABLECIMIENTO) >= 0 ? x.ESTABLECIMIENTO : cod, nuevo = miId_('PLG', estN, C0, 'CASO');
@@ -272,7 +277,6 @@ function miPlagaRegistro_(cod, x, quien) {
   }
   const C = miLeer_('PLAGAS_CASOS'), caso = x.CASO ? C.find(c => c.CASO === x.CASO && G.cods.indexOf(c.ESTABLECIMIENTO) >= 0) : null;
   if (x.TIPO !== 'Recorrida' && !caso) return { ok: false, mensaje: 'Elegí el caso.' };
-  if (!(x.archivo && x.archivo.base64) && !x.fotoUrl) return { ok: false, mensaje: 'Falta la foto del formulario firmado.' };
   const R = miLeer_('PLAGAS_REGISTROS'), est = caso ? caso.ESTABLECIMIENTO : (x.ESTABLECIMIENTO && G.cods.indexOf(x.ESTABLECIMIENTO) >= 0 ? x.ESTABLECIMIENTO : cod), id = miId_('REG', est, R, 'ID');
   const url = x.archivo && x.archivo.base64 ? miArchivo_(cod, 'Plagas', caso ? caso.CASO : 'Recorridas', Object.assign({ nombre: x.TIPO + '_' + id }, x.archivo)) : x.fotoUrl;
   const prox = x.PROXIMA_REVISION || (x.TIPO === 'Intervención' ? Utilities.formatDate(new Date(Date.now() + 7 * 864e5), TZ, 'yyyy-MM-dd') : '');

@@ -51,7 +51,7 @@ function fichaTrab(f) {
   const m = modal(f ? v.APELLIDOS + ', ' + v.NOMBRES : 'Nuevo trabajador · ' + hoja, campos, v, async nuevos => {
     if (nuevos.REVISAR === 'No') nuevos.REVISAR = '';
     const datos = Object.assign({}, v, nuevos);
-    const r = await api('p_trab_guardar', { cod: hoja, fila: f ? f.fila : null, datos: datos });
+    const r = await api('p_trab_guardar', { cod: hoja, fila: f ? f.fila : null, dni: f ? v.DNI : '', datos: datos });
     if (!r.ok) return r.mensaje || 'No se pudo guardar.';
     toast((f ? (r.cambios ? 'Guardado: ' + r.cambios + ' cambio(s).' : 'Sin cambios.') : 'Trabajador agregado.') + (r.comite ? ' · ' + r.comite : '')); FICHAS = {}; TRAB.datos = null; trabajadores(TRAB.cod); return '';
   }, info);

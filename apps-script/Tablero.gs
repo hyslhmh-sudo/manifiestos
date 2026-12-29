@@ -52,7 +52,7 @@ function bibCarpeta_() {
   if (id) try { return DriveApp.getFolderById(id); } catch (e) {}
   const f = carpeta_(DriveApp.getFolderById(BIB_SISTEMA), 'Biblioteca HyS'); p.setProperty('BIBLIOTECA_CARPETA', f.getId()); return f;
 }
-const bibSumarMeses_ = (f, m) => { if (!f || !m) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const bibSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) || !Number(m)) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
 
 // Documento nuevo o versión nueva (si ya hay uno vigente con el mismo código, queda «Reemplazado»)
 function bibGuardar_(x) {
@@ -115,10 +115,10 @@ function tbCalcular_(cache) {
   const retiros = {};   // área → mes → {Y1, Y3}
   const g = SpreadsheetApp.openById(CFG.GENERAL), gm = g.getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5, vistos = {};
   if (n > 0) gm.getRange(6, 1, n, 8).getValues().forEach(r => {
-    const cod = porNombre[limpio_(r[0])]; if (!cod || !r[3]) return;
-    const f = pFecha_(new Date(r[3])), m = f.slice(0, 7); if (meses.indexOf(m) < 0) return;
+    const cod = porNombre[limpio_(r[0])]; const f = isoFecha_(r[3]); if (!cod || !f) return;
+    const m = f.slice(0, 7); if (meses.indexOf(m) < 0) return;
     const c = /Y3/.test(r[7]) ? 'Y3' : /Y1/.test(r[7]) ? 'Y1' : ''; if (!c) return;
-    const k = cod + '|' + r[5] + '|' + f + '|' + c; if (vistos[k]) return; vistos[k] = 1;   // un manifiesto por corriente
+    const k = [cod, r[1], r[6], f, c].join('|');   /* 29/12/2026: por sitio y número (antes usaba la columna del mes: dos retiros del mismo día contaban uno) */ if (vistos[k]) return; vistos[k] = 1;   // un manifiesto por corriente
     const a = areaDe[cod] || 's/d', x = ((retiros[a] = retiros[a] || {})[m] = retiros[a][m] || { Y1: 0, Y3: 0 }); x[c]++;
   });
   // Acciones abiertas: plan de acción (diagnóstico y auditorías), agua NO APTA y casos de plagas
