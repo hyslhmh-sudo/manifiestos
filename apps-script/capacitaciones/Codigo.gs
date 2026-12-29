@@ -16,7 +16,7 @@ var PAUSA_CORREOS = true;
 // Correos: solo los de la agenda (Agenda.gs), desde belenpellegrini.hys@gmail.com. Ningún otro sale solo.
 // Si el portal falla, el mismo tablero queda en la hoja TABLERO.
 // =====================================================================
-const VERSION_CAP = '2026-11-30 · 5.29';
+const VERSION_CAP = '2026-12-10 · 5.31';
 const PORTAL_API = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // portal HyS: valida la clave
 const ZONA = 'America/Argentina/Buenos_Aires';
 const ID = {
@@ -712,6 +712,19 @@ function regGuardar(d) {
     if (soloEval) return { ok: true, siguiente: ini.evaluacion ? 'evaluacion' : 'listo', encuesta: encuesta, mensaje: ini.evaluacion ? 'Tus datos quedaron guardados. Seguí con la evaluación.' : 'Tus datos quedaron guardados. La evaluación todavía no está cargada: avisale a Higiene y Seguridad.' };
     const programa = /encuentro/i.test(cap.registro), ultimo = programa && ab.encuentro >= cap.encuentros && !!ini.evaluacion;
     const R = tabla_('REGISTROS'), j = R.i, hoyIso = iso_(new Date());
+    if (programa && ab.recupera && ab.recupera.length) {   // 10/12/2026: recuperación de varios encuentros con un solo registro
+      const tengo = {};
+      R.filas.forEach(r => { if (r[j('DNI')] === doc && r[j('CODIGO')] === cap.codigo && r[j('TIPO')] !== 'Evaluación' && !/anulad/i.test(r[j('ESTADO')]) && num_(r[j('ENCUENTRO_N')])) tengo[num_(r[j('ENCUENTRO_N')])] = 1; });
+      const faltan = ab.recupera.filter(n => !tengo[n]);
+      const fecha = Utilities.formatDate(new Date(), ZONA, 'dd/MM/yyyy HH:mm'), vence = /no vence/i.test(cap.vence) ? 'No vence' : dma_(masDoce_(hoyIso));
+      const regs = faltan.map(n => ({ ID_REGISTRO: uid_('REG', doc), FECHA: fecha, DNI: doc, CODIGO: cap.codigo, VERSION: cap.version || '1', ID_DICTADO: ab.idDictado, ENCUENTRO_N: n, TIPO: 'Asistencia', ID_EVALUACION: '', NOTA: '', APROBADO: '', CICLO: cicloDe_(hoyIso), VENCE: vence, ORIGEN: d.origen === 'qr' ? 'QR' : 'Link', CARGADO_POR: 'Registro (recuperación)', ESTADO: 'Válido' }));
+      if (regs.length) { agregar_(R, regs); regs.forEach(reg => certAlRegistrar_(reg)); CacheService.getScriptCache().remove('tablero'); }
+      marcarAsistio_(ab.idDictado, doc);
+      const total = Object.keys(tengo).length + regs.length;
+      const base = regs.length ? 'Asistencia registrada a los encuentros ' + faltan.join(', ') + '. Ya tenés ' + total + ' de ' + cap.encuentros + ' encuentros.' : 'Ya tenías registrada la asistencia a los encuentros ' + ab.recupera.join(', ') + '.';
+      if (ini.evaluacion && ab.recupera.indexOf(cap.encuentros) >= 0) return { ok: true, siguiente: 'evaluacion', encuesta: false, mensaje: base + ' Seguí con la evaluación final.' };
+      return { ok: true, siguiente: 'listo', encuesta: false, mensaje: base };
+    }
     const filaYa = R.filas.find(r => r[j('DNI')] === doc && r[j('CODIGO')] === cap.codigo && r[j('TIPO')] !== 'Evaluación' && !/anulad/i.test(r[j('ESTADO')]) &&
       (ab.idDictado === 'PERMANENTE' ? isoDe_(r[j('FECHA')]) === hoyIso : (r[j('ID_DICTADO')] === ab.idDictado && String(r[j('ENCUENTRO_N')]) === String(programa ? ab.encuentro : r[j('ENCUENTRO_N')]))));
     const ya = !!filaYa; let certificado = ya && !vacio_(filaYa[j('ID_CERTIFICADO')]) ? filaYa[j('ID_CERTIFICADO')] : '';
@@ -1247,7 +1260,16 @@ function aperturaDictado_(o, estadoCap) {
   const v = ventana_(o), ahora = new Date();
   if (ahora < v.abre) return { abierta: false, texto: 'El registro se abre el ' + fmt_(v.abre) + '.' };
   if (ahora > v.cierra) return { abierta: false, texto: 'El registro de este dictado cerró el ' + fmt_(v.cierra) + '. Si participaste, avisale a Higiene y Seguridad.' };
-  return { abierta: true, idDictado: o.ID_DICTADO || 's/d', encuentro: num_(o.ENCUENTRO_N) || 1, texto: 'Dictado del ' + dma_(isoDe_(o.FECHA)), inscripcion: !vacio_(o.LINK_INSCRIPCION) };
+  // 10/12/2026 (Belén): dictado de recuperación. Si RECUPERA tiene encuentros (ej. «4,5,6,7,8,9» o «4-9»), un solo registro completa todos los que le falten.
+  const recupera = encuentrosRecupera_(o.RECUPERA);
+  return { abierta: true, idDictado: o.ID_DICTADO || 's/d', encuentro: recupera.length ? Math.max.apply(null, recupera) : (num_(o.ENCUENTRO_N) || 1), recupera: recupera,
+    texto: (recupera.length ? 'Recuperación de los encuentros ' + recupera.join(', ') + ' · ' : '') + 'Dictado del ' + dma_(isoDe_(o.FECHA)), inscripcion: !vacio_(o.LINK_INSCRIPCION) };
+}
+function encuentrosRecupera_(v) {
+  const t = String(v == null ? '' : v).trim(); if (!t || /^s\/d$/i.test(t)) return [];
+  const out = {};
+  t.split(/[,;\s]+/).forEach(x => { const m = x.match(/^(\d+)(?:-(\d+))?$/); if (!m) return; const a = Number(m[1]), b = m[2] ? Number(m[2]) : a; for (let n = Math.min(a, b); n <= Math.max(a, b); n++) out[n] = 1; });
+  return Object.keys(out).map(Number).sort((a, b) => a - b);
 }
 function resumenDictado_(o) {
   const v = ventana_(o);
@@ -1794,7 +1816,7 @@ const CERT_WEB = 'https://hyslhmh-sudo.github.io/capacitaciones/certificados.htm
 const PREFIJO_CERT = 'CHYS';                       // CHYS-2026-00001: distinto de CERT-/CONST- del sistema actual, que sigue emitiendo hasta el cambio
 const COLUMNAS_F6 = {
   CERTIFICADOS: ['NOMBRE', 'CORREO', 'ID_REGISTRO', 'ID_DICTADO', 'ENCUENTRO_N', 'NOTA', 'VENCE', 'EMITIDO', 'ARCHIVO_ID', 'MOTIVO_ANULACION', 'DETALLE'],
-  DICTADOS: ['DISERTANTES_DATOS', 'PROGRAMA_CERRADO', 'PALABRA_CLAVE']
+  DICTADOS: ['DISERTANTES_DATOS', 'PROGRAMA_CERRADO', 'PALABRA_CLAVE', 'RECUPERA']
 };
 const TIPO_CERT = { apr: 'Aprobación', asi: 'Asistencia', prog: 'Aprobación de programa', part: 'Participación', dis: 'Disertante' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
