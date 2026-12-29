@@ -24,6 +24,8 @@
 const INC_LIBRO_ID = '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0';   // PROTECCIÓN CONTRA INCENDIOS · Sistema HyS (solo lectura desde acá)
 const PORTAL_URL_DEFECTO = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // aplicación web del Portal HyS
 const INC_EST_MIPYV = ['HZT'];   // MIPyV carga extintores solo de la red Trelew sin HMH (el HMH lo llevan Melani y SOMI)
+// Pisos reales de cada edificio (Belén, 29/12/2026): los mismos que Incendio.gs › INC.PLANTAS_SITIO. En los CAPS hay una sola planta.
+const INC_PLANTAS_SITIO = { 'hzt|hzt central': ['Subsuelo', 'Planta baja', '1er piso', '2do piso'], 'hzt|sede ex ados': ['Planta baja', '1er piso', '2do piso', '3er piso'], 'hzt|ambulancias': ['Vehículo'] };
 const INC_PLANTAS = ['Subsuelo', 'Planta baja', '1er piso', '2do piso', '3er piso', 'Única', 'Vehículo'];   // las mismas que el Portal HyS
 // Lo usa también Tanques_MIPyV.gs (tqSitio_): NO cambiar sin revisar los tanques. Lugares de MIPyV que en el sistema HyS están dentro de otro sitio.
 const INC_SITIO_ALIAS = { 'casa tutelada': 'Casa de convivencia', 'internacion salud mental': 'Sede ex ADOS', 'prosate': 'Sede ex ADOS', 'consultorios externos': 'Sede ex ADOS' };
@@ -47,9 +49,10 @@ function incLugares_(ss, libro) {
   const ev = est.getDataRange().getValues(), eh = ev[0].map(String), c = (k) => eh.indexOf(k);
   // dependencias de cada sitio (SITIOS_INC › DEPENDENCIAS, separadas por «·»)
   // y los que están en ACTIVO = No: HyS no controla ahí los extintores (UGD - Ex APT, Belén, 29/12/2026). El lugar sigue para lo demás (edificio, plagas, tanques).
-  const deps = {}, fuera = {}; try {
+  const deps = {}, fuera = {}, tipos = {}; try {
     const S = incTabla_((libro || SpreadsheetApp.openById(INC_LIBRO_ID)).getSheetByName('SITIOS_INC'));
     S.filas.forEach((s) => { const l = String(s.DEPENDENCIAS || '').split(/\s*[·;]\s*/).map((x) => x.trim()).filter(Boolean); if (l.length) deps[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = l;
+      tipos[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = incNorm_(s.TIPO_SITIO);
       if (String(s.ACTIVO).trim() === 'No') fuera[String(s.ESTABLECIMIENTO).trim() + '|' + incNorm_(s.SITIO)] = true; });
   } catch (e) { /* sin la columna, sin dependencias */ }
   const out = {};
@@ -60,14 +63,14 @@ function incLugares_(ss, libro) {
     let dep = c('dependencia_sistema') >= 0 ? String(r[c('dependencia_sistema')] || '').trim() : '';
     if (!dep && ds.length) dep = INC_DEP_LUGAR[id] || '';
     if (dep && ds.length && !ds.some((d) => incNorm_(d) === incNorm_(dep))) dep = '';   // una dependencia que no está en la lista no filtra
-    out[id] = { cod: cod, sitio: sitio, dep: dep, deps: ds };
+    out[id] = { cod: cod, sitio: sitio, dep: dep, deps: ds, caps: /^caps\b/.test(tipos[cod + '|' + incNorm_(sitio)] || incNorm_(sitio)) };
     if (fuera[cod + '|' + incNorm_(sitio)]) out[id].sinExt = true;
   });
   return out;
 }
 // Para la app: { id_lugar: { cod, sitio, dep, deps, plantas } }
 function lugaresIncendioParaApp_(ss) {
-  const L = incLugares_(ss); Object.keys(L).forEach((k) => L[k].plantas = INC_PLANTAS); return L;
+  const L = incLugares_(ss); Object.keys(L).forEach((k) => L[k].plantas = INC_PLANTAS_SITIO[incNorm_(L[k].cod + '|' + L[k].sitio)] || (L[k].caps ? ['Planta baja'] : INC_PLANTAS)); return L;
 }
 
 // ------------------------------------------------------------------ LISTA DE EXTINTORES PARA LA APP (solo lee)

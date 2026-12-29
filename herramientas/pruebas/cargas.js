@@ -12,7 +12,7 @@ function nuevo() {
     [G]: { MANIFIESTOS: v5(...hG), CERTIFICADOS: v5('Est', 'Empresa', 'Año', 'Mes', 'N.º', 'Fecha', 'Origen', 'Foto'), LIBROS: [['Código']], ERRORES_SISTEMA: [] }, [CL]: { Claves: [['', 'Código', 'Clave'], ['', 'HMH', 'uno'], ['', 'MAESTRA', 'prueba']] },
     [HMH]: { MANIFIESTOS: v5(...hM), CERTIFICADOS: v5('Empresa', 'Año', 'Mes', 'N.º', 'Fecha', 'Retiros', 'Origen', 'Foto'), SITIOS: v5('Sitio', 'Oficial', 'SISA') }, [BC]: {}
   }, { despues: `pBC_ = () => SpreadsheetApp.openById('BASE'); pcBump_ = () => {}; miArchivo_ = (c, t, s, a) => a && a.base64 ? 'https://drive/x' : ''; guardarFoto_ = () => 'https://drive/f'; pHistorial_ = () => {}; escaneoDe_ = () => '';
-    listaActivos_ = () => [{ id: 'HMH' }]; globalThis.T = { MI_H, MI_INSP, autocontrol: () => typeof autocontrolDiario === 'function' ? autocontrolDiario() : [], pedir: (accion, datos) => JSON.parse(doPost0_({ postData: { contents: JSON.stringify({ accion, est: 'HMH', clave: 'prueba', datos }) } }).t) };` });
+    listaActivos_ = () => [{ id: 'HMH' }]; globalThis.T = { pisos: typeof incPlantas_ === 'function' && INC.PLANTAS_SITIO ? incPlantas_ : null, MI_H, MI_INSP, autocontrol: () => typeof autocontrolDiario === 'function' ? autocontrolDiario() : [], pedir: (accion, datos) => JSON.parse(doPost0_({ postData: { contents: JSON.stringify({ accion, est: 'HMH', clave: 'prueba', datos }) } }).t) };` });
   const b = C.libro(BC); Object.keys(C.T.MI_H).forEach(k => { const h = b.insertSheet(k); C.T.MI_H[k].forEach((x, j) => h.set(5, j + 1, x)); });
   const r = b.getSheetByName('RESERVORIOS'), fila = { CODIGO_TANQUE: 'HMH-T01', ESTABLECIMIENTO: 'HMH', SITIO: 'HMH', UBICACION: 'Techo', ESTADO: 'Activo', FRECUENCIA_LIMPIEZA_MESES: 12 }; C.T.MI_H.RESERVORIOS.forEach((x, j) => r.set(6, j + 1, fila[x] || ''));
   C.filas = (id, h) => Math.max(0, C.libro(id).getSheetByName(h).getLastRow() - 5); return C;
@@ -48,4 +48,8 @@ if (fs.existsSync(path.join(dir, 'Autocontrol.gs'))) {   // autocontrol diario: 
   const g = C.libro(G).getSheetByName('MANIFIESTOS'), fila = g.d.pop(); r = correr(); ver('Autocontrol: avisa si falta algo en el libro general', r.length === 1 && rec.get(7, 1) === 'RC-AUTO' && rec.get(7, 8) === 'Pendiente', [r, rec.d]);
   correr(); ver('Autocontrol: no repite la fila ni toca las demás', rec.getLastRow() === 7 && rec.get(6, 4) === 'de Belén'); g.d.push(fila); correr(); ver('Autocontrol: se cierra solo cuando se arregla', rec.get(7, 8) === 'Hecho');
 }
+{ const C = nuevo(), I = C.libro(BC) && C.T.pisos; if (I) {   // pisos reales de cada edificio (Belén, 29/12/2026)
+  const p = (cod, SITIO, TIPO_SITIO) => I(cod, { SITIO, TIPO_SITIO }).join('|');
+  ver('Pisos: CAPS solo planta baja', p('HZT', 'Amaya', 'CAPS') === 'Planta baja' && p('HSST', 'CAPS Playa Unión', 'CAPS') === 'Planta baja');
+  ver('Pisos: HZT Central, Sede ex ADOS y HMH', p('HZT', 'HZT Central', 'Edificio') === 'Subsuelo|Planta baja|1er piso|2do piso' && p('HZT', 'Sede ex ADOS', 'Dispositivo') === 'Planta baja|1er piso|2do piso|3er piso' && p('HMH', 'HMH', 'Edificio') === 'Planta baja|Planta alta|Terraza'); } }
 console.log(mal ? mal + ' prueba(s) con falla' : 'Todas las pruebas bien'); process.exit(mal ? 1 : 0);

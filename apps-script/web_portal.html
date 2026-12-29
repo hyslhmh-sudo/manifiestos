@@ -857,7 +857,7 @@ function modal(titulo, campos, valores, guardar, extra) {
   const campo = c => { const [k, l, op, an] = c, val = v[k] == null ? '' : v[k];
     // 18/10/2026: { lista: [...] } = se escribe libre con sugerencias (para valores nuevos, p. ej. una empresa privada que no está en la lista)
     const ctl = op && op.lista ? '<input class="c" data-k="' + k + '" value="' + esc(val) + '" list="mdl_' + k + '" autocomplete="off"><datalist id="mdl_' + k + '">' + op.lista.filter(Boolean).map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>'
-      : Array.isArray(op) ? '<select class="c" data-k="' + k + '"><option value=""></option>' + op.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>'
+      : Array.isArray(op) ? '<select class="c" data-k="' + k + '"><option value=""></option>' + (val === '' || op.some(o => String(o) === String(val)) ? '' : '<option selected>' + esc(val) + '</option>') + op.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>'
       : op === 'date' ? '<input class="c" type="date" data-k="' + k + '" value="' + esc(String(val).slice(0, 10)) + '">'
       : an ? '<textarea class="c" data-k="' + k + '">' + esc(val) + '</textarea>' : '<input class="c" data-k="' + k + '" value="' + esc(val) + '">';
     return '<label class="f' + (an ? ' ancho' : '') + '">' + esc(l) + ctl + '</label>'; };
@@ -7284,6 +7284,13 @@ function incRchCard(D) {
 function incRecargar(D, msg) { if (msg) toast(msg); INCT = null; TB = null; INCNL = null; delete INCD[D.cod]; incEst(encodeURIComponent(D.cod), true); }
 
 // ---------- Alta o corrección de un extintor. En el alta todo es obligatorio, también las 3 fotos (pedido de Belén 14/10/2026).
+// Pisos reales de cada edificio (Belén, 29/12/2026): la lista «Planta» sigue al lugar elegido; en los CAPS queda «Planta baja» sola
+function incPlantasModal(D) {
+  const s = document.querySelector('#ov [data-k="SITIO"]'), p = document.querySelector('#ov [data-k="PLANTA"]'), m = D.listas.plantasSitio; if (!s || !p || !m) return;
+  const inicial = p.value, poner = () => { const ops = (m[s.value] || D.listas.plantas).slice(), v = p.value; if (inicial && ops.indexOf(inicial) < 0) ops.push(inicial);
+    p.innerHTML = '<option value=""></option>' + ops.map(o => '<option>' + esc(o) + '</option>').join(''); p.value = ops.indexOf(v) >= 0 && v ? v : ops.length === 1 ? ops[0] : ''; };
+  poner(); s.addEventListener('change', poner);
+}
 function incExtForm(D, e) {
   const L = D.listas, iso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? v.slice(0, 10) : '', fotos = {};
   const v = Object.assign({ ESTABLECIMIENTO: D.cod, SITIO: INCF.sitio || (D.sitios[0] || {}).SITIO, ESTADO: 'Operativo', PRUEBA_HIDRAULICA_VENCE: '' }, e || {});
@@ -7293,17 +7300,18 @@ function incExtForm(D, e) {
     ['VTO_CARGA', 'Vencimiento de la carga', 'date'], ['PRUEBA_HIDRAULICA_VENCE', 'Vencimiento de la prueba hidráulica', 'date'], ['ESTADO', 'Estado', L.estados], ['OBSERVACIONES', 'Observaciones', null, 1]], v,
     async out => {
       if (!out.SITIO) return 'Elegí el lugar.'; if (!out.TIPO) return 'Elegí el tipo de extintor.';
+      if (!out.VTO_CARGA) out.VTO_CARGA = 's/d';   // sin fecha (29/12/2026): igual que en la app MIP y «Mi establecimiento»
       if (!e) { const faltan = (L.requeridos || []).filter(r => !String(out[r[0]] || '').trim()).map(r => r[1]); if (faltan.length) return 'Falta completar: ' + faltan.join(', ') + '.';
-        const sinF = L.fotos.filter(f => !fotos[f[0]]).map(f => f[1]); if (sinF.length) return 'Faltan las fotos: ' + sinF.join(', ') + '. Para agregar un extintor son obligatorias las 3.'; }
+        const sinF = L.fotos.filter(f => !fotos[f[0]] && !(f[0] === 'FOTO_MARBETE' && out.VTO_CARGA === 's/d') && !(f[0] === 'FOTO_INVENTARIO' && /^s\/?d/i.test(out.NRO_INVENTARIO))).map(f => f[1]); if (sinF.length) return 'Faltan las fotos: ' + sinF.join(', ') + '.'; }
       if (!out.PRUEBA_HIDRAULICA_VENCE) out.PRUEBA_HIDRAULICA_VENCE = 's/d (revisar)';
       const r = await api('p_inc_ext_guardar', Object.assign({ ID: e ? e.ID : '', ESTABLECIMIENTO: D.cod, fotos: fotos }, out), 180000); if (!r.ok) return r.mensaje || 'No se pudo guardar.';
       incRecargar(D, (e ? 'Extintor actualizado.' : 'Extintor agregado (' + r.id + ').') + (r.aviso ? ' Correo: ' + r.aviso : '')); return '';
     }, (e && e.CAMBIOS ? '<div class="card" style="margin:12px 0;padding:10px 14px"><b>Cambios anteriores</b><div class="mu peq" style="white-space:pre-line;max-height:140px;overflow:auto">' + esc(e.CAMBIOS) + '</div></div>' : '') +
       (e && incPend(e) ? '<p class="mu peq" style="margin:0 0 8px">Está pendiente de verificar: al guardar desde acá queda verificado.</p>' : '') +
-      incFotosHtml(L, e ? 'Fotos (opcional: solo para reemplazar las que tiene)' : '3 fotos obligatorias') +
-      '<p class="mu peq" style="margin:0">' + (e ? '' : 'Para agregar un extintor todos los datos son obligatorios (si no tiene N.º de inventario, escribí «s/d»). ') +
+      incFotosHtml(L, e ? 'Fotos (opcional: solo para reemplazar las que tiene)' : 'Fotos') +
+      '<p class="mu peq" style="margin:0">' + (e ? '' : 'Para agregar un extintor completá los datos. Si no tiene N.º de inventario, escribí «s/d»; si no tiene fecha de vencimiento, dejala vacía. Lo que no tiene no lleva foto. ') +
       (phTxt || !e ? 'Prueba hidráulica: si no la sabés, dejala vacía y queda «s/d (revisar)».' : '') + '</p>');
-  incFotosOnchange(fotos);
+  incFotosOnchange(fotos); incPlantasModal(D);
 }
 // Entradas de las 3 fotos (panorámica con el entorno, marbete y N.º de inventario), para el alta y para el control
 function incFotosHtml(L, titulo) {
@@ -7360,7 +7368,7 @@ function incEqForm(D, e, q) {
     (e && incPend(e) ? '<p class="mu peq" style="margin:0 0 8px">Está pendiente de verificar: al guardar desde acá queda verificado.</p>' : '') +
     incEqFotosHtml(e ? 'Fotos (opcional: solo para reemplazar las que tiene)' : 'Fotos: al menos una') +
     '<p class="mu peq" style="margin:0">Agente, kilos, inventario, carga y prueba hidráulica: no corresponden. Cada tipo numera su cartel desde 1 en cada edificio. Versión 0.</p>');
-  incEqFotosOnchange(fotos);
+  incEqFotosOnchange(fotos); incPlantasModal(D);
 }
 function incEqControlForm(D, e) {
   const C = incEqCfg(D, incEqDe(e)) || { chequeos: [], problemas: [], nombre: incEqDe(e) }, fotos = {}, hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
