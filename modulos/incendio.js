@@ -63,22 +63,30 @@ async function incNotasPintar(idCaja, cod, sitio, fresco) {
 // 24/12/2026 (Belén no entendía la tabla): una frase con qué pasó y otra con qué hacer. Los intentos repetidos sobre los mismos equipos van juntos.
 function incRchGrupos(R) {
   const G = {};
-  R.forEach(r => { const id = (/[A-Z]{3}-[A-Z]+-\d+/.exec(r.ACCION || '') || [''])[0], ch = String(r.CHOCA_CON || '').split(' · '), k = ch[0] ? [id || r.QUIEN + r.NRO, ch[0]].sort().join('|') : r.ID; (G[k] = G[k] || []).push(r); });
+  R.forEach(r => { const id = (/[A-Z]{3}-[A-Z]+-\d+/.exec(r.ACCION || '') || [''])[0], ch = String(r.CHOCA_CON || '').split(' · '), k = ch[0] ? [id || r.QUIEN + r.NRO + '/' + r.INVENTARIO, ch[0]].sort().join('|') : r.ID; (G[k] = G[k] || []).push(r); });
   return Object.values(G);
 }
-function incRchTexto(l) {
+// Una sola numeración por edificio, la pone HyS (Belén, 29/12/2026): desde qué N.º hay libres
+function incProximoLibre(D, r) {
+  const n = icUso(D).filter(e => e.SITIO === r.SITIO && incEqDe(e) === (r.EQUIPO || 'Extintor')).map(e => Number(e.NRO_EXTINTOR) || 0); return n.length ? Math.max(...n) + 1 : 0;
+}
+// El equipo que no había entrado ya está cargado (mismo inventario y edificio, aunque con otro número): no queda nada por hacer
+const incRchCargado = (D, r) => /^Alta/.test(r.ACCION || '') && /\d/.test(r.INVENTARIO || '') && icUso(D).some(e => e.SITIO === r.SITIO && e.NRO_INVENTARIO === r.INVENTARIO);
+function incRchTexto(l, D) {
   const r = l[0], q = String(r.EQUIPO || 'Extintor').toLowerCase(), alta = !/^Correcci/.test(r.ACCION || ''), quien = r.QUIEN || 'Alguien', ch = String(r.CHOCA_CON || '').split(' · ').slice(1);
   const otro = ch.length ? (/^puesto/.test(ch[0]) ? 'el del ' : 'el ') + ch[0] + (ch.length > 1 ? ' (' + ch.slice(1).join(', ') + ')' : '') : 'otro equipo';
   const este = 'el ' + q + (r.NRO ? (q === 'extintor' ? ' del puesto ' : ' N.º ') + r.NRO : '') + (r.SECTOR ? ' (' + [r.PLANTA, r.SECTOR, r.UBICACION].filter(Boolean).join(', ') + ')' : r.SITIO ? ' (' + r.SITIO + ')' : '');
   const que = quien + ' quiso ' + (alta ? 'agregar ' : 'corregir ') + este + (r.CODIGO === 'inventario' && r.INVENTARIO ? ' con el inventario ' + r.INVENTARIO : '') + '. ';
   if (!ch.length) return { que: que + 'No entró: ' + String(r.MOTIVO || 's/d').replace(/^No se (guardó|agregó): /, ''), hacer: 'Avisale a ' + quien + ' que lo cargue de nuevo.' };
+  const libre = alta && r.CODIGO === 'puesto' && D ? incProximoLibre(D, r) : 0;
+  if (libre) return { que: que + 'No entró porque ese número ya lo tiene ' + otro + '. En cada edificio los números no se repiten, aunque sean de servicios distintos.', hacer: 'Si es otro equipo, lleva un número libre de ' + r.SITIO + ' (del ' + libre + ' en adelante) y hay que cambiarle el cartel. ' + quien + ' lo corrige en ' + (r.ORIGEN === 'App MIP' ? 'la app MIP › «No se pudo enviar» › «Corregir», sin cargar todo de nuevo.' : '«Mi establecimiento» y lo guarda otra vez.') };
   return { que: que + 'No entró porque ese número ya lo tiene ' + otro + '.', hacer: 'Hay que mirar ' + (r.CODIGO === 'inventario' ? 'la chapita' : 'el cartel') + ' de los dos. Si están cambiados de lugar, ' + quien + ' lo corrige en «Mi establecimiento» › «Corregir o mover un equipo» › «Se intercambió de lugar con otro equipo». Si fue un error de número, no hay que hacer nada: tocá «Listo».' };
 }
 function incRchCard(D) {
-  const R = D.rechazos || []; if (!R.length) return '';
+  const R = (D.rechazos || []).filter(r => !incRchCargado(D, r)); if (!R.length) return '';
   const f = t => String(t || '').slice(8, 10) + '/' + String(t || '').slice(5, 7), G = incRchGrupos(R);
   return '<section class="card" style="border-left:5px solid var(--er)"><h2 style="margin:0">' + (G.length > 1 ? G.length + ' cargas no entraron' : 'Una carga no entró') + '</h2>' +
-    G.map(l => { const t = incRchTexto(l); return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--ln);margin-top:10px;padding-top:10px"><div style="flex:1;min-width:240px"><b>' + esc(t.que) + '</b><div style="margin-top:4px">' + esc(t.hacer) + '</div>' +
+    G.map(l => { const t = incRchTexto(l, D); return '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--ln);margin-top:10px;padding-top:10px"><div style="flex:1;min-width:240px"><b>' + esc(t.que) + '</b><div style="margin-top:4px">' + esc(t.hacer) + '</div>' +
       '<div class="mu peq" style="margin-top:4px">' + f(l[0].FECHA) + (l.length > 1 ? ' · ' + l.length + ' intentos' : '') + ' · ' + esc(l[0].ORIGEN || '') + '</div></div><button class="btn sec" data-rchvisto="' + esc(l.map(r => r.ID).join(',')) + '">Listo</button></div>'; }).join('') +
     '<p class="mu peq" style="margin:10px 0 0">El aviso se va solo cuando el dato queda cargado.</p></section>';
 }

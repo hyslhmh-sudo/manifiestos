@@ -13,6 +13,7 @@ function flPedir(cod) {
   const una = (falta, accion, poner) => { if (!falta) return; api(accion, {}, 180000).then(r => { if (r && r.ok !== false) { poner(r); if (flVigente(cod)) flPintar(cod); } }).catch(() => { FL.falla = true; if (flVigente(cod)) flPintar(cod); }); };
   FL.falla = false;
   una(!INCT, 'p_inc_tablero', r => { if (r.lugares) INCT = r; });
+  if (cod === 'HZT' && FL.lugar && lugClaves(cod)(FL.lugar).kk === LUG_EXADOS.k) incServPedir(cod, () => { if (flVigente(cod)) flPintar(cod); });   // de qué servicio es cada extintor
   una(!RADT, 'p_rad_tablero', r => { RADT = r; });
   una(!REST, 'p_res_tablero', r => { REST = r; LS.set('resTab', r); });
   una(!RG, 'p_rgrl_datos', r => { RG = r; });

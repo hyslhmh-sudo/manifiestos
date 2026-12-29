@@ -1361,6 +1361,29 @@ async function limpiarErroresPasajeros() {
   } catch (err) { /* sin cola */ }
 }
 
+// 29/12/2026 (Belén: una sola numeración por edificio, la pone HyS): extintores que quedaron trabados en un celular porque su número ya lo tenía
+// otro del mismo edificio. HyS les asignó el siguiente libre: el celular los manda con ese, con todos sus datos y fotos. Se reconocen por el inventario
+// y el número con el que se cargaron; si alguien ya lo corrigió a mano, no se toca.
+const EXT_NUMERO_HYS = [
+  { inv: "43372", de: "3", a: "5" },   // Sede ex ADOS · PROSATE · al lado de enfermería
+  { inv: "43394", de: "1", a: "6" },   // Sede ex ADOS · PROSATE · al lado de administración
+  { inv: "98170", de: "3", a: "7" },   // Sede ex ADOS · PROSATE · pasillo de la puerta corrediza
+];
+async function extNumeroHys(item) {
+  const d = item.data; if (item.tipo !== "alta_extintor" || !d || item.codigo_error !== "puesto") return;
+  const n = EXT_NUMERO_HYS.find(x => x.inv === String(d.NRO_INVENTARIO || "").replace(/\D/g, "") && x.de === String(Number(d.NRO_EXTINTOR)));
+  if (!n || normSitio(lugarInc(d.lugar_id).sitio) !== "sede ex ados") return;
+  d.OBSERVACIONES = [String(d.OBSERVACIONES || "").replace("se le asignó el puesto " + d.NRO_EXTINTOR + ";", "se le asignó el puesto " + n.a + ";"), "Se cargó como puesto " + d.NRO_EXTINTOR + ", que ya estaba en uso en el edificio; Higiene y Seguridad le asignó el " + n.a + ": revisar el cartel."].filter(Boolean).join(" ");
+  d.NRO_EXTINTOR = n.a; await colaActualizar(item);
+}
+// Próximo N.º de puesto libre en el edificio de un extintor que no entró: cuenta los cargados y los que esperan en la cola
+function extProximoLibre(d, cola) {
+  const lg = lugarInc(d.lugar_id), sit = normSitio(lg.sitio); if (!sit) return 0;
+  const usados = EXTINTORES_CAT.filter(e => normSitio(e.sitio) === sit && (!lg.cod || !e.id || String(e.id).split("-")[1] === lg.cod)).map(e => Number(e.nro) || 0)
+    .concat((cola || []).filter(it => it.tipo === "alta_extintor" && it.data !== d && normSitio(lugarInc(it.data.lugar_id).sitio) === sit).map(it => Number(it.data.NRO_EXTINTOR) || 0));
+  return Math.max(0, ...usados) + 1;
+}
+
 let sincronizando = false;
 // manual = true cuando el operario toca "Sincronizar" (muestra aviso aunque no haya nada)
 async function trySync(manual) {
@@ -1389,6 +1412,7 @@ async function trySync(manual) {
     const idTrabajo = item.data && item.data.id_trabajo;
     if (idTrabajo && trabajosTrabados.has(idTrabajo)) continue;
     try {
+      await extNumeroHys(item);
       const resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
       if (resp && resp.ok === true) {
         await colaBorrar(item.qid);

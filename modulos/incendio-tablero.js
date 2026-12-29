@@ -9,6 +9,20 @@ const icFecha = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? fechaTxt(v) : /^\d{1,2
 const icN = (n, a, b) => n.toLocaleString('es-AR') + ' ' + (n === 1 ? a : b);
 const icFaltaCtl = e => !e.est.baja && (e.est.toca || e.est.control !== 'aldia');
 const icUso = D => D.extintores.filter(e => !e.est.baja);
+// Las mismas palabras en Lugares, en la ficha y en el tablero (29/12/2026, Belén: «adolescencia dice uno de 3 y no da buena calidad de info»)
+const incCargaPartes = (v, p, s) => [[v, 'vencido', 'vencidos'], [p, 'vence pronto', 'vencen pronto'], [s, 'sin fecha', 'sin fecha']].filter(x => x[0]).map(x => icN(x[0], x[1], x[2]));
+// En un edificio con varios servicios (SITIOS_INC › DEPENDENCIAS, hoy la Sede ex ADOS), cuántos hay en cada uno y cómo están: [{ n, total, t }]. null = todavía no se leyó
+function incServicios(cod, sitio) {
+  const D = INCD[cod]; if (!D || !D.ok) return null; if (((D.sitios.find(x => x.SITIO === sitio) || {}).DEPENDENCIAS || []).length < 2) return [];
+  const G = {}; icUso(D).filter(e => e.SITIO === sitio && incEqDe(e) === 'Extintor').forEach(e => { const k = e.SECTOR || 'Servicio s/d'; (G[k] = G[k] || []).push(e); });
+  return Object.keys(G).sort((a, b) => a.localeCompare(b, 'es')).map(k => { const c = x => G[k].filter(e => e.est.carga === x).length; return { n: k, total: G[k].length, t: incCargaPartes(c('vencida'), c('porvencer'), c('sd')).join(', ') || 'al día' }; });
+}
+const incServTxt = S => S.map(x => x.n + ': ' + x.t).join('. ');
+// Pide la lista de un establecimiento una sola vez, sin frenar la pantalla que la necesita
+function incServPedir(cod, listo) {
+  if (INCD[cod] || INCP.pidiendo[cod] || INCP.falla[cod]) return; INCP.pidiendo[cod] = true;
+  api('p_inc_detalle', { cod: cod, fresco: false }, 180000).then(r => { if (r && r.ok) { INCD[cod] = r; INC_T[cod] = Date.now(); } else INCP.falla[cod] = true; }).catch(() => { INCP.falla[cod] = true; }).then(() => { INCP.pidiendo[cod] = false; listo(); });
+}
 // Control del mes: el de diciembre se puede hacer hasta el 5 de enero (Incendio.gs › incControlEstado_)
 function icControl(L) {
   const falta = L.filter(icFaltaCtl), v = falta.filter(e => e.est.control === 'aldia').map(e => e.est.vtoControl).filter(Boolean).sort()[0] || '', M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -51,9 +65,10 @@ function incTbDatos() {
   $('icNum').innerHTML = !con.length ? '<div class="card"><h2 style="margin:0 0 6px">En ' + INCP.red + ' no hay extintores cargados</h2><p style="margin:0">No quiere decir que no haya: nadie los cargó en el portal. Tocá un lugar para agregar el primero.</p></div>' : filas;
   $('icNum').hidden = con.length > 0 && !filas; incTbTitulo();
   const fila = L => { const r = L.r, E = INCD[L.cod] ? icUso(INCD[L.cod]).filter(e => e.SITIO === L.sitio) : null, c = E && icControl(E), v = E && E.map(e => e.est.carga === 'aldia' || e.est.carga === 'porvencer' ? e.VTO_CARGA : '').filter(Boolean).sort()[0];
+    const car = incCargaPartes(r.cargaVencida, r.porVencer, r.cargaSd), sv = incServicios(L.cod, L.sitio) || [];
     const h = r.equipos && r.equipos.Hidrante.total, p = r.equipos && r.equipos.Pulsador.total;
     return '<a class="icL" href="#incest/' + encodeURIComponent(L.cod) + '/' + encodeURIComponent(L.sitio) + '"><span><b>' + esc(L.sitio === L.cod ? incNom(L.cod) : (L.tipo === 'CAPS' && !/^CAPS/.test(L.sitio) ? 'CAPS ' : '') + L.sitio) + '</b></span><span data-l="Equipos">' + icN(r.total, 'extintor', 'extintores') + (h || p ? '<small>' + [h ? icN(h, 'hidrante', 'hidrantes') : '', p ? icN(p, 'pulsador', 'pulsadores') : ''].filter(Boolean).join(' · ') + '</small>' : '') + '</span>' +
-      '<span data-l="Carga del extintor">' + (r.cargaVencida ? '<span class="icMal">' + (r.cargaVencida === r.total && r.total > 1 ? 'Vencida en los ' + r.total : r.total === 1 ? 'Vencida' : 'Vencida en ' + r.cargaVencida + ' de ' + r.total) + '</span>' : r.porVencer ? icN(r.porVencer, 'vence', 'vencen') + ' en 30 días' : 'Al día') + (r.conObs ? ' · <span class="icMal">' + r.conObs + ' con problema</span>' : '') + (v ? '<small>' + (r.cargaVencida ? 'De los demás, el próximo' : 'El próximo') + ' vence el ' + fechaTxt(v) + '</small>' : '') + '</span>' +
+      '<span data-l="Carga del extintor">' + (car.length ? (r.cargaVencida ? '<span class="icMal">' + car.join(' · ') + '</span>' : car.join(' · ')) : 'Al día') + (r.conObs ? ' · <span class="icMal">' + r.conObs + ' con problema</span>' : '') + (sv.length ? '<small>' + esc(incServTxt(sv)) + '</small>' : '') + (v ? '<small>' + (r.cargaVencida ? 'De los demás, el próximo' : 'El próximo') + ' vence el ' + fechaTxt(v) + '</small>' : '') + '</span>' +
       '<span data-l="Control' + (C.mes ? ' de ' + C.mes : '') + '">' + (c ? (!c.falta ? 'Completo' : !c.hechos ? 'Sin empezar' : c.falta === 1 ? 'Falta 1 equipo' : 'Faltan ' + c.falta + ' equipos') + (c.atrasados ? '<small class="icMal">' + icN(c.atrasados, 'atrasado', 'atrasados') + '</small>' : '') : '…') + '</span></a>'; };
   const orden = (a, b) => INCP.cods.indexOf(a.cod) - INCP.cods.indexOf(b.cod) || b.r.total - a.r.total;
   $('icCada').innerHTML = '<div class="ctH"><div><h2>Cada lugar · ' + INCP.red + '</h2><span class="mu peq">' + (con.length ? 'Tocá un lugar para ver sus equipos y cargar el control.' : 'Todavía sin equipos cargados.') + '</span></div></div>' + (con.length ? '<div class="icL h"><span>Lugar</span><span>Equipos</span><span>Carga del extintor</span><span>Control' + (C.mes ? ' de ' + C.mes : ' del mes') + '</span></div>' : '') + con.sort(orden).map(fila).join('') +

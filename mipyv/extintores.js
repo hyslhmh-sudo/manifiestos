@@ -120,6 +120,8 @@ async function extRenderFallidos() {
     const d = it.data || {}, ext = /extintor/.test(it.tipo), corr = c === it.qid;
     h += `<div class="xp-item"><b>${escE(EXT_TIPOS[it.tipo] || it.tipo)}</b><br><small>${escE(extResumen(it))}${it.agregado ? " · cargado el " + extF(String(it.agregado).slice(0, 10)) : ""}${it.intentos ? " · " + it.intentos + " intento(s)" : ""}</small>
       <div class="msg">${escE(it.ultimo_error)}</div>`;
+    const libre = it.tipo === "alta_extintor" && it.codigo_error === "puesto" ? extProximoLibre(d, F) : 0;
+    if (libre) h += `<div class="msg" style="background:#EAF1F2;color:var(--texto)">👉 Si es un extintor distinto, el próximo número libre de ese edificio es el <b>${libre}</b>: tocá «Corregir» y ponelo en el N.º de puesto. Avisale a Higiene y Seguridad para cambiar el cartel.</div>`;
     if (corr) {
       EXT_CAMPOS.filter(([k]) => k in d || (it.tipo === "alta_extintor" && k !== "PRUEBA_HIDRAULICA_VENCE")).forEach(([k, t]) => {
         h += `<div class="xp-campo"><label>${escE(t)}</label><input data-k="${k}" value="${escE(d[k] || "")}"${k === "NRO_EXTINTOR" ? ' inputmode="numeric" maxlength="3"' : ""}></div>`; });

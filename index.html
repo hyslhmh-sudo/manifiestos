@@ -2480,7 +2480,9 @@ function incErrCarga(r) {
   const datos = c.EQUIPO === 'Extintor' ? [c.TIPO, c.AGENTE, c.CAPACIDAD_KG ? String(c.CAPACIDAD_KG).replace('.', ',') + ' kg' : '', c.NRO_INVENTARIO ? 'inventario ' + c.NRO_INVENTARIO : ''].filter(Boolean).join(' · ') : '';
   const enLista = !!(INCX && INCX.extintores && INCX.extintores.some(e => e.ID === c.ID)), puedeCorr = enLista && !(INCX.permisos && INCX.permisos.control === false);
   const campo = r.campo === 'NRO_INVENTARIO' ? 'el N.º de inventario' : 'el N.º de puesto';
-  box.innerHTML = '<b>⛔ ' + esc(r.mensaje) + '</b>' +
+  // próximo N.º libre del edificio: una sola numeración por edificio, la pone HyS (Belén, 29/12/2026)
+  const enUso = r.campo !== 'NRO_INVENTARIO' && enLista && c.SITIO ? INCX.extintores.filter(e => e.SITIO === c.SITIO && incEqDe(e) === c.EQUIPO).map(e => Number(e.NRO_EXTINTOR) || 0) : [], libre = enUso.length ? Math.max(...enUso) + 1 : 0;
+  box.innerHTML = '<b>⛔ ' + esc(r.mensaje) + '</b>' + (libre ? '<div style="margin-top:8px">Si es otro equipo, el próximo número libre de ese edificio es el <b>' + libre + '</b>.</div>' : '') +
     '<div style="margin-top:10px;background:#fff;color:#222;border-radius:8px;padding:10px;border:1px solid #E5B5B5"><b>Ya cargado: ' + esc(nom) + '</b> <span class="mu" style="font-size:12px">(' + esc(c.ID) + ')</span><br>' +
       esc([c.PLANTA, c.SECTOR, c.UBICACION].filter(Boolean).join(' · ') || 's/d') + (datos ? '<br><span class="mu" style="font-size:13px">' + esc(datos) + '</span>' : '') + '<div id="incChocaFotos"></div></div>' +
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +

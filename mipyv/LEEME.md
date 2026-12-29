@@ -2,6 +2,7 @@
 
 Desde el 12/10/2026 la app vive acá: https://hyslhmh-sudo.github.io/manifiestos/mipyv/
 
+- 29/12/2026 · versión 2026.12.29g · **Extintores que no entraban por el número de puesto** (Belén: «cada edificio debería enumerar»; numeración única por edificio, la pone HyS). Los tres de PROSATE (Sede ex ADOS) que quedaron trabados en el celular salen con los puestos 5, 6 y 7 (`app.js › EXT_NUMERO_HYS`), con sus datos y fotos. En «No se pudo enviar» se dice cuál es el próximo número libre del edificio (`extProximoLibre`). No cambia ningún .gs.
 - 29/12/2026 · versión 2026.12.29f · **La UGD (Ex APT) no se controla en extintores** (Belén: «UGD mantienen ellos sus extintores. No los controlamos nosotros»). PROTECCIÓN CONTRA INCENDIOS › SITIOS_INC › ACTIVO = No: `Incendio_MIPyV.gs › incLugares_` lo marca (`sinExt`) y la app no lo ofrece en «Control de extintores» ni al corregir, ni lo cuenta como pendiente. Sigue para plagas, tanques, edificio y otras tareas. Para volver atrás: ACTIVO = Sí.
 - 29/12/2026 · versión 2026.12.29e · **Ayuda: el formulario de respaldo es para extintores nuevos** (Belén), no para controles.
 - 29/12/2026 · versión 2026.12.29d · **Ayuda del formulario de respaldo**: si las fotos dan error al cargarlas ahí, van por WhatsApp a Maca, Melani o Belén (pedido de Belén; el formulario dice lo mismo).
