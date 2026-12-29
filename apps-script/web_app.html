@@ -1347,6 +1347,13 @@ const fInp = (k, t, tipo, ph, ayuda) => '<div class="field">' + fLab(t, ayuda) +
 const fTxt = (k, t, ph) => '<div class="field">' + fLab(t) + '<textarea data-f="' + k + '" rows="3" placeholder="' + esc(ph || '') + '" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px">' + esc(F[k] || '') + '</textarea></div>';
 const fSel = (k, t, ops) => '<div class="field">' + fLab(t) + '<select data-f="' + k + '">' + ops.map(o => { const v = typeof o === 'string' ? o : o[0], n = typeof o === 'string' ? o : o[1]; return '<option value="' + esc(v) + '"' + (F[k] === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
 const fSeg = (k, t, ops) => '<div class="field">' + fLab(t) + '<div class="seg" style="flex-wrap:wrap">' + ops.map(v => '<button type="button" class="' + (F[k] === v ? 'sel' : '') + '" data-act="fset" data-k="' + k + '" data-arg="' + esc(v) + '" style="min-width:30%">' + esc(v) + '</button>').join('') + '</div></div>';
+// Planta de un equipo de incendio (29/12/2026, Belén): solo los pisos reales de ese edificio; en los CAPS hay una sola planta y no se pregunta
+function fPlanta() {
+  const L = INCX.listas, m = L.plantasSitio || {}, s = F.SITIO || INCSIT, ops = (m[s] || L.plantas || []).slice();
+  if (ops.length === 1 && (!F.PLANTA || F.PLANTA === ops[0])) { F.PLANTA = ops[0]; return ''; }
+  if (F.PLANTA && ops.indexOf(F.PLANTA) < 0) ops.push(F.PLANTA);   // lo que ya estaba cargado se ve
+  return fSeg('PLANTA', 'Planta', ops);
+}
 const fChk = (k, t, ops) => { const sel = (F[k] || '').split(' · ').filter(Boolean); return '<div class="field">' + fLab(t) + '<div class="lista" style="grid-template-columns:1fr">' + ops.map(v => '<label class="item" style="cursor:pointer;align-items:center;justify-content:flex-start"><input type="checkbox" data-fchk="' + k + '" value="' + esc(v) + '"' + (sel.indexOf(v) >= 0 ? ' checked' : '') + ' style="width:22px;height:22px"> ' + esc(v) + '</label>').join('') + '</div></div>'; };
 function fFoto(k, t, ayuda, max, soloImg) {
   // soloImg: el campo admite solo fotos (desvíos y novedades: el servidor no guarda PDF ahí; 24/11/2026)
@@ -1700,6 +1707,7 @@ function guardarRelDep() {
   encolarMi('m_relev_dep', d, 'Relevamiento de ' + F.SITIO);
 }
 // Al cambiar de tanque en la limpieza o el relevamiento, se vuelve a dibujar (datos guardados y cuenta de la dosis)
+document.addEventListener('change', e => { const s = e.target; if (s.dataset && s.dataset.f === 'SITIO' && F && MIV && MIV.f === formIncEdit) { F.SITIO = s.value; MIV.f(); } });   // otro lugar, otros pisos (29/12/2026)
 document.addEventListener('change', e => { const s = e.target; if (s.dataset && s.dataset.f === 'CODIGO_TANQUE' && F && MIV && (MIV.f === aguaLimpieza || MIV.f === aguaInsp)) { F.CODIGO_TANQUE = s.value; MIV.f(); }
   if (s.dataset && s.dataset.f === 'SITIO' && F && MIV && MIV.f === formIncEdit) { F.SITIO = s.value; if (incDeps(F.SITIO).length && incDeps(F.SITIO).indexOf(F.SECTOR) < 0) F.SECTOR = ''; MIV.f(); }
   if (s.dataset && s.dataset.f === 'SITIO' && F && MIV && (MIV.f === aguaRelDep || MIV.f === aguaHojaRelev)) { F.SITIO = s.value; if (MIV.f === aguaRelDep) aguaRelArmar(); MIV.f(); } });
@@ -2601,7 +2609,7 @@ function formIncEdit() {
   if (incEqDe(e) !== 'Extintor') {   // hidrante o pulsador (24/11/2026)
     const C = incEqC(incEqDe(e)) || { tipos: [], nombre: incEqDe(e), letra: '' };
     $('app').innerHTML = miTit('Corregir ' + C.nombre.toLowerCase(), esc(e.ID) + ' · cambiá lo que esté mal y tocá «Guardar cambios»') + fErr + (INCX.puedeAgregar !== false ? '<div style="margin:0 0 14px"><button class="btn sec" data-act="incInterUI" style="width:100%">🔄 Se intercambió de lugar con otro equipo</button><div id="incInter"></div></div>' : '') + 
-      '<h2>Dónde está</h2>' + incCampoNroEq(C) + fSel('SITIO', 'Lugar', INCX.sitios.map(s => s.SITIO)) + fSeg('PLANTA', 'Planta', L.plantas) + incCampoSector() + fInp('UBICACION', '¿Dónde está exactamente?', 'text') +
+      '<h2>Dónde está</h2>' + incCampoNroEq(C) + fSel('SITIO', 'Lugar', INCX.sitios.map(s => s.SITIO)) + fPlanta() + incCampoSector() + fInp('UBICACION', '¿Dónde está exactamente?', 'text') +
       fSeg('TIPO', 'Tipo', C.tipos) + '<h2>Fotos (solo si hay que cambiarlas)</h2>' + fFoto('FOTO_PANORAMICA', INC_EQ_FOT[0][1], INC_EQ_FOT[0][2]) +
       '<p class="mu" style="font-size:13px">Higiene y Seguridad recibe el cambio y lo verifica. Cada cambio queda anotado con tu nombre y la fecha.</p>';
     return bar('<button class="btn sec" data-act="incEditVolver">Cancelar</button><button class="btn pri" data-act="incEditGuardar">Guardar cambios</button>');
@@ -2609,7 +2617,7 @@ function formIncEdit() {
   const agentes = L.agentes.filter(a => a !== 's/d'); if (F.AGENTE && agentes.indexOf(F.AGENTE) < 0) agentes.unshift(F.AGENTE);
   $('app').innerHTML = miTit('Corregir extintor', esc(e.ID) + ' · cambiá lo que esté mal y tocá «Guardar cambios»') + fErr + (INCX.puedeAgregar !== false ? '<div style="margin:0 0 14px"><button class="btn sec" data-act="incInterUI" style="width:100%">🔄 Se intercambió de lugar con otro equipo</button><div id="incInter"></div></div>' : '') + 
     '<h2>Dónde está</h2>' + incCampoPuesto() + fSel('SITIO', 'Lugar', INCX.sitios.map(s => s.SITIO)) +
-    fSeg('PLANTA', 'Planta', L.plantas) + incCampoSector() + fInp('UBICACION', '¿Dónde está exactamente?', 'text') +
+    fPlanta() + incCampoSector() + fInp('UBICACION', '¿Dónde está exactamente?', 'text') +
     '<h2>El extintor</h2>' + fSeg('TIPO', 'Tipo (está escrito en el extintor)', L.tipos) + fSel('AGENTE', 'Agente extintor', [['', 'Elegí…']].concat(agentes)) +
     fInp('CAPACIDAD_KG', 'Capacidad (kg)', 'text', 'Ej.: 5 o 2,5') +
     fInp('NRO_CHAPA', 'N.º de chapa baliza (opcional)', 'text', '', 'El número de la chapa baliza, si tiene.') +
@@ -2674,7 +2682,7 @@ function formIncAltaEq() {
   VISTA = 'mi'; vista('form'); const L = INCX.listas, C = incEqC(F.EQUIPO) || { tipos: [], equipamiento: [], nombre: F.EQUIPO, letra: '' }, R = (L.equipos && L.equipos.respuestas) || ['Sí', 'No', 'No sé'];
   if (C.tipos.length === 1 && !F.TIPO) F.TIPO = C.tipos[0];
   $('app').innerHTML = miTit('Agregar ' + C.nombre.toLowerCase(), esc(INCSIT) + ' · completá todo y sacá al menos una foto') + fErr +
-    incCampoNroEq(C) + fSeg('PLANTA', 'Planta', L.plantas) + incCampoSector('Ej.: Guardia, Pasillo central, Estacionamiento') +
+    incCampoNroEq(C) + fPlanta() + incCampoSector('Ej.: Guardia, Pasillo central, Estacionamiento') +
     fInp('UBICACION', '¿Dónde está exactamente?', 'text', 'Ej.: en la pared, frente al ascensor') +
     (C.tipos.length > 1 ? fSeg('TIPO', 'Tipo', C.tipos) : '') +
     '<h2>¿Qué tiene?</h2>' + C.equipamiento.map(q => fSeg(q[0], q[1], R)).join('') +
@@ -2718,7 +2726,7 @@ function formIncAlta() {
   VISTA = 'mi'; vista('form'); const L = INCX.listas;
   $('app').innerHTML = miTit('Agregar un extintor', esc(INCSIT) + ' · completá todo y sacá las 3 fotos') + fErr +
     incCampoPuesto() +
-    fSeg('PLANTA', 'Planta', L.plantas) + incCampoSector('Ej.: Guardia, Farmacia, Pasillo central') +
+    fPlanta() + incCampoSector('Ej.: Guardia, Farmacia, Pasillo central') +
     fInp('UBICACION', '¿Dónde está exactamente?', 'text', 'Ej.: en la pared, al lado de la puerta del office') +
     fSeg('TIPO', 'Tipo (está escrito en el extintor)', L.tipos) + fSel('AGENTE', 'Agente extintor', [['', 'Elegí…']].concat(L.agentes.filter(a => a !== 's/d'))) +
     fInp('CAPACIDAD_KG', 'Capacidad (kg)', 'text', 'Ej.: 5 o 2,5') +

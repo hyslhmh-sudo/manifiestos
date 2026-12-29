@@ -566,7 +566,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.29j";
+const APP_VERSION = "2026.12.29k";
 </script>
 <script>
 // ============================================================
@@ -1962,7 +1962,7 @@ function panelControl(e, l) {
       : `<div class="ext-preg">Sector o servicio</div><input class="ext-inp" data-ed="SECTOR" value="${escX(b.SECTOR)}">`;
     html += `<div class="ext-edicion"><div class="ext-preg">N.º de puesto (el número del cartel)</div><input class="ext-inp" data-ed="NRO_EXTINTOR" inputmode="numeric" maxlength="3" value="${escX(b.NRO_EXTINTOR)}" placeholder="Ej.: 12">${extEjemplo("puesto")}
       <div class="ext-preg">¿En qué lugar está?</div><select class="ext-inp" data-ed="lugar_id">${ESTABLECIMIENTOS.filter(x => !sinExtHys(x.id) || x.id === b.lugar_id).map(x => `<option value="${escX(x.id)}"${x.id === b.lugar_id ? " selected" : ""}>${escX(x.nombre)}</option>`).join("")}</select>
-      <div class="ext-preg">Planta</div><div class="ext-opc" data-ed="PLANTA">${plantasDe(b.lugar_id, b.PLANTA).map(x => `<button type="button" class="${b.PLANTA === x ? "on" : ""}" data-valor="${escX(x)}">${escX(x)}</button>`).join("")}</div>
+      ${plantasDe(b.lugar_id, b.PLANTA).length === 1 ? "" : `<div class="ext-preg">Planta</div><div class="ext-opc" data-ed="PLANTA">${plantasDe(b.lugar_id, b.PLANTA).map(x => `<button type="button" class="${b.PLANTA === x ? "on" : ""}" data-valor="${escX(x)}">${escX(x)}</button>`).join("")}</div>`}
       ${sectorHtml}
       <div class="ext-preg">¿Dónde está exactamente?</div><input class="ext-inp" data-ed="UBICACION" value="${escX(b.UBICACION)}">
       ${[["TIPO", 4], ["AGENTE", 5]].map(([k, n]) => { const cp = CAMPOS_ALTA[n], ops = cp[3].concat(b[k] && cp[3].indexOf(b[k]) < 0 ? [b[k]] : []); return `<div class="ext-preg">${cp[1]}</div><div class="ext-opc" data-ed="${k}">${ops.map(x => `<button type="button" class="${b[k] === x ? "on" : ""}" data-valor="${escX(x)}">${x === "s/d" ? "No se ve" : escX(x)}</button>`).join("")}</div>`; }).join("")}
@@ -2105,6 +2105,7 @@ function panelAlta(a) {
       if (lg.deps.length) { html += `<div class="ext-preg">Dependencia (sector)</div><div class="ext-opc" data-campo="SECTOR">` + lg.deps.map(v => `<button type="button" class="${a.datos.SECTOR === v ? "on" : ""}" data-valor="${escX(v)}">${escX(v)}</button>`).join("") + `</div>`; return; }
       tipo = "texto";
     }
+    if (k === "PLANTA" && lg.plantas && lg.plantas.length === 1) { a.datos.PLANTA = lg.plantas[0]; return; }   // CAPS: una sola planta, no se pregunta (Belén, 29/12/2026)
     html += `<div class="ext-preg">${tit}</div>`;
     if (ALTA_SD[k] && esSd(a.datos[k])) { html += `<div class="step-sub" style="margin:0 0 8px">⚠️ <b>${ALTA_SD[k]}</b>: queda anotado. <button type="button" data-sdno="${k}" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:0">Deshacer</button></div>`; return; }
     const bSd = ALTA_SD[k] ? `<button type="button" class="ext-agregar" data-sd="${k}" style="margin-top:8px">${ALTA_SD[k]}</button>` : "";
