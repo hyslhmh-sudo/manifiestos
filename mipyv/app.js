@@ -886,7 +886,6 @@ function plantasDe(idLugar, valorActual) {
   return lista;
 }
 const CAMPOS_ALTA = [
-  ["NRO_EXTINTOR", "N.º de puesto (el número del cartel)", "puesto", "Ej.: 12 · solo números"],
   ["PLANTA", "¿En qué planta está?", "botones", PLANTAS_POR_DEFECTO],
   ["SECTOR", "Sector o servicio", "sector", "Ej.: Guardia, sala de espera"],
   ["UBICACION", "¿Dónde está exactamente?", "texto", "Ej.: en la pared, al lado de la puerta"],
@@ -921,7 +920,8 @@ function textoBotonAlta(a) { return altaCompleta(a) ? "Listo, guardar este extin
 function panelAlta(a) {
   const panel = document.createElement("div");
   panel.className = "ext-panel";
-  let html = `<div class="step-sub" style="margin:8px 0 0">Completá todo y sacá las fotos. Si algo no se ve o no lo tiene, tocá el botón de ese dato: se guarda igual y queda anotado.</div>`;
+  let html = `<div class="step-sub" style="margin:8px 0 0">Completá todo y sacá las fotos. Si algo no se ve o no lo tiene, tocá el botón de ese dato: se guarda igual y queda anotado.</div>
+    <div class="ext-preg">🏷️ Número de puesto</div><div class="step-sub" style="margin:0 0 8px"><b>No lo pongas vos: lo pone el sistema.</b> Cuando se envía, la app te dice qué número va en el cartel. Si ya tiene un cartel con número, contalo en el comentario.</div>`;
   const lg = lugarInc(a.lugar.id);
   if (lg.dep) a.datos.SECTOR = lg.dep;   // entró por una dependencia (p. ej. Vacunatorio)
   CAMPOS_ALTA.forEach(([k, tit, tipo, x]) => {
@@ -933,13 +933,6 @@ function panelAlta(a) {
     html += `<div class="ext-preg">${tit}</div>`;
     if (ALTA_SD[k] && esSd(a.datos[k])) { html += `<div class="step-sub" style="margin:0 0 8px">⚠️ <b>${ALTA_SD[k]}</b>: queda anotado. <button type="button" data-sdno="${k}" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:0">Deshacer</button></div>`; return; }
     const bSd = ALTA_SD[k] ? `<button type="button" class="ext-agregar" data-sd="${k}" style="margin-top:8px">${ALTA_SD[k]}</button>` : "";
-    if (tipo === "puesto") {
-      html += `<input class="ext-inp" data-campo="${k}" type="text" inputmode="numeric" maxlength="3" value="${escX(a.datos[k] || "")}" placeholder="${escX(x)}">`;
-      html += a.sinCartel
-        ? `<div class="step-sub" style="margin:6px 0 0">🏷️ No tenía cartel: le pusiste el N.º <b>${escX(a.datos[k])}</b>. Queda anotado para colocar el cartel. <button type="button" class="ext-sincartel-no" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:0">Deshacer</button></div>`
-        : `<button type="button" class="ext-agregar ext-sincartel" style="margin-top:8px">🏷️ No tiene cartel: ponerle el próximo número de este edificio (${proximoPuesto(a)})</button>`;
-      html += extEjemplo("puesto"); return;
-    }
     if (tipo === "inventario") { html += `<input class="ext-inp" data-campo="${k}" type="text" value="${escX(a.datos[k] || "")}" placeholder="${escX(x)}">${extEjemplo("inventario")}${bSd}`; return; }
     const opciones = k === "PLANTA" ? plantasDe(a.lugar.id, a.datos.PLANTA) : x;
     if (tipo === "botones") html += `<div class="ext-opc" data-campo="${k}">` + opciones.map(v => `<button type="button" class="${a.datos[k] === v ? "on" : ""}" data-valor="${v}">${v === "s/d" ? "No se ve" : v}</button>`).join("") + `</div>`;
@@ -959,17 +952,15 @@ function panelAlta(a) {
   const boton = panel.querySelector(".ext-listo");
   const actualizar = () => { const ok = altaCompleta(a); boton.disabled = !ok; boton.textContent = textoBotonAlta(a); nextBtn.disabled = !canAdvance("h-extintores"); };
   panel.querySelectorAll(".ext-opc").forEach(g => g.querySelectorAll("button").forEach(b => { b.onclick = () => { a.datos[g.dataset.campo] = b.dataset.valor; renderExtintores(); }; }));
-  panel.querySelectorAll(".ext-inp").forEach(inp => { inp.oninput = inp.onchange = () => { a.datos[inp.dataset.campo] = inp.value; if (inp.dataset.campo === "NRO_EXTINTOR") a.sinCartel = false; actualizar(); }; });
+  panel.querySelectorAll(".ext-inp").forEach(inp => { inp.oninput = inp.onchange = () => { a.datos[inp.dataset.campo] = inp.value; actualizar(); }; });
   panel.querySelectorAll("[data-sd],[data-sdno]").forEach(b => { b.onclick = () => { a.datos[b.dataset.sd || b.dataset.sdno] = b.dataset.sd ? "s/d" : ""; renderExtintores(); borradorGuardar(); }; });
-  const bSc = panel.querySelector(".ext-sincartel"); if (bSc) bSc.onclick = () => { a.datos.NRO_EXTINTOR = String(proximoPuesto(a)); a.sinCartel = true; renderExtintores(); borradorGuardar(); };
-  const bScNo = panel.querySelector(".ext-sincartel-no"); if (bScNo) bScNo.onclick = () => { a.datos.NRO_EXTINTOR = ""; a.sinCartel = false; renderExtintores(); };
   panel.querySelector(".ext-com").oninput = (ev) => { a.obs = ev.target.value; };
   panel.querySelectorAll("[data-foto]").forEach(b => { b.onclick = () => { extFotoDestino = ["alta", a.uid, b.dataset.foto]; elegirOrigenFoto(extFotoInput, false, fs => extFotoPoner(fs[0])); }; });
   boton.onclick = () => { if (altaCompleta(a)) { altaAbierta = null; renderExtintores(); } };
   panel.querySelector(".ext-quitar").onclick = () => { if (confirm("¿Quitar este extintor nuevo? Se borra lo que cargaste.")) { tareaHys.altas = tareaHys.altas.filter(x => x !== a); altaAbierta = null; renderExtintores(); } };
   return panel;
 }
-function altaNombre(a) { return "Nuevo · puesto " + (a.datos.NRO_EXTINTOR || "s/d") + " · " + [a.datos.TIPO, a.datos.AGENTE, a.datos.CAPACIDAD_KG ? a.datos.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · " + [a.datos.SECTOR, a.datos.UBICACION].filter(Boolean).join(", ") + " · inventario " + a.datos.NRO_INVENTARIO; }
+function altaNombre(a) { return "Nuevo · " + [a.datos.TIPO, a.datos.AGENTE, a.datos.CAPACIDAD_KG ? a.datos.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · " + [a.datos.SECTOR, a.datos.UBICACION].filter(Boolean).join(", ") + " · inventario " + a.datos.NRO_INVENTARIO; }
 
 // Texto del control de extintores: una línea por extintor controlado (va a "detalle")
 // y lo que está mal (va a "hallazgos").
@@ -1022,23 +1013,14 @@ function registrosEdicionExtintores(idTarea) {
   });
 }
 // Registros de los extintores agregados (uno por extintor nuevo)
-// Extintor sin cartel (decisión de Belén, 03/11/2026): Javier le pone el número que sigue al último del establecimiento y después se coloca el cartel.
-// El próximo número cuenta los extintores de la lista y los nuevos de esta tarea (si otro celular usó el mismo, el sistema avisa y se cambia).
-// Próximo N.º de puesto DEL MISMO EDIFICIO (sitio): cada edificio numera sus carteles desde 1 (05/11/2026)
+// N.º de puesto de un extintor nuevo (29/12/2026, Belén: «mejor que él no ponga números»): el operario no lo escribe. Lo pone la app al enviar (extNumeroHys),
+// el próximo libre del edificio, y le dice qué cartel colocar.
 const normSitio = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-function proximoPuesto(a) {
-  const lg = lugarInc(a.lugar.id), sit = normSitio(lg.sitio);
-  const mismoEdificio = (idLugar) => { const l = lugarInc(idLugar); return (!lg.cod || l.cod === lg.cod) && (!sit || normSitio(l.sitio) === sit); };
-  const usados = EXTINTORES_CAT.filter(e => (e.lugares || []).some(mismoEdificio) && (!sit || normSitio(e.sitio) === sit)).map(e => Number(e.nro) || 0)
-    .concat(tareaHys.altas.filter(x => x !== a && x.lugar && mismoEdificio(x.lugar.id)).map(x => Number(x.datos.NRO_EXTINTOR) || 0))
-    .concat(sit === "sede ex ados" ? EXT_NUMERO_HYS.map(x => Number(x.a)) : []);
-  return Math.max(0, ...usados) + 1;
-}
 function registrosAltaExtintores(idTarea) {
   return tareaHys.altas.filter(altaCompleta).map((a, i) => {
     const d = Object.assign({ id_alta: idTarea + "-A" + (i + 1), id_tarea: idTarea, lugar_id: a.lugar.id, lugar_nombre: a.lugar.nombre, fecha: new Date().toISOString(),
       operario: currentOperario ? currentOperario.nombre : "", operario_acompanante: operarioAcompanante || "",
-      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosVe(a).some(f => f[0] === k) ? a.fotos[k] || "" : ""), OBSERVACIONES: [a.sinCartel ? "Sin cartel: se le asignó el puesto " + a.datos.NRO_EXTINTOR + "; falta colocar el cartel." : "", altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG"), VTO_CARGA: altaSinFecha(a) ? "s/d" : a.datos.VTO_CARGA });
+      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosVe(a).some(f => f[0] === k) ? a.fotos[k] || "" : ""), OBSERVACIONES: [altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { NRO_EXTINTOR: "", puesto_auto: true, CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG"), VTO_CARGA: altaSinFecha(a) ? "s/d" : a.datos.VTO_CARGA });
     return { tipo: "alta_extintor", data: d };
   });
 }
@@ -1377,6 +1359,14 @@ const EXT_NUMERO_HYS = [
 const soloInv = v => String(v || "").replace(/[\s.\-]/g, "").replace(/^0+/, "");
 async function extNumeroHys(item, cola, choca) {
   const d = item.data; if (item.tipo !== "alta_extintor" || !d) return false;
+  if (d.puesto_auto) {   // número puesto por el sistema: una vez asignado no cambia (si la respuesta se perdió, el reenvío es el mismo), salvo que el servidor diga que está ocupado
+    if (d.NRO_EXTINTOR && !choca) return false;
+    const n = extProximoLibre(d, cola); if (!n) return false;   // todavía no bajó la lista de lugares: espera
+    const nota = x => "Puesto " + x + " asignado por el sistema: falta colocar el cartel.", antes = d.NRO_EXTINTOR;
+    d.NRO_EXTINTOR = String(Math.max(n, (Number(antes) || 0) + 1));
+    d.OBSERVACIONES = [nota(d.NRO_EXTINTOR), String(d.OBSERVACIONES || "").replace(nota(antes), "").trim()].filter(Boolean).join(" ");
+    await colaActualizar(item); return true;
+  }
   const lg = lugarInc(d.lugar_id), sit = normSitio(lg.sitio), inv = soloInv(d.NRO_INVENTARIO), nro = String(Number(d.NRO_EXTINTOR)); if (!sit || !/^\d+$/.test(inv)) return false;
   const fijo = sit === "sede ex ados" && EXT_NUMERO_HYS.find(x => x.inv === inv && x.de === nro);
   let nuevo = fijo ? fijo.a : "";
@@ -1396,8 +1386,8 @@ async function extNumeroHys(item, cola, choca) {
 const EXT_CARTELES_KEY = "mipyv_ext_carteles";
 function extCarteles() { try { return JSON.parse(localStorage.getItem(EXT_CARTELES_KEY) || "[]"); } catch (e) { return []; } }
 function extCartelAnotar(d) {
-  if (!d || !d.puesto_cartel || String(d.puesto_cartel) === String(d.NRO_EXTINTOR)) return;
-  const L = extCarteles().filter(x => x.inv !== d.NRO_INVENTARIO); L.push({ inv: d.NRO_INVENTARIO, antes: d.puesto_cartel, nro: d.NRO_EXTINTOR, donde: [d.lugar_nombre, d.PLANTA, d.UBICACION].filter(Boolean).join(" · ") });
+  if (!d || (!d.puesto_auto && (!d.puesto_cartel || String(d.puesto_cartel) === String(d.NRO_EXTINTOR)))) return;
+  const L = extCarteles().filter(x => x.id !== d.id_alta); L.push({ id: d.id_alta, inv: d.NRO_INVENTARIO, antes: d.puesto_cartel || "", nro: d.NRO_EXTINTOR, donde: [d.lugar_nombre, d.PLANTA, d.UBICACION].filter(Boolean).join(" · ") });
   try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(L)); } catch (e) { /* sin lugar */ }
 }
 // Próximo N.º de puesto libre en el edificio de un extintor que no entró: cuenta los cargados y los que esperan en la cola
@@ -1409,6 +1399,8 @@ function extProximoLibre(d, cola) {
   return Math.max(0, ...usados) + 1;
 }
 
+// Pone en uso la lista de extintores recién bajada (cargarCatalogosGuardados solo corre en el inicio)
+function extListaGuardada() { try { const g = JSON.parse(localStorage.getItem(CATALOGOS_KEY) || "null"), c = g && g.catalogos; if (c && Array.isArray(c.extintores)) EXTINTORES_CAT = c.extintores; if (c && c.extintores_lugares) EXTINTORES_LUG = c.extintores_lugares; } catch (e) { /* queda la que estaba */ } }
 let sincronizando = false;
 // manual = true cuando el operario toca "Sincronizar" (muestra aviso aunque no haya nada)
 async function trySync(manual) {
@@ -1427,6 +1419,7 @@ async function trySync(manual) {
   syncBtn.textContent = "Enviando…";
 
   let enviados = 0;
+  let listaFresca = false; const carteles = [];
   let sinRed = false;
   let ocupado = false;
   // Si falla algo de un trabajo de saneamiento, lo que sigue de ese mismo
@@ -1437,11 +1430,16 @@ async function trySync(manual) {
     const idTrabajo = item.data && item.data.id_trabajo;
     if (idTrabajo && trabajosTrabados.has(idTrabajo)) continue;
     try {
+      if (item.tipo === "alta_extintor" && item.data.puesto_auto && !item.data.NRO_EXTINTOR && !listaFresca) { listaFresca = true; await actualizarCatalogosDesdePlanilla(); extListaGuardada(); }   // con la lista al día, el número sale bien de entrada
       await extNumeroHys(item, cola);
+      if (item.tipo === "alta_extintor" && item.data.puesto_auto && !item.data.NRO_EXTINTOR) { sinRed = true; continue; }   // sin la lista de lugares no se puede numerar: espera en la cola
       let resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
       for (let v = 0; v < 5 && resp && resp.codigo === "puesto" && resp.choca && await extNumeroHys(item, cola, resp.choca); v++) resp = await enviarRegistro(item);   // la lista del celular estaba atrasada
       if (resp && resp.ok === true) {
-        if (item.tipo === "alta_extintor") extCartelAnotar(item.data);
+        if (item.tipo === "alta_extintor") {
+          const d = item.data; extCartelAnotar(d); if (d.puesto_auto || d.puesto_cartel) carteles.push("N.º " + d.NRO_EXTINTOR + " (" + (d.UBICACION || d.PLANTA) + ")");
+          if (!EXTINTORES_CAT.some(e => e.id === resp.id)) EXTINTORES_CAT.push({ id: resp.id, nro: d.NRO_EXTINTOR, sitio: lugarInc(d.lugar_id).sitio, lugares: [d.lugar_id], planta: d.PLANTA, sector: d.SECTOR, ubicacion: d.UBICACION, tipo: d.TIPO, agente: d.AGENTE, kg: d.CAPACIDAD_KG, inv: d.NRO_INVENTARIO, vto: d.VTO_CARGA });   // hasta que baje la lista nueva
+        }
         await colaBorrar(item.qid);
         enviados++;
       } else if (resp && resp.codigo === "sin_acceso") {
@@ -1480,7 +1478,8 @@ async function trySync(manual) {
   sincronizando = false;
   const quedan = await colaContar();
   if (enviados > 0) actualizarCatalogosDesdePlanilla(); // refrescar listas abiertas
-  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");   // fotos.js
+  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");
+  if (carteles.length && typeof fotosEstado === "function") fotosEstado((quedan === 0 ? "✅ Llegó todo. " : "") + "🏷️ Poné en " + (carteles.length === 1 ? "el cartel: " : "los carteles: ") + carteles.join(" · ") + ". También queda anotado en el inicio.");   // fotos.js
   if (quedan === 0) showSyncFeedback(`Listo — se enviaron ${enviados} registro(s)`);
   else if (sinRed) showSyncFeedback(`Sin señal — quedan ${quedan} pendientes, se reintenta solo`);
   else if (ocupado) { showSyncFeedback(`Servidor ocupado — quedan ${quedan}, se mandan solos en un minuto`); setTimeout(() => trySync(), 60000); }

@@ -92,7 +92,7 @@ const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Ext
 const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["CAPACIDAD_KG", "Kilos"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
 function extResumen(it) {
   const d = it.data || {}, e = EXTINTORES_CAT.find(x => x.id === d.ID_EXTINTOR);
-  if (it.tipo === "alta_extintor") return (d.lugar_nombre || "") + " · puesto " + (d.NRO_EXTINTOR || "s/d") + " · " + [d.TIPO, d.CAPACIDAD_KG ? d.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · inventario " + (d.NRO_INVENTARIO || "s/d");
+  if (it.tipo === "alta_extintor") return (d.lugar_nombre || "") + (d.puesto_auto ? "" : " · puesto " + (d.NRO_EXTINTOR || "s/d")) + " · " + [d.TIPO, d.CAPACIDAD_KG ? d.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · inventario " + (d.NRO_INVENTARIO || "s/d");
   if (/extintor/.test(it.tipo)) return (e ? (e.nro ? "Puesto " + e.nro + " · " : "") + e.sitio + (e.sector ? " · " + e.sector : "") : "") + " (" + (d.ID_EXTINTOR || "") + ")";
   return d.establecimiento || d.lugar_nombre || d.id_establecimiento || "";
 }
@@ -107,8 +107,8 @@ function extCartelesAviso() {
   const arriba = document.getElementById("extFallidos"); if (!arriba) return;
   let box = document.getElementById("extCarteles"); if (!box) { box = document.createElement("div"); box.id = "extCarteles"; box.style.cssText = "margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00"; arriba.after(box); }
   const L = extCarteles(); box.style.display = L.length ? "block" : "none"; if (!L.length) return;
-  box.innerHTML = `<b>🏷️ Cambiá ${L.length === 1 ? "este cartel" : "estos carteles"}</b><div style="font-size:.9rem;margin:4px 0 8px">En cada edificio los números no se repiten. Ya se ${L.length === 1 ? "cargó" : "cargaron"} con el número nuevo.</div>` +
-    L.map((x, i) => `<div style="border-top:1px solid #E0C56A;padding:10px 0"><b>Poné el N.º ${escE(x.nro)}</b> (decía ${escE(x.antes)})<br>${escE(x.donde)} · inventario ${escE(x.inv)}<br><button type="button" data-cartel="${i}" style="margin-top:8px;width:100%;font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#0D313F;color:#fff">✅ Listo, ya lo cambié</button></div>`).join("");
+  box.innerHTML = `<b>🏷️ Poné ${L.length === 1 ? "este número en su cartel" : "estos números en sus carteles"}</b><div style="font-size:.9rem;margin:4px 0 8px">Los pone el sistema y no se repiten en el mismo edificio.</div>` +
+    L.map((x, i) => `<div style="border-top:1px solid #E0C56A;padding:10px 0"><b>Poné el N.º ${escE(x.nro)}</b>${x.antes ? ` (decía ${escE(x.antes)})` : ""}<br>${escE(x.donde)} · inventario ${escE(x.inv)}<br><button type="button" data-cartel="${i}" style="margin-top:8px;width:100%;font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#0D313F;color:#fff">✅ Listo, ya lo puse</button></div>`).join("");
   box.querySelectorAll("[data-cartel]").forEach(b => b.onclick = () => { try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(extCarteles().filter((x, i) => i !== Number(b.dataset.cartel)))); } catch (e) {} extCartelesAviso(); });
 }
 async function extFallidosAviso() {
@@ -130,10 +130,10 @@ async function extRenderFallidos() {
     const d = it.data || {}, ext = /extintor/.test(it.tipo), corr = c === it.qid;
     h += `<div class="xp-item"><b>${escE(EXT_TIPOS[it.tipo] || it.tipo)}</b><br><small>${escE(extResumen(it))}${it.agregado ? " · cargado el " + extF(String(it.agregado).slice(0, 10)) : ""}${it.intentos ? " · " + it.intentos + " intento(s)" : ""}</small>
       <div class="msg">${escE(it.ultimo_error)}</div>`;
-    const libre = it.tipo === "alta_extintor" && it.codigo_error === "puesto" ? extProximoLibre(d, F) : 0;
+    const libre = it.tipo === "alta_extintor" && !d.puesto_auto && it.codigo_error === "puesto" ? extProximoLibre(d, F) : 0;
     if (libre) h += `<div class="msg" style="background:#EAF1F2;color:var(--texto)">👉 Si es un extintor distinto, el próximo número libre de ese edificio es el <b>${libre}</b>: tocá «Corregir» y ponelo en el N.º de puesto. Avisale a Higiene y Seguridad para cambiar el cartel.</div>`;
     if (corr) {
-      EXT_CAMPOS.filter(([k]) => k in d || (it.tipo === "alta_extintor" && k !== "PRUEBA_HIDRAULICA_VENCE")).forEach(([k, t]) => {
+      EXT_CAMPOS.filter(([k]) => !(k === "NRO_EXTINTOR" && d.puesto_auto)).filter(([k]) => k in d || (it.tipo === "alta_extintor" && k !== "PRUEBA_HIDRAULICA_VENCE")).forEach(([k, t]) => {
         h += `<div class="xp-campo"><label>${escE(t)}</label><input data-k="${k}" value="${escE(d[k] || "")}"${k === "NRO_EXTINTOR" ? ' inputmode="numeric" maxlength="3"' : ""}></div>`; });
       h += `<div class="xp-btns"><button type="button" class="pri" data-guardar="${escE(it.qid)}">Guardar y volver a enviar</button><button type="button" data-cancelar="1">Cancelar</button></div>`;
     } else {

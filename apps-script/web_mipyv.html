@@ -566,7 +566,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.29h";
+const APP_VERSION = "2026.12.29i";
 </script>
 <script>
 // ============================================================
@@ -863,7 +863,7 @@ const AYUDA_TEXTOS = {
   "m-sent": "Listo, la visita quedó guardada. Si arriba dice \"sin enviar\", no pasa nada: se manda sola cuando haya señal. No borres la app ni los datos del navegador mientras haya registros sin enviar.",
   "h-tipo": "Tocá la tarea que hiciste. Si no está en la lista, tocá «Otra» y después escribí qué hiciste.",
   "h-lugares": "Tocá todos los lugares donde hiciste esta tarea. Podés tocar varios: se marcan con un tilde ✓. Para sacar uno, tocalo de nuevo. Arriba podés filtrar por Hospital, Dependencia o CAPS. En «Control de extintores» no aparece la UGD: mantiene sus propios extintores.",
-  "h-extintores": "EL NÚMERO DE PUESTO: en cada edificio los números no se repiten, aunque sean de servicios distintos (no se empieza de 1 en cada servicio). Si el número ya lo tiene otro servicio, la app pone sola el próximo libre y en el inicio te dice qué cartel cambiar. Si igual no entra, en el inicio tocá el aviso «no se pudo enviar»: ahí dice el próximo número libre; tocá «Corregir» y ponelo. No hace falta cargar todo de nuevo. MÁS RÁPIDO: tocá «📷 Escanear el QR del extintor» y apuntá la cámara a la etiqueta del extintor o de la chapa baliza: se abre ese extintor solo (si es de otro lugar, se agrega). Si la cámara no anda, «📸 Sacar una foto del QR». Tocá cada extintor de la lista. Si está todo bien (en su lugar, se puede agarrar, aguja en verde, precinto y cartel) y la carga está vigente, tocá «✅ Todo OK»: un toque y sin fotos. Si algo está mal, o la carga está vencida o sin fecha, contestá las 5 preguntas con Sí o No, poné hasta cuándo dura la carga (si no hay fecha, marcá «No tiene fecha, no se lee o no tiene tarjeta») y, si figura, la prueba hidráulica. Las fotos se cargan una sola vez, al agregar el extintor. En el control son siempre opcionales: podés sacar una si algo da No, o actualizarlas si cambió la tarjeta. Son 3: 1) de lejos, que se vea el extintor, el cartel y todo alrededor; 2) la tarjeta con la fecha; 3) la chapita con el número de inventario. Cada extintor tiene DOS números distintos: el N.º de puesto es el del cartel donde va colgado (solo números, no se repite dentro del mismo edificio: cada edificio numera desde 1) y el N.º de inventario es el de la chapita pegada en el extintor (si no tiene, s/d). No los cruces. Si el extintor no tiene cartel con número, tocá «🏷️ No tiene cartel: ponerle el próximo número de este edificio»: la app le pone el número que sigue al último de ese edificio (el primero es el 1) y queda anotado para colocar el cartel. Si hay un extintor que no está en la lista, tocá «➕ Agregar un extintor que no está en la lista», completá los datos y sacá las fotos. Si no tiene fecha de vencimiento, dejala vacía: se guarda igual y queda anotado. Lo mismo con los kilos o la chapita: tocá el botón de ese dato. En la Sede ex ADOS el sector es la dependencia (Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental o Áreas comunes): si entraste por una de ellas, ya viene puesta. Si algún dato de un extintor está mal (puesto, lugar, tipo, kilos, inventario o fechas), abrilo y tocá «✏️ Corregir los datos de este extintor»; Belén lo verifica. Si la carga venció hace años, poné la fecha real de la tarjeta. «📋 Ver todos los extintores cargados» muestra la lista completa (rojo: carga vencida; amarillo: vence en 30 días). Lo que da No pasa solo a hallazgos. Si el botón de abajo está gris, dice «Falta: …» con lo que todavía hay que completar. Si al mandar la planilla no acepta algo (por ejemplo, un puesto repetido), en el inicio aparece un cuadro rojo «No se pudo enviar»: tocalo, leé el motivo y corregilo o descartalo. Si el servidor está ocupado o tarda, no hace falta hacer nada: la app lo vuelve a mandar sola cada un minuto y no aparece como error. Si la app se cierra al sacar una foto, tocá «Seguir con la tarea que estabas haciendo». Si la foto no se carga, sacala con la cámara común y después elegí «🖼️ Elegir del teléfono».",
+  "h-extintores": "EL NÚMERO DE PUESTO NO LO PONÉS VOS: al agregar un extintor, el sistema le pone el próximo número libre del edificio. Cuando se envía, la app te dice qué número va en cada cartel y queda anotado en el inicio hasta que tocás «Listo, ya lo puse». Si el extintor ya tiene un cartel con número, contalo en el comentario. MÁS RÁPIDO: tocá «📷 Escanear el QR del extintor» y apuntá la cámara a la etiqueta del extintor o de la chapa baliza: se abre ese extintor solo (si es de otro lugar, se agrega). Si la cámara no anda, «📸 Sacar una foto del QR». Tocá cada extintor de la lista. Si está todo bien (en su lugar, se puede agarrar, aguja en verde, precinto y cartel) y la carga está vigente, tocá «✅ Todo OK»: un toque y sin fotos. Si algo está mal, o la carga está vencida o sin fecha, contestá las 5 preguntas con Sí o No, poné hasta cuándo dura la carga (si no hay fecha, marcá «No tiene fecha, no se lee o no tiene tarjeta») y, si figura, la prueba hidráulica. Las fotos se cargan una sola vez, al agregar el extintor. En el control son siempre opcionales: podés sacar una si algo da No, o actualizarlas si cambió la tarjeta. Son 3: 1) de lejos, que se vea el extintor, el cartel y todo alrededor; 2) la tarjeta con la fecha; 3) la chapita con el número de inventario. Cada extintor tiene DOS números distintos: el N.º de puesto es el del cartel donde va colgado (solo números, no se repite dentro del mismo edificio: cada edificio numera desde 1) y el N.º de inventario es el de la chapita pegada en el extintor (si no tiene, s/d). No los cruces. Si hay un extintor que no está en la lista, tocá «➕ Agregar un extintor que no está en la lista», completá los datos y sacá las fotos. Si no tiene fecha de vencimiento, dejala vacía: se guarda igual y queda anotado. Lo mismo con los kilos o la chapita: tocá el botón de ese dato. En la Sede ex ADOS el sector es la dependencia (Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental o Áreas comunes): si entraste por una de ellas, ya viene puesta. Si algún dato de un extintor está mal (puesto, lugar, tipo, kilos, inventario o fechas), abrilo y tocá «✏️ Corregir los datos de este extintor»; Belén lo verifica. Si la carga venció hace años, poné la fecha real de la tarjeta. «📋 Ver todos los extintores cargados» muestra la lista completa (rojo: carga vencida; amarillo: vence en 30 días). Lo que da No pasa solo a hallazgos. Si el botón de abajo está gris, dice «Falta: …» con lo que todavía hay que completar. Si al mandar la planilla no acepta algo (por ejemplo, un puesto repetido), en el inicio aparece un cuadro rojo «No se pudo enviar»: tocalo, leé el motivo y corregilo o descartalo. Si el servidor está ocupado o tarda, no hace falta hacer nada: la app lo vuelve a mandar sola cada un minuto y no aparece como error. Si la app se cierra al sacar una foto, tocá «Seguir con la tarea que estabas haciendo». Si la foto no se carga, sacala con la cámara común y después elegí «🖼️ Elegir del teléfono».",
   "h-detalle": "Escribí con tus palabras qué hiciste. Podés sacar hasta 5 fotos con el recuadro +.",
   "h-hallazgos": "Si viste algo mal, escribilo. Si está todo bien, dejalo vacío y tocá \"Siguiente\". Lo que salió mal en los extintores ya está anotado solo.",
   "h-confirm": "Revisá los datos. Si algo está mal, volvé con la flecha ←. Si está todo bien, tocá \"Enviar\".",
@@ -2061,7 +2061,6 @@ function plantasDe(idLugar, valorActual) {
   return lista;
 }
 const CAMPOS_ALTA = [
-  ["NRO_EXTINTOR", "N.º de puesto (el número del cartel)", "puesto", "Ej.: 12 · solo números"],
   ["PLANTA", "¿En qué planta está?", "botones", PLANTAS_POR_DEFECTO],
   ["SECTOR", "Sector o servicio", "sector", "Ej.: Guardia, sala de espera"],
   ["UBICACION", "¿Dónde está exactamente?", "texto", "Ej.: en la pared, al lado de la puerta"],
@@ -2096,7 +2095,8 @@ function textoBotonAlta(a) { return altaCompleta(a) ? "Listo, guardar este extin
 function panelAlta(a) {
   const panel = document.createElement("div");
   panel.className = "ext-panel";
-  let html = `<div class="step-sub" style="margin:8px 0 0">Completá todo y sacá las fotos. Si algo no se ve o no lo tiene, tocá el botón de ese dato: se guarda igual y queda anotado.</div>`;
+  let html = `<div class="step-sub" style="margin:8px 0 0">Completá todo y sacá las fotos. Si algo no se ve o no lo tiene, tocá el botón de ese dato: se guarda igual y queda anotado.</div>
+    <div class="ext-preg">🏷️ Número de puesto</div><div class="step-sub" style="margin:0 0 8px"><b>No lo pongas vos: lo pone el sistema.</b> Cuando se envía, la app te dice qué número va en el cartel. Si ya tiene un cartel con número, contalo en el comentario.</div>`;
   const lg = lugarInc(a.lugar.id);
   if (lg.dep) a.datos.SECTOR = lg.dep;   // entró por una dependencia (p. ej. Vacunatorio)
   CAMPOS_ALTA.forEach(([k, tit, tipo, x]) => {
@@ -2108,13 +2108,6 @@ function panelAlta(a) {
     html += `<div class="ext-preg">${tit}</div>`;
     if (ALTA_SD[k] && esSd(a.datos[k])) { html += `<div class="step-sub" style="margin:0 0 8px">⚠️ <b>${ALTA_SD[k]}</b>: queda anotado. <button type="button" data-sdno="${k}" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:0">Deshacer</button></div>`; return; }
     const bSd = ALTA_SD[k] ? `<button type="button" class="ext-agregar" data-sd="${k}" style="margin-top:8px">${ALTA_SD[k]}</button>` : "";
-    if (tipo === "puesto") {
-      html += `<input class="ext-inp" data-campo="${k}" type="text" inputmode="numeric" maxlength="3" value="${escX(a.datos[k] || "")}" placeholder="${escX(x)}">`;
-      html += a.sinCartel
-        ? `<div class="step-sub" style="margin:6px 0 0">🏷️ No tenía cartel: le pusiste el N.º <b>${escX(a.datos[k])}</b>. Queda anotado para colocar el cartel. <button type="button" class="ext-sincartel-no" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;padding:0">Deshacer</button></div>`
-        : `<button type="button" class="ext-agregar ext-sincartel" style="margin-top:8px">🏷️ No tiene cartel: ponerle el próximo número de este edificio (${proximoPuesto(a)})</button>`;
-      html += extEjemplo("puesto"); return;
-    }
     if (tipo === "inventario") { html += `<input class="ext-inp" data-campo="${k}" type="text" value="${escX(a.datos[k] || "")}" placeholder="${escX(x)}">${extEjemplo("inventario")}${bSd}`; return; }
     const opciones = k === "PLANTA" ? plantasDe(a.lugar.id, a.datos.PLANTA) : x;
     if (tipo === "botones") html += `<div class="ext-opc" data-campo="${k}">` + opciones.map(v => `<button type="button" class="${a.datos[k] === v ? "on" : ""}" data-valor="${v}">${v === "s/d" ? "No se ve" : v}</button>`).join("") + `</div>`;
@@ -2134,17 +2127,15 @@ function panelAlta(a) {
   const boton = panel.querySelector(".ext-listo");
   const actualizar = () => { const ok = altaCompleta(a); boton.disabled = !ok; boton.textContent = textoBotonAlta(a); nextBtn.disabled = !canAdvance("h-extintores"); };
   panel.querySelectorAll(".ext-opc").forEach(g => g.querySelectorAll("button").forEach(b => { b.onclick = () => { a.datos[g.dataset.campo] = b.dataset.valor; renderExtintores(); }; }));
-  panel.querySelectorAll(".ext-inp").forEach(inp => { inp.oninput = inp.onchange = () => { a.datos[inp.dataset.campo] = inp.value; if (inp.dataset.campo === "NRO_EXTINTOR") a.sinCartel = false; actualizar(); }; });
+  panel.querySelectorAll(".ext-inp").forEach(inp => { inp.oninput = inp.onchange = () => { a.datos[inp.dataset.campo] = inp.value; actualizar(); }; });
   panel.querySelectorAll("[data-sd],[data-sdno]").forEach(b => { b.onclick = () => { a.datos[b.dataset.sd || b.dataset.sdno] = b.dataset.sd ? "s/d" : ""; renderExtintores(); borradorGuardar(); }; });
-  const bSc = panel.querySelector(".ext-sincartel"); if (bSc) bSc.onclick = () => { a.datos.NRO_EXTINTOR = String(proximoPuesto(a)); a.sinCartel = true; renderExtintores(); borradorGuardar(); };
-  const bScNo = panel.querySelector(".ext-sincartel-no"); if (bScNo) bScNo.onclick = () => { a.datos.NRO_EXTINTOR = ""; a.sinCartel = false; renderExtintores(); };
   panel.querySelector(".ext-com").oninput = (ev) => { a.obs = ev.target.value; };
   panel.querySelectorAll("[data-foto]").forEach(b => { b.onclick = () => { extFotoDestino = ["alta", a.uid, b.dataset.foto]; elegirOrigenFoto(extFotoInput, false, fs => extFotoPoner(fs[0])); }; });
   boton.onclick = () => { if (altaCompleta(a)) { altaAbierta = null; renderExtintores(); } };
   panel.querySelector(".ext-quitar").onclick = () => { if (confirm("¿Quitar este extintor nuevo? Se borra lo que cargaste.")) { tareaHys.altas = tareaHys.altas.filter(x => x !== a); altaAbierta = null; renderExtintores(); } };
   return panel;
 }
-function altaNombre(a) { return "Nuevo · puesto " + (a.datos.NRO_EXTINTOR || "s/d") + " · " + [a.datos.TIPO, a.datos.AGENTE, a.datos.CAPACIDAD_KG ? a.datos.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · " + [a.datos.SECTOR, a.datos.UBICACION].filter(Boolean).join(", ") + " · inventario " + a.datos.NRO_INVENTARIO; }
+function altaNombre(a) { return "Nuevo · " + [a.datos.TIPO, a.datos.AGENTE, a.datos.CAPACIDAD_KG ? a.datos.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · " + [a.datos.SECTOR, a.datos.UBICACION].filter(Boolean).join(", ") + " · inventario " + a.datos.NRO_INVENTARIO; }
 
 // Texto del control de extintores: una línea por extintor controlado (va a "detalle")
 // y lo que está mal (va a "hallazgos").
@@ -2197,23 +2188,14 @@ function registrosEdicionExtintores(idTarea) {
   });
 }
 // Registros de los extintores agregados (uno por extintor nuevo)
-// Extintor sin cartel (decisión de Belén, 03/11/2026): Javier le pone el número que sigue al último del establecimiento y después se coloca el cartel.
-// El próximo número cuenta los extintores de la lista y los nuevos de esta tarea (si otro celular usó el mismo, el sistema avisa y se cambia).
-// Próximo N.º de puesto DEL MISMO EDIFICIO (sitio): cada edificio numera sus carteles desde 1 (05/11/2026)
+// N.º de puesto de un extintor nuevo (29/12/2026, Belén: «mejor que él no ponga números»): el operario no lo escribe. Lo pone la app al enviar (extNumeroHys),
+// el próximo libre del edificio, y le dice qué cartel colocar.
 const normSitio = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-function proximoPuesto(a) {
-  const lg = lugarInc(a.lugar.id), sit = normSitio(lg.sitio);
-  const mismoEdificio = (idLugar) => { const l = lugarInc(idLugar); return (!lg.cod || l.cod === lg.cod) && (!sit || normSitio(l.sitio) === sit); };
-  const usados = EXTINTORES_CAT.filter(e => (e.lugares || []).some(mismoEdificio) && (!sit || normSitio(e.sitio) === sit)).map(e => Number(e.nro) || 0)
-    .concat(tareaHys.altas.filter(x => x !== a && x.lugar && mismoEdificio(x.lugar.id)).map(x => Number(x.datos.NRO_EXTINTOR) || 0))
-    .concat(sit === "sede ex ados" ? EXT_NUMERO_HYS.map(x => Number(x.a)) : []);
-  return Math.max(0, ...usados) + 1;
-}
 function registrosAltaExtintores(idTarea) {
   return tareaHys.altas.filter(altaCompleta).map((a, i) => {
     const d = Object.assign({ id_alta: idTarea + "-A" + (i + 1), id_tarea: idTarea, lugar_id: a.lugar.id, lugar_nombre: a.lugar.nombre, fecha: new Date().toISOString(),
       operario: currentOperario ? currentOperario.nombre : "", operario_acompanante: operarioAcompanante || "",
-      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosVe(a).some(f => f[0] === k) ? a.fotos[k] || "" : ""), OBSERVACIONES: [a.sinCartel ? "Sin cartel: se le asignó el puesto " + a.datos.NRO_EXTINTOR + "; falta colocar el cartel." : "", altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG"), VTO_CARGA: altaSinFecha(a) ? "s/d" : a.datos.VTO_CARGA });
+      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosVe(a).some(f => f[0] === k) ? a.fotos[k] || "" : ""), OBSERVACIONES: [altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { NRO_EXTINTOR: "", puesto_auto: true, CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG"), VTO_CARGA: altaSinFecha(a) ? "s/d" : a.datos.VTO_CARGA });
     return { tipo: "alta_extintor", data: d };
   });
 }
@@ -2552,6 +2534,14 @@ const EXT_NUMERO_HYS = [
 const soloInv = v => String(v || "").replace(/[\s.\-]/g, "").replace(/^0+/, "");
 async function extNumeroHys(item, cola, choca) {
   const d = item.data; if (item.tipo !== "alta_extintor" || !d) return false;
+  if (d.puesto_auto) {   // número puesto por el sistema: una vez asignado no cambia (si la respuesta se perdió, el reenvío es el mismo), salvo que el servidor diga que está ocupado
+    if (d.NRO_EXTINTOR && !choca) return false;
+    const n = extProximoLibre(d, cola); if (!n) return false;   // todavía no bajó la lista de lugares: espera
+    const nota = x => "Puesto " + x + " asignado por el sistema: falta colocar el cartel.", antes = d.NRO_EXTINTOR;
+    d.NRO_EXTINTOR = String(Math.max(n, (Number(antes) || 0) + 1));
+    d.OBSERVACIONES = [nota(d.NRO_EXTINTOR), String(d.OBSERVACIONES || "").replace(nota(antes), "").trim()].filter(Boolean).join(" ");
+    await colaActualizar(item); return true;
+  }
   const lg = lugarInc(d.lugar_id), sit = normSitio(lg.sitio), inv = soloInv(d.NRO_INVENTARIO), nro = String(Number(d.NRO_EXTINTOR)); if (!sit || !/^\d+$/.test(inv)) return false;
   const fijo = sit === "sede ex ados" && EXT_NUMERO_HYS.find(x => x.inv === inv && x.de === nro);
   let nuevo = fijo ? fijo.a : "";
@@ -2571,8 +2561,8 @@ async function extNumeroHys(item, cola, choca) {
 const EXT_CARTELES_KEY = "mipyv_ext_carteles";
 function extCarteles() { try { return JSON.parse(localStorage.getItem(EXT_CARTELES_KEY) || "[]"); } catch (e) { return []; } }
 function extCartelAnotar(d) {
-  if (!d || !d.puesto_cartel || String(d.puesto_cartel) === String(d.NRO_EXTINTOR)) return;
-  const L = extCarteles().filter(x => x.inv !== d.NRO_INVENTARIO); L.push({ inv: d.NRO_INVENTARIO, antes: d.puesto_cartel, nro: d.NRO_EXTINTOR, donde: [d.lugar_nombre, d.PLANTA, d.UBICACION].filter(Boolean).join(" · ") });
+  if (!d || (!d.puesto_auto && (!d.puesto_cartel || String(d.puesto_cartel) === String(d.NRO_EXTINTOR)))) return;
+  const L = extCarteles().filter(x => x.id !== d.id_alta); L.push({ id: d.id_alta, inv: d.NRO_INVENTARIO, antes: d.puesto_cartel || "", nro: d.NRO_EXTINTOR, donde: [d.lugar_nombre, d.PLANTA, d.UBICACION].filter(Boolean).join(" · ") });
   try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(L)); } catch (e) { /* sin lugar */ }
 }
 // Próximo N.º de puesto libre en el edificio de un extintor que no entró: cuenta los cargados y los que esperan en la cola
@@ -2584,6 +2574,8 @@ function extProximoLibre(d, cola) {
   return Math.max(0, ...usados) + 1;
 }
 
+// Pone en uso la lista de extintores recién bajada (cargarCatalogosGuardados solo corre en el inicio)
+function extListaGuardada() { try { const g = JSON.parse(localStorage.getItem(CATALOGOS_KEY) || "null"), c = g && g.catalogos; if (c && Array.isArray(c.extintores)) EXTINTORES_CAT = c.extintores; if (c && c.extintores_lugares) EXTINTORES_LUG = c.extintores_lugares; } catch (e) { /* queda la que estaba */ } }
 let sincronizando = false;
 // manual = true cuando el operario toca "Sincronizar" (muestra aviso aunque no haya nada)
 async function trySync(manual) {
@@ -2602,6 +2594,7 @@ async function trySync(manual) {
   syncBtn.textContent = "Enviando…";
 
   let enviados = 0;
+  let listaFresca = false; const carteles = [];
   let sinRed = false;
   let ocupado = false;
   // Si falla algo de un trabajo de saneamiento, lo que sigue de ese mismo
@@ -2612,11 +2605,16 @@ async function trySync(manual) {
     const idTrabajo = item.data && item.data.id_trabajo;
     if (idTrabajo && trabajosTrabados.has(idTrabajo)) continue;
     try {
+      if (item.tipo === "alta_extintor" && item.data.puesto_auto && !item.data.NRO_EXTINTOR && !listaFresca) { listaFresca = true; await actualizarCatalogosDesdePlanilla(); extListaGuardada(); }   // con la lista al día, el número sale bien de entrada
       await extNumeroHys(item, cola);
+      if (item.tipo === "alta_extintor" && item.data.puesto_auto && !item.data.NRO_EXTINTOR) { sinRed = true; continue; }   // sin la lista de lugares no se puede numerar: espera en la cola
       let resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
       for (let v = 0; v < 5 && resp && resp.codigo === "puesto" && resp.choca && await extNumeroHys(item, cola, resp.choca); v++) resp = await enviarRegistro(item);   // la lista del celular estaba atrasada
       if (resp && resp.ok === true) {
-        if (item.tipo === "alta_extintor") extCartelAnotar(item.data);
+        if (item.tipo === "alta_extintor") {
+          const d = item.data; extCartelAnotar(d); if (d.puesto_auto || d.puesto_cartel) carteles.push("N.º " + d.NRO_EXTINTOR + " (" + (d.UBICACION || d.PLANTA) + ")");
+          if (!EXTINTORES_CAT.some(e => e.id === resp.id)) EXTINTORES_CAT.push({ id: resp.id, nro: d.NRO_EXTINTOR, sitio: lugarInc(d.lugar_id).sitio, lugares: [d.lugar_id], planta: d.PLANTA, sector: d.SECTOR, ubicacion: d.UBICACION, tipo: d.TIPO, agente: d.AGENTE, kg: d.CAPACIDAD_KG, inv: d.NRO_INVENTARIO, vto: d.VTO_CARGA });   // hasta que baje la lista nueva
+        }
         await colaBorrar(item.qid);
         enviados++;
       } else if (resp && resp.codigo === "sin_acceso") {
@@ -2655,7 +2653,8 @@ async function trySync(manual) {
   sincronizando = false;
   const quedan = await colaContar();
   if (enviados > 0) actualizarCatalogosDesdePlanilla(); // refrescar listas abiertas
-  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");   // fotos.js
+  if (typeof fotosEstado === "function") fotosEstado(quedan === 0 ? "✅ Llegó todo. Ya podés cerrar la app." : "⏳ Quedó guardado en el celular. Se manda solo cuando haya señal y abras la app.");
+  if (carteles.length && typeof fotosEstado === "function") fotosEstado((quedan === 0 ? "✅ Llegó todo. " : "") + "🏷️ Poné en " + (carteles.length === 1 ? "el cartel: " : "los carteles: ") + carteles.join(" · ") + ". También queda anotado en el inicio.");   // fotos.js
   if (quedan === 0) showSyncFeedback(`Listo — se enviaron ${enviados} registro(s)`);
   else if (sinRed) showSyncFeedback(`Sin señal — quedan ${quedan} pendientes, se reintenta solo`);
   else if (ocupado) { showSyncFeedback(`Servidor ocupado — quedan ${quedan}, se mandan solos en un minuto`); setTimeout(() => trySync(), 60000); }
@@ -4251,7 +4250,7 @@ const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Ext
 const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["CAPACIDAD_KG", "Kilos"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
 function extResumen(it) {
   const d = it.data || {}, e = EXTINTORES_CAT.find(x => x.id === d.ID_EXTINTOR);
-  if (it.tipo === "alta_extintor") return (d.lugar_nombre || "") + " · puesto " + (d.NRO_EXTINTOR || "s/d") + " · " + [d.TIPO, d.CAPACIDAD_KG ? d.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · inventario " + (d.NRO_INVENTARIO || "s/d");
+  if (it.tipo === "alta_extintor") return (d.lugar_nombre || "") + (d.puesto_auto ? "" : " · puesto " + (d.NRO_EXTINTOR || "s/d")) + " · " + [d.TIPO, d.CAPACIDAD_KG ? d.CAPACIDAD_KG + " kg" : ""].filter(Boolean).join(" ") + " · inventario " + (d.NRO_INVENTARIO || "s/d");
   if (/extintor/.test(it.tipo)) return (e ? (e.nro ? "Puesto " + e.nro + " · " : "") + e.sitio + (e.sector ? " · " + e.sector : "") : "") + " (" + (d.ID_EXTINTOR || "") + ")";
   return d.establecimiento || d.lugar_nombre || d.id_establecimiento || "";
 }
@@ -4266,8 +4265,8 @@ function extCartelesAviso() {
   const arriba = document.getElementById("extFallidos"); if (!arriba) return;
   let box = document.getElementById("extCarteles"); if (!box) { box = document.createElement("div"); box.id = "extCarteles"; box.style.cssText = "margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00"; arriba.after(box); }
   const L = extCarteles(); box.style.display = L.length ? "block" : "none"; if (!L.length) return;
-  box.innerHTML = `<b>🏷️ Cambiá ${L.length === 1 ? "este cartel" : "estos carteles"}</b><div style="font-size:.9rem;margin:4px 0 8px">En cada edificio los números no se repiten. Ya se ${L.length === 1 ? "cargó" : "cargaron"} con el número nuevo.</div>` +
-    L.map((x, i) => `<div style="border-top:1px solid #E0C56A;padding:10px 0"><b>Poné el N.º ${escE(x.nro)}</b> (decía ${escE(x.antes)})<br>${escE(x.donde)} · inventario ${escE(x.inv)}<br><button type="button" data-cartel="${i}" style="margin-top:8px;width:100%;font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#0D313F;color:#fff">✅ Listo, ya lo cambié</button></div>`).join("");
+  box.innerHTML = `<b>🏷️ Poné ${L.length === 1 ? "este número en su cartel" : "estos números en sus carteles"}</b><div style="font-size:.9rem;margin:4px 0 8px">Los pone el sistema y no se repiten en el mismo edificio.</div>` +
+    L.map((x, i) => `<div style="border-top:1px solid #E0C56A;padding:10px 0"><b>Poné el N.º ${escE(x.nro)}</b>${x.antes ? ` (decía ${escE(x.antes)})` : ""}<br>${escE(x.donde)} · inventario ${escE(x.inv)}<br><button type="button" data-cartel="${i}" style="margin-top:8px;width:100%;font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#0D313F;color:#fff">✅ Listo, ya lo puse</button></div>`).join("");
   box.querySelectorAll("[data-cartel]").forEach(b => b.onclick = () => { try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(extCarteles().filter((x, i) => i !== Number(b.dataset.cartel)))); } catch (e) {} extCartelesAviso(); });
 }
 async function extFallidosAviso() {
@@ -4289,10 +4288,10 @@ async function extRenderFallidos() {
     const d = it.data || {}, ext = /extintor/.test(it.tipo), corr = c === it.qid;
     h += `<div class="xp-item"><b>${escE(EXT_TIPOS[it.tipo] || it.tipo)}</b><br><small>${escE(extResumen(it))}${it.agregado ? " · cargado el " + extF(String(it.agregado).slice(0, 10)) : ""}${it.intentos ? " · " + it.intentos + " intento(s)" : ""}</small>
       <div class="msg">${escE(it.ultimo_error)}</div>`;
-    const libre = it.tipo === "alta_extintor" && it.codigo_error === "puesto" ? extProximoLibre(d, F) : 0;
+    const libre = it.tipo === "alta_extintor" && !d.puesto_auto && it.codigo_error === "puesto" ? extProximoLibre(d, F) : 0;
     if (libre) h += `<div class="msg" style="background:#EAF1F2;color:var(--texto)">👉 Si es un extintor distinto, el próximo número libre de ese edificio es el <b>${libre}</b>: tocá «Corregir» y ponelo en el N.º de puesto. Avisale a Higiene y Seguridad para cambiar el cartel.</div>`;
     if (corr) {
-      EXT_CAMPOS.filter(([k]) => k in d || (it.tipo === "alta_extintor" && k !== "PRUEBA_HIDRAULICA_VENCE")).forEach(([k, t]) => {
+      EXT_CAMPOS.filter(([k]) => !(k === "NRO_EXTINTOR" && d.puesto_auto)).filter(([k]) => k in d || (it.tipo === "alta_extintor" && k !== "PRUEBA_HIDRAULICA_VENCE")).forEach(([k, t]) => {
         h += `<div class="xp-campo"><label>${escE(t)}</label><input data-k="${k}" value="${escE(d[k] || "")}"${k === "NRO_EXTINTOR" ? ' inputmode="numeric" maxlength="3"' : ""}></div>`; });
       h += `<div class="xp-btns"><button type="button" class="pri" data-guardar="${escE(it.qid)}">Guardar y volver a enviar</button><button type="button" data-cancelar="1">Cancelar</button></div>`;
     } else {
