@@ -8953,7 +8953,8 @@ function tcPedirExtras() {
   // 27/11/2026: se vuelven a pedir si pasaron más de 5 minutos (antes, una sola vez por sesión)
   const vence = k => !TC[k] || (typeof TC[k] === 'number' && Date.now() - TC[k] > 300000);
   if (vence('rad')) { TC.rad = Date.now(); api('p_rad_tablero', {}, 180000).then(r => { if (r && r.ok) { RADT = r; otra(); } }).catch(() => {}); }
-  if (vence('inc')) { TC.inc = Date.now(); api('p_inc_tablero', {}, 180000).then(r => { TC.incF = !(r && r.ok !== false && r.lugares); if (!TC.incF) { INCT = r; otra(); } lugRedibujar(); }).catch(() => { TC.incF = true; lugRedibujar(); }); }
+  // 29/12/2026: al llegar un dato nuevo, INCT se vacía y «Lugares» quedaba en «Leyendo…» hasta 5 minutos: se vuelve a pedir si no hay ninguno en camino
+  if (vence('inc') || (!INCT && !TC.incP && !TC.incF)) { TC.inc = Date.now(); TC.incP = true; api('p_inc_tablero', {}, 180000).finally(() => { TC.incP = false; }).then(r => { TC.incF = !(r && r.ok !== false && r.lugares); if (!TC.incF) { INCT = r; otra(); } lugRedibujar(); }).catch(() => { TC.incF = true; lugRedibujar(); }); }
   if (vence('sinPidio')) { TC.sinPidio = Date.now(); const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5);
     api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
   if (!TC.ges && typeof GESD !== 'undefined' && (!GESD || typeof GES_T === 'undefined' || Date.now() - GES_T > 300000)) { TC.ges = true;   // 11 · Plan de acción (09/11/2026)
