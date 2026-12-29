@@ -41,7 +41,7 @@ const incuFoto_ = u => { const m = /\/d\/([\w-]{20,})/.exec(String(u || '')) || 
 
 function incuListar_() {
   const D = incDatos_(), R = incuRegistro_();
-  const ext = D.ext.filter(e => e.ID && e.ESTABLECIMIENTO === INCU.EST && sinTildes_(e.SITIO) === sinTildes_(INCU.SITIO) && !/baja/i.test(e.ESTADO || ''))
+  const ext = D.ext.filter(e => e.ID && incEq_(e) === 'Extintor' && e.ESTABLECIMIENTO === INCU.EST && sinTildes_(e.SITIO) === sinTildes_(INCU.SITIO) && !/baja/i.test(e.ESTADO || ''))
     .sort((a, b) => (Number(a.NRO_EXTINTOR) || 9999) - (Number(b.NRO_EXTINTOR) || 9999))
     .map(e => { const r = R.reg[e.ID] || null;
       return { ID: e.ID, NRO: limpio_(e.NRO_EXTINTOR), PLANTA: limpio_(e.PLANTA), SECTOR: limpio_(e.SECTOR), UBICACION: limpio_(e.UBICACION), TIPO: limpio_(e.TIPO), AGENTE: limpio_(e.AGENTE), KG: limpio_(e.CAPACIDAD_KG), INV: limpio_(e.NRO_INVENTARIO),

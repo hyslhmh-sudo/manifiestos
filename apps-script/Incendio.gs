@@ -328,7 +328,11 @@ function incLeer_(hoja, H) {
   const sh = pInc_().getSheetByName(hoja); if (!sh) return [];
   return pTabla_(sh, H.length).map(r => { const o = { fila: r.fila }; H.forEach((h, i) => o[h] = r.v[i] instanceof Date ? incISO_(r.v[i]) : (typeof r.v[i] === 'string' ? r.v[i].trim() : r.v[i])); return o; });
 }
-function incEscribir_(hoja, H, fila, obj) { const sh = pInc_().getSheetByName(hoja); const v = H.map(h => obj[h] == null ? '' : obj[h]); if (fila) sh.getRange(fila, 1, 1, v.length).setValues([v]); else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, v.length).setValues([v]); }
+function incEscribir_(hoja, H, fila, obj) {
+  const sh = pInc_().getSheetByName(hoja), v = H.map(h => obj[h] == null ? '' : obj[h]), f = fila || Math.max(sh.getLastRow(), 5) + 1, j = H.indexOf('HORA');
+  if (j >= 0) sh.getRange(f, j + 1).setNumberFormat('@');   // la hora va como texto: si no, la planilla la convierte y al leerla aparece «1899-12-30» (29/12/2026)
+  sh.getRange(f, 1, 1, v.length).setValues([v]);
+}
 function incCarpetaEst_(cod, sub) {
   const dir = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(INC.P_CARPETA));
   const E = pEstablecimientos_().filas.find(f => limpio_(f.v[0]) === cod), nombre = cod + (E ? ' · ' + limpio_(E.v[1]) : '');

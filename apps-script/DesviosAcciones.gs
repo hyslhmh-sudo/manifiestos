@@ -60,7 +60,13 @@ function dacTabla_(ss, nombre) {
   const v = sh.getDataRange().getValues(), H = v.shift().map(h => String(h).trim());
   return { sh: sh, H: H, filas: v.map((r, i) => { const o = { _fila: i + 2 }; H.forEach((h, j) => { if (h) o[h] = r[j]; }); return o; }) };
 }
-const dacFecha_ = v => v instanceof Date ? v : (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(String(v)) ? new Date(String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4}).*/, '$3-$2-$1') + 'T12:00:00') : (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? new Date(String(v).slice(0, 10) + 'T12:00:00') : null));
+// 29/12/2026: una fecha escrita a mano como «5/1/2026» o imposible («31/02/2026») no frena la lista: se lee bien o queda sin fecha
+const dacFecha_ = v => {
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  const s = String(v == null ? '' : v).trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s), i = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  const p = m ? [Number(m[3]), Number(m[2]), Number(m[1])] : i ? [Number(i[1]), Number(i[2]), Number(i[3])] : null; if (!p) return null;
+  const d = new Date(p[0], p[1] - 1, p[2], 12); return d.getMonth() === p[1] - 1 ? d : null;
+};
 const dacTxtF_ = d => d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
 const dacMas_ = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + Number(n || 0)); return x; };
 
