@@ -685,7 +685,7 @@ async function extFotoPoner(file) {
 }
 function controlVacio(e) { const r = {}; PREGUNTAS_EXTINTOR.forEach(([k]) => r[k] = null); const f = {}; FOTOS_EXTINTOR.forEach(([k]) => f[k] = "");
   const iso = (v) => /^\d{4}-\d{2}-\d{2}/.test(v || "") ? v.slice(0, 10) : "";
-  return { resp: r, fotos: f, obs: "", sinInv: !!e && (!String(e.inv || "").trim() || /^s\/?d/i.test(e.inv)), vto: iso(e && e.vto), ph: iso(e && e.ph), noSeLee: false, todoOk: false }; }
+  return { resp: r, fotos: f, obs: "", sinInv: !!e && (!String(e.inv || "").trim() || /^s\/?d/i.test(e.inv)), vto: iso(e && e.vto), ph: iso(e && e.ph), noSeLee: !!e && !iso(vtoDe(e)), todoOk: false }; }
 // «Todo OK» (29/10/2026, como en «Mi establecimiento»): un toque, sin fotos, si la carga está vigente. Si algo está mal, el control completo.
 const vtoDe = (e) => { const ed = e && tareaHys.ediciones && tareaHys.ediciones[e.id]; return (ed && ed.VTO_CARGA) || (e && e.vto) || ""; };   // con la corrección de esta tarea, si la hay (28/12/2026)
 const puedeTodoOk = (e) => /^\d{4}-\d{2}-\d{2}/.test(vtoDe(e)) && vtoDe(e) >= new Date().toISOString().slice(0, 10);
@@ -699,7 +699,7 @@ function controlCompleto(c) { if (c && c.todoOk) return true; return !!c && PREG
 function controlFaltan(c) {
   const f = [], sinResp = PREGUNTAS_EXTINTOR.filter(([k]) => !c || c.resp[k] === null).length;
   if (sinResp) f.push(sinResp === 1 ? "1 pregunta" : sinResp + " preguntas");
-  if (!c || (!c.vto && !c.noSeLee)) f.push("hasta cuándo dura la carga");
+  if (!c || (!c.vto && !c.noSeLee)) f.push("la fecha de la carga (o marcar que no tiene)");
   return f;
 }
 function textoBotonControl(c) { return controlCompleto(c) ? "Listo, guardar este extintor" : "Falta: " + controlFaltan(c).join(", "); }
@@ -804,7 +804,7 @@ function panelControl(e, l) {
   }
   html += puedeTodoOk(e)
     ? `<button type="button" class="ext-listo ext-todook" style="margin:12px 0 4px">✅ Todo OK · está todo bien (un toque, sin fotos)</button><div class="step-sub" style="margin:0 0 6px">Si algo está mal, contestá abajo.</div>`
-    : `<div class="step-sub" style="margin:10px 0 6px">${/^\d{4}-/.test(vtoDe(e)) ? "La carga está vencida" : "No hay fecha de carga"}: contestá las preguntas y revisá la fecha de la tarjeta.</div>`;
+    : `<div class="step-sub" style="margin:10px 0 6px">${/^\d{4}-/.test(vtoDe(e)) ? "La carga está vencida" : "No tiene fecha de carga"}: contestá las preguntas y revisá la fecha de la tarjeta.</div>`;
   PREGUNTAS_EXTINTOR.forEach(([k, preg]) => {
     html += `<div class="ext-preg">${preg}</div><div class="sino" data-campo="${k}">
       <button type="button" class="si${c.resp[k] === "Sí" ? " on" : ""}" data-valor="Sí">Sí</button>
@@ -817,8 +817,8 @@ function panelControl(e, l) {
       : `<button type="button" class="ext-foto" data-foto="${k}"><span class="ext-foto-ico">${ico}</span><b>${tit}</b><small>${ayuda}</small></button>`;
   });
   html += `</div></div><div class="ext-preg" style="margin-top:16px">¿Hasta cuándo dura la carga? (mirá la tarjeta)</div>
-    <input class="ext-inp ext-vto-inp" type="date" value="${escX(c.vto)}"${c.noSeLee ? " disabled" : ""}>
-    <label class="ext-chk"><input type="checkbox" class="ext-nose"${c.noSeLee ? " checked" : ""}> La tarjeta no se lee o no tiene</label>
+    <input class="ext-inp ext-vto-inp" type="date" value="${c.noSeLee ? "" : escX(c.vto)}">
+    <label class="ext-chk"><input type="checkbox" class="ext-nose"${c.noSeLee ? " checked" : ""}> No tiene fecha, no se lee o no tiene tarjeta</label>
     <div class="ext-preg">¿Hasta cuándo vale la prueba hidráulica? (si figura)</div>
     <input class="ext-inp ext-ph-inp" type="date" value="${escX(c.ph)}">
     <div class="ext-preg" style="margin-top:16px">Comentario (opcional)</div><textarea class="ext-com" rows="2" placeholder="Algo que quieras contar de este extintor">${escX(c.obs || "")}</textarea>`;
@@ -828,7 +828,7 @@ function panelControl(e, l) {
   const bOk = panel.querySelector(".ext-todook"); if (bOk) bOk.onclick = () => { c.todoOk = true; c.editando = false; extAbierto = null; renderExtintores(); borradorGuardar(); };
   const bVf = panel.querySelector(".ext-verfotos"); if (bVf) bVf.onclick = () => { c.verFotos = true; renderExtintores(); };
   const actListo = () => { const mal = controlMal(c); panel.querySelector(".ext-confotos").style.display = mal || extFotosOpc(c) ? "" : "none"; panel.querySelector(".ext-sinfotos").style.display = mal ? "none" : ""; const b = panel.querySelector(".ext-listo:not(.ext-ed-ok)"), ok = controlCompleto(c); b.disabled = !ok; b.textContent = textoBotonControl(c); nextBtn.disabled = !canAdvance("h-extintores"); };
-  panel.querySelector(".ext-vto-inp").onchange = panel.querySelector(".ext-vto-inp").oninput = (ev) => { c.vto = ev.target.value; actListo(); };
+  panel.querySelector(".ext-vto-inp").onchange = panel.querySelector(".ext-vto-inp").oninput = (ev) => { c.vto = ev.target.value; if (c.vto && c.noSeLee) { c.noSeLee = false; panel.querySelector(".ext-nose").checked = false; } actListo(); };
   panel.querySelector(".ext-ph-inp").onchange = panel.querySelector(".ext-ph-inp").oninput = (ev) => { c.ph = ev.target.value; };
   panel.querySelector(".ext-nose").onchange = (ev) => { c.noSeLee = ev.target.checked; renderExtintores(); };
   panel.querySelectorAll(".sino").forEach(grupo => grupo.querySelectorAll("button").forEach(b => {
@@ -890,7 +890,7 @@ const CAMPOS_ALTA = [
   ["AGENTE", "¿Qué tiene adentro?", "botones", ["PQS", "CO2", "Agua", "AFFF (espuma)", "HCFC 123", "HCFC-236fa", "Acetato de potasio", "s/d"]],
   ["CAPACIDAD_KG", "¿De cuántos kilos?", "numero", "Ej.: 5"],
   ["NRO_INVENTARIO", "N.º de inventario (la chapita)", "inventario", "El de la chapita patrimonial · si no tiene, s/d"],
-  ["VTO_CARGA", "¿Hasta cuándo dura la carga? (está en la tarjeta; aunque esté vencida, poné la real)", "fecha", ""],
+  ["VTO_CARGA", "¿Hasta cuándo dura la carga? (la fecha de la tarjeta, aunque esté vencida)", "fecha", "", true],
   ["PRUEBA_HIDRAULICA_VENCE", "¿Hasta cuándo vale la prueba hidráulica? (si figura; si no, dejala vacía)", "fecha", "", true],
 ];
 let altaN = 0;
@@ -899,9 +899,12 @@ function altaVacia(l) { const d = {}; CAMPOS_ALTA.forEach(([k]) => d[k] = ""); c
 function kilosNormal(v) { const m = String(v || "").replace(/\s*[,.]\s*/, ".").match(/\d+(\.\d+)?/); return m ? m[0] : ""; }   // «2,5», «2, 5», «2.5» o «2,5 kg» → 2.5 (03/11/2026: «2, 5» se guardaba como 2)
 // 28/12/2026 (Belén: «revisar que pueda cargar todo»): lo que no se ve o no tiene queda «s/d» y se anota qué falta. Sin tarjeta no se pide su foto; sin chapita, tampoco.
 const esSd = (v) => /^s\/?d/i.test(String(v || "").trim());
-const ALTA_SD = { CAPACIDAD_KG: "No se ven los kilos", NRO_INVENTARIO: "No tiene chapita o no se lee", VTO_CARGA: "No tiene tarjeta o no se lee" };
-const altaFotosPide = (a) => FOTOS_EXTINTOR.filter(([k]) => !(k === "FOTO_MARBETE" && esSd(a.datos.VTO_CARGA)) && !(k === "FOTO_INVENTARIO" && esSd(a.datos.NRO_INVENTARIO)));
-const altaSd = (a) => [["TIPO", "tipo"], ["AGENTE", "agente"], ["CAPACIDAD_KG", "kilos"], ["NRO_INVENTARIO", "chapita de inventario"], ["VTO_CARGA", "tarjeta con el vencimiento"]].filter(([k]) => esSd(a.datos[k])).map(x => x[1]);
+const ALTA_SD = { CAPACIDAD_KG: "No se ven los kilos", NRO_INVENTARIO: "No tiene chapita o no se lee", VTO_CARGA: "Sin fecha de vencimiento" };
+// 29/12/2026 (Belén: «no puede cargar los que no tienen fecha de vencimiento»): la fecha no traba nunca. Vacía = «s/d», queda anotado y la foto de la tarjeta es opcional.
+const altaSinFecha = (a) => !String(a.datos.VTO_CARGA || "").trim() || esSd(a.datos.VTO_CARGA);
+const altaFotosVe = (a) => FOTOS_EXTINTOR.filter(([k]) => !(k === "FOTO_INVENTARIO" && esSd(a.datos.NRO_INVENTARIO)));
+const altaFotosPide = (a) => FOTOS_EXTINTOR.filter(([k]) => !(k === "FOTO_MARBETE" && altaSinFecha(a)) && !(k === "FOTO_INVENTARIO" && esSd(a.datos.NRO_INVENTARIO)));
+const altaSd = (a) => [["TIPO", "tipo"], ["AGENTE", "agente"], ["CAPACIDAD_KG", "kilos"], ["NRO_INVENTARIO", "chapita de inventario"], ["VTO_CARGA", "fecha de vencimiento de la carga"]].filter(([k]) => k === "VTO_CARGA" ? altaSinFecha(a) : esSd(a.datos[k])).map(x => x[1]);
 function altaValor(a, k) { return k === "CAPACIDAD_KG" && !esSd(a.datos[k]) ? kilosNormal(a.datos[k]) : String(a.datos[k] || "").trim(); }
 function altaFaltan(a) {
   const f = CAMPOS_ALTA.filter(([k, , , , opc]) => !opc && !altaValor(a, k)).map(([, tit]) => tit.replace(/[¿?]/g, "").replace(/\s*\(.*\)\s*/, "").trim().toLowerCase());
@@ -936,10 +939,11 @@ function panelAlta(a) {
     if (tipo === "inventario") { html += `<input class="ext-inp" data-campo="${k}" type="text" value="${escX(a.datos[k] || "")}" placeholder="${escX(x)}">${extEjemplo("inventario")}${bSd}`; return; }
     const opciones = k === "PLANTA" ? plantasDe(a.lugar.id, a.datos.PLANTA) : x;
     if (tipo === "botones") html += `<div class="ext-opc" data-campo="${k}">` + opciones.map(v => `<button type="button" class="${a.datos[k] === v ? "on" : ""}" data-valor="${v}">${v === "s/d" ? "No se ve" : v}</button>`).join("") + `</div>`;
-    else html += `<input class="ext-inp" data-campo="${k}" type="${tipo === "fecha" ? "date" : "text"}"${tipo === "numero" ? ' inputmode="decimal"' : ""} value="${escX(a.datos[k] || "")}" placeholder="${escX(x || "")}">${bSd}`;
+    else html += `<input class="ext-inp" data-campo="${k}" type="${tipo === "fecha" ? "date" : "text"}"${tipo === "numero" ? ' inputmode="decimal"' : ""} value="${escX(a.datos[k] || "")}" placeholder="${escX(x || "")}">${k === "VTO_CARGA" ? '<div class="step-sub" style="margin:6px 0 0">Si no tiene fecha, no se lee o no tiene tarjeta, <b>dejalo vacío</b>: se guarda igual y queda anotado.</div>' : ""}${bSd}`;
   });
-  html += `<div class="ext-preg" style="margin-top:16px">Sacá ${altaFotosPide(a).length === 1 ? "la foto" : "las " + altaFotosPide(a).length + " fotos"}</div><div class="ext-fotos">`;
-  altaFotosPide(a).forEach(([k, ico, tit, ayuda]) => {
+  html += `<div class="ext-preg" style="margin-top:16px">Sacá las fotos</div><div class="ext-fotos">`;
+  altaFotosVe(a).forEach(([k, ico, tit, ayuda0]) => {
+    const ayuda = k === "FOTO_MARBETE" ? ayuda0 + ". Si no tiene fecha, es opcional" : ayuda0;
     html += a.fotos[k]
       ? `<button type="button" class="ext-foto lista" data-foto="${k}"><img src="${a.fotos[k]}" alt="${tit}"><b>${tit}</b><small>Lista · tocá para sacarla de nuevo</small></button>`
       : `<button type="button" class="ext-foto" data-foto="${k}"><span class="ext-foto-ico">${ico}</span><b>${tit}</b><small>${ayuda}</small></button>`;
@@ -983,7 +987,7 @@ function textoExtintores() {
       lineas.push(`${l.nombre} · ${e.id}: corrección → ` + [ed.NRO_EXTINTOR ? "puesto " + ed.NRO_EXTINTOR : "", ed.lugar_nombre, ed.PLANTA ? "planta " + ed.PLANTA.toLowerCase() : "", ed.SECTOR, ed.UBICACION, ed.TIPO, ed.AGENTE, ed.CAPACIDAD_KG ? ed.CAPACIDAD_KG + " kg" : "", ed.NRO_INVENTARIO ? "inventario " + ed.NRO_INVENTARIO : "", ed.VTO_CARGA ? "carga hasta " + ed.VTO_CARGA.split("-").reverse().join("/") : ""].filter(Boolean).join(" · "));
     });
     tareaHys.altas.filter(a => a.lugar.id === l.id && altaCompleta(a)).forEach(a => {
-      lineas.push(`${l.nombre} · ${altaNombre(a)}: agregado al inventario con ${altaFotosPide(a).length} foto(s)${altaSd(a).length ? " · sin dato: " + altaSd(a).join(", ") : ""}` + (a.obs && a.obs.trim() ? " · Comentario: " + a.obs.trim() : ""));
+      lineas.push(`${l.nombre} · ${altaNombre(a)}: agregado al inventario con ${FOTOS_EXTINTOR.filter(([k]) => a.fotos[k]).length} foto(s)${altaSd(a).length ? " · sin dato: " + altaSd(a).join(", ") : ""}` + (a.obs && a.obs.trim() ? " · Comentario: " + a.obs.trim() : ""));
     });
   });
   return { lineas, problemas };
@@ -1029,7 +1033,7 @@ function registrosAltaExtintores(idTarea) {
   return tareaHys.altas.filter(altaCompleta).map((a, i) => {
     const d = Object.assign({ id_alta: idTarea + "-A" + (i + 1), id_tarea: idTarea, lugar_id: a.lugar.id, lugar_nombre: a.lugar.nombre, fecha: new Date().toISOString(),
       operario: currentOperario ? currentOperario.nombre : "", operario_acompanante: operarioAcompanante || "",
-      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosPide(a).some(f => f[0] === k) ? a.fotos[k] : ""), OBSERVACIONES: [a.sinCartel ? "Sin cartel: se le asignó el puesto " + a.datos.NRO_EXTINTOR + "; falta colocar el cartel." : "", altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG") });
+      fotos_base64: FOTOS_EXTINTOR.map(([k]) => altaFotosVe(a).some(f => f[0] === k) ? a.fotos[k] || "" : ""), OBSERVACIONES: [a.sinCartel ? "Sin cartel: se le asignó el puesto " + a.datos.NRO_EXTINTOR + "; falta colocar el cartel." : "", altaSd(a).length ? "Sin dato: " + altaSd(a).join(", ") + "." : "", (a.obs || "").trim()].filter(Boolean).join(" ") }, a.datos, { CAPACIDAD_KG: altaValor(a, "CAPACIDAD_KG"), VTO_CARGA: altaSinFecha(a) ? "s/d" : a.datos.VTO_CARGA });
     return { tipo: "alta_extintor", data: d };
   });
 }
