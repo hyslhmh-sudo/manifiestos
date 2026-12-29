@@ -16,7 +16,10 @@ const REC_SEC = [   // [clave, título, tipo en la planilla, qué dice si no hay
   ['esp', 'Espero respuesta', 'Espero respuesta', 'No se espera ninguna respuesta.']
 ];
 const REC_VIEJA = 30, REC_VER = 4, REC_DIAS = 3;   // días para que un borrador sea viejo · renglones a la vista · días de trabajo a la vista
-const REC = { d: null, t: 0, pide: false, err: {}, mas: new Set(), cerr: new Set(['viejas'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
+// 29/12/2026 (Belén: «ayer enviamos todo y el portal está así»): al abrir se veía, sin aviso, lo guardado el día anterior hasta que contestaba la planilla (casi un minuto).
+// Ahora lo guardado hace más de 10 minutos se ve atenuado, con su fecha, sin números y sin botones para cambiarlo, hasta que llega lo último.
+const REC_FRESCO = 600000;
+const REC = { d: null, t: 0, pide: false, otra: false, err: {}, mas: new Set(), cerr: new Set(['viejas'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
 
 const recIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
 const recAr = iso => iso ? iso.split('-').reverse().join('/') : '';
@@ -27,9 +30,11 @@ const recUrl = u => /^(https:\/\/|#)/.test(String(u || '').trim()) ? String(u).t
 
 // Trae la hoja entera (de a 100 filas) y la devuelve por nombre de columna, así no importa si se mueven
 async function recHoja(k) {
-  const h = REC_H[k], out = { filas: [], cab: [], url: '' }; let desde = 0, r;
+  const h = REC_H[k], out = { filas: [], cab: [], url: '' }, antes = (REC.d && REC.d[k] && REC.d[k].filas.length) || 0; let desde = 0, r;
+  const pag = d => api('p_dat_hoja', { id: h.id(), hoja: h.hoja, enc: h.enc, orden: 'nuevas', desde: d }, 60000), P = {};
+  for (let d = 0; d < Math.max(antes, 1); d += 100) { P[d] = pag(d); P[d].catch(() => {}); }   // las páginas que ya se sabe que hay se piden juntas
   do {
-    r = await api('p_dat_hoja', { id: h.id(), hoja: h.hoja, enc: h.enc, orden: 'nuevas', desde: desde }, 60000);
+    r = await (P[desde] || pag(desde));
     if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo leer ' + h.hoja + '.');
     out.cab = r.cab; out.url = r.url;
     r.filas.forEach(f => { if (out.filas.some(x => x.fila === f.fila)) return; const o = { fila: f.fila }; r.cab.forEach((c, j) => { o[c] = String(f.v[j] == null ? '' : f.v[j]).trim(); }); out.filas.push(o); });
@@ -38,10 +43,12 @@ async function recHoja(k) {
   return out;
 }
 async function recPedir(fresco) {
-  if (REC.pide || (!fresco && Date.now() - REC.t < 120000)) return;
+  if (REC.pide) { if (fresco) REC.otra = true; return; }   // si se guardó algo mientras se leía, se vuelve a leer al terminar
+  if (!fresco && Date.now() - REC.t < 120000) return;
   REC.pide = true; REC.err = {};
   const [r, n] = await Promise.all(['r', 'n'].map(k => recHoja(k).catch(e => { REC.err[k] = e.message || 'error'; return null; })));
-  REC.pide = false; REC.t = Date.now();
+  REC.pide = false; if (REC.otra) { REC.otra = false; return recPedir(true); }
+  REC.t = Date.now();
   REC.d = { r: r || (REC.d && REC.d.r) || null, n: n || (REC.d && REC.d.n) || null, t: r && n ? Date.now() : (REC.d && REC.d.t) || 0 };
   if (r && n) { LS.set('rec', REC.d); REC.listos = {}; }
   if (location.hash === '#rec' && $('ov').hidden) recPintar();
@@ -100,15 +107,19 @@ function recPintar() {
     if ($('rcAct')) $('rcAct').onclick = () => { REC.err = {}; recPedir(true); recPintar(); };
     return;
   }
+  const viejo = Date.now() - (REC.d.t || 0) > REC_FRESCO, espera = viejo && !REC.err.r && !REC.err.n;
+  const guardado = REC.d.t ? new Date(REC.d.t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(', ', ' a las ') : '';
   const A = recArmar(REC.d), S = A.S, V = REC.mas.has('dias') ? A.dias : A.dias.slice(0, REC_DIAS);
   const falla = [REC.err.r ? 'los recordatorios' : '', REC.err.n ? 'el registro de notas' : ''].filter(Boolean);
   const dia = f => f === recHoy() ? 'Hoy' : f ? new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sin fecha';
   marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn pri" id="rcMas" type="button">Agregar</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
-    (falla.length ? '<div class="aviso error">No se pudo leer ' + falla.join(' ni ') + '. ' + (REC.d.t ? 'Se muestra lo último guardado.' : 'Falta esa parte.') + '</div>' : '') +
-    '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + S[s[0]].length + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
+    (falla.length ? '<div class="aviso error">No se pudo leer ' + falla.join(' ni ') + '. ' + (REC.d.t ? 'Lo que se ve es del ' + guardado + ' y puede haber cambiado.' : 'Falta esa parte.') + ' Tocá «Actualizar».</div>' : '') +
+    (espera ? '<div class="aviso" role="status"><b>Buscando lo último…</b> Puede tardar un minuto.' + (guardado ? ' Lo que se ve abajo es del ' + guardado + ' y puede haber cambiado.' : '') + '</div>' : '') +
+    '<div class="rcVs' + (espera ? ' vieja' : '') + '">' +
+    '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + (espera ? '…' : S[s[0]].length) + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (espera ? '…' : A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
     '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + '</div>' +
     '<section class="card rcD" id="rc_dias"><h2>Lo que trabajamos</h2>' + (V.map(d => '<h3>' + esc(dia(d.f)) + '</h3><ul>' + d.L.map(h => '<li>' + (h.u ? '<a href="' + esc(h.u) + '"' + (h.u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(h.t) + '</a>' : '<b>' + esc(h.t) + '</b>') + (h.d ? ' <span>' + esc(h.d) + '</span>' : '') + '</li>').join('') + '</ul>').join('') || '<p class="mu">Todavía no hay nada anotado.</p>') +
-    (A.dias.length > V.length ? '<button class="link" type="button" data-rm="dias">Ver días anteriores</button>' : '') + '</section></div>' +
+    (A.dias.length > V.length ? '<button class="link" type="button" data-rm="dias">Ver días anteriores</button>' : '') + '</section></div></div>' +
     '<p class="mu peq" style="margin:0">Las notas salen solas del ' + (REC.d.n ? '<a href="' + esc(REC.d.n.url) + '" target="_blank" rel="noopener">registro de notas</a>' : 'registro de notas') + '. Lo demás está en ' + (REC.d.r ? '<a href="' + esc(REC.d.r.url) + '" target="_blank" rel="noopener">la planilla de recordatorios</a>' : 'la planilla de recordatorios') + '.</p>' +
     '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>');
   const T = [].concat.apply([], Object.keys(S).map(k => S[k])), busca = c => T.find(i => i.k + i.fila === c);
@@ -116,10 +127,18 @@ function recPintar() {
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { REC.mas.add(b.dataset.rm); recPintar(); });
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const x = $('rc_' + b.dataset.ir); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recAccion(b.dataset.rec, busca(b.dataset.c)));
+  if (espera) document.querySelectorAll('.rcVs [data-rec]').forEach(b => { b.disabled = true; });
   $('rcMas').onclick = () => recForm(null);
-  $('rcAct').onclick = () => { toast('Actualizando…'); recPedir(true); };
+  $('rcAct').onclick = () => { toast('Actualizando…'); REC.err = {}; recPedir(true); };
 }
 function recordatorios() { tcEstilos(); if (!REC.d) REC.d = LS.get('rec', null); recPintar(); recPedir(); }
+// Al volver a la pestaña (o si quedó abierta de un día para el otro) se vuelve a leer
+function recVolver() {
+  if (document.visibilityState !== 'visible' || location.hash !== '#rec' || !CLAVE || !$('ov') || !$('ov').hidden || REC.pide || Date.now() - REC.t < 120000) return;
+  if (REC.d && Date.now() - (REC.d.t || 0) > REC_FRESCO) { const y = window.scrollY; REC.err = {}; recPintar(); requestAnimationFrame(() => window.scrollTo(0, y)); }
+  recPedir();
+}
+document.addEventListener('visibilitychange', recVolver); window.addEventListener('focus', recVolver);
 
 // ---- Cambios: solo las celdas tocadas, y avisando si la fila cambió en la planilla
 async function recGuardar(i, cambios) {   // cambios: { nombre de columna: valor }. Devuelve '' o el mensaje de error
@@ -164,7 +183,7 @@ function recForm(i) {
 }
 (function () {
   const s = document.createElement('style'); s.id = 'recCss';
-  s.textContent = '.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
+  s.textContent = '.rcVs{display:grid;gap:16px}.rcVs.vieja .rcS,.rcVs.vieja .rcD{opacity:.55}.rcVs.vieja .rcS summary .chip{visibility:hidden}.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
     '.rcG{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.rcS{scroll-margin-top:12px}.rcI{display:flex;gap:10px 16px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid #EEF2F4}.rcI>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.rcI b{font-size:14.5px;font-weight:600;color:inherit}.rcI small{display:block;color:var(--mu);font-size:13px;margin:2px 0 0}.rcI .chip{margin-top:6px}.rcI.listo{color:var(--mu)}' +
     '.rcB{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:270px}.rcB .btn{min-height:36px;padding:6px 11px;font-size:13px;border-color:var(--ln)}' +
     '.rcD h3{margin:16px 0 6px;font-size:13px;color:var(--mu)}.rcD h3::first-letter{text-transform:uppercase}.rcD ul{margin:0;padding:0;list-style:none}.rcD li{padding:7px 0;border-top:1px solid #EEF2F4;font-size:14px;overflow-wrap:anywhere}.rcD li a,.rcD li b{font-weight:600}.rcD li span{color:var(--mu)}' +
