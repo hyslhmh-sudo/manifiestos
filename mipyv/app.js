@@ -689,19 +689,17 @@ function controlVacio(e) { const r = {}; PREGUNTAS_EXTINTOR.forEach(([k]) => r[k
 // «Todo OK» (29/10/2026, como en «Mi establecimiento»): un toque, sin fotos, si la carga está vigente. Si algo está mal, el control completo.
 const vtoDe = (e) => { const ed = e && tareaHys.ediciones && tareaHys.ediciones[e.id]; return (ed && ed.VTO_CARGA) || (e && e.vto) || ""; };   // con la corrección de esta tarea, si la hay (28/12/2026)
 const puedeTodoOk = (e) => /^\d{4}-\d{2}-\d{2}/.test(vtoDe(e)) && vtoDe(e) >= new Date().toISOString().slice(0, 10);
-// Las fotos se cargan una vez (28/12/2026, regla de Belén): en el control son obligatorias solo con una respuesta en «No»; con la carga vencida o la tarjeta cambiada, actualizarlas es opcional
+// Las fotos se cargan una vez (28/12/2026, regla de Belén): en el control son siempre opcionales, también con una respuesta en «No» (29/12/2026)
 const controlFotos = (c) => FOTOS_EXTINTOR.filter(([k]) => !(k === "FOTO_MARBETE" && c.noSeLee) && !(k === "FOTO_INVENTARIO" && c.sinInv));   // sin tarjeta o sin chapita, no se pide esa foto
 const controlMal = (c) => PREGUNTAS_EXTINTOR.some(([k]) => c.resp[k] === "No");
 const extFotosOpc = (c) => !!c.verFotos || FOTOS_EXTINTOR.some(([k]) => !!c.fotos[k]);   // abrió «Actualizar las fotos» o ya sacó alguna
-// Completo: 5 respuestas, 3 fotos y el vencimiento de la carga (o «No se lee»)
-function controlCompleto(c) { if (c && c.todoOk) return true; return !!c && PREGUNTAS_EXTINTOR.every(([k]) => c.resp[k] !== null) && (!controlMal(c) || controlFotos(c).every(([k]) => !!c.fotos[k])) && (!!c.vto || !!c.noSeLee); }
+// Completo: 5 respuestas y el vencimiento de la carga (o «No se lee»)
+function controlCompleto(c) { if (c && c.todoOk) return true; return !!c && PREGUNTAS_EXTINTOR.every(([k]) => c.resp[k] !== null) && (!!c.vto || !!c.noSeLee); }
 // Lo que falta para poder guardar el control (se muestra en el botón)
 function controlFaltan(c) {
   const f = [], sinResp = PREGUNTAS_EXTINTOR.filter(([k]) => !c || c.resp[k] === null).length;
   if (sinResp) f.push(sinResp === 1 ? "1 pregunta" : sinResp + " preguntas");
   if (!c || (!c.vto && !c.noSeLee)) f.push("hasta cuándo dura la carga");
-  const sinFoto = !c || !controlMal(c) ? [] : controlFotos(c).filter(([k]) => !c.fotos[k]).map(([, , tit]) => tit.replace(/^\d+\.\s*/, "").toLowerCase());
-  if (sinFoto.length) f.push(sinFoto.length === 1 ? "la foto: " + sinFoto[0] : sinFoto.length + " fotos");
   return f;
 }
 function textoBotonControl(c) { return controlCompleto(c) ? "Listo, guardar este extintor" : "Falta: " + controlFaltan(c).join(", "); }
@@ -812,7 +810,7 @@ function panelControl(e, l) {
       <button type="button" class="si${c.resp[k] === "Sí" ? " on" : ""}" data-valor="Sí">Sí</button>
       <button type="button" class="no${c.resp[k] === "No" ? " on" : ""}" data-valor="No">No</button></div>`;
   });
-  html += `<div class="ext-sinfotos step-sub" style="margin-top:16px${controlMal(c) ? ";display:none" : ""}">📷 No hacen falta fotos: quedan las que ya están guardadas.${extFotosOpc(c) ? "" : `<br><button type="button" class="ext-agregar ext-verfotos" style="margin-top:8px">📷 ¿Cambió la tarjeta? Actualizar las fotos (opcional)</button>`}</div><div class="ext-confotos"${controlMal(c) || extFotosOpc(c) ? "" : ' style="display:none"'}><div class="ext-preg" style="margin-top:16px">${controlMal(c) ? "Hay algo mal: sacá las fotos" : "Fotos nuevas (opcional: sacá solo las que cambiaron)"}</div><div class="ext-fotos">`;
+  html += `<div class="ext-sinfotos step-sub" style="margin-top:16px${controlMal(c) ? ";display:none" : ""}">📷 No hacen falta fotos: quedan las que ya están guardadas.${extFotosOpc(c) ? "" : `<br><button type="button" class="ext-agregar ext-verfotos" style="margin-top:8px">📷 ¿Cambió la tarjeta? Actualizar las fotos (opcional)</button>`}</div><div class="ext-confotos"${controlMal(c) || extFotosOpc(c) ? "" : ' style="display:none"'}><div class="ext-preg" style="margin-top:16px">${controlMal(c) ? "Fotos de la falla (opcional: si podés, sacá la que muestre lo que está mal)" : "Fotos nuevas (opcional: sacá solo las que cambiaron)"}</div><div class="ext-fotos">`;
   controlFotos(c).forEach(([k, ico, tit, ayuda]) => {
     html += c.fotos[k]
       ? `<button type="button" class="ext-foto lista" data-foto="${k}"><img src="${c.fotos[k]}" alt="${tit}"><b>${tit}</b><small>Lista · tocá para sacarla de nuevo</small></button>`

@@ -3,6 +3,7 @@
 Copias de respaldo de archivos de los proyectos de Apps Script del Sistema HyS (decisión de Belén, 12/10/2026).
 El código que funciona es el del editor de Apps Script; estas copias sirven para recuperar una versión anterior.
 
+- 29/12/2026 · **Fotos del control de extintores siempre opcionales** (Belén: «opcional»), también con una falla. `Incendio.gs › incControlGuardar_`, «Mi establecimiento», app MIP, portal y carga manual. El alta sigue con sus fotos; hidrantes y pulsadores, igual que antes. App web versión 414.
 - 28/12/2026 · **Fotos de extintores una sola vez** (Belén). `Incendio.gs › incControlGuardar_`: la carga vencida o el marbete que no se lee quedan como problema, pero no exigen fotos (`incProbTarjeta_`); siguen obligatorias con un «No», un problema del equipo o el estado fuera de servicio. En «Mi establecimiento» y el portal, actualizarlas es opcional. App web versión 413.
 - 28/12/2026 · **Extintores sin tarjeta o sin chapita** (Belén: «revisar que pueda cargar todo»). `Incendio.gs › incFotoNoVa_`: si el vencimiento es «s/d» no se exige la foto del marbete, y si el inventario es «s/d», tampoco la de la chapita (alta y control). La app MIP 2026.12.28b lo usa. App web versión 412.
 - 28/12/2026 · **Extintores vencidos hace años** (Belén: «paulo no puede cargar el caps de don bosoco. el extintor vencio en 2019»). Las fechas de vencimiento se aceptaban desde 2020; ahora, desde 2000 (`Incendio.gs › INC.FECHA_MIN`, `index.html › incRevisar`, `mipyv/app.js › extRevisar`, versión 2026.12.28a). App web versión 411.

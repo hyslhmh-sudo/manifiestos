@@ -9,7 +9,7 @@
  *   SITIOS_INC   cada lugar con extintores (edificio, CAPS, dispositivo, ambulancias) y quiénes hacen el control mensual
  *   EXTINTORES   una fila por extintor: ubicación, tipo, agente, capacidad, N.º de inventario, vencimiento de la carga y de la prueba
  *                hidráulica, estado y último control con sus 3 fotos
- *   CONTROLES    un control mensual por extintor: 5 verificaciones, resultado y, solo si algo está mal, 3 fotos (panorámica con el entorno,
+ *   CONTROLES    un control mensual por extintor: 5 verificaciones, resultado y 3 fotos opcionales (panorámica con el entorno,
  *                marbete y N.º de inventario)
  *   LISTAS · AYUDA
  * Fotos: MÓDULO 10 › Establecimientos › establecimiento › Controles › año-mes (controles) y › Altas › año-mes (extintores agregados).
@@ -170,7 +170,7 @@ function construirModuloIncendio() {
     sh.setFrozenColumns(3); sh.setColumnWidth(8, 260); sh.setColumnWidth(21, 280);
   });
   hoja('CONTROLES', sh => {
-    encabezar_(sh, 'Controles mensuales de extintores', 'Un control por extintor y por fecha, con 5 verificaciones (Sí · No) y, solo si algo está mal, 3 fotos: panorámica con el entorno, marbete y N.º de inventario. RESULTADO = Conforme si las 5 dan Sí. Para anular: ESTADO = Anulado (no borrar).', INC.H_CON);
+    encabezar_(sh, 'Controles mensuales de extintores', 'Un control por extintor y por fecha, con 5 verificaciones (Sí · No) y 3 fotos opcionales: panorámica con el entorno, marbete y N.º de inventario. RESULTADO = Conforme si las 5 dan Sí. Para anular: ESTADO = Anulado (no borrar).', INC.H_CON);
     [5, 6, 7, 8, 9].forEach(c => lista_(sh, c, 5000, ['Sí', 'No'])); lista_(sh, 10, 5000, ['Conforme', 'Con observaciones']); lista_(sh, 17, 5000, ['Vigente', 'Anulado']);
     sh.getRange(6, 2, 5000, 1).setNumberFormat('dd/mm/yyyy'); sh.getRange(6, 17, 5000, 1).setNumberFormat('dd/mm/yyyy');
   });
@@ -237,7 +237,7 @@ const INC_AYUDA = [
   ['Plantas', 'HMH: Planta baja, Planta alta y Terraza. Red HZT: Subsuelo, Planta baja, 1er piso, 2do piso, 3er piso, Única (CAPS de una sola planta) y Vehículo (ambulancias). HSST y sus CAPS: Planta baja y Planta alta. Se cambian en Incendio.gs › INC.PLANTAS_EST.'],
   ['SITIOS_INC', 'Cada lugar con extintores y quiénes hacen el control: HMH (Belén, Melani, SOMI y MAREM); HZT, Sede ex ADOS, CAPS, dispositivos (Casa Tutelada, UGD - Ex APT…) y ambulancias de la red Trelew (Belén, Melani y Javier Tramaleo); HSST y sus CAPS (a definir). DEPENDENCIAS: si un edificio tiene varias (Sede ex ADOS: Adolescencia, Vacunatorio, PROSATE, Consultorios Externos, Internación de Salud Mental y Áreas comunes), van separadas por «·» y el sector de cada extintor se elige de esa lista. Se pueden agregar o cambiar acá.'],
   ['EXTINTORES', 'Una fila por extintor. La carga inicial salió de la planilla «Inventario de Extintores»; lo que había que revisar quedó escrito en OBSERVACIONES (números de inventario incompletos o repetidos, fechas corregidas, datos faltantes).'],
-  ['CONTROLES', 'Control mensual de cada extintor: en su lugar, acceso libre, manómetro, precinto y señalización, y, solo si algo está mal, 3 fotos (panorámica con el entorno, marbete y N.º de inventario). Cada control actualiza el último control del extintor.'],
+  ['CONTROLES', 'Control mensual de cada extintor: en su lugar, acceso libre, manómetro, precinto y señalización y 3 fotos opcionales (panorámica con el entorno, marbete y N.º de inventario). Cada control actualiza el último control del extintor.'],
   ['Avisos', 'Carga vencida o que vence en 30 días; prueba hidráulica vencida; sin control en los últimos 3 meses (el control es mensual, pero la alarma aparece recién a los 3 meses). Se ven en el portal (10 · Incendio y «Requiere atención»).'],
   ['Notas por extintores vencidos', 'Portal › 7 · Incendio: el cuadro «📄 Notas por extintores vencidos» (en el tablero y en cada lugar) lista cada CAPS, hospital, dispositivo, ambulancias y, en Sede ex ADOS, cada dependencia con extintores con la carga o la prueba hidráulica vencida. Dos botones: «Nota: recarga» y «Recarga + adquisición» (pide además la compra de extintores nuevos por agente, clase y kg, hasta 3 tipos; por cada extintor nuevo, su chapa baliza y su soporte; y chapas baliza de reposición). Todas piden los equipos de reserva mientras dura la recarga (IRAM 3517-2, 3.4.3). La nota va a la Dirección Asociada Administrativa con el modelo de notas internas (sin S/D, sin plazo y sin bloque de firma, como la corrigió Belén el 07/11/2026), el texto de fundamento (Ley 19.587 y Dto. 351/79, Cap. 18), la tabla (N.º, inventario, tipo, agente, peso y vencimiento) y, en Antecedentes, el relevamiento y los N.º de las notas internas anteriores sobre extintores (se agregan solas; también se pueden escribir). Queda como borrador sin número (s/n) en DOCUMENTOS › REGISTRO, con los ID de los extintores en Observaciones. Sin GitHub: menú Sistema HyS › Incendio › Notas de extintores vencidos.'],
   ['Etiquetas QR', 'Portal › 7 · Incendio › tablero › «🏷️ Etiquetas QR para imprimir» (o menú Sistema HyS › Incendio › Etiquetas QR para imprimir). Dos por extintor de 5 × 5 cm (cilindro y chapa baliza), 10 por hoja A4. HMH y CAPS de Trelew. Hoja ETIQUETAS_QR: lo que se imprimió; si cambia un dato impreso, la etiqueta queda pendiente (si cambia solo el texto de la ubicación, «Texto viejo»). El QR abre el control del extintor en «Mi establecimiento».'],
@@ -387,7 +387,6 @@ function incDependencias_() {
 // ------------------------------------------------------------------ REGLAS COMUNES (portal, «Mi establecimiento» y MIPyV · 29/10/2026)
 const incPlantas_ = cod => INC.PLANTAS_EST[limpio_(cod)] || INC.PLANTAS_OTROS;
 const incFechaOk_ = iso => !!iso && iso >= INC.FECHA_MIN && iso <= INC.FECHA_MAX;
-const incProbTarjeta_ = (p) => p === 'Carga vencida' || p === 'Sin tarjeta (marbete) o ilegible';   // problemas de la tarjeta, no del equipo: no obligan a sacar fotos
 const incFotoNoVa_ = (campo, vto, inv) => (campo === 'FOTO_MARBETE' && /^s\/?d/i.test(limpio_(vto))) || (campo === 'FOTO_INVENTARIO' && /^s\/?d/i.test(limpio_(inv)));
 const incSinNro_ = v => sinTildes_(v).replace(/[\s.\-]/g, '');
 // Revisa un extintor nuevo (e = null) o corregido (e = como estaba) antes de guardarlo. o = cómo va a quedar. L = todos los extintores. sitDep = dependencias del lugar.
@@ -816,7 +815,7 @@ function incVerificar_(ids, quien) {
   CacheService.getScriptCache().remove('inc_tablero');
   return { ok: true, verificados: n };
 }
-// Control mensual de un extintor: 5 verificaciones; las 3 fotos, solo si algo está mal (28/12/2026, pedido de Belén). Actualiza el último control del extintor.
+// Control mensual de un extintor: 5 verificaciones; las fotos son opcionales (29/12/2026, pedido de Belén). Actualiza el último control del extintor.
 function incControlGuardar_(x, quien, codPermitido) {
   // Envío de MIPyV con id_origen: el control queda con ese ID; si la aplicación reintenta, no se duplica (29/10/2026)
   const idOrigen = String(x.id_origen || '').replace(/[^\w\-]/g, '');
@@ -846,10 +845,10 @@ function incControlGuardar_(x, quien, codPermitido) {
   if (esExt && vto && vto < fecha && probs.indexOf('Carga vencida') < 0) probs.push('Carga vencida');
   if (esExt && !vto && probs.indexOf('Sin tarjeta (marbete) o ilegible') < 0) probs.push('Sin tarjeta (marbete) o ilegible');
   const res = CH.every(c => x[c[0]] === 'Sí') && !probs.length ? 'Conforme' : 'Con observaciones';
-  // Fotos (28/12/2026, pedido de Belén: «si está ok, no debe volver a pedir las fotos»): obligatorias solo si algo está mal. Si está todo bien y no se mandan, quedan las guardadas.
-  // Regla de Belén (28/12/2026): «las fotos se cargan una vez, o se actualizan (opcional) ante cambio de marbete»: la carga vencida o la tarjeta que no se lee quedan como problema, pero no obligan a sacar fotos.
-  const mal = res !== 'Conforme' || (!!x.ESTADO && x.ESTADO !== 'Operativo'), falla = CH.some(c => x[c[0]] !== 'Sí') || probs.some(p => !incProbTarjeta_(p)) || (!!x.ESTADO && !/^(Operativo|Recargar)$/.test(x.ESTADO)), sinFoto = falla ? FOT.filter(f => !(esExt && incFotoNoVa_(f[0], x.VTO_CARGA, e.NRO_INVENTARIO || 's/d'))).filter(f => !(x.fotos && x.fotos[f[0]])).map(f => f[1]) : [];
-  if (sinFoto.length) return { ok: false, codigo: 'datos', mensaje: esExt ? 'Hay algo mal en este extintor y faltan las fotos: ' + sinFoto.join(', ') + '. Son obligatorias las 3.' : 'Hay algo mal en este equipo y falta la foto (al menos una, hasta 5).' };
+  // Fotos (28/12/2026, pedido de Belén: «si está ok, no debe volver a pedir las fotos»): si no se mandan, quedan las guardadas.
+  // Regla de Belén (28 y 29/12/2026): las fotos del extintor se cargan una vez, en el alta; en el control son siempre opcionales, también con una falla. En hidrantes y pulsadores, con una falla sigue haciendo falta una.
+  const mal = res !== 'Conforme' || (!!x.ESTADO && x.ESTADO !== 'Operativo'), sinFoto = mal && !esExt ? FOT.filter(f => !(x.fotos && x.fotos[f[0]])).map(f => f[1]) : [];
+  if (sinFoto.length) return { ok: false, codigo: 'datos', mensaje: 'Hay algo mal en este equipo y falta la foto (al menos una, hasta 5).' };
   const fotos = {}; if (!todoOk) FOT.forEach(f => { if (x.fotos && x.fotos[f[0]]) fotos[f[0]] = incFoto_(cod, x.fotos[f[0]], sub, et + ' · ' + f[1]); });
   const c = { ID: idOrigen ? 'CTL-' + idOrigen : 'CTL-' + cod + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.random().toString(36).slice(2, 4).toUpperCase(), FECHA: incFecha_(fecha), ESTABLECIMIENTO: cod, SITIO: e.SITIO,
     ID_EXTINTOR: e.ID, RESULTADO: res, OBSERVACIONES: limpio_(x.OBSERVACIONES) || (todoOk ? 'Todo OK (control rápido, sin fotos)' : !mal && !Object.keys(fotos).length ? 'Todo OK (sin fotos)' : ''), QUIEN: quien, CARGADO: new Date(), ESTADO: 'Vigente', PROBLEMAS: probs.join(' · '),
