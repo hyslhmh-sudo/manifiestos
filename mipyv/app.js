@@ -26,7 +26,7 @@ const homeBtn = document.getElementById("homeBtn");
 function goHome() {
   if (typeof btGuardar === "function") btGuardar();   // fotos.js: lo que estaba cargando no se pierde
   currentModule = null;
-  if (hayVersionNueva) { window.location.reload(); return; }
+  if (hayVersionNueva && !sincronizando) { window.location.reload(); return; }
   cargarCatalogosGuardados(); // por si se descargaron listas nuevas mientras cargaba
   document.body.classList.remove("mode-saneamiento", "mode-hys", "mode-tanques", "mode-edificio");
   brandLabel.textContent = "Red HZT";
@@ -1403,7 +1403,14 @@ function extProximoLibre(d, cola) {
 function extListaGuardada() { try { const g = JSON.parse(localStorage.getItem(CATALOGOS_KEY) || "null"), c = g && g.catalogos; if (c && Array.isArray(c.extintores)) EXTINTORES_CAT = c.extintores; if (c && c.extintores_lugares) EXTINTORES_LUG = c.extintores_lugares; } catch (e) { /* queda la que estaba */ } }
 let sincronizando = false;
 // manual = true cuando el operario toca "Sincronizar" (muestra aviso aunque no haya nada)
+// Un solo envío a la vez en el celular, aunque la app esté abierta dos veces (29/12/2026: dos pestañas mandaron lo mismo y quedaron renglones repetidos)
 async function trySync(manual) {
+  if (sincronizando) return;
+  if (!navigator.locks) { await sincronizar(manual); return recargarSiCorresponde(); }
+  await navigator.locks.request("mipyv-envio", { ifAvailable: true }, async (turno) => { if (turno) await sincronizar(manual); else if (manual) showSyncFeedback("Ya se está enviando"); });
+  recargarSiCorresponde();   // si llegó una versión nueva mientras mandaba, recién ahora
+}
+async function sincronizar(manual) {
   if (sincronizando) return;
   if (!navigator.onLine) { await updateQueueBadge(); return; }
   if (!CONFIG.APPS_SCRIPT_URL || CONFIG.APPS_SCRIPT_URL.includes("PEGAR_ACA")) return;
@@ -1704,7 +1711,7 @@ borradorMostrarAviso();
 // ============================================================
 let hayVersionNueva = false;
 function recargarSiCorresponde() {
-  if (hayVersionNueva && !currentModule) window.location.reload();
+  if (hayVersionNueva && !currentModule && !sincronizando) window.location.reload();   // nunca a mitad de un envío
 }
 if ("serviceWorker" in navigator) {
   const yaTeniaVersion = !!navigator.serviceWorker.controller;
