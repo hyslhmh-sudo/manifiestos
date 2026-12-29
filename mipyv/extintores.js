@@ -102,7 +102,17 @@ function extDescartadoGuardar(item, mensaje) {
   try { localStorage.setItem(EXT_DESC_KEY, JSON.stringify(L.slice(0, 30))); } catch (x) {}
 }
 async function extFallidos() { try { return (await colaListar()).filter(it => it.ultimo_error); } catch (x) { return []; } }
+// «Cambiá estos carteles»: extintores que entraron con otro número porque el del cartel ya estaba usado en el edificio (app.js › extNumeroHys)
+function extCartelesAviso() {
+  const arriba = document.getElementById("extFallidos"); if (!arriba) return;
+  let box = document.getElementById("extCarteles"); if (!box) { box = document.createElement("div"); box.id = "extCarteles"; box.style.cssText = "margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00"; arriba.after(box); }
+  const L = extCarteles(); box.style.display = L.length ? "block" : "none"; if (!L.length) return;
+  box.innerHTML = `<b>🏷️ Cambiá ${L.length === 1 ? "este cartel" : "estos carteles"}</b><div style="font-size:.9rem;margin:4px 0 8px">En cada edificio los números no se repiten. Ya se ${L.length === 1 ? "cargó" : "cargaron"} con el número nuevo.</div>` +
+    L.map((x, i) => `<div style="border-top:1px solid #E0C56A;padding:10px 0"><b>Poné el N.º ${escE(x.nro)}</b> (decía ${escE(x.antes)})<br>${escE(x.donde)} · inventario ${escE(x.inv)}<br><button type="button" data-cartel="${i}" style="margin-top:8px;width:100%;font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#0D313F;color:#fff">✅ Listo, ya lo cambié</button></div>`).join("");
+  box.querySelectorAll("[data-cartel]").forEach(b => b.onclick = () => { try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(extCarteles().filter((x, i) => i !== Number(b.dataset.cartel)))); } catch (e) {} extCartelesAviso(); });
+}
 async function extFallidosAviso() {
+  extCartelesAviso();
   const box = document.getElementById("extFallidos"); if (!box) return;
   const F = await extFallidos(); let D = []; try { D = JSON.parse(localStorage.getItem(EXT_DESC_KEY) || "[]").filter(d => !d.visto); } catch (x) {}
   if (!F.length && !D.length) { box.style.display = "none"; return; }

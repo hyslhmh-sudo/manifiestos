@@ -991,7 +991,7 @@ function textoExtintores() {
       lineas.push(`${l.nombre} · ${e.id}: corrección → ` + [ed.NRO_EXTINTOR ? "puesto " + ed.NRO_EXTINTOR : "", ed.lugar_nombre, ed.PLANTA ? "planta " + ed.PLANTA.toLowerCase() : "", ed.SECTOR, ed.UBICACION, ed.TIPO, ed.AGENTE, ed.CAPACIDAD_KG ? ed.CAPACIDAD_KG + " kg" : "", ed.NRO_INVENTARIO ? "inventario " + ed.NRO_INVENTARIO : "", ed.VTO_CARGA ? "carga hasta " + ed.VTO_CARGA.split("-").reverse().join("/") : ""].filter(Boolean).join(" · "));
     });
     tareaHys.altas.filter(a => a.lugar.id === l.id && altaCompleta(a)).forEach(a => {
-      lineas.push(`${l.nombre} · ${altaNombre(a)}: agregado al inventario con ${FOTOS_EXTINTOR.filter(([k]) => a.fotos[k]).length} foto(s)${altaSd(a).length ? " · sin dato: " + altaSd(a).join(", ") : ""}` + (a.obs && a.obs.trim() ? " · Comentario: " + a.obs.trim() : ""));
+      lineas.push(`${l.nombre} · ${altaNombre(a)}: cargado como nuevo con ${FOTOS_EXTINTOR.filter(([k]) => a.fotos[k]).length} foto(s)${altaSd(a).length ? " · sin dato: " + altaSd(a).join(", ") : ""}` + (a.obs && a.obs.trim() ? " · Comentario: " + a.obs.trim() : ""));
     });
   });
   return { lineas, problemas };
@@ -1030,7 +1030,8 @@ function proximoPuesto(a) {
   const lg = lugarInc(a.lugar.id), sit = normSitio(lg.sitio);
   const mismoEdificio = (idLugar) => { const l = lugarInc(idLugar); return (!lg.cod || l.cod === lg.cod) && (!sit || normSitio(l.sitio) === sit); };
   const usados = EXTINTORES_CAT.filter(e => (e.lugares || []).some(mismoEdificio) && (!sit || normSitio(e.sitio) === sit)).map(e => Number(e.nro) || 0)
-    .concat(tareaHys.altas.filter(x => x !== a && x.lugar && mismoEdificio(x.lugar.id)).map(x => Number(x.datos.NRO_EXTINTOR) || 0));
+    .concat(tareaHys.altas.filter(x => x !== a && x.lugar && mismoEdificio(x.lugar.id)).map(x => Number(x.datos.NRO_EXTINTOR) || 0))
+    .concat(sit === "sede ex ados" ? EXT_NUMERO_HYS.map(x => Number(x.a)) : []);
   return Math.max(0, ...usados) + 1;
 }
 function registrosAltaExtintores(idTarea) {
@@ -1368,19 +1369,43 @@ const EXT_NUMERO_HYS = [
   { inv: "43372", de: "3", a: "5" },   // Sede ex ADOS · PROSATE · al lado de enfermería
   { inv: "43394", de: "1", a: "6" },   // Sede ex ADOS · PROSATE · al lado de administración
   { inv: "98170", de: "3", a: "7" },   // Sede ex ADOS · PROSATE · pasillo de la puerta corrediza
+  { inv: "218822", de: "1", a: "8" },  // Sede ex ADOS · Internación de Salud Mental · office de enfermería, subsuelo
+  { inv: "217817", de: "2", a: "9" },  // Sede ex ADOS · Internación de Salud Mental · office de enfermería, planta baja
 ];
-async function extNumeroHys(item) {
-  const d = item.data; if (item.tipo !== "alta_extintor" || !d || item.codigo_error !== "puesto") return;
-  const n = EXT_NUMERO_HYS.find(x => x.inv === String(d.NRO_INVENTARIO || "").replace(/\D/g, "") && x.de === String(Number(d.NRO_EXTINTOR)));
-  if (!n || normSitio(lugarInc(d.lugar_id).sitio) !== "sede ex ados") return;
-  d.OBSERVACIONES = [String(d.OBSERVACIONES || "").replace("se le asignó el puesto " + d.NRO_EXTINTOR + ";", "se le asignó el puesto " + n.a + ";"), "Se cargó como puesto " + d.NRO_EXTINTOR + ", que ya estaba en uso en el edificio; Higiene y Seguridad le asignó el " + n.a + ": revisar el cartel."].filter(Boolean).join(" ");
-  d.NRO_EXTINTOR = n.a; await colaActualizar(item);
+// En un edificio con varios servicios se empezaba de 1 en cada uno. Si el número ya lo tiene otro extintor (otro inventario y otro servicio), la app pone
+// el próximo libre y le dice al operario qué cartel cambiar. Si es del mismo servicio o el mismo inventario, no: puede ser un error o el mismo equipo.
+const soloInv = v => String(v || "").replace(/[\s.\-]/g, "").replace(/^0+/, "");
+async function extNumeroHys(item, cola, choca) {
+  const d = item.data; if (item.tipo !== "alta_extintor" || !d) return false;
+  const lg = lugarInc(d.lugar_id), sit = normSitio(lg.sitio), inv = soloInv(d.NRO_INVENTARIO), nro = String(Number(d.NRO_EXTINTOR)); if (!sit || !/^\d+$/.test(inv)) return false;
+  const fijo = sit === "sede ex ados" && EXT_NUMERO_HYS.find(x => x.inv === inv && x.de === nro);
+  let nuevo = fijo ? fijo.a : "";
+  if (!nuevo) {   // si el número ya lo puso la app (puesto_cartel), no importa de qué servicio es el que choca: se pasa al siguiente
+    const delSitio = EXTINTORES_CAT.filter(e => normSitio(e.sitio) === sit && (!lg.cod || !e.id || String(e.id).split("-")[1] === lg.cod));
+    const deps = !!lg.dep || (lg.deps || []).length > 1, sector = normSitio(lg.dep || d.SECTOR);
+    const otro = choca ? { inv: choca.NRO_INVENTARIO, sector: choca.SECTOR } : delSitio.find(e => String(Number(e.nro)) === nro);
+    if (!deps || !otro || !sector || (!d.puesto_cartel && (!normSitio(otro.sector) || normSitio(otro.sector) === sector)) || soloInv(otro.inv) === inv || delSitio.some(e => soloInv(e.inv) === inv)) return false;
+    nuevo = String(Math.max(extProximoLibre(d, cola), choca ? Number(nro) + 1 : 0));
+  }
+  const antes = d.puesto_cartel || d.NRO_EXTINTOR; d.puesto_cartel = antes;
+  const nota = n => "Se cargó como puesto " + antes + ", que ya estaba en uso en el edificio; le corresponde el " + n + ": cambiar el cartel.";
+  d.OBSERVACIONES = [String(d.OBSERVACIONES || "").replace(nota(d.NRO_EXTINTOR), "").replace("se le asignó el puesto " + d.NRO_EXTINTOR + ";", "se le asignó el puesto " + nuevo + ";").trim(), nota(nuevo)].filter(Boolean).join(" ");
+  d.NRO_EXTINTOR = nuevo; await colaActualizar(item); return true;
+}
+// Carteles que hay que cambiar: se anotan cuando el extintor ya entró y quedan en el inicio hasta que el operario toca «Listo»
+const EXT_CARTELES_KEY = "mipyv_ext_carteles";
+function extCarteles() { try { return JSON.parse(localStorage.getItem(EXT_CARTELES_KEY) || "[]"); } catch (e) { return []; } }
+function extCartelAnotar(d) {
+  if (!d || !d.puesto_cartel || String(d.puesto_cartel) === String(d.NRO_EXTINTOR)) return;
+  const L = extCarteles().filter(x => x.inv !== d.NRO_INVENTARIO); L.push({ inv: d.NRO_INVENTARIO, antes: d.puesto_cartel, nro: d.NRO_EXTINTOR, donde: [d.lugar_nombre, d.PLANTA, d.UBICACION].filter(Boolean).join(" · ") });
+  try { localStorage.setItem(EXT_CARTELES_KEY, JSON.stringify(L)); } catch (e) { /* sin lugar */ }
 }
 // Próximo N.º de puesto libre en el edificio de un extintor que no entró: cuenta los cargados y los que esperan en la cola
 function extProximoLibre(d, cola) {
   const lg = lugarInc(d.lugar_id), sit = normSitio(lg.sitio); if (!sit) return 0;
   const usados = EXTINTORES_CAT.filter(e => normSitio(e.sitio) === sit && (!lg.cod || !e.id || String(e.id).split("-")[1] === lg.cod)).map(e => Number(e.nro) || 0)
-    .concat((cola || []).filter(it => it.tipo === "alta_extintor" && it.data !== d && normSitio(lugarInc(it.data.lugar_id).sitio) === sit).map(it => Number(it.data.NRO_EXTINTOR) || 0));
+    .concat((cola || []).filter(it => it.tipo === "alta_extintor" && it.data !== d && normSitio(lugarInc(it.data.lugar_id).sitio) === sit).map(it => Number(it.data.NRO_EXTINTOR) || 0))
+    .concat(sit === "sede ex ados" ? EXT_NUMERO_HYS.map(x => Number(x.a)) : []);
   return Math.max(0, ...usados) + 1;
 }
 
@@ -1412,9 +1437,11 @@ async function trySync(manual) {
     const idTrabajo = item.data && item.data.id_trabajo;
     if (idTrabajo && trabajosTrabados.has(idTrabajo)) continue;
     try {
-      await extNumeroHys(item);
-      const resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
+      await extNumeroHys(item, cola);
+      let resp = (typeof fotosMandar === "function" && await fotosMandar(item)) || await enviarRegistro(item);   // primero las fotos, de a una (fotos.js)
+      for (let v = 0; v < 5 && resp && resp.codigo === "puesto" && resp.choca && await extNumeroHys(item, cola, resp.choca); v++) resp = await enviarRegistro(item);   // la lista del celular estaba atrasada
       if (resp && resp.ok === true) {
+        if (item.tipo === "alta_extintor") extCartelAnotar(item.data);
         await colaBorrar(item.qid);
         enviados++;
       } else if (resp && resp.codigo === "sin_acceso") {
@@ -1683,7 +1710,7 @@ function recargarSiCorresponde() {
 if ("serviceWorker" in navigator) {
   const yaTeniaVersion = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-    .then(reg => reg.update())
+    .then(reg => { reg.update(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && navigator.onLine) reg.update().catch(() => {}); }); })   // también al volver a la app sin cerrarla
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!yaTeniaVersion) return; // primera instalación: no hace falta recargar
