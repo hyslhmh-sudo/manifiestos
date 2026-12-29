@@ -2,6 +2,7 @@
 
 Desde el 12/10/2026 la app vive acá: https://hyslhmh-sudo.github.io/manifiestos/mipyv/
 
+- 29/12/2026 · versión 2026.12.29d · **Ayuda del formulario de respaldo**: si las fotos dan error al cargarlas ahí, van por WhatsApp a Maca, Melani o Belén (pedido de Belén; el formulario dice lo mismo).
 - 29/12/2026 · versión 2026.12.29c · **Botón 🆘 de carga de respaldo** (Belén: «si tenés inconveniente con la carga de datos presioná acá»). Al final del inicio, abre un formulario de Google (extintor, tanque o cisterna, trabajo del día; fotos opcionales, hasta 5 por campo). Las respuestas quedan en la planilla «Carga de respaldo · Higiene y Seguridad (Respuestas)» y NO pasan solas al portal: se revisan y se cargan después. No cambia nada más de la app.
 - 29/12/2026 · versión 2026.12.29b · **Extintores sin fecha de vencimiento** (Belén: Paulo no puede cargarlos). En el alta la fecha puede quedar vacía: va «s/d», se anota y la foto de la tarjeta es opcional. En el control, un extintor sin fecha ya viene marcado «No tiene fecha».
 - 29/12/2026 · versión 2026.12.29a · **Fotos del control siempre opcionales** (Belén: «opcional»), también con un «No». En el alta no cambia.
