@@ -8,6 +8,8 @@ const eqF = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : 's/
 const eqDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
 const eqChipT = e => '<span class="chip mini ' + ({ 'Pendiente': 'gr', 'En curso': 'pa', 'Hecho': 'ok', 'No se pudo': 'er', 'Vigente': 'pa', 'Cumplida': 'ok', 'No cumplida': 'er', 'Ya no corresponde': 'gr' }[e] || 'gr') + '">' + esc(e || 's/d') + '</span>';
 const eqPrio = p => p === 'Alta' ? '<span class="chip mini er">Alta</span>' : p === 'Baja' ? '<span class="chip mini gr">Baja</span>' : '<span class="chip mini wa">' + esc(p || 'Media') + '</span>';
+// De licencia (29/12/2026, Belén): se elige en BASE COMÚN › EQUIPO › ESTADO. Reemplaza al aviso de «días hábiles sin cargar»; al volver, poner «Activo».
+const eqLic = p => /^de licencia$/i.test(String(p.ESTADO || '').trim());
 const eqAbierto = t => !/^(Hecho|No se pudo)$/.test(t.ESTADO);
 const eqDe = (t, nombre) => String(t.PERSONA || '').split(/\s*,\s*/).indexOf(nombre) >= 0;
 // Días hábiles (lunes a viernes) entre una fecha y hoy, sin contar la fecha
@@ -40,7 +42,7 @@ function eqAtencion() {
   EQD.funciones.filter(f => f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO) && f.PLAZO).forEach(f => { const d = eqDias(hoy, f.PLAZO);
     if (d < 0) it.push([0, '<b>Meta con plazo vencido:</b> ' + esc(f.DESCRIPCION) + ' · ' + esc(f.PERSONA) + ' (' + eqF(f.PLAZO) + ')']);
     else if (d <= 15) it.push([1, '<b>Meta por vencer (' + eqF(f.PLAZO) + '):</b> ' + esc(f.DESCRIPCION) + ' · ' + esc(f.PERSONA)]); });
-  EQD.personas.filter(p => p.ESTADO !== 'Inactivo').forEach(p => { const r = eqResumenPersona(p);
+  EQD.personas.filter(p => p.ESTADO !== 'Inactivo' && !eqLic(p)).forEach(p => { const r = eqResumenPersona(p);
     if (r.sinCargar == null) it.push([2, esc(p.NOMBRE) + ': no hay nada cargado a su nombre desde el ' + eqF(EQA.desde) + '.']);
     else if (r.sinCargar >= 3) it.push([1, esc(p.NOMBRE) + ': no carga nada hace ' + r.sinCargar + ' días hábiles (último: ' + eqF(r.ult) + ').']); });
   return it.sort((a, b) => a[0] - b[0]);
@@ -104,7 +106,7 @@ function eqInicio() {
       '<div><b style="font-size:20px">' + r.mes + '</b><br><span class="mu">en el mes (' + r.dias + ' días)</span></div>' +
       '<div><b style="font-size:20px">' + r.abiertos.length + '</b><br><span class="mu">trabajos abiertos</span></div>' +
       '<div><b style="font-size:20px">' + r.metas.length + '</b><br><span class="mu">metas en curso</span></div></div>' +
-      '<div class="peq" style="margin-top:8px">' + (r.ult ? 'Última carga: <b>' + eqF(r.ult) + '</b>' + (r.sinCargar >= 3 ? ' <span class="chip mini wa">' + r.sinCargar + ' días hábiles sin cargar</span>' : '') : '<span class="chip mini gr">Sin cargas registradas</span>') + '</div></a>'; };
+      '<div class="peq" style="margin-top:8px">' + (r.ult ? 'Última carga: <b>' + eqF(r.ult) + '</b>' + (!eqLic(p) && r.sinCargar >= 3 ? ' <span class="chip mini wa">' + r.sinCargar + ' días hábiles sin cargar</span>' : '') : '<span class="chip mini gr">Sin cargas registradas</span>') + (eqLic(p) ? ' <span class="chip mini pa">De licencia</span>' : '') + '</div></a>'; };
   marco('#equipo', eqCabecera('Equipo HyS') +
     '<section class="card" style="border-left:4px solid var(--pa)"><h2 style="font-size:17px;margin:0 0 6px">Necesita tu atención</h2>' +
       (aten.length ? '<ul class="peq" style="margin:0;padding-left:18px">' + aten.map(a => '<li>' + a[1] + '</li>').join('') + '</ul>' : '<div class="peq">Nada vencido ni por vencer, y todos cargaron en los últimos días hábiles.</div>') + '</section>' +
@@ -142,7 +144,7 @@ function eqPersona(id) {
     return '<details class="card" style="padding:10px 14px"><summary style="cursor:pointer"><b>' + w + ' ' + eqF(d) + '</b> · ' + L.length + ' carga(s) · ' + Object.keys(temas).map(t => '<span class="chip mini pa">' + esc(t) + ' ' + temas[t] + '</span>').join(' ') + '</summary>' +
       '<ul class="peq" style="margin:8px 0 0;padding-left:18px">' + L.map(x => '<li><b>' + esc(x.q) + '</b>' + (x.l ? ' · ' + esc(x.l) : '') + (x.h ? ' · ' + esc(x.h) : '') + ' <span class="mu">(' + esc(x.o) + (x.p.length > 1 ? ', con ' + esc(x.p.filter(i => i !== p.ID).map(i => (EQD.personas.find(z => z.ID === i) || {}).NOMBRE || i).join(', ')) : '') + ')</span>' + (x.d ? '<br><span class="mu">' + esc(x.d) + '</span>' : '') + '</li>').join('') + '</ul></details>'; };
   marco('#equipo', eqCabecera(p.NOMBRE, 1) +
-    '<section class="card"><div class="peq">' + esc(p.ROL || 's/d') + ' · ' + esc(p.VINCULO || 's/d') + ' · ' + esc(p.ESTABLECIMIENTOS || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + (p.OBSERVACIONES ? ' · ' + esc(p.OBSERVACIONES) : '') + '</div>' +
+    '<section class="card"><div class="peq">' + esc(p.ROL || 's/d') + ' · ' + esc(p.VINCULO || 's/d') + ' · ' + esc(p.ESTABLECIMIENTOS || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + (p.OBSERVACIONES ? ' · ' + esc(p.OBSERVACIONES) : '') + (eqLic(p) ? ' <span class="chip mini pa">De licencia</span>' : '') + '</div>' +
       '<div class="peq" style="margin-top:6px">' + r.semana + ' cargas en 7 días · ' + r.mes + ' en el mes · última ' + eqF(r.ult) + ' · ' + r.R.length + ' desde el ' + eqF(EQA.desde) + '</div></section>' +
     '<h2 style="font-size:17px;margin:16px 0 8px">Funciones y responsabilidades</h2><div style="display:flex;flex-direction:column;gap:8px">' + fijas.map(filaF).join('') + formF('Función') + '</div>' +
     '<h2 style="font-size:17px;margin:16px 0 8px">Metas</h2><div style="display:flex;flex-direction:column;gap:8px">' + metas.map(filaF).join('') + formF('Meta') + '</div>' +
