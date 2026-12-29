@@ -140,7 +140,7 @@ function doPost0_(e) {
   }
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function conLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { l.releaseLock(); } }
+function conLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { l.releaseLock(); } } }
 
 // ------------------------------------------------------------------ CONFIGURACIÓN PARA LA APLICACIÓN
 function config_(est) {
