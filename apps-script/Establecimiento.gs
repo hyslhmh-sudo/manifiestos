@@ -87,7 +87,7 @@ function miSitios_(cod) {
     .map(r => ({ s: limpio_(r.v[1]), t: limpio_(r.v[ix('TIPO') >= 0 ? ix('TIPO') : 4]) }))
     .sort((a, b) => (orden[a.t] == null ? 3 : orden[a.t]) - (orden[b.t] == null ? 3 : orden[b.t]) || a.s.localeCompare(b.s, 'es')).map(x => x.s);
 }
-function miId_(pref, cod, lista, campo) { const anio = miHoy_().slice(0, 4), base = pref + '-' + cod + '-' + anio + '-'; return base + ('00' + (lista.filter(o => String(o[campo]).indexOf(base) === 0).length + 1)).slice(-3); }
+function miId_(pref, cod, lista, campo) { const anio = miHoy_().slice(0, 4), base = pref + '-' + cod + '-' + anio + '-'; const n = Math.max(0, ...lista.filter(o => String(o[campo]).indexOf(base) === 0).map(o => Number(String(o[campo]).slice(base.length).match(/^\d*/)[0]) || 0)) + 1; return base + String(n).padStart(3, '0'); }   // 29/12/2026: sigue del número más alto (contar filas repetía el código si se borraba una a mano)
 
 // Guarda un archivo (foto o PDF en base64) en la carpeta del establecimiento › tema › subcarpeta
 function miArchivo_(cod, tema, sub, a) {
@@ -151,7 +151,7 @@ function miGuardarInv_(cod, hoja, campoCod, letra, x) {
     return { ok: true, codigo: x[campoCod] };
   }
   if (!o.UBICACION) return { ok: false, mensaje: 'Falta la ubicación.' };
-  const pref = estDel + '-' + letra, n = lista.filter(r => String(r[campoCod]).indexOf(pref) === 0).length + 1, codigo = pref + ('0' + n).slice(-2);
+  const pref = estDel + '-' + letra, n = Math.max(0, ...lista.filter(r => String(r[campoCod]).indexOf(pref) === 0).map(r => Number(String(r[campoCod]).slice(pref.length).match(/^\d*/)[0]) || 0)) + 1, codigo = pref + String(n).padStart(2, '0');   // 29/12/2026: sigue del más alto
   const fila = Object.assign({ ESTADO: 'Activo' }, o); fila[campoCod] = codigo; fila.ESTABLECIMIENTO = estDel;
   if (hoja === 'RESERVORIOS') { fila.FRECUENCIA_LIMPIEZA_MESES = fila.FRECUENCIA_LIMPIEZA_MESES || 12; fila.ACTUALIZADO = hoy; }
   miAgregar_(hoja, fila);
@@ -199,7 +199,8 @@ function miInspeccion_(cod, x, quien) {
   if (!R) return { ok: false, mensaje: 'Elegí un tanque o cisterna de la lista.' };
   const fecha = /^\d{4}-\d{2}-\d{2}/.test(x.FECHA || '') ? x.FECHA.slice(0, 10) : miHoy_();
   if (!/^(Sí, en condiciones|Deficiente|No tiene)$/.test(x.TAPA || '')) return { ok: false, mensaje: 'Falta responder cómo está la tapa.' };
-  const falta = MI_INSP.filter(q => !/^(Sí|No|No corresponde)$/.test(x[q[0]] || ''));   // 30/10/2026: «No corresponde» (p. ej. malla en tanques sin ventilación) if (falta.length) return { ok: false, mensaje: 'Faltan ' + falta.length + ' respuesta(s) del relevamiento.' };
+  const falta = MI_INSP.filter(q => !/^(Sí|No|No corresponde)$/.test(x[q[0]] || ''));   // 30/10/2026: «No corresponde» (p. ej. malla en tanques sin ventilación)
+  if (falta.length) return { ok: false, mensaje: 'Faltan ' + falta.length + ' respuesta(s) del relevamiento.' };
   let limpiar = false, reparar = x.TAPA !== 'Sí, en condiciones'; const prob = reparar ? ['tapa ' + x.TAPA.toLowerCase()] : [];
   MI_INSP.forEach(q => { if (x[q[0]] !== q[1] && x[q[0]] !== 'No corresponde') { prob.push(q[3]); if (q[2] === 'limpieza') limpiar = true; else reparar = true; } });
   const resultado = limpiar && reparar ? 'Requiere limpieza y reparación' : limpiar ? 'Requiere limpieza' : reparar ? 'Requiere reparación' : 'Conforme';

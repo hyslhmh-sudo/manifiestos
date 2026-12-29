@@ -109,6 +109,7 @@ function doPost0_(e) {
   if (acc.nombre && d.datos && typeof d.datos === 'object') {   // con clave personal, cada carga queda a nombre de quien ingresó
     d.datos.quien = acc.nombre; d.datos.persona = Object.assign({}, d.datos.persona || {}, { nombre: acc.nombre, dni: acc.dni, funcion: acc.rol || (d.datos.persona || {}).funcion || '' });
   }
+  const env = envioClave_(d); if (env) { DP_.envio = env.k; DP_.envioSeg = env.seg; }   // para no guardar dos veces la misma carga (conLock_)
   try {
     if (String(d.accion).indexOf('d_') === 0) return json_(diagRed_(d));   // diagnóstico de residuos (referentes)
     if (String(d.accion).indexOf('a_') === 0) return json_(audRed_(d));   // auditoría interna de residuos (referentes)
@@ -140,7 +141,27 @@ function doPost0_(e) {
   }
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function conLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { l.releaseLock(); } } }
+// 29/12/2026 (revisión completa): si el teléfono manda dos veces la misma carga (se cortó la señal o tardó más de 25 s), la segunda recibe la respuesta de la
+// primera y no se guarda de nuevo. Vale para todo lo que pasa por acá. La carga se reconoce por su idLocal o id_origen (envioClave_); sin eso, todo sigue igual.
+function conLock_(fn) {
+  const l = LockService.getScriptLock(), k = DP_.envio ? DP_.envio + '_' + (DP_.vuelta = (DP_.vuelta || 0) + 1) : ''; l.waitLock(30000);
+  try {
+    const ya = k ? envioLeer_(k) : null; if (ya) return ya;
+    const r = fn();
+    if (k && r && r.ok === true) { SpreadsheetApp.flush(); envioAnotar_(k, r); }
+    return r;
+  } finally { try { SpreadsheetApp.flush(); } finally { l.releaseLock(); } }
+}
+const ENVIO_SEG = 21600, ENVIO_SEG_IGUAL = 300;   // 6 h con identificador; 5 min cuando se reconoce por ser exactamente igual
+const ENVIO_IGUAL = /^(i_control|i_novedad|i_recorrida|i_ext_alta|q_alta|q_proponer)$/;   // cargas sin identificador que se mandan con un botón: tocar «Guardar» otra vez no las repite
+function envioClave_(d) {
+  const x = d && d.datos; if (!x || typeof x !== 'object') return null;
+  const id = String(x.idLocal || x.id_origen || ''), igual = !id && ENVIO_IGUAL.test(String(d.accion)); if (!id && !igual) return null;
+  const h = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, [d.est, d.accion, id || JSON.stringify(x)].join('|'), Utilities.Charset.UTF_8);
+  return { k: 'env_' + Utilities.base64EncodeWebSafe(h), seg: igual ? ENVIO_SEG_IGUAL : ENVIO_SEG };
+}
+function envioLeer_(k) { try { const v = CacheService.getScriptCache().get(k); return v ? Object.assign(JSON.parse(v), { repetido: true }) : null; } catch (e) { return null; } }
+function envioAnotar_(k, r) { try { CacheService.getScriptCache().put(k, JSON.stringify(r), DP_.envioSeg || ENVIO_SEG); } catch (e) { /* respuesta muy larga: queda como antes */ } }
 
 // ------------------------------------------------------------------ CONFIGURACIÓN PARA LA APLICACIÓN
 function config_(est) {
@@ -227,7 +248,7 @@ function guardarManifiesto_(est, m) {
   const E = est_(est), ss = SpreadsheetApp.openById(E.libro), sh = ss.getSheetByName('MANIFIESTOS');
   if (!m || !m.nro || !m.fecha || !m.res || !m.res.length) return { ok: false, error: 'datos', mensaje: 'Faltan datos del manifiesto.' };
   // Ya recibido (reintento desde el teléfono): responder OK sin duplicar
-  if (m.idLocal && sh.createTextFinder('app:' + m.idLocal).findNext()) return { ok: true, repetido: true };
+  if (m.idLocal) { const y = sh.createTextFinder('app:' + m.idLocal).findNext(); if (y) { manGeneral_(E, m, String(sh.getRange(y.getRow(), 13).getValue())); return { ok: true, repetido: true }; } }   // 29/12/2026: si el corte fue antes del libro general, lo completa
   // Mismo número, mismo sitio y misma corriente ya cargado
   const prev = leerManifiestos_(ss).filter(x => x.nro === String(m.nro).trim() && x.sitio === m.sitio && !(m.reemplaza && regClaveMan_(x.sitio, x.nro, x.fecha, x.obs) === m.reemplaza));
   const rep = m.res.filter(r => prev.some(x => x.corriente === r.corriente));
@@ -246,18 +267,25 @@ function guardarManifiesto_(est, m) {
   // Libro del establecimiento: A est, B sitio, C fecha, D año, E mes, F nro, G corriente, H recipientes, I tamaño, J cantidad, K unidad, L origen, M obs
   const filasE = m.res.map(r => [E.nombre, m.sitio, fecha, '', '', String(m.nro).trim(), r.corriente, num_(r.cant), num_(r.tam), num_(r.vol), r.uni || 'dm³', m.origen || 'App', obs]);
   agregar_(sh, filasE, [4, 5], ['=YEAR(R[0]C[-1])', '=MONTH(R[0]C[-2])']);
-  // Libro general: A est, B sitio, C área, D fecha, E año, F mes, G nro, H corriente, I recipientes, J cantidad, K unidad, L origen, M tamaño, N obs
-  const shG = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS');
+  SpreadsheetApp.flush();
+  manGeneral_(E, m, obs);
+  return { ok: true };
+}
+// Libro general: A est, B sitio, C área, D fecha, E año, F mes, G nro, H corriente, I recipientes, J cantidad, K unidad, L origen, M tamaño, N obs.
+// No repite: si la carga (app:…) ya está en el libro general, no escribe nada (29/12/2026).
+function manGeneral_(E, m, obs) {
+  const f = m.fecha.split('-').map(Number), fecha = new Date(f[0], f[1] - 1, f[2]);
+  const shG = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS'), id = (/app:[\w-]+/.exec(obs) || [])[0];
+  if (id && shG.createTextFinder(id).findNext()) return;
   const filasG = m.res.map(r => [E.nombre, m.sitio, E.area, fecha, '', '', String(m.nro).trim(), r.corriente, num_(r.cant), num_(r.vol), r.uni || 'dm³', m.origen || 'App', num_(r.tam), obs]);
   agregar_(shG, filasG, [5, 6], ['=YEAR(R[0]C[-1])', '=MONTH(R[0]C[-2])']);
-  return { ok: true };
 }
 
 // ------------------------------------------------------------------ CERTIFICADO
 function guardarCertificado_(est, c) {
   const E = est_(est), ss = SpreadsheetApp.openById(E.libro), sh = ss.getSheetByName('CERTIFICADOS');
   if (!c || !c.ncert || !c.mes) return { ok: false, error: 'datos', mensaje: 'Faltan datos del certificado.' };
-  if (c.idLocal && sh.createTextFinder('app:' + c.idLocal).findNext()) return { ok: true, repetido: true };
+  if (c.idLocal) { const y = sh.createTextFinder('app:' + c.idLocal).findNext(); if (y) { certGeneral_(E, c, String(sh.getRange(y.getRow(), 8).getValue())); return { ok: true, repetido: true }; } }   // 29/12/2026: completa el libro general si faltaba
   if (leerCertificados_(ss).some(x => x.ncert === String(c.ncert).trim() && c.reemplaza !== 'cert:' + x.ncert)) return { ok: false, error: 'duplicado', mensaje: 'El certificado ' + c.ncert + ' ya estaba cargado.' };
   const [y, mm] = c.mes.split('-').map(Number);
   const ft = c.ftrat ? c.ftrat.split('-').map(Number) : null, ftrat = ft ? new Date(ft[0], ft[1] - 1, ft[2]) : '';
@@ -265,13 +293,20 @@ function guardarCertificado_(est, c) {
   const foto = c.foto ? guardarFoto_(E.carpeta, 'Fotos certificados', String(y), (c.ftrat ? fechaPunto_(c.ftrat) : c.mes) + ' - ' + String(c.ncert).trim(), c.foto) : (c.fotoUrl || '');
   const ref = (foto || 'Sin foto') + ' · Cargó: ' + quien_(c.persona) + ' · app:' + (c.idLocal || Utilities.getUuid());
   // Establecimiento: A empresa, B año, C mes, D nro, E fecha trat., F retiros del mes, G origen, H foto, I en adelante cantidad tratada por corriente
-  const cant = certCantFila_(c.res), shG = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('CERTIFICADOS');
-  certCantCab_(sh); certCantCab_(shG);
+  const cant = certCantFila_(c.res); certCantCab_(sh);
   agregar_(sh, [[c.empresa || 's/d', y, mm, String(c.ncert).trim(), ftrat, '', 'App', ref].concat(cant)], [6],
     ['=COUNTIFS(MANIFIESTOS!C[-2],R[0]C[-4],MANIFIESTOS!C[-1],R[0]C[-3],MANIFIESTOS!C[1],"Y1")']);
-  // General: A est, B empresa, C año, D mes, E nro, F fecha trat., G origen, H foto, I en adelante cantidad tratada por corriente
-  agregar_(shG, [[E.nombre, c.empresa || 's/d', y, mm, String(c.ncert).trim(), ftrat, 'App', ref].concat(cant)], [], []);
+  SpreadsheetApp.flush();
+  certGeneral_(E, c, ref);
   return { ok: true };
+}
+// General: A est, B empresa, C año, D mes, E nro, F fecha trat., G origen, H foto, I en adelante cantidad tratada por corriente. No repite la misma carga.
+function certGeneral_(E, c, ref) {
+  const [y, mm] = c.mes.split('-').map(Number), ft = c.ftrat ? c.ftrat.split('-').map(Number) : null, ftrat = ft ? new Date(ft[0], ft[1] - 1, ft[2]) : '';
+  const shG = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('CERTIFICADOS'), id = (/app:[\w-]+/.exec(ref) || [])[0], cant = certCantFila_(c.res);
+  if (id && shG.createTextFinder(id).findNext()) return;
+  certCantCab_(shG);
+  agregar_(shG, [[E.nombre, c.empresa || 's/d', y, mm, String(c.ncert).trim(), ftrat, 'App', ref].concat(cant)], [], []);
 }
 
 // ------------------------------------------------------------------ LOTES DE ESCANEADOS
@@ -535,7 +570,8 @@ function registrarError_(d, err) {
   try {
     const ss = SpreadsheetApp.openById(CFG.GENERAL);
     const sh = ss.getSheetByName('ERRORES_SISTEMA') || ss.insertSheet('ERRORES_SISTEMA');
-    sh.appendRow([new Date(), d.est || '', d.accion || '', String(err && err.stack || err)]);
+    const x = d.datos || {};
+    sh.appendRow([new Date(), d.est || '', d.accion || '', String(err && err.stack || err), [x.idLocal || x.id_origen, x.nro || x.ncert, x.sitio || x.SITIO, x.fecha || x.FECHA].filter(v => typeof v === 'string' && v).join(' · ')]);   // 29/12/2026: qué carga fue (sin nombres ni DNI)
   } catch (e) { /* sin registro */ }
 }
 

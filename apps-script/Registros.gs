@@ -192,18 +192,25 @@ function regAnularSin_(cod, tipo, id, quien, motivo, excluir) {
 function regCorregir_(cod, tipo, id, maestra, quien, guardar, idNuevo, yo) {
   const r = regListar_(cod, maestra, 24, yo).registros.find(o => o.tipo === tipo && o.id === id);
   if (!r) {   // reintento desde el teléfono: la corrección ya se había guardado (la versión anterior ya está anulada)
-    const res = guardar(); if (res && res.ok && res.repetido) return res;
+    const res = guardar();
+    if (res && res.ok && res.repetido) { if (tipo === 'manifiesto' && /^app:/.test(id)) regGeneralSin_(cod, id, quien); return res; }
     return res && res.ok ? Object.assign({}, res, { aviso: 'El registro original ya no estaba: se guardó como carga nueva.' }) : { ok: false, mensaje: 'No encontré el registro que querés corregir.' };
   }
   if (r.anulado) return { ok: false, mensaje: 'Ese registro ya estaba anulado.' };
   if (r.ajeno) return { ok: false, mensaje: REG_AJENO };
   if (!r.editable) return { ok: false, mensaje: 'Pasaron más de ' + REG_DIAS + ' días desde la carga: pedile a Higiene y Seguridad que lo corrija.' };
-  const res = guardar(); if (!res || !res.ok || res.repetido) return res;
+  const res = guardar(); if (!res || !res.ok) return res;   // 29/12/2026: si es un reenvío y la versión anterior sigue vigente (se había cortado en el medio), se anula igual
   regAnularSin_(cod, tipo, id, quien || 's/d', 'Corregido: reemplazado por una carga nueva', idNuevo || res.id || '');
   try { if (typeof thCerrarPorRegistro_ === 'function') thCerrarPorRegistro_(cod, r, quien, 'Lo corrigió'); } catch (e) {}   // tarea de HyS que pedía revisarlo (Establecimiento.gs)
   if (tipo === 'limpieza' && r.datos.CODIGO_TANQUE) regRecalcTanque_(r.datos.CODIGO_TANQUE);
   if (tipo === 'analisis' && r.datos.CODIGO_PUNTO) regRecalcPunto_(r.datos.CODIGO_PUNTO);
   return Object.assign({}, res, { corregido: true });
+}
+// Si una corrección se cortó después de sacar la versión anterior del libro del establecimiento, la saca también del libro general (29/12/2026)
+function regGeneralSin_(cod, id, quien) {
+  const g = SpreadsheetApp.openById(CFG.GENERAL), sh = g.getSheetByName('MANIFIESTOS'), n = sh.getLastRow() - 5, nom = limpio_(est_(cod).nombre), fg = []; if (n < 1) return;
+  sh.getRange(6, 1, n, 14).getValues().forEach((r, i) => { if (limpio_(r[0]) === nom && (/app:[\w-]+/.exec(String(r[13] || '')) || [])[0] === id) fg.push(6 + i); });
+  regMover_(g, 'MANIFIESTOS', fg, quien || 's/d', 'Corregido: reemplazado por una carga nueva · ' + cod);
 }
 // Aviso de plagas (caso) y documento propio: se corrigen en el mismo lugar (otros registros apuntan a su código)
 function regEditar_(cod, hoja, campo, id, maestra, x, quien, yo) {

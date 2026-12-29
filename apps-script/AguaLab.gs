@@ -238,7 +238,7 @@ function aguaLabSolicitar_(x) {
     const tipo = AGUA_SOL_TIPO[x.tipo] || (ya && ya.tipo) || 's/d', nota = String(x.nota || (ya && !ya.anulado && ya.nota) || '').trim().replace(/^[=+\-@]/, "'$&").slice(0, 300);
     h.getRange(ya ? ya.fila : h.getLastRow() + 1, 1, 1, AGUA_SOL_H.length).setValues([[aguaLabFecha_(d.fecha), d.red, d.lugar, tipo, nota, 'Vigente', new Date()]]);
     return aguaLabSolCierre_(d);
-  } finally { lock.releaseLock(); }
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 // Acción p_agl_anular: marca un pedido como «Anulado» (no se borra). Datos: { red, lugar, fecha }.
 function aguaLabAnular_(x) {
@@ -250,7 +250,7 @@ function aguaLabAnular_(x) {
     else if (aguaLabIso_(d.sh.getRange(d.fila, 21).getValue()) === d.fecha) h.getRange(h.getLastRow() + 1, 1, 1, AGUA_SOL_H.length).setValues([[aguaLabFecha_(d.fecha), d.red, d.lugar, 's/d', 'Copiado de la columna «Solicitado el»', 'Anulado', new Date()]]);
     else return { ok: false, mensaje: 'No encontré ese pedido. Tocá «Actualizar».' };
     return aguaLabSolCierre_(d);
-  } finally { lock.releaseLock(); }
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 
 // Acción p_agl_aviso: borrador en Gmail avisando al establecimiento (y al Área Externa si es CAPS Trelew) que se pidió el muestreo.

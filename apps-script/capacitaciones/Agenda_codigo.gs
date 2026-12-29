@@ -673,7 +673,7 @@ function agRecordatorios() {
           tipo: 'Recordatorio programa · encuentro ' + n + ' · ' + dias + ' día(s) · ' + mod.toLowerCase() }), '', o.ID_DICTADO, o.CODIGO);
       });
     });
-  } finally { lock.releaseLock(); }
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 // 04/11/2026: recordatorio en copia oculta. Separa por modalidad (Presencial / Virtual) porque el correo cambia
 // (el de virtual lleva el botón de Zoom), arma tandas de CCO_TANDA y marca a cada persona en INSCRIPCIONES › RECORDATORIOS

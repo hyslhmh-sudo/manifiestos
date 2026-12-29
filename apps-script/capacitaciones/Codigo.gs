@@ -725,7 +725,7 @@ function regGuardar(d) {
     const base = ya ? 'Tu asistencia ya estaba registrada.' : programa ? 'Asistencia al encuentro ' + ab.encuentro + ' de ' + cap.encuentros + ' registrada.' : 'Asistencia registrada. ¡Gracias por participar!';
     if (ultimo) return { ok: true, siguiente: 'evaluacion', encuesta: encuesta, certificado: certificado, mensaje: base + ' Es el último encuentro: seguí con la evaluación final.' };
     return { ok: true, siguiente: 'listo', encuesta: encuesta && !ya, certificado: certificado, mensaje: base };
-  } finally { lock.releaseLock(); }
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 // Campos propios de cada público, validados
 function camposPublico_(d) {
@@ -978,7 +978,7 @@ function sello_() { return Utilities.formatDate(new Date(), ZONA, 'yyyyMMdd-HHmm
 function uid_(pre, doc) { return pre + '-' + sello_() + '-' + String(doc || '').slice(-3) + Utilities.getUuid().replace(/-/g, '').slice(0, 6); }   // único aunque coincida el segundo
 function idDoc_(d) { return (d.pais || 'Argentina') === 'Argentina' ? soloDni_(d.doc) : String(d.doc || '').replace(/[\s.]/g, '').toUpperCase(); }
 function mezclar_(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function conLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(25000); try { return fn(); } finally { l.releaseLock(); } }
+function conLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(25000); try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { l.releaseLock(); } } }
 function columnaLista_(nombre) { return listaCol_(tabla_('_LISTAS'), nombre); }
 // Regla de Belén (18/10/2026): toda capacitación en el HMH (Aula, 60 lugares) es híbrida; cambia solo en la sala del HZT u otros lugares
 function modalidadPorLugar_(modalidad, lugar) { return /^virtual/i.test(modalidad || '') ? modalidad : /^HMH/i.test(String(lugar || '').trim()) ? 'Híbrida' : (modalidad || 'Presencial'); }

@@ -240,7 +240,7 @@ function procesarCargaManualMip() {
     const t = 'CARGA MANUAL: ' + ok + ' registrada(s)' + (mal ? ', ' + mal + ' con algo para corregir (mirá ESTADO)' : '') + '.';
     try { ss.toast(t, 'MIPyV', 8); } catch (e) {}
     Logger.log(t); return t;
-  } finally { lock.releaseLock(); }
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 
 // Saneamiento: usa el trabajo abierto del lugar o abre uno nuevo (como la app)

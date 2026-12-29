@@ -52,6 +52,7 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, mensaje: 'Error del módulo 8: ' + err.message });
   } finally {
+    try { if (lock.hasLock()) SpreadsheetApp.flush(); } catch (e2) {}   // terminar de guardar antes de soltar el turno
     try { lock.releaseLock(); } catch (e2) {}
   }
 }

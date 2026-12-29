@@ -252,7 +252,7 @@ function tcHistGuardar_(x) {
 // Despachada desde el default: de Portal.gs (acciones «p_tc_…»)
 function tcHistPortal_(accion, x) {
   if (accion !== 'p_tc_hist') return { ok: false, mensaje: 'Acción desconocida.' };
-  if (x && x.guardar) { const lock = LockService.getScriptLock(); lock.waitLock(20000); try { tcHistGuardar_(x.guardar); } finally { lock.releaseLock(); } }
+  if (x && x.guardar) { const lock = LockService.getScriptLock(); lock.waitLock(20000); try { tcHistGuardar_(x.guardar); } finally { SpreadsheetApp.flush(); lock.releaseLock(); } }
   return { ok: true, filas: tcHistLeer_() };
 }
 

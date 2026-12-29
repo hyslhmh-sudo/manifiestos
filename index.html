@@ -267,13 +267,21 @@ let SES = LS.get('ses', null);            // { est, nombre, clave, persona }
 let CFG = SES ? LS.get('cfg_' + SES.est, null) : null;
 let COLA = LS.get('cola', []);            // cargas por enviar
 const guardarCola = () => LS.set('cola', COLA);
+// 29/12/2026: con la aplicación abierta dos veces, cada ventana tenía su propia lista de cargas por enviar y una podía borrar lo de la otra. Ahora la comparten.
+window.addEventListener('storage', e => { if (e.key === 'mf_cola' || e.key === null) { COLA = LS.get('cola', []); pintarRed(); } });
+// Aviso corto que se va solo (29/12/2026: faltaba, y «Personas y jefaturas» mostraba un error aunque el dato quedaba guardado)
+function toast(m) {
+  let t = $('toastMi'); if (!t) { t = document.createElement('div'); t.id = 'toastMi'; t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0D313F;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:99;max-width:90vw;box-shadow:0 8px 24px rgba(13,49,63,.25)'; document.body.appendChild(t); }
+  t.textContent = m || 'Listo.'; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 5000);
+}
 const miCola = () => COLA.filter(c => SES && c.est === SES.est);
 async function hashTxt(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t).trim())); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 // ------------------------------------------------------------------ Comunicación con el sistema
 let ESPERA_MS = 25000;   // si el sistema no responde en este tiempo, se corta y se avisa
-async function api(accion, datos, ses) {
-  const s = ses || SES, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ESPERA_MS);
+async function api(accion, datos, ses, espera) {
+  const s = ses || SES, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), espera || ESPERA_MS);
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: accion, est: s.est, clave: s.clave, dni: s.dni || '', datos: datos, version: VERSION }), signal: ctl.signal });
     if (!r.ok) throw new Error('red');
@@ -283,21 +291,30 @@ async function api(accion, datos, ses) {
   finally { clearTimeout(t); }
 }
 let ENVIANDO = false;
+// Un solo envío a la vez en el teléfono, aunque la aplicación esté abierta en dos ventanas (29/12/2026)
 async function sincronizar() {
   if (ENVIANDO || !navigator.onLine || !COLA.some(c => c.estado === 'pendiente')) { pintarRed(); return; }
   ENVIANDO = true; pintarRed();
-  for (const c of COLA.filter(x => x.estado === 'pendiente')) {
+  try {
+    if (navigator.locks) await navigator.locks.request('mi-envio', { ifAvailable: true }, async turno => { if (turno) await enviarCola(); }); else await enviarCola();
+  } finally { ENVIANDO = false; pintarRed(); }
+  if (SES && navigator.onLine) { actualizarConfig(true); miCargar(true); }
+}
+const COLA_INTENTOS = 8;   // si el sistema contesta que no pudo guardar tantas veces, se avisa en lugar de insistir en silencio
+async function enviarCola() {
+  COLA = LS.get('cola', COLA);
+  for (const id of COLA.filter(x => x.estado === 'pendiente').map(x => x.datos.idLocal)) {
+    const c = COLA.find(x => x.datos.idLocal === id && x.estado === 'pendiente'); if (!c) continue;
     try {
-      const antes = ESPERA_MS; if (c.tipo === 'm_relev_dep' || c.tipo === 'm_caps_guardar' || c.tipo === 'm_quim_guardar') ESPERA_MS = 180000;   // 30/10/2026: varios tanques en una carga: puede tardar más de 25 s
-      let res; try { res = await api(c.tipo, c.tipo === 'manifiesto' ? Object.assign({ hecho: c.creado }, c.datos) : c.datos, { est: c.est, clave: c.clave, dni: c.dni || (SES && SES.est === c.est && SES.clave === c.clave ? SES.dni || '' : '') }); } finally { ESPERA_MS = antes; }
-      if (res.ok) { COLA = COLA.filter(x => x.datos.idLocal !== c.datos.idLocal); }
-      else if (res.error === 'interno') { /* se reintenta luego */ }
-      else { c.estado = 'error'; c.mensaje = res.mensaje || res.error; }
+      const larga = c.tipo === 'm_relev_dep' || c.tipo === 'm_caps_guardar' || c.tipo === 'm_quim_guardar';   // varios tanques o fotos en una carga
+      const res = await api(c.tipo, c.tipo === 'manifiesto' ? Object.assign({ hecho: c.creado }, c.datos) : c.datos, { est: c.est, clave: c.clave, dni: c.dni || (SES && SES.est === c.est && SES.clave === c.clave ? SES.dni || '' : '') }, larga ? 180000 : 90000);
+      if (res.ok) COLA = COLA.filter(x => x.datos.idLocal !== id);
+      else { const y = COLA.find(x => x.datos.idLocal === id); if (!y) continue;
+        if (res.error === 'interno') { y.intentos = (y.intentos || 0) + 1; if (y.intentos >= COLA_INTENTOS) { y.estado = 'error'; y.mensaje = 'El sistema no la pudo guardar. No se perdió: tocá «Reintentar» y, si sigue, avisá a Higiene y Seguridad.'; } }
+        else { y.estado = 'error'; y.mensaje = res.mensaje || res.error; } }
       guardarCola();
     } catch (e) { break; }   // sin conexión: se reintenta más tarde
   }
-  ENVIANDO = false; pintarRed();
-  if (SES && navigator.onLine) { actualizarConfig(true); miCargar(true); }
 }
 // 28/12/2026: la sesión guardada en el teléfono toma los módulos de hoy de ACCESOS. Antes quedaban los del día en que se ingresó:
 // un módulo dado o sacado después no se notaba hasta tocar «Salir» y volver a entrar.
@@ -766,7 +783,7 @@ function consulta() {
     const d = c.datos, mi = c.tipo.indexOf('m_') === 0, t = mi ? esc(d._txt) : c.tipo === 'manifiesto' ? 'Manifiesto ' + esc(d.nro) : 'Certificado ' + esc(d.ncert);
     const s = mi ? 'Cargado el ' + fechaTxt(c.creado.slice(0, 10)) : c.tipo === 'manifiesto' ? fechaTxt(d.fecha) + ' · ' + esc(d.sitio) + ' · ' + res(d.res) : mesTxt(d.mes) + (d.res && d.res.length ? ' · ' + res(d.res) : '');
     return '<div class="item"><div><b>' + t + '</b><small>' + s + (c.estado === 'error' ? '<br><span style="color:var(--er)">' + esc(c.mensaje) + '</span>' : '') + '</small>' +
-      (c.estado === 'error' ? '<div style="margin-top:6px">' + (mi ? '' : '<button class="link" data-act="corregirLocal" data-arg="' + esc(d.idLocal) + '">Corregir</button> · ') + '<button class="link" data-act="descartar" data-arg="' + esc(d.idLocal) + '">Descartar</button></div>' : '') +
+      (c.estado === 'error' ? '<div style="margin-top:6px"><button class="link" data-act="reintentarLocal" data-arg="' + esc(d.idLocal) + '">Reintentar</button> · ' + (mi ? '' : '<button class="link" data-act="corregirLocal" data-arg="' + esc(d.idLocal) + '">Corregir</button> · ') + '<button class="link" data-act="descartar" data-arg="' + esc(d.idLocal) + '">Descartar</button></div>' : '') +
       '</div>' + (c.estado === 'error' ? '<span class="tag er">No registrada</span>' : '<span class="tag wa">Por enviar</span>') + '</div>';
   }).join('') + '</div>';
   h += '<h2>Registradas en el sistema</h2><div class="grid2"><div class="field"><select data-chg="filtro"><option value="todos"' + (FILTRO === 'todos' ? ' selected' : '') + '>Manifiestos y certificados</option><option value="man"' + (FILTRO === 'man' ? ' selected' : '') + '>Solo manifiestos</option><option value="cert"' + (FILTRO === 'cert' ? ' selected' : '') + '>Solo certificados</option></select></div></div>';
@@ -830,6 +847,7 @@ const ACT = {
   corregirLocal: b => { const c = COLA.find(x => x.datos.idLocal === b.dataset.arg); if (!c) return; COLA = COLA.filter(x => x !== c); guardarCola();
     if (c.tipo === 'manifiesto') { const d = c.datos; nuevoManifiesto({ tipo: 'manifiesto', idLocal: idNuevo(), sitio: d.sitio, nro: d.nro, fecha: d.fecha, firma: d.firma, original: d.original, foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1), fotoUrl: d.fotoUrl || '', obs: d.obs, res: corrCfg().map(x => Object.assign(nuevoRes(x.c, d.sitio), d.res.find(r => r.corriente === x.c) || {})) }); }
     else { const d = c.datos; nuevoCertificado({ tipo: 'certificado', idLocal: idNuevo(), empresa: d.empresa, mesM: d.mes.slice(5, 7), mesA: d.mes.slice(0, 4), ncert: d.ncert, ftrat: d.ftrat, res: d.res || [], foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1) }); } },
+  reintentarLocal: b => { const c = COLA.find(x => x.datos.idLocal === b.dataset.arg); if (!c) return; c.estado = 'pendiente'; c.mensaje = ''; c.intentos = 0; guardarCola(); consulta(); sincronizar(); },
   descartar: b => preguntar('¿Descartar esta carga? No se va a registrar.', 'Sí, descartar', () => { COLA = COLA.filter(x => x.datos.idLocal !== b.dataset.arg); guardarCola(); consulta(); pintarRed(); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act] && !b.disabled) { e.preventDefault(); ACT[b.dataset.act](b); } });

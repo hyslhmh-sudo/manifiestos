@@ -351,6 +351,7 @@ function doPost(e) {
     const pasajero = /ocupado|no respondi|reintenta|tiempo de espera|bloqueo|timeout|tard[oó]|servicio|address unavailable|dns|demasiad/i.test(msg);
     return respuesta({ ok: false, error: msg, codigo: pasajero ? "reintentar" : "" });
   } finally {
+    try { if (lock.hasLock()) SpreadsheetApp.flush(); } catch (x) { console.log("flush: " + x); }   // 29/12/2026: terminar de guardar antes de soltar el turno (si no, el reenvío no ve la fila y la repite)
     try { lock.releaseLock(); } catch (x) { /* sin lock tomado */ }
   }
 }
