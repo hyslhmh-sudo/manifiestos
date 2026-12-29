@@ -93,6 +93,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 .module-card.saneamiento{background:linear-gradient(135deg,#2E5233,#4E7A3E);}
 .module-card.hys{background:linear-gradient(135deg,#3B6A7A,#5894A7);}
 .module-card.tanques{background:linear-gradient(135deg,#1F5F7A,#3E8FB0);}
+.module-card.respaldo{background:#fff; color:#7A1F17; border:3px solid #C0453A; text-decoration:none; box-sizing:border-box;}
 .module-card .mc-emoji{font-size:2.6rem; line-height:1; width:52px; text-align:center; flex:0 0 auto;}
 .module-card:active{transform:scale(.98);}
 
@@ -396,6 +397,14 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
           <div class="mc-sub">Ver la lista: puesto, lugar, inventario y vencimientos</div>
         </div>
       </button>
+      <!-- 29/12/2026: carga de respaldo (formulario de Google; las respuestas quedan en una planilla, no pasan solas al portal) -->
+      <a class="module-card respaldo" id="goRespaldo" href="https://docs.google.com/forms/d/e/1FAIpQLSf4AE7baekQQ7rt6nt4UJ8h_-QsmNBjTDg_3GlRk-pdmZ-eaA/viewform" target="_blank" rel="noopener">
+        <span class="mc-emoji">🆘</span>
+        <div>
+          <div class="mc-title">¿Tenés inconvenientes con la carga de datos?</div>
+          <div class="mc-sub">Presioná acá. Necesita señal y cuenta de Google</div>
+        </div>
+      </a>
       <div id="tqBorradorAviso" style="display:none;margin:0 0 16px;padding:14px;border-radius:14px;background:#FFF4D6;border:2px solid #E0A800;color:#3B2F00"></div>
       <div id="appVersion" style="text-align:center; font-size:.8rem; opacity:.6; margin-top:18px;"></div>
     </section>
