@@ -98,7 +98,7 @@ function persVincular_(cod, tipo, d, indice, moverA) {
 
 // Pasa personas de SIN_ASIGNAR a su establecimiento (copia la fila por nombre de columna y la borra de SIN_ASIGNAR, de abajo hacia arriba)
 function persTrasladar_(lista) {
-  const bt = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')), hist = bt.getSheetByName('HISTORIAL'), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), sa = bt.getSheetByName('SIN_ASIGNAR'), borrar = [], log = [];
+  const bt = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')), hist = bt.getSheetByName('HISTORIAL'), hoy = fDMA_(new Date()), sa = bt.getSheetByName('SIN_ASIGNAR'), borrar = [], log = [];
   const vistos = {}; lista.forEach(m => { if (vistos[m.p.dni]) return; vistos[m.p.dni] = 1;
     const dest = bt.getSheetByName(m.destino); if (!dest) return;
     const fila = sa.getRange(m.p.fila, 1, 1, sa.getLastColumn()).getValues()[0], Hs = bjCabTrab_(sa);
@@ -127,7 +127,7 @@ function vincularComitesYContactos() {
 
 // ------------------------------------------------------------------ NTEAR 2026 → base de personal (como propuesta en la Bandeja)
 function persFecha_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'dd/MM/yyyy');
+  if (v instanceof Date) return fDMA_(v);
   const s = String(v || '').trim().toLowerCase(); if (!s) return '';
   const M = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, jan: 1, apr: 4, aug: 8, dec: 12 };
   let m = /^(\d{1,2})[-\/ ]([a-z]{3})[a-z]*[-\/ ](\d{2,4})$/.exec(s); if (m && M[m[2]]) { let y = Number(m[3]); if (y < 100) y += y > 40 ? 1900 : 2000; return ('0' + m[1]).slice(-2) + '/' + ('0' + M[m[2]]).slice(-2) + '/' + y; }

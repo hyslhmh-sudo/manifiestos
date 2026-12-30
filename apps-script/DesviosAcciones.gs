@@ -67,7 +67,7 @@ const dacFecha_ = v => {
   const p = m ? [Number(m[3]), Number(m[2]), Number(m[1])] : i ? [Number(i[1]), Number(i[2]), Number(i[3])] : null; if (!p) return null;
   const d = new Date(p[0], p[1] - 1, p[2], 12); return d.getMonth() === p[1] - 1 ? d : null;
 };
-const dacTxtF_ = d => d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '';
+const dacTxtF_ = d => d ? fISO_(d) : '';
 const dacMas_ = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + Number(n || 0)); return x; };
 
 function dacPlazos_(ss) {
@@ -322,7 +322,7 @@ function dacSeguimiento_(x, quien, origen) {
   const hoy = new Date(), confirma = origen !== 'Operario';
   sel.forEach(d => {
     D.S.sh.appendRow([hoy, d.ID, res, quien, origen, limpio_(x.obs), confirma ? 'Sí' : 'Pendiente', confirma ? quien : '']);
-    const pl = D.P.grav[d.GRAVEDAD] || D.P.grav['s/d'], ult = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy') + ' · ' + res + ' (' + origen + ')';
+    const pl = D.P.grav[d.GRAVEDAD] || D.P.grav['s/d'], ult = fDMA_(hoy) + ' · ' + res + ' (' + origen + ')';
     if (res === 'Corregido') dacSet_(D.R, d.fila, confirma ? { ESTADO_GESTION: DAC.ESTADOS.OK, VENCE: '', ULTIMO_SEGUIMIENTO: ult } : { ESTADO_GESTION: DAC.ESTADOS.OPER, ULTIMO_SEGUIMIENTO: ult });
     else {   // Persiste: si ya tenía acción, se vuelve a verificar en el plazo de seguimiento; si estaba cerrado, se reabre
       const c = { ULTIMO_SEGUIMIENTO: ult };
@@ -488,7 +488,7 @@ function dacSupConfig_() {
 function dacSuplente_(acc, est, hoy) {
   try {
     if (!acc || !acc.ok || acc.maestra || !acc.dni || ['HMH', 'HZT'].indexOf(limpio_(est)) < 0) return null;
-    const c = dacSupConfig_(), h = hoy || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    const c = dacSupConfig_(), h = hoy || fISO_(new Date());
     if (c.correo.indexOf('@') < 1 || !c.desde || !c.hasta || h < c.desde || h > c.hasta) return null;
     const p = accesosLeer_().find(x => x.dni === acc.dni && x.activo);
     return p && p.correo === c.correo ? { hasta: c.hasta } : null;

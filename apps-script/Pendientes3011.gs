@@ -30,7 +30,7 @@ function activarCoc02Pla023011() {
  * listas de distribución, módulo «Mensajes de seguridad», para que aparezcan en el portal › Más › Libros y carpetas. No envía nada.
  */
 function sumarCartelesLibros3011() {
-  const sh = pBC_().getSheetByName(LIB.HOJA), L = libLeer_(sh, LIB.H), ya = {}, hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); L.forEach(o => ya[String(o.ID).trim()] = 1);
+  const sh = pBC_().getSheetByName(LIB.HOJA), L = libLeer_(sh, LIB.H), ya = {}, hoy = fISO_(new Date()); L.forEach(o => ya[String(o.ID).trim()] = 1);
   const filas = [
     { MODULO: 'Mensajes de seguridad', TIPO: 'Carpeta', NOMBRE: 'CARTELES HyS · Mensajes de seguridad', QUE_SE_HACE_ACA: 'Carteles de HyS para el mensaje de seguridad de cada lunes. Subí acá cada cartel nuevo.', ID: '188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', URL: 'https://drive.google.com/drive/folders/188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', MARCAR: '', ACTUALIZADO: hoy },
     { MODULO: 'Mensajes de seguridad', TIPO: 'Libro', NOMBRE: 'LISTAS DE DISTRIBUCIÓN · Mensajes de seguridad (v0)', QUE_SE_HACE_ACA: 'Correos por hospital y servicio y listas de distribución (Extintores, Evacuación, Residuos…). Lo amarillo de LISTAS se completa.', ID: '1r9BcIA-HwOfxMknyGX5vS_rqjvmFWB4sRX2gYCrxKhE', URL: 'https://docs.google.com/spreadsheets/d/1r9BcIA-HwOfxMknyGX5vS_rqjvmFWB4sRX2gYCrxKhE/edit', MARCAR: 'No', ACTUALIZADO: hoy }
@@ -123,11 +123,11 @@ function plazoTramites3011() {
     pTabla_(as, AH.length).forEach(r => {
       const hal = limpio_(r.v[c('HALLAZGO')]), est = limpio_(r.v[c('ESTADO')]); if (!halReg[hal] || /hecha|eficaz|no se realiza/i.test(est)) return;
       const alta = r.v[c('FECHA_ALTA')] instanceof Date ? r.v[c('FECHA_ALTA')] : new Date(String(r.v[c('FECHA_ALTA')]).slice(0, 10) + 'T12:00:00');
-      const lim = new Date(alta.getTime()); lim.setDate(lim.getDate() + DIAS); const limT = Utilities.formatDate(lim, TZ, 'yyyy-MM-dd');
-      const antesP = r.v[c('PLAZO_DIAS')], antesL = r.v[c('FECHA_LIMITE')] instanceof Date ? Utilities.formatDate(r.v[c('FECHA_LIMITE')], TZ, 'yyyy-MM-dd') : String(r.v[c('FECHA_LIMITE')]);
+      const lim = new Date(alta.getTime()); lim.setDate(lim.getDate() + DIAS); const limT = fISO_(lim);
+      const antesP = r.v[c('PLAZO_DIAS')], antesL = r.v[c('FECHA_LIMITE')] instanceof Date ? fISO_(r.v[c('FECHA_LIMITE')]) : String(r.v[c('FECHA_LIMITE')]);
       as.getRange(r.fila, c('PLAZO_DIAS') + 1).setValue(DIAS); as.getRange(r.fila, c('FECHA_LIMITE') + 1).setValue(limT);
-      if (c('HISTORIAL') >= 0) { const h0 = String(r.v[c('HISTORIAL')] || ''); as.getRange(r.fila, c('HISTORIAL') + 1).setValue((h0 ? h0 + '\n' : '') + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ': plazo ' + antesP + ' → ' + DIAS + ' días (trámite largo), límite ' + antesL + ' → ' + limT + '.'); }
-      if (c('ACTUALIZADO') >= 0) as.getRange(r.fila, c('ACTUALIZADO') + 1).setValue(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+      if (c('HISTORIAL') >= 0) { const h0 = String(r.v[c('HISTORIAL')] || ''); as.getRange(r.fila, c('HISTORIAL') + 1).setValue((h0 ? h0 + '\n' : '') + fDMA_(new Date()) + ': plazo ' + antesP + ' → ' + DIAS + ' días (trámite largo), límite ' + antesL + ' → ' + limT + '.'); }
+      if (c('ACTUALIZADO') >= 0) as.getRange(r.fila, c('ACTUALIZADO') + 1).setValue(fISO_(new Date()));
       cam.push([new Date(), 'GES_ACCIONES', limpio_(r.v[0]), 'PLAZO_DIAS / FECHA_LIMITE', antesP + ' / ' + antesL, DIAS + ' / ' + limT, QUIEN]);
     });
     if (cam.length) pHistorial_(bc, cam);

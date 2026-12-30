@@ -54,7 +54,7 @@ function miHoja_(nombre) {
   }
   return sh;
 }
-const miF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const miF_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 // 29/12/2026: en las columnas de fecha, «s/d» escrito a mano vale como vacío y «05/03/2026» escrito como texto vale como fecha (antes salía «vence en null días»)
 const MI_FECHAS = /^(FECHA|FECHA_TOMA|FECHA_RESULTADO|FECHA_VIGENCIA|FECHA_VENCIMIENTO|ULTIMA_LIMPIEZA|PROXIMA_LIMPIEZA|PROXIMA_REVISION|PROXIMA_INSPECCION|ULTIMO_BACTERIOLOGICO|ULTIMO_FISICOQUIMICO)$/;
 const miFecha_ = v => { const s = miF_(v); if (/^s\/?d$/i.test(s)) return ''; const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : s; };
@@ -74,10 +74,10 @@ function miEncabezar_(nombre) {
   const sh = miHoja_(nombre), H = MI_H[nombre]; if (sh.getMaxColumns() < H.length) sh.insertColumnsAfter(sh.getMaxColumns(), H.length - sh.getMaxColumns());
   sh.getRange(5, 1, 1, H.length).getValues()[0].forEach((v, j) => { if (String(v).trim() === '') sh.getRange(5, j + 1).setValue(H[j]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0D313F'); });
 }
-const miHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-const miSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}/.test(String(f || ''))) return ''; f = String(f).slice(0, 10); const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const miHoy_ = () => fISO_(new Date());
+const miSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}/.test(String(f || ''))) return ''; f = String(f).slice(0, 10); const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m || 12)); return fISO_(d); };
 const miDias_ = f => /^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) ? Math.round((new Date(f + 'T12:00:00') - new Date(miHoy_() + 'T12:00:00')) / 864e5) : null;
-function miSumarHabiles_(f, n) { const d = new Date(f + 'T12:00:00'); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function miSumarHabiles_(f, n) { const d = new Date(f + 'T12:00:00'); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return fISO_(d); }
 // Agua, plagas, documentos y carpeta son de cada establecimiento (el HMH tiene sus propios tanques, cisternas y red de incendio).
 // Solo la Red HyS se comparte entre HZT y HMH (miRedCods_).
 function miGrupo_(cod) { return { dueno: cod, cods: [cod] }; }
@@ -279,7 +279,7 @@ function miPlagaRegistro_(cod, x, quien) {
   if (x.TIPO !== 'Recorrida' && !caso) return { ok: false, mensaje: 'Elegí el caso.' };
   const R = miLeer_('PLAGAS_REGISTROS'), est = caso ? caso.ESTABLECIMIENTO : (x.ESTABLECIMIENTO && G.cods.indexOf(x.ESTABLECIMIENTO) >= 0 ? x.ESTABLECIMIENTO : cod), id = miId_('REG', est, R, 'ID');
   const url = x.archivo && x.archivo.base64 ? miArchivo_(cod, 'Plagas', caso ? caso.CASO : 'Recorridas', Object.assign({ nombre: x.TIPO + '_' + id }, x.archivo)) : x.fotoUrl;
-  const prox = x.PROXIMA_REVISION || (x.TIPO === 'Intervención' ? Utilities.formatDate(new Date(Date.now() + 7 * 864e5), TZ, 'yyyy-MM-dd') : '');
+  const prox = x.PROXIMA_REVISION || (x.TIPO === 'Intervención' ? fISO_(new Date(Date.now() + 7 * 864e5)) : '');
   miAgregar_('PLAGAS_REGISTROS', { ID: id, CASO: caso ? caso.CASO : '', FECHA: x.FECHA || miHoy_(), TIPO: x.TIPO, ESTABLECIMIENTO: est, SITIO: x.SITIO || (caso ? caso.SITIO : ''), SECTOR: x.SECTOR || (caso ? caso.SECTOR : ''),
     ACCIONES: x.ACCIONES || '', QUIMICO: x.QUIMICO || 'No', PRODUCTO: x.PRODUCTO || '', RESULTADO: x.RESULTADO || '', DECISION: x.DECISION || '', PROXIMA_REVISION: prox, ARCHIVO: url, CARGO: quien, CARGADO: miHoy_(), OBSERVACIONES: x.OBSERVACIONES || '' });
   if (caso) {
@@ -330,7 +330,7 @@ function miContratos0_() {
     const it = dir.getFiles();
     while (it.hasNext()) { const f = it.next();
       try { if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
-      out.push({ grupo: grupo, nombre: f.getName().replace(/\.pdf$/i, '').replace(/_/g, ' '), url: 'https://drive.google.com/uc?export=download&id=' + f.getId(), ver: f.getUrl(), fecha: Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd') }); }
+      out.push({ grupo: grupo, nombre: f.getName().replace(/\.pdf$/i, '').replace(/_/g, ' '), url: 'https://drive.google.com/uc?export=download&id=' + f.getId(), ver: f.getUrl(), fecha: fISO_(f.getLastUpdated()) }); }
     const sub = dir.getFolders(); while (sub.hasNext()) { const d = sub.next(); leer(d, d.getName()); }
   };
   try { leer(DriveApp.getFolderById(id), 'General'); } catch (e) { return { error: 'No se pudo leer la carpeta de contratos y documentación.', lista: [] }; }
@@ -438,7 +438,7 @@ function thHoja_() {
   sh.getRange(6, 8, 500, 2).setNumberFormat('dd/mm/yyyy'); sh.getRange(6, 11, 500, 1).setNumberFormat('dd/mm/yyyy');
   return sh;
 }
-const thISO_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
+const thISO_ = v => { if (v instanceof Date) return fISO_(v); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const thTxt_ = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
 function thPendientes_(G, P) {
@@ -487,7 +487,7 @@ function thCerrarPorRegistro_(cod, r, quien, resultado) {
   return n;
 }
 function thMarcar_(sh, fila, quien, resultado, comentario) {
-  const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), previa = limpio_(fila.v[11]);
+  const hoy = fDMA_(new Date()), previa = limpio_(fila.v[11]);
   const nota = hoy + ' · ' + (quien || 's/d') + ': ' + resultado + (comentario ? ' («' + comentario + '»)' : '');
   sh.getRange(fila.fila, 10).setValue('Hecha'); sh.getRange(fila.fila, 12).setValue(previa ? previa + ' · ' + nota : nota);
   pHistorial_(pBC_(), [[new Date(), 'TAREAS_HYS', limpio_(fila.v[1]), 'ESTADO · ' + limpio_(fila.v[0]), 'Abierta', 'Hecha · ' + resultado, quien || 's/d']]);

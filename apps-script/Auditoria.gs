@@ -54,14 +54,14 @@ const audHojaA_ = () => audHoja_('AUDITORIAS', AUD_H, 'Auditorías de gestión d
 const audHojaR_ = () => audHoja_('AUD_RESPUESTAS', AUD_R_H, 'Respuestas de las auditorías', 'Una fila por punto y lugar. RESPUESTA: C (conforme), NC (no conforme), Obs (observación), NA (no aplica).');
 const audHojaH_ = () => audHoja_('AUD_HALLAZGOS', AUD_HA_H, 'Hallazgos de las auditorías', 'Se generan al cerrar la auditoría (un hallazgo por «No conforme» u «Observación»). Al aprobarlos pasan al Plan de acción.');
 
-const audF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const audF_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 function audLeer_(sh, H) {
   const n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = audF_(r[j])); return o; }).filter(o => o[H[0]]);
 }
 const audInt_ = A => A.TIPO === 'Interna' || A.ORIGEN === 'Referente';   // auditoría interna: preguntas simples, desde el celular
 const audTerminada_ = A => !/^(planificada|en curso)$/i.test(A.ESTADO);
-const audHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const audHoy_ = () => fISO_(new Date());
 
 // ------------------------------------------------------------------ Catálogo
 function audItems_() {
@@ -391,7 +391,7 @@ function audRed_(d) {
 // Agrega CATEGORIA_AUDITORIA y MODULOS al final de ESTABLECIMIENTOS y de SITIOS, y las completa con lo que deduce
 // (tipología REFES y valores por defecto). No pisa lo que ya esté cargado. Después se corrigen a mano en la planilla.
 function instalarAuditoriaPorCategoria() {
-  const bc = pBC_(), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), res = [];
+  const bc = pBC_(), hoy = fDMA_(new Date()), res = [];
   ['ESTABLECIMIENTOS', 'SITIOS'].forEach(nombre => {
     const sh = bc.getSheetByName(nombre); if (!sh) return;
     let H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String);

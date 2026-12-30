@@ -22,7 +22,7 @@
  */
 const REG_DIAS = 30;
 const regVivo_ = r => !/^ANULADO/.test(String(r.OBSERVACIONES || '')) && r.ESTADO !== 'Anulado';
-const regHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const regHoy_ = () => fISO_(new Date());
 function regPuede_(maestra, fecha) {
   if (maestra) return true; if (!fecha) return false;
   const d = Math.round((new Date(regHoy_() + 'T12:00:00') - new Date(String(fecha).slice(0, 10) + 'T12:00:00')) / 864e5);
@@ -43,7 +43,7 @@ const regLog_ = (cod, hoja, id, motivo, quien) => pHistorial_(pBC_(), [[new Date
 
 // ------------------------------------------------------------------ Manifiestos y certificados (libros)
 function regLibro_(cod) { const E = est_(cod); if (!E || !E.libro) throw new Error('El establecimiento no tiene libro de residuos.'); return { E: E, ss: SpreadsheetApp.openById(E.libro) }; }
-const regFecha_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+const regFecha_ = v => v instanceof Date ? fISO_(v) : String(v || '').slice(0, 10);
 // Clave de un manifiesto: el identificador de la app («app:…») o, si es histórico, sitio|número|fecha
 function regClaveMan_(sitio, nro, fecha, obs) { const m = /app:([\w-]+)/.exec(String(obs || '')); return m ? 'app:' + m[1] : 'k:' + sitio + '|' + String(nro).trim() + '|' + fecha; }
 const regObs_ = (obs, etiqueta) => { const m = new RegExp(etiqueta + ':\\s*([^·]+)').exec(String(obs || '')); return m ? m[1].trim() : ''; };
@@ -52,7 +52,7 @@ const regObs_ = (obs, etiqueta) => { const m = new RegExp(etiqueta + ':\\s*([^·
 function regCargadoMan_(obs, fecha) {
   const m = /app:([0-9a-z]{8})/.exec(String(obs || '')); if (!m) return fecha;
   const t = parseInt(m[1], 36); if (!(t > Date.UTC(2025, 0, 1)) || t > Date.now() + 864e5) return fecha;
-  return Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd');
+  return fISO_(new Date(t));
 }
 function regManifiestos_(ss, desde) {
   const sh = ss.getSheetByName('MANIFIESTOS'), n = sh.getLastRow() - 5; if (n < 1) return [];
@@ -79,7 +79,7 @@ function regMover_(ss, hoja, filas, quien, motivo) {
   let an = ss.getSheetByName('ANULADOS');
   if (!an) { an = ss.insertSheet('ANULADOS'); an.appendRow(['Anulado', 'Quién', 'Motivo', 'Hoja', 'Datos de la fila (en el mismo orden de la hoja)']); an.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#343A40').setFontColor('#FFFFFF'); an.setFrozenRows(1); }
   const orden = filas.slice().sort((a, b) => b - a);
-  orden.forEach(f => { const v = sh.getRange(f, 1, 1, nc).getValues()[0].map(x => x instanceof Date ? Utilities.formatDate(x, TZ, 'dd/MM/yyyy') : x); an.appendRow([new Date(), quien || 's/d', motivo, hoja].concat(v)); });
+  orden.forEach(f => { const v = sh.getRange(f, 1, 1, nc).getValues()[0].map(x => x instanceof Date ? fDMA_(x) : x); an.appendRow([new Date(), quien || 's/d', motivo, hoja].concat(v)); });
   orden.forEach(f => sh.deleteRow(f));
   return orden.length;
 }
@@ -231,7 +231,7 @@ function regEditar_(cod, hoja, campo, id, maestra, x, quien, yo) {
 
 // ------------------------------------------------------------------ Listado (últimos meses), con lo que se puede corregir
 function regListar_(cod, maestra, meses, yo) {
-  const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - (meses || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })();
+  const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - (meses || 12)); return fISO_(d); })();
   const out = [], pon = o => out.push(o);
   // Residuos
   try {

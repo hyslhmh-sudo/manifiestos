@@ -30,8 +30,8 @@ const EQ = {
     ['EQ-04', 'Paulo Tramaleo', 'Personal externo que cumple horas en el Servicio de HyS', 'Externo', 'HZT y CAPS de la red Trelew', 'App MIP', 'Paulo Tramaleo', 'Activo', 'Recorre los CAPS con Javier']
   ]
 };
-const eqTxt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
-const eqHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const eqTxt_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
+const eqHoy_ = () => fISO_(new Date());
 const eqNorm_ = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 function eqHoja_(nombre) {

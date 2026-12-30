@@ -86,7 +86,7 @@ function nteMatrizSinLock_(cod) {
   ex.forEach(r => { const k = nteClave_(r.v[0], r.v[1], r.v[2]); if (idx[k]) dup[r.fila] = true; else idx[k] = r; });   // si hubiera filas repetidas, vale la primera
   const cuenta = {}; nteActivosGrupo_(G).forEach(o => { const s = o.SERVICIO || 's/d', f = nteFuncion_(o);
     [[s, f], [NTE_TODOS, f]].forEach(([ss, ff]) => { const k = nteClave_(d, ss, ff); (cuenta[k] = cuenta[k] || { s: ss, f: ff, n: 0 }).n++; }); });
-  const nuevas = [], hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
+  const nuevas = [], hoy = fDMA_(new Date());
   Object.keys(cuenta).forEach(k => { const c = cuenta[k];
     if (idx[k]) { if (Number(idx[k].v[3]) !== c.n) sh.getRange(idx[k].fila, 4).setValue(c.n);
       // mientras Higiene y Seguridad no cargó códigos, la sugerencia de las filas generales se recalcula
@@ -97,7 +97,7 @@ function nteMatrizSinLock_(cod) {
   return pTabla_(sh, NTE_MAT_H.length).filter(r => r.v[0] === d && !dup[r.fila]).map(r => ({ fila: r.fila, servicio: bjVal_(r.v[1]), funcion: bjVal_(r.v[2]), personas: Number(r.v[3]) || 0, agentes: bjVal_(r.v[4]), criterio: bjVal_(r.v[5]), sugerencia: bjVal_(r.v[6]) }));
 }
 function nteGuardarMatriz_(x) {
-  const cat = nteCatalogo_(), sh = nteHojaMatriz_(), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), errores = [], d = nteGrupo_(x.cod).duenio;
+  const cat = nteCatalogo_(), sh = nteHojaMatriz_(), hoy = fDMA_(new Date()), errores = [], d = nteGrupo_(x.cod).duenio;
   return conLock_(() => { (x.filas || []).forEach(f => {
     const ag = nteNormalizar_(f.agentes); if (ag.invalidos.length) { errores.push(f.servicio + ' · ' + f.funcion + ': código(s) que no están en el listado ESOP: ' + ag.invalidos.join(', ')); return; }
     const r = sh.getRange(f.fila, 1, 1, 3).getValues()[0]; if (String(r[0]) !== String(d)) return; if (f.funcion && String(bjVal_(r[2])) !== String(f.funcion)) { errores.push(f.servicio + ' · ' + f.funcion + ': la planilla cambió mientras tanto; actualizá la pantalla y volvé a cargarlo.'); return; }
@@ -143,7 +143,7 @@ function nteAntig_(f) {
   const h = new Date(); let a = h.getFullYear() - d.getFullYear(); if (h.getMonth() < d.getMonth() || (h.getMonth() === d.getMonth() && h.getDate() < d.getDate())) a--;
   return a < 0 ? 's/d' : String(a);
 }
-const nteFechaTxt_ = f => f instanceof Date ? Utilities.formatDate(f, TZ, 'dd/MM/yyyy') : String(f || '');
+const nteFechaTxt_ = f => f instanceof Date ? fDMA_(f) : String(f || '');
 
 // ------------------------------------------------------------------ Controles y estado
 function nteRevisar_(x) {
@@ -226,7 +226,7 @@ function nteGenerar_(x) {
   const base = 'https://docs.google.com/spreadsheets/d/' + ss.getId(), xlsx = base + '/export?format=xlsx', pdfDe = gid => base + '/export?format=pdf&portrait=false&size=A4&fitw=true&gridlines=false&gid=' + gid;
   hojas.forEach(h => h.pdf = pdfDe(h.gid));
   docActualizar_({ codigo: num.codigo, documento: ss.getUrl(), estado: 'Emitido' });
-  PropertiesService.getScriptProperties().setProperty('NTE_' + docCodEst_(d), JSON.stringify({ fecha: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), firma: nteFirma_(nteActivosGrupo_(G)), codigo: num.codigo, url: ss.getUrl() }));
+  PropertiesService.getScriptProperties().setProperty('NTE_' + docCodEst_(d), JSON.stringify({ fecha: fISO_(new Date()), firma: nteFirma_(nteActivosGrupo_(G)), codigo: num.codigo, url: ss.getUrl() }));
   const para = cfg.NTE_CORREO_APPC || 'dgautoseguro@gmail.com', correo = { para: para, copia: 'Para: ' + para, asunto: 'Nómina de Trabajadores Expuestos (NTE) · ' + R.nombre + ' · ' + num.codigo,
     cuerpo: 'Estimados:\n\nSe remite la Nómina de Trabajadores Expuestos (NTE) del ' + R.nombre + ', firmada por la autoridad del establecimiento en carácter de declaración jurada, conforme a la Res. SRT 37/2010 y la Res. SRT 81/2019.\n\nSe presenta una nómina por establecimiento:\n' + hojas.map(h => '· ' + h.lugar + ': ' + h.total + ' personas, ' + h.expuestos + ' con exposición a agentes de riesgo').join('\n') + '\n\nCada nómina comprende la totalidad de la dotación del lugar; quienes no tienen exposición figuran como «NO EXPUESTO».\n\nQuedamos a disposición por cualquier consulta.\n\nSaludos cordiales.' };
   return { ok: true, codigo: num.codigo, url: ss.getUrl(), xlsx: xlsx, pdf: hojas.length ? hojas[0].pdf : xlsx, lugares: hojas, total: R.total, expuestos: R.expuestos, controles: { sinCuil: P.sinCuil.length, sinIngreso: P.sinIngreso.length, sinSector: P.sinSector.length, invalidos: P.invalidos.length + P.sinLugar.length }, correo: correo };

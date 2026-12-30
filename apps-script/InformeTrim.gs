@@ -83,7 +83,7 @@ function informeTrim_(x) {
   let codigo, revision = 0;
   if (prev.length) { codigo = prev[0].v[0]; if (prev[0].v[12]) { const m = /Revisión (\d+)/.exec(String(prev[0].v[15] || '')); revision = m ? Number(m[1]) + 1 : 1; } }
   else { const n = docNumero_({ est: X.cod, bloque: 'RES', tipo: 'AU', asunto: 'Informe trimestral de auditoría de residuos · ' + trimTxt, origen: 'Sistema', idOrigen: origen, pedidoPor: Session.getActiveUser().getEmail() }); if (!n.ok) return n; codigo = n.codigo; }
-  const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
+  const hoy = fDMA_(new Date());
   const carpeta = carpeta_(DriveApp.getFolderById(X.E.carpeta), 'Informes');
   let doc; const notas = [];
   try {
