@@ -767,6 +767,7 @@ function renderExtintores() {
     mas.innerHTML = "➕ Agregar un extintor que no está en la lista";
     mas.onclick = () => { const a = altaVacia(l); tareaHys.altas.push(a); altaAbierta = a.uid; extAbierto = null; renderExtintores(); };
     card.appendChild(mas);
+    if (typeof avTanquesEnLugar === "function") card.insertAdjacentHTML("beforeend", avTanquesEnLugar(l.id));   // 27/12/2026: aprovechar la visita para relevar los tanques (avisos.js)
     extintoresList.appendChild(card);
   });
   nextBtn.disabled = !canAdvance("h-extintores");

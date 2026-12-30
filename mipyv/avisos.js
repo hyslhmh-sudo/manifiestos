@@ -12,8 +12,9 @@
 // ---------- Mensaje de HyS que se lee una vez (27/11/2026; 26/12/2026: solo para quien va dirigido, pedido de Belén) ----------
 // Arriba de todo en el inicio hasta que toca «Entendido»; después no vuelve a aparecer en ese celular.
 // «para»: id de la persona (hoja operarios). Para otro mensaje: cambiar el id, el destinatario y los puntos.
-var AV_NOTA_UNA_VEZ = { id: "paulo-2026-12-26", para: "paulo", titulo: "📢 Paulo: tarea urgente", puntos: [
-  { emo: "🧯", titulo: "Extintores", fecha: "Hasta el martes 5 de enero", texto: "Mirá los que ya están en «Extintores cargados» y cargá los que faltan." } ], pie: "Gracias. Belén" };
+var AV_NOTA_UNA_VEZ = { id: "paulo-2026-12-27", para: "paulo", titulo: "📢 Paulo: tarea urgente", puntos: [
+  { emo: "🧯", titulo: "Extintores", fecha: "Hasta el martes 5 de enero", texto: "Mirá los que ya están en «Extintores cargados» y cargá los que faltan." },
+  { emo: "💧", titulo: "Tanques, en el mismo viaje", fecha: "Donde falte el relevamiento", texto: "Cuando termines los extintores de un lugar, fijate en «Tanques y cisternas» si falta el relevamiento y hacelo. No subas solo, ni con viento, lluvia o piso mojado. Si no es seguro, no subas y avisá." } ], pie: "Gracias. Belén" };
 var AV_NOTA_KEY = "mipyv_nota_una_vez_v1";
 function avNotaUnaVez() {
   const N = AV_NOTA_UNA_VEZ;
@@ -74,6 +75,7 @@ function avisosPintar() {
   const casos = avisosCasos(), urg = casos.filter((c) => c.urgente).sort((a, b) => a.dias - b.dias);
   const tq = typeof tqUrgentes === "function" ? tqUrgentes() : [];
   const ext = avExtPendientes();
+  const tqr = avTanquesPorRelevar();
   const edp = typeof edPendientes === "function" ? edPendientes() : [];   // 03/11/2026: relevamiento de edificios que pidió la Dirección
   const items = urg.map((c, i) => `<button type="button" class="av-item" data-av="caso" data-i="${i}"><span class="av-emo">🐜</span><span><b>${avEsc(c.establecimiento)} · ${avEsc(c.tipo_plaga || "plaga")}</b><small>${c.dias < 0 ? "La 2.ª visita venció hace " + -c.dias + (c.dias === -1 ? " día" : " días") : c.dias === 0 ? "La 2.ª visita vence hoy" : "La 2.ª visita vence en " + c.dias + (c.dias === 1 ? " día" : " días")} · tocá para volver o cerrar el caso</small></span></button>`)
     // 03/11/2026 (Belén: «resumir lo del agua sin desaparecerlo»): un solo renglón para los tanques, con los lugares
@@ -81,7 +83,7 @@ function avisosPintar() {
     .concat(edp.length ? [`<button type="button" class="av-item" data-av="ed"><span class="av-emo">🏚️</span><span><b>Relevamiento de edificios · faltan ${edp.length === 1 ? "1 lugar" : edp.length + " lugares"}</b><small>Agua, desagües, canaletas y techos (lo pide la Dirección): ${edp.map((x) => avEsc(x.nombre)).join(" · ")}</small></span></button>`] : [])
     // 03/11/2026 (Belén: «poner lo de extintores carga en caps/hzt/etc»): lugares de la red sin ningún extintor cargado
     // 26/12/2026 (Belén: «que los cargue Paulo»): vuelve a decir en qué lugares falta cargarlos
-    .concat(ext && (ext.faltan.length || ext.venc) ? [`<button type="button" class="av-item" data-av="ext"><span class="av-emo">🧯</span><span><b>Extintores · ${ext.faltan.length ? "falta cargarlos en " + (ext.faltan.length === 1 ? "1 lugar" : ext.faltan.length + " lugares") : ext.venc + " con la carga vencida"}</b><small>${ext.faltan.length ? "Sin ningún extintor cargado: " + ext.faltan.map((x) => avEsc(x.nombre)).join(" · ") + (ext.venc ? "<br>⚠️ " + ext.venc + (ext.venc === 1 ? " extintor con la carga vencida" : " extintores con la carga vencida") : "") + "<br>" : ""}Tocá › elegí el lugar › «Control de extintores»</small></span></button>`] : []);
+    .concat(ext && (ext.faltan.length || ext.venc) ? [`<button type="button" class="av-item" data-av="ext"><span class="av-emo">🧯</span><span><b>Extintores · ${ext.faltan.length ? "falta cargarlos en " + (ext.faltan.length === 1 ? "1 lugar" : ext.faltan.length + " lugares") : ext.venc + " con la carga vencida"}</b><small>${ext.faltan.length ? "Sin ningún extintor cargado: " + ext.faltan.map((x) => avEsc(x.nombre)).join(" · ") + (ext.venc ? "<br>⚠️ " + ext.venc + (ext.venc === 1 ? " extintor con la carga vencida" : " extintores con la carga vencida") : "") + "<br>" : ""}Tocá › elegí el lugar › «Control de extintores»${tqr.length ? "<br>💧 En el mismo viaje, mirá si falta relevar los tanques (" + (tqr.length === 1 ? "1 lugar" : tqr.length + " lugares") + ")" : ""}</small></span></button>`] : []);
   box.innerHTML = avNotaUnaVez() + `<div class="av-ahora"><div class="av-ahora-t">${items.length ? "❗ Para hacer ahora" : "✅ No hay nada urgente sin hacer"}</div>${items.join("")}${items.length ? "" : '<div class="av-gris">Igual mirá cada tarjeta: ahí dice qué está hecho y qué falta.</div>'}</div>` + avMensajeHtml();
   box.querySelectorAll("[data-av=caso]").forEach((b) => (b.onclick = () => avCasosLista()));
   box.querySelectorAll("[data-av=tq]").forEach((b) => (b.onclick = () => { const go = document.getElementById("goTanques"); if (go) go.click(); }));   // la lista ya muestra arriba los lugares para limpiar
@@ -108,6 +110,17 @@ function avExtPendientes() {
   Object.keys(grupos).forEach((s) => { const n = EXTINTORES_CAT.filter((e) => (e.lugares || []).some((id) => grupos[s].indexOf(id) >= 0) || e.sitio === s).length; (n ? hechos : faltan).push({ nombre: nombre(s), n: n }); });
   const hoy = new Date().toISOString().slice(0, 10), venc = EXTINTORES_CAT.filter((e) => /^\d{4}-/.test(e.vto || "") && e.vto < hoy).length;
   return { faltan: faltan, hechos: hechos, venc: venc, total: EXTINTORES_CAT.length, lugares: Object.keys(grupos).length };
+}
+// 27/12/2026 (Belén: «que aproveche las visitas por extintores para completar relevamientos de tanques y cisternas»):
+// lugares donde todavía falta el relevamiento de algún tanque o cisterna. Los que necesitan una obra no cuentan (tqDos).
+function avTanquesPorRelevar() {
+  if (typeof TANQUES_CAT === "undefined" || typeof tqFaltaRev !== "function") return [];
+  return (TANQUES_CAT.lugares || []).map((l) => ({ id: l.id, nombre: l.nombre, n: tqDe(l.id).filter(tqFaltaRev).length })).filter((x) => x.n);
+}
+// Recuadro al pie de cada lugar en «Control de extintores» (app.js › renderExtintores)
+function avTanquesEnLugar(idLugar) {
+  const x = avTanquesPorRelevar().find((t) => t.id === idLugar); if (!x) return "";
+  return `<div style="background:#E8F4F8;border:2px solid #2E7D9A;border-radius:12px;padding:12px;margin-top:12px;color:#1A1A1A"><b>💧 Ya que estás acá: ${x.n === 1 ? "falta relevar 1 tanque" : "falta relevar " + x.n + " tanques"}</b><div style="margin-top:4px">Primero terminá y guardá los extintores. Después, en el inicio, entrá a «Tanques y cisternas» › ${avEsc(x.nombre)}.</div><div style="margin-top:6px;color:#B3261E;font-weight:700">⚠️ No subas solo, ni con viento, lluvia o piso mojado. Si no es seguro, no subas y avisá.</div></div>`;
 }
 // Abre un lugar en «Tanques y cisternas» (desde «Para hacer ahora»)
 function tq_irLugar(l) { if (typeof tq === "undefined") return; tq.vista = "lugar"; tq.lugar = l; tq.codigo = null; tqRender(); if (typeof screensEl !== "undefined") screensEl.scrollTop = 0; }
