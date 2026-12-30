@@ -231,41 +231,36 @@ function radMov_(p, tipo, detalle, doc, quien) {
 // LA BASE DE DATOS ES ÚNICA (regla de todo el sistema, 25/10/2026): los datos personales (nombre, CUIL, correo, teléfono, función, servicio,
 // título, matrícula) se leen de la BASE DE TRABAJADORES por DNI y los cambios se escriben ahí, con HISTORIAL (Personas.gs, Bandeja.gs).
 // PERSONAL_EXPUESTO guarda solo lo propio de radiaciones (dosímetro, sector, estado, autorización) y el DNI como clave.
-let RAD_PIX_ = null;
-function radPersIx_() {
-  if (RAD_PIX_) return RAD_PIX_; const ix = {};
-  persIndice_().forEach(x => { const y = ix[x.dni]; if (!y || (y.hoja === 'SIN_ASIGNAR' && x.hoja !== 'SIN_ASIGNAR')) ix[x.dni] = x; });
-  return RAD_PIX_ = ix;
+// 30/12/2026: se leen solo las hojas donde están esas personas (Personas.gs › persIndiceDe_), no las 54 de la base
+let RAD_PIX_ = {};
+function radPersIx_(dnis) {   // DNI › ficha (null si no está)
+  const faltan = dnis.filter(d => d && !(d in RAD_PIX_));
+  if (faltan.length) { faltan.forEach(d => RAD_PIX_[d] = null);
+    persIndiceDe_(faltan).forEach(x => { const y = RAD_PIX_[x.dni]; if (!y || (y.hoja === 'SIN_ASIGNAR' && x.hoja !== 'SIN_ASIGNAR')) RAD_PIX_[x.dni] = x; }); }
+  return RAD_PIX_;
 }
 function radBaseDe_(x) {
   const v = k => { const t = persVal_(x, k); return bjVacio_(t) ? '' : t; };
   return { dni: x.dni, nombre: [v('APELLIDOS'), v('NOMBRES')].filter(Boolean).join(', '), cuil: v('CUIL'), email: v('EMAIL'), telefono: v('TELEFONO'), funcion: v('FUNCION') || v('FUNCION_DETALLE'),
     servicio: v('SERVICIO'), servicios: v('SERVICIOS'), titulo: v('TITULO'), matricula: v('MATRICULA'), est: x.hoja, estado: v('ESTADO') };
 }
-// Índice liviano para leer (DNI › datos), en caché 10 minutos: leer todas las hojas de la base en cada pantalla es lento
-let RAD_BIX_ = null;
-function radBaseIx_() {
-  if (RAD_BIX_) return RAD_BIX_; const k = 'rad_base_ix', c = cacheGet_(k); if (c) return RAD_BIX_ = c;
-  const ix = {}, P = radPersIx_(); Object.keys(P).forEach(d => { const b = radBaseDe_(P[d]); Object.keys(b).forEach(f => { if (!b[f]) delete b[f]; }); ix[d] = b; });
-  cachePut_(k, ix, 600); return RAD_BIX_ = ix;
-}
-function radBaseOlvidar_() { RAD_PIX_ = null; RAD_BIX_ = null; try { CacheService.getScriptCache().removeAll(['rad_base_ix', 'rad_base_exp']); } catch (e) {} }
+function radBaseUno_(dni) { const x = radPersIx_([dni])[dni]; if (!x) return null; const b = radBaseDe_(x); Object.keys(b).forEach(f => { if (!b[f]) delete b[f]; }); return b; }
+function radBaseOlvidar_() { RAD_PIX_ = {}; PERS_TODOS_ = null; try { CacheService.getScriptCache().removeAll(['rad_base_ix', 'rad_base_exp']); } catch (e) {} }
 // 26/12/2026: solo las personas que se muestran (el detalle de radiaciones tardaba 50 a 65 s por leer las 45 hojas de la base). Se guarda hasta 6 h
 // junto con la fecha de modificación de la BASE DE TRABAJADORES: si alguien la cambia, desde donde sea, se vuelve a leer.
 function radBaseExp_(per) {
   const dnis = Array.from(new Set(per.map(p => String(p.DNI || '').replace(/\D/g, '')).filter(Boolean)));
-  if (RAD_BIX_ || !dnis.length) return RAD_BIX_ || {};
+  if (!dnis.length) return {};
   let sello = ''; try { sello = String(DriveApp.getFileById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')).getLastUpdated().getTime()); } catch (e) {}
   const g = sello ? cacheGet_('rad_base_exp') : null, ix = g && g.sello === sello ? g.ix : {};
   if (dnis.every(d => d in ix)) return ix;
-  RAD_BIX_ = null; try { CacheService.getScriptCache().remove('rad_base_ix'); } catch (e) {}
-  const todo = radBaseIx_(); dnis.forEach(d => { ix[d] = todo[d] || null; });
+  const faltan = dnis.filter(d => !(d in ix)); radPersIx_(faltan); faltan.forEach(d => { ix[d] = radBaseUno_(d); });
   if (sello) cachePut_('rad_base_exp', { sello: sello, ix: ix }, 21600);
   return ix;
 }
 function radDniBase_(dni) {
   dni = String(dni || '').replace(/\D/g, ''); if (dni.length < 6) return null;
-  const b = radBaseIx_()[dni]; return b ? Object.assign({ dni: dni, nombre: '', cuil: '', email: '', telefono: '', funcion: '', servicio: '', servicios: '', titulo: '', matricula: '', est: '', estado: '' }, b) : null;
+  const b = radBaseUno_(dni); return b ? Object.assign({ dni: dni, nombre: '', cuil: '', email: '', telefono: '', funcion: '', servicio: '', servicios: '', titulo: '', matricula: '', est: '', estado: '' }, b) : null;
 }
 // Pone sobre cada persona expuesta los datos de la base (la base manda; lo de la planilla de radiaciones queda solo si la base no lo tiene)
 function radConBase_(per) {
@@ -281,7 +276,7 @@ function radBaseEscribir_(cod, x, dni, nom, quien) {
   if (!dni) return { aviso: 'Sin DNI no se puede vincular con la base de personal.' };
   const norm = (k, v) => /CUIL|TELEFONO/.test(k) ? String(v || '').replace(/\D/g, '') : k === 'EMAIL' ? String(v || '').trim().toLowerCase() : sinTildes_(String(v || ''));
   const val = {}; ['CUIL', 'EMAIL', 'TELEFONO', 'FUNCION', 'SERVICIOS', 'TITULO', 'MATRICULA'].forEach(k => { if (x[k] != null && !bjVacio_(x[k])) val[k] = limpio_(x[k]); });
-  const origen = 'Radiaciones (' + (limpio_(quien) || 'Portal') + ')', b = radPersIx_()[dni];
+  const origen = 'Radiaciones (' + (limpio_(quien) || 'Portal') + ')', b = radPersIx_([dni])[dni];
   if (!b) {
     const pz = nom.split(','), nueva = Object.assign({ DNI: dni, APELLIDOS: pz[0].trim(), NOMBRES: pz.slice(1).join(',').trim() }, val);
     if (val.SERVICIOS) nueva.SERVICIO = val.SERVICIOS.split(',')[0].trim();
@@ -293,8 +288,8 @@ function radBaseEscribir_(cod, x, dni, nom, quien) {
 }
 // Índice de la BASE DE TRABAJADORES (hoja TODOS) por DNI, leído una sola vez
 function radBaseIndice_() {
-  const T = pBT_().getSheetByName('TODOS'), n = T.getLastRow() - 5, ix = {}; if (n < 1) return ix;
-  T.getRange(6, 1, n, 22).getValues().forEach(r => { const d = String(r[1]).replace(/\D/g, ''); if (d) ix[d] = { dni: d, cuil: limpio_(r[0]), nombre: [r[2], r[3]].filter(Boolean).join(', '),
+  const ix = {};
+  persTodos_().forEach(r => { const d = String(r[1]).replace(/\D/g, ''); if (d) ix[d] = { dni: d, cuil: limpio_(r[0]), nombre: [r[2], r[3]].filter(Boolean).join(', '),
     funcion: limpio_(r[5] || r[6]), servicio: limpio_(r[7]), est: limpio_(r[21]), estado: limpio_(r[19]) }; });
   return ix;
 }
@@ -316,9 +311,8 @@ function radCruce_(cod, per) {
 }
 // Personas de la base que parecen expuestas (imágenes, rayos, tomografía, odontología, hemodinamia), para sumarlas rápido
 function radSugeridas_(cod) {
-  const T = pBT_().getSheetByName('TODOS'), n = T.getLastRow() - 5; if (n < 1) return [];
   const ya = {}; radLeer_('PERSONAL_EXPUESTO', RAD.H_PER).forEach(p => ya[String(p.DNI).replace(/\D/g, '')] = true);
-  return T.getRange(6, 1, n, 22).getValues().filter(r => limpio_(r[21]) === cod && !/baja|traslado/i.test(r[19]) && r[1] !== '' && !ya[String(r[1]).replace(/\D/g, '')] &&
+  return persTodos_().filter(r => limpio_(r[21]) === cod && !/baja|traslado/i.test(r[19]) && r[1] !== '' && !ya[String(r[1]).replace(/\D/g, '')] &&
     /radiol|rayos|imagen|bioim|tomogr|mamogr|hemodin|odont|radiof/i.test([r[5], r[6], r[7]].join(' ')))
     .slice(0, 80).map(r => ({ dni: String(r[1]).replace(/\D/g, ''), cuil: limpio_(r[0]), nombre: [r[2], r[3]].filter(Boolean).join(', '), funcion: limpio_(r[5] || r[6]), servicio: limpio_(r[7]) }));
 }

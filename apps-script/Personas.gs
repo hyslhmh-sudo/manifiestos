@@ -14,13 +14,43 @@ const PERS_TITULOS = /^(dr|dra|lic|ing|cdor|cdora|cdra|cr|cra|sr|sra|srta|enf|te
 function persTokens_(s) { return sinTildes_(String(s || '').replace(/\([^)]*\)/g, ' ').replace(/,/g, ' ')).split(' ').filter(t => t && !PERS_TITULOS.test(t) && t.length > 1); }
 
 // Índice de todas las personas de la base (todas las hojas de establecimientos)
-function persIndice_() {
+function persIndice_(soloHojas) {   // soloHojas (30/12/2026): lista de hojas a leer; sin ella, todas
   const bt = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')), L = [];
-  bt.getSheets().forEach(sh => { const hoja = sh.getName(); if (PERS_NO_HOJAS.indexOf(hoja) >= 0 || sh.getLastRow() < 6) return;
+  bt.getSheets().forEach(sh => { const hoja = sh.getName(); if (PERS_NO_HOJAS.indexOf(hoja) >= 0 || (soloHojas && soloHojas.indexOf(hoja.trim()) < 0) || sh.getLastRow() < 6) return;
     const H = bjCabTrab_(sh); if (H.indexOf('DNI') < 0) return;
     sh.getRange(6, 1, sh.getLastRow() - 5, H.length).getValues().forEach((v, i) => { const dni = String(v[H.indexOf('DNI')]).replace(/\D/g, ''); if (!dni) return;
       L.push({ hoja: hoja, fila: 6 + i, H: H, v: v, dni: dni, tokens: persTokens_(v[H.indexOf('APELLIDOS')] + ' ' + v[H.indexOf('NOMBRES')]) }); }); });
   return L;
+}
+// 30/12/2026 (velocidad): leer las 54 hojas tarda unos 48 s; la hoja TODOS (fórmula que las junta) tarda 1 s. TODOS se usa solo para saber en qué
+// hoja está cada persona: los datos se leen siempre de su hoja, así que nunca se muestra algo viejo.
+let PERS_TODOS_ = null;
+function persTodos_() {   // filas de TODOS (22 columnas; la última es el establecimiento), una sola lectura por pedido
+  if (PERS_TODOS_) return PERS_TODOS_;
+  const T = pBT_().getSheetByName('TODOS'), n = T ? T.getLastRow() - 5 : 0;
+  return PERS_TODOS_ = n > 0 ? T.getRange(6, 1, n, 22).getValues() : [];
+}
+// Lo mismo que persIndice_(), pero solo con las personas de esos DNI
+function persIndiceDe_(dnis) {
+  const pido = {}, donde = {}, hojas = {}; dnis.forEach(d => { d = String(d || '').replace(/\D/g, ''); if (d) pido[d] = true; });
+  if (!Object.keys(pido).length) return [];
+  persTodos_().forEach(r => { const d = String(r[1]).replace(/\D/g, ''); if (pido[d]) { donde[d] = true; hojas[String(r[21]).trim()] = true; } });
+  // Un DNI que no está en TODOS (recién cargado, o escrito como texto) se busca en todo el libro
+  const faltan = Object.keys(pido).filter(d => !donde[d]);
+  if (faltan.length > 5) return persIndice_().filter(x => pido[x.dni]);
+  faltan.forEach(d => pBT_().createTextFinder('^\\D*' + d.split('').join('[. ]?') + '\\D*$').useRegularExpression(true).findAll().forEach(c => {
+    const h = c.getSheet().getName(); if (PERS_NO_HOJAS.indexOf(h) < 0) hojas[h.trim()] = true; }));
+  const L = persIndice_(Object.keys(hojas)).filter(x => pido[x.dni]), hay = {}; L.forEach(x => hay[x.dni] = true);
+  return Object.keys(donde).some(d => !hay[d]) ? persIndice_().filter(x => pido[x.dni]) : L;   // si algo no coincide, se lee todo como antes
+}
+// Lo mismo que persBuscar_ sobre toda la base, sin leer todas las hojas
+function persBuscarBase_(texto, dni, cod) {
+  dni = String(dni || '').replace(/\D/g, '');
+  if (dni) { const L = persIndiceDe_([dni]); if (L.length) return persBuscar_(L, '', dni, cod); }
+  const T = persTodos_(); if (!T.length) return persBuscar_(persIndice_(), texto, '', cod);
+  const r = persBuscar_(T.map(v => ({ hoja: String(v[21]).trim(), dni: String(v[1]).replace(/\D/g, ''), tokens: persTokens_(v[2] + ' ' + v[3]) })).filter(x => x.dni), texto, '', cod);
+  if (!r.p) return r;
+  const p = persIndiceDe_([r.p.dni]).find(x => x.hoja.trim() === r.p.hoja); return p ? { p: p } : persBuscar_(persIndice_(), texto, '', cod);
 }
 // Busca una persona por DNI o por nombre (todas las palabras del nombre buscado tienen que estar). Prefiere el mismo establecimiento.
 function persBuscar_(L, texto, dni, cod) {
@@ -38,7 +68,7 @@ const persVal_ = (x, campo) => { const j = x.H.indexOf(campo); return j >= 0 ? b
 
 // Personas de un establecimiento con dirección, jefatura o comité (para el modelo de contactos)
 function persDeBase_(cod) {
-  return persIndice_().filter(x => x.hoja === cod && (persVal_(x, 'CARGO_CONDUCCION') || persVal_(x, 'COMITES'))).map(x => {
+  return persIndice_([cod]).filter(x => x.hoja === cod && (persVal_(x, 'CARGO_CONDUCCION') || persVal_(x, 'COMITES'))).map(x => {
     const cargo = persVal_(x, 'CARGO_CONDUCCION'), com = persVal_(x, 'COMITES');
     return { tipo: /direc/i.test(cargo) ? 'Dirección' : cargo ? 'Jefatura' : 'Comité', unidad: cargo ? (persVal_(x, 'SERVICIO') || '') : com, cargo: cargo || 'Integrante', nombre: (persVal_(x, 'APELLIDOS') + ' ' + persVal_(x, 'NOMBRES')).trim(), dni: x.dni, tel: persVal_(x, 'TELEFONO'), email: persVal_(x, 'EMAIL') };
   });
@@ -48,7 +78,7 @@ function persDeBase_(cod) {
 function persVincular_(cod, tipo, d, indice, moverA) {
   const nombre = tipo === 'comite' ? d.RESPONSABLE : d.RESPONSABLE, rol = tipo === 'comite' ? d.COMITE_O_AREA : [d.CARGO, d.UNIDAD].filter(Boolean).join(' · ');
   if (!nombre || /^s\/d$/i.test(nombre)) return { ok: true, vinculado: false };
-  const L = indice || persIndice_(), r = persBuscar_(L, nombre, d.DNI, cod);
+  const L = indice || [], r = indice ? persBuscar_(L, nombre, d.DNI, cod) : persBuscarBase_(nombre, d.DNI, cod);
   if (!r.p) return { ok: true, vinculado: false, aviso: nombre + ': ' + r.error + '. Agregalo en la base de personal (Trabajadores) o en la Nómina de personal.' };
   const p = r.p, quien = (persVal_(p, 'APELLIDOS') + ' ' + persVal_(p, 'NOMBRES')).trim() + ' (DNI ' + p.dni + ')', C = [];
   const poner = (campo, valor, sumar) => { if (!valor || /^s\/d$/i.test(valor)) return; const viejo = persVal_(p, campo);

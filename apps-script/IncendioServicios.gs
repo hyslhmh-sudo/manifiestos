@@ -89,7 +89,7 @@ function incSrvIdentidad_(id, acc, est) {
   Object.assign(o, { APELLIDOS: ap, NOMBRES: no, EMAIL: mail, EMPRESA: emp, ULTIMO_REGISTRO: hoy, REGISTROS: (Number(o.REGISTROS) || 0) + 1 });
   if (cambio) {   // la BASE DE TRABAJADORES no se escribe directo: va como propuesta a la Bandeja (NÓMINA DE PERSONAL)
     try {
-      const enBase = typeof persIndice_ === 'function' ? persBuscar_(persIndice_(), '', dni, est).p : null, clave = ap + ', ' + no + ' · DNI ' + dni, C = [];
+      const enBase = typeof persIndiceDe_ === 'function' ? persBuscar_(persIndiceDe_([dni]), '', dni, est).p : null, clave = ap + ', ' + no + ' · DNI ' + dni, C = [];
       if (enBase) {
         const val = k => { const j = enBase.H.indexOf(k); return j >= 0 ? limpio_(enBase.v[j]) : ''; };
         [['APELLIDOS', ap], ['NOMBRES', no], ['EMAIL', mail], ['EMPRESA', emp]].forEach(([k, v]) => { const a = val(k); if (sinTildes_(a) !== sinTildes_(v) && !(k === 'EMPRESA' && a)) C.push({ hoja: enBase.hoja, clave: clave, campo: k, antes: a, despues: v }); });
