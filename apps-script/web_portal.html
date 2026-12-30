@@ -9835,10 +9835,12 @@ function mtzEnlazar(T, pintar) {
 const mtzMover = (t, v) => mtzMoverClave(mtzNombre(t), f => mtzDe(f, t), v, t.t);
 async function mtzMoverClave(n, es, v, titulo) {   // también la usan los recordatorios
   const h = await recHoja('r'), viejas = h.filas.filter(f => /^cuadrante/i.test(f.TIPO) && f.TAREA && !/^anulad/i.test(f.ESTADO || '') && es(f)), u = viejas[viejas.length - 1] && viejas.reduce((a, b) => a.fila > b.fila ? a : b);
-  REC.d = Object.assign({}, REC.d, { r: h });
-  if (v === 'auto') { for (const f of viejas) { const e = await recGuardar({ k: 'r', fila: f.fila, o: f }, { ESTADO: 'Anulado' }); if (e) return e; } return ''; }
+  // si mientras tanto llegó una lectura anterior al cambio, no la deja tapar lo recién guardado
+  const queda = e => { if (!e) { REC.d = Object.assign({}, REC.d, { r: h }); LS.set('rec', REC.d); } return e; };
+  queda('');
+  if (v === 'auto') { for (const f of viejas) { const e = await recGuardar({ k: 'r', fila: f.fila, o: f }, { ESTADO: 'Anulado' }); if (e) return e; } return queda(''); }
   const q = MTZ.find(m => m[0] === v)[1];
-  if (u) return recGuardar({ k: 'r', fila: u.fila, o: u }, { TEMA: q, FECHA: recAr(recHoy()), DETALLE: '' });
+  if (u) return queda(await recGuardar({ k: 'r', fila: u.fila, o: u }, { TEMA: q, FECHA: recAr(recHoy()), DETALLE: '' }));
   return recAgregar({ TIPO: 'Cuadrante', TEMA: q, OBSERVACIONES: titulo || '', TAREA: n, ESTADO: 'Hecho', HECHO_EL: recAr(recHoy()) }, h);
 }
 function mtzAnotar(t, pintar) {
