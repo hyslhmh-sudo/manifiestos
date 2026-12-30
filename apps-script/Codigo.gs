@@ -156,8 +156,8 @@ function conLock_(fn) {
 const ENVIO_SEG = 21600, ENVIO_SEG_IGUAL = 300;   // 6 h con identificador; 5 min cuando se reconoce por ser exactamente igual
 const ENVIO_IGUAL = /^(i_control|i_novedad|i_recorrida|i_ext_alta|q_alta|q_proponer|m_res_novedad|p_desv_accion)$/;   // cargas sin identificador que se mandan con un botón: tocar «Guardar» otra vez no las repite
 // Altas (sin código todavía): si se corta la conexión y se toca «Guardar» de nuevo con los mismos datos, no se crea dos veces. Las ediciones no entran acá.
-const ENVIO_ALTA = /^(d_guardar|k_guardar|k_persona_guardar|r_persona_guardar|r_evento_guardar|m_reservorio|m_punto|p_reservorio|p_punto|p_diag_guardar|p_coc_guardar|p_coc_persona_guardar|p_dgm_guardar|p_rgrl_guardar|p_rgrl_med_guardar|p_rad_(persona|inv|evento|sala|doc)_guardar|p_ergo_(puesto|ident|eval|medida|seg))$/;
-const envioEsAlta_ = (a, x) => ENVIO_ALTA.test(a) && !['id', 'ID', 'fila', 'CODIGO_TANQUE', 'CODIGO_PUNTO', a === 'p_ergo_puesto' ? 'ID_PUESTO' : a === 'p_ergo_ident' ? 'ID_IDENT' : a === 'p_ergo_eval' ? 'ID_EVAL' : a === 'p_ergo_medida' ? 'ID_MEDIDA' : 'ID_SEG'].some(k => x[k]);
+const ENVIO_ALTA = /^(d_guardar|k_guardar|k_persona_guardar|r_persona_guardar|r_evento_guardar|m_reservorio|m_punto|p_reservorio|p_punto|p_diag_guardar|p_coc_guardar|p_coc_persona_guardar|p_dgm_guardar|p_rgrl_guardar|p_rgrl_med_guardar|p_rad_(persona|inv|evento|sala|doc)_guardar)$/;
+const envioEsAlta_ = (a, x) => ENVIO_ALTA.test(a) && !['id', 'ID', 'fila', 'CODIGO_TANQUE', 'CODIGO_PUNTO'].some(k => x[k]);
 function envioClave_(d) {
   const x = d && d.datos; if (!x || typeof x !== 'object') return null;
   const id = String(x.idLocal || x.id_origen || ''), igual = !id && (ENVIO_IGUAL.test(String(d.accion)) || envioEsAlta_(String(d.accion), x)); if (!id && !igual) return null;

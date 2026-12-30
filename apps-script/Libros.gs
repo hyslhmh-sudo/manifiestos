@@ -209,6 +209,6 @@ function libMarcarHoja_(s, cfg, soloColor) {
 function libPortal_(accion, x) {
   if (accion !== 'p_lib_lista') return { ok: false, error: 'Acción desconocida.' };
   const sh = pBC_().getSheetByName(LIB.HOJA); if (!sh) return { ok: true, items: [], falta: true };
-  return { ok: true, items: libLeer_(sh, LIB.H).map(o => ({ modulo: String(o.MODULO || 'Núcleo del sistema'), tipo: String(o.TIPO || ''), nombre: String(o.NOMBRE || ''), que: String(o.QUE_SE_HACE_ACA || ''), url: String(o.URL || ''), marcar: String(o.MARCAR || '') })),
+  return { ok: true, items: libLeer_(sh, LIB.H).filter(o => String(o.MODULO || '').indexOf('12 ·') !== 0).map(o => ({ modulo: String(o.MODULO || 'Núcleo del sistema'), tipo: String(o.TIPO || ''), nombre: String(o.NOMBRE || ''), que: String(o.QUE_SE_HACE_ACA || ''), url: String(o.URL || ''), marcar: String(o.MARCAR || '') })),
     hoja: pBC_().getUrl() + '#gid=' + sh.getSheetId() };
 }

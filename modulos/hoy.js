@@ -28,7 +28,7 @@ const NAVM = [
 ];
 // Pantallas de detalle: se marcan en la pestaña de la que dependen
 const NAV_ALIAS = { '#ficha': '#est', '#inv': '#sin', '#buscar': '#trab', '#audr': '#aud', '#plan': '#ges', '#capficha': '#capcat', '#capalta': '#capcat', '#capdicnuevo': '#capdic', '#capins': '#capdic', '#capserv': '#capcump', '#capjef': '#capcump', '#m8rel': '#m8serv', '#m8plan': '#m8',
-  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#herr', '#aguadiag': '#herr', '#plgdiag': '#herr', '#m8libros': '#herr', '#incubic': '#herr', '#tablero': '#herr', '#ergo': '#herr', '#ergop': '#herr', '#ergomed': '#herr', '#acciones': '#herr', '#libros': '#herr', '#imprimir': '#herr' };
+  '#resinf': '#res', '#radform': '#radest', '#capinf': '#cap', '#diag': '#herr', '#aguadiag': '#herr', '#plgdiag': '#herr', '#m8libros': '#herr', '#incubic': '#herr', '#tablero': '#herr', '#acciones': '#herr', '#libros': '#herr', '#imprimir': '#herr' };
 
 // Pestaña que corresponde a la pantalla: primero la dirección exacta (#ges/hallazgos), después la ruta sin argumento
 function navDonde(activo) {

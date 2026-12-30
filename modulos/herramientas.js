@@ -34,19 +34,17 @@ const herForm = () => [
 const herGuardadas = () => [
   ['Diagnóstico de residuos', '', '#diag', 'recycling', ''], ['Diagnóstico de agua', '', '#aguadiag', 'water_drop', ''], ['Diagnóstico de plagas', '', '#plgdiag', 'pest_control', ''],
   ['Problemáticas', '', '#tablero', 'warning', ''], ['Libros para la red', 'Planillas de relevamiento para otros hospitales', '#m8libros', 'domain', ''], ['Ubicaciones de extintores del HMH', '', '#incubic', 'fire_extinguisher', ''],
-  ['Ergonomía', '', '#ergo', 'accessibility_new', ''], ['Ergonomía · medidas', '', '#ergomed', 'accessibility_new', ''], ['Matriz provincial', 'Todos los establecimientos de Chubut', '#est/provincia', 'grid_on', '']
+  ['Matriz provincial', 'Todos los establecimientos de Chubut', '#est/provincia', 'grid_on', '']
 ];
 const herAyuda = () => [
-  ['Manual del Portal', '', MANUAL_URL, 'menu_book', ''], ['Manual de respaldo', 'Cómo seguir si GitHub no anda', MANUAL_RESP_URL, 'menu_book', ''],
-  ['Guía de ergonomía (Res. 886)', '', 'https://claude.ai/artifact/8DNNwjucJwJUCTegYzv87w', 'menu_book', '']
+  ['Manual del Portal', '', MANUAL_URL, 'menu_book', ''], ['Manual de respaldo', 'Cómo seguir si GitHub no anda', MANUAL_RESP_URL, 'menu_book', '']
 ].concat(RESPALDO ? [] : [['Portal de respaldo', 'El mismo portal, sin GitHub', API_URL + '?p=portal', 'backup', ''], ['Mi establecimiento de respaldo', '', API_URL + '?p=app', 'backup', ''], ['Evaluaciones de respaldo', '', API_URL + '?p=diagnostico', 'backup', '']]);
 // Libros y carpetas en uso que todavía no están en BASE COMÚN › LIBROS: si se agregan ahí, no se repiten
 const HER_LIBROS = () => [
   { modulo: '2 · Agua', tipo: 'Libro', nombre: 'Libro de agua (análisis y tanques)', url: AGUA_INF.tablero },
   { modulo: '2 · Agua', tipo: 'Carpeta', nombre: 'Informes de agua · red Trelew', url: AGUA_INF.trelew },
   { modulo: '2 · Agua', tipo: 'Carpeta', nombre: 'Informes de agua · red Rawson', url: AGUA_INF.rawson },
-  { modulo: '2 · Agua', tipo: 'Carpeta', nombre: 'Subir informes de agua', url: AGUA_INF.subir },
-  { modulo: '12 · Ergonomía', tipo: 'Libro', nombre: 'Planilla de ergonomía', url: 'https://docs.google.com/spreadsheets/d/1TDJI7SvA3brLob9Vep_gUoZZCWnye0-E2tzIwa7rtUI/edit' }
+  { modulo: '2 · Agua', tipo: 'Carpeta', nombre: 'Subir informes de agua', url: AGUA_INF.subir }
 ];
 // Palabras con las que también se busca cada módulo
 const HER_PAL = { '1': 'manifiestos impeesa', '2': 'tanques analisis muestreo', '3': 'mip mipyv saneamiento', '4': 'carnets alimentos', '5': 'dosimetros rayos', '6': 'edificios rgrl mediciones', '7': 'extintores hidrantes matafuegos', '8': 'accidentes siniestros trabajadores', '9': 'cursos certificados', '10': 'notas informes' };
