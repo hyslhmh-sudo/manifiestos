@@ -88,7 +88,7 @@ async function extRender() {
 }
 
 // ---------- lo que no se pudo enviar
-const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Extintor nuevo", editar_extintor: "Corrección de extintor", tarea_hys: "Tarea de Higiene y Seguridad", visita: "Visita MIPyV", hallazgo: "Hallazgo", trabajo_nuevo: "Trabajo de saneamiento", avance: "Avance de saneamiento", cierre_trabajo: "Cierre de trabajo", alta_tanque: "Tanque nuevo", editar_tanque: "Corrección de tanque", inspeccion_tanque: "Relevamiento de tanque", limpieza_tanque: "Limpieza de tanque" };
+const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Extintor nuevo", editar_extintor: "Corrección de extintor", tarea_hys: "Tarea de Higiene y Seguridad", visita: "Visita MIPyV", hallazgo: "Hallazgo", trabajo_nuevo: "Trabajo de saneamiento", avance: "Avance de saneamiento", cierre_trabajo: "Cierre de trabajo", alta_tanque: "Tanque nuevo", editar_tanque: "Corrección de tanque", inspeccion_tanque: "Relevamiento de tanque", limpieza_tanque: "Limpieza de tanque", cierre_caso: "Cierre de caso", solicitud: "Solicitud o aviso a HyS", jornada: "Jornada", relev_edificio: "Relevamiento de edificio" };
 const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["CAPACIDAD_KG", "Kilos"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
 function extResumen(it) {
   const d = it.data || {}, e = EXTINTORES_CAT.find(x => x.id === d.ID_EXTINTOR);

@@ -305,11 +305,12 @@ async function vaciarCola() {
   // Una sola a la vez: al abrir y al volver la señal pueden dispararse dos juntas y mandar lo mismo dos veces
   if (vaciarCola.ocupado || !navigator.onLine) return; let q = cola(); if (!q.length) return; const quedan = [];
   vaciarCola.ocupado = true;
-  try { for (const d of q) { const r = await mandar(d); if (!(r && r.ok) && (!r || r.red)) quedan.push(d); } }
+  try { for (const d of q) { const r = await mandar(d); if (!(r && r.ok)) { if (r && !r.red) d.motivo = String(r.error || r.mensaje || 'sin detalle').slice(0, 160); quedan.push(d); } } }   // lo que el sistema no aceptó tampoco se descarta: queda guardado y se avisa
   finally { vaciarCola.ocupado = false; }
   // Lo que se agregó a la cola mientras se enviaba no se pierde
   const nuevos = cola().slice(q.length);
   LS.set('cola', quedan.concat(nuevos)); red();
+  const mal = quedan.filter(d => d.motivo); if (mal.length && $('colaMal')) { $('colaMal').hidden = false; $('colaMal').innerHTML = '<b>' + mal.length + ' registro(s) guardado(s) en este teléfono no pudieron entrar:</b> ' + esc(Array.from(new Set(mal.map(d => d.motivo))).join(' · ')) + '. No se borraron. Avisá a Higiene y Seguridad.'; }
 }
 function otraVez() { return '<div style="display:flex;flex-direction:column;gap:10px;margin-top:18px"><button class="btn pri" id="otro">Registrar otro desvío</button><button class="btn" id="mismo">Otro en el mismo lugar</button></div>'; }
 function activarOtraVez() { const pto = F.punto; $('otro').onclick = () => nuevo(); $('mismo').onclick = () => { nuevo(); F.punto = pto; pantallaCarga(); }; }

@@ -13,7 +13,7 @@ App de registro de control de plagas y vectores (MIPyV), de limpieza y saneamien
 | Parte | Dónde está | Qué hace |
 |---|---|---|
 | App | GitHub Pages: `hyslhmh-sudo.github.io/manifiestos/mipyv/` (desde el 12/10/2026; la dirección vieja `belunchyy444-blip.github.io/mipyv-app` redirige acá) | Lo que usan los operarios en el celular. Funciona sin señal. |
-| Planilla | «MIP RED HZT - Base de Datos v2» (Drive de belunchyy444) | Guarda todo y tiene las listas que muestra la app. |
+| Planilla | «MIP RED HZT - Base de Datos v2» (Drive de Higiene y Seguridad) | Guarda todo y tiene las listas que muestra la app. |
 | Servidor | Apps Script pegado en la planilla (`Código.gs`) | Recibe los registros, guarda las fotos en Drive y entrega las listas a la app. |
 | Fotos | Drive › «MIPyV Red HZT - Fotos» › establecimiento › fecha | Fotos comprimidas (unos 60-200 KB cada una). Los enlaces quedan en la columna `foto_url`, separados por « \| ». |
 

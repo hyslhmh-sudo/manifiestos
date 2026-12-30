@@ -107,7 +107,11 @@ function completarFotosTodo() {
 
 // Arma la hoja de cero con todo lo que hay en el libro (y los tanques cargados desde la app en la BASE COMÚN)
 function completarTodoLoCargado() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), filas = [];
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) throw new Error("Hay otra carga en curso. Probá de nuevo en un minuto.");
+  try { return completarTodo_(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+}
+function completarTodo_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), filas = [], conocidos = {};
   const leer = (nombre) => { const sh = ss.getSheetByName(nombre); if (!sh || sh.getLastRow() < 2) return [];
     const v = sh.getDataRange().getValues(), H = v[0].map(h => String(h).trim()); return v.slice(1).filter(r => String(r[0]).trim() !== "").map(r => { const o = {}; H.forEach((h, i) => { if (h) o[h] = r[i]; }); return o; }); };
   const fotos = (o) => String(o.foto_url || "").split(/[\s,|]+/).filter(u => /^https?:/.test(u));
@@ -129,19 +133,24 @@ function completarTodoLoCargado() {
       const v = sh.getRange(5, 1, sh.getLastRow() - 4, sh.getLastColumn()).getValues(), H = v[0].map(h => String(h).trim());
       v.slice(1).forEach(r => { const o = {}; H.forEach((h, i) => { if (h) o[h] = r[i]; });
         const q = String(o.QUIEN || o.CARGO || o.RESPONSABLE || ""); if (!/mipyv/i.test(q)) return;
+        (String(o.OBSERVACIONES || "").match(/\[(TQ[\w-]+)\]/g) || []).forEach(x => { conocidos[x.slice(1, -1)] = 1; });
         const op = q.replace(/\s*·\s*MIPyV.*$/i, ""), m = /^(.*?)\s*\(con (.*)\)\s*$/.exec(op);
         filas.push(todoFila_(tipo, Object.assign({}, o, { fecha: o.CARGADO || o.FECHA, FECHA: o.FECHA instanceof Date ? Utilities.formatDate(o.FECHA, ZONA_HORARIA, "yyyy-MM-dd") : String(o.FECHA || "").slice(0, 10),
           operario: m ? m[1] : op, operario_acompanante: m ? m[2] : "", lugar: [o.ESTABLECIMIENTO, o.SITIO].filter(Boolean).join(" · "), id_insp: o.ID || "" }),
           String(o.FOTOS || o.ARCHIVO || "").split(/[\s,|]+/).filter(u => /^https?:/.test(u)))); });
     });
   } catch (e) { console.log("Tanques: " + e); }
-  filas.sort((a, b) => a[0] - b[0]);
   const sh = todoHoja_(ss);
   // Horarios cargados a mano (portal › Control de horas › «Cargar horario») o que solo están en esta hoja (tanques): se conservan (08/11/2026)
   if (sh.getLastRow() > 1) { const prev = {}; sh.getRange(2, 1, sh.getLastRow() - 1, TODO_H.length).getValues().forEach(r => { if (r[9] && r[2]) prev[String(r[9])] = r[2]; });
-    filas.forEach(f => { if (!f[2] && prev[f[9]]) f[2] = prev[f[9]]; }); }
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, TODO_H.length).clearContent();
-  if (filas.length) sh.getRange(2, 1, filas.length, TODO_H.length).setValues(filas);
+    filas.forEach(f => { if (!f[2] && prev[f[9]]) f[2] = prev[f[9]]; });
+    // Lo que está solo en esta hoja (correcciones de tanques, registros sin hoja propia) se conserva tal cual (29/12/2026)
+    filas.forEach(f => { const id = String(f[9]); conocidos[id] = 1; conocidos[id.replace(/^(INS|LIM|LIMP)-/, "")] = 1; });
+    sh.getRange(2, 1, sh.getLastRow() - 1, TODO_H.length).getValues().forEach(r => { const id = String(r[9]).trim(); if ((id || String(r[7]).trim()) && !conocidos[id]) filas.push(r); }); }
+  filas.sort((a, b) => a[0] - b[0]);
+  // Primero escribe y después limpia lo que sobra: si se corta, no queda la hoja vacía
+  if (filas.length) { sh.getRange(2, 1, filas.length, TODO_H.length).setValues(filas); SpreadsheetApp.flush(); }
+  const sobra = sh.getLastRow() - 1 - filas.length; if (filas.length && sobra > 0) sh.getRange(filas.length + 2, 1, sobra, TODO_H.length).clearContent();
   sh.getRange("A:A").setNumberFormat("dd/mm/yyyy HH:mm"); sh.getRange("L:L").setNumberFormat("dd/mm/yyyy HH:mm");
   try { SpreadsheetApp.getUi().alert("TODO LO CARGADO: " + filas.length + " registros."); } catch (e) {}
   return filas.length;

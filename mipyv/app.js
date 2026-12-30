@@ -1465,7 +1465,9 @@ async function sincronizar(manual) {
         if (item.intentos >= 10) { item.ultimo_error = "No se pudo enviar después de varios intentos (" + (resp.mensaje || resp.error || "servidor ocupado") + "). Tocá «Reintentar ahora» más tarde."; item.codigo_error = "reintentar"; }
         await colaActualizar(item);
         ocupado = true;
-        break;
+        if (item.intentos < 3) break;
+        if (idTrabajo) trabajosTrabados.add(idTrabajo);   // ya se probó varias veces: no frena a los demás (29/12/2026)
+        continue;
       } else {
         item.intentos = (item.intentos || 0) + 1;
         item.ultimo_error = (resp && (resp.mensaje || resp.error)) || "Error desconocido";

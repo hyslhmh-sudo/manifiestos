@@ -843,6 +843,7 @@ function lugaresDe(o) {
 }
 
 function armarYEnviarResumen(dia) {
+  if (typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) { console.log('Correos pausados: no se envió el resumen del ' + dia); return 0; }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const visitas = filasDelDia(ss, SHEET_VISITAS, dia);
   const avances = filasDelDia(ss, SHEET_AVANCES, dia);
@@ -992,6 +993,7 @@ function htmlResumen(ss, visitas, avances, tareas, titulo, sinRegistro, vencidas
 // Una sola vez por día por operario.
 // ============================================================
 function enviarRecordatoriosOperarios() {
+  if (typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) return;   // en pausa no se manda ni se anota como enviado
   const ahora = new Date();
   const diaSemana = Number(Utilities.formatDate(ahora, ZONA_HORARIA, "u")); // 1 = lunes … 7 = domingo
   if (diaSemana > 5) return;
@@ -1013,7 +1015,7 @@ function enviarRecordatoriosOperarios() {
     if (o.operario_acompanante) conRegistro[String(o.operario_acompanante)] = true;
   });
   const fechaTxt = Utilities.formatDate(ahora, ZONA_HORARIA, "dd/MM/yyyy");
-  const app = "https://belunchyy444-blip.github.io/mipyv-app/";
+  const app = "https://hyslhmh-sudo.github.io/manifiestos/mipyv/";
 
   v.slice(1).forEach((r) => {
     const nombre = String(r[cNom] || "").trim();

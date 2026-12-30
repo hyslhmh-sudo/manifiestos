@@ -121,7 +121,11 @@ async function tqAplicarCatalogo(c) {
   // las altas que ya salieron de la cola están en la planilla: se sacan de la copia local
   try {
     const cola = await colaListar(), enCola = new Set(cola.filter(it => it.tipo === "alta_tanque").map(it => it.data && it.data.id_alta));
-    const L = tqLocal(); L.altas = L.altas.filter(a => enCola.has(a.uid)); tqLocalGuardar(L);
+    const L = tqLocal(); L.altas = L.altas.filter(a => enCola.has(a.uid));
+    // Lo corregido en este celular se muestra hasta que llega a la planilla; después manda la planilla (29/12/2026)
+    const pend = new Set(cola.map(it => it.data && it.data.CODIGO_TANQUE).filter(Boolean));
+    Object.keys(L.tanques).forEach(k => { if (!pend.has(k) && !(Date.now() - (L.tanques[k].t || 0) < 10 * 60000)) delete L.tanques[k]; });
+    tqLocalGuardar(L);
   } catch (e) { /* sin cola: se deja como está */ }
   tqPintarHome();
   if (currentModule === "tanques" && !tq.form) tqRender();
@@ -482,6 +486,7 @@ async function tqGuardar() {
     if (f.accion === "limp") { x.ultima_limpieza = f.FECHA; x.proxima_limpieza = tqMas(f.FECHA, 12); x.tapa = d.TAPA; }
     if (f.accion === "edit") { Object.assign(x, { ubicacion: d.UBICACION.trim(), tipo: d.TIPO, uso: d.USO, capacidad: String(tqNum(d.CAPACIDAD_L)), material: d.MATERIAL || "", acceso: d.ACCESO }); if (d.FUERA) x.fuera = true; }
   }
+  (f.accion === "limp" ? tqSel(f) : [f.codigo]).forEach(c => { if (L.tanques[c]) L.tanques[c].t = Date.now(); });
   tqLocalGuardar(L);
   await tqBorradorBorrar();
   tq.aviso = (f.accion === "alta" ? "Tanque agregado" : f.accion === "insp" ? "Revisión guardada" + (resultado !== "Conforme" ? ": " + resultado.toLowerCase() : ": conforme") : f.accion === "limp" ? (f.todo === "no" ? "Limpieza guardada como PARCIAL y aviso enviado a Belén" : tqSel(f).length > 1 ? "Limpieza guardada en " + tqSel(f).length + " tanques (" + tqSel(f).join(", ") + ")" : "Limpieza guardada") : "Corrección guardada") +
@@ -505,7 +510,7 @@ async function tqBorradorGuardar() {
   if (!tq.form) return;
   try { await tqbTx("readwrite", st => st.put({ form: tq.form, operario: currentOperario, acompanante: operarioAcompanante, guardado: Date.now() }, "form")); } catch (e) { /* sin IndexedDB */ }
 }
-async function tqBorradorBorrar() { try { await tqbTx("readwrite", st => st.delete("form")); } catch (e) { } tqPintarHome(); tqAvisoHome(); }
+async function tqBorradorBorrar() { clearTimeout(tqbTimer); try { await tqbTx("readwrite", st => st.delete("form")); } catch (e) { } tqPintarHome(); tqAvisoHome(); }
 async function tqBorradorLeer() { try { const b = await tqbTx("readonly", (st, set) => { const r = st.get("form"); r.onsuccess = () => set(r.result); }); if (b && Date.now() - b.guardado > 3 * 864e5) { await tqBorradorBorrar(); return null; } return b || null; } catch (e) { return null; } }
 // aviso en el inicio para seguir con un formulario a medias
 async function tqAvisoHome() {

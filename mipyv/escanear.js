@@ -80,7 +80,7 @@ async function escanearExtintor() {
 // Abre el extintor escaneado en el paso «Extintores» (agrega su lugar a la tarea si hacía falta)
 function escAbrirExtintor(id, chapa) {
   const e = EXTINTORES_CAT.find(x => x.id === id);
-  if (!e) { alert("El extintor " + id + " no está en la lista guardada en este celular. Puede ser nuevo o estar dado de baja: tocá «Actualizar» en el inicio con señal, o avisá a Higiene y Seguridad."); return; }
+  if (!e) { alert("El extintor " + id + " no está en la lista guardada en este celular. Puede ser nuevo o estar dado de baja: tocá «Sincronizar» en el inicio con señal, o avisá a Higiene y Seguridad."); return; }
   let lugar = tareaHys.lugares.find(l => (e.lugares || []).indexOf(l.id) >= 0);
   if (!lugar) {
     const est = ESTABLECIMIENTOS.find(x => (e.lugares || []).indexOf(x.id) >= 0);

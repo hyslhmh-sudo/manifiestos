@@ -15,6 +15,8 @@
  *    trabajos_saneamiento ni avances_saneamiento.
  */
 function corregirCatalogosMIPyV() {
+  // Desactivada el 29/12/2026: borraba y reescribía productos, plagas y dosis con la lista de 2026 y se perdía lo agregado después en la planilla.
+  if (true) throw new Error('Esta función ya no se usa: los productos, plagas y dosis se corrigen directamente en sus hojas.');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   escribirProductos(ss);
   escribirPlagas(ss);

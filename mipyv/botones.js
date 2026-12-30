@@ -170,7 +170,7 @@ document.getElementById("bPantalla").addEventListener("click", (e) => {
   if (D.mismo) { bo.mismo = D.mismo === "no" ? "" : bo.iguales[D.mismo].clave; sigue = true; }
   if (D.hice) {
     const t = B_HICE[currentModule][D.hice][1];
-    if (t === B_NOENTRE) { bo.hice = bNoEntre() ? [] : [t]; bo.bolsas = 0; } else { bo.hice = bo.hice.filter((x) => x !== B_NOENTRE); bPone(bo.hice, t); }
+    if (t === B_NOENTRE) { bo.hice = bNoEntre() ? [] : [t]; bo.bolsas = 0; bo.quedo = null; bo.falta = []; bo.epp = null; } else { bo.hice = bo.hice.filter((x) => x !== B_NOENTRE); bPone(bo.hice, t); }
     if (!bConProducto()) bo.id_producto = bo.producto = null;
   }
   if (D.bolsa) bo.bolsas = Math.max(0, bo.bolsas + +D.bolsa);
@@ -231,7 +231,7 @@ async function bEnviar() {
     const d = bConProducto() ? bDosis() : DOSIS_SIN_APLICACION;
     q.push({ tipo: "visita", data: Object.assign({ id_visita: id }, comun, { tipo_establecimiento: bo.tipo, sector: bSector(), id_plaga: bo.id_plaga || "", tipo_plaga: bo.plaga,
       id_producto: sin ? sin.id : bo.id_producto, producto: sin ? sin.nombre : bo.producto, dosis_aplicada: d.dosis, frecuencia_recomendada: d.frecuencia, puntos_criticos: d.puntos,
-      resultado: bNoEntre() && !mismo ? "No se pudo acceder al sector" : bo.quedo === B_TERMINE ? "Resuelto" : "Requiere otra visita",   // si no pudo entrar a un caso ya empezado, el caso sigue abierto
+      resultado: bNoEntre() && !mismo ? "No se pudo acceder al sector" : !bNoEntre() && bo.quedo === B_TERMINE ? "Resuelto" : "Requiere otra visita",   // si no pudo entrar a un caso ya empezado, el caso sigue abierto
       observaciones: [accidente, bFrase() + (bFalta() && !bNoEntre() ? " " + bCierre() : ""), obs].filter(Boolean).join(" · "), protocolo_existente: mismo ? mismo.clave : null }) });
   } else {
     const idT = mismo ? mismo.clave : "T-" + n, fin = !bNoEntre() && bo.quedo === B_TERMINE, d = bConProducto() ? bDosis() : { dosis: "", frecuencia: "" };

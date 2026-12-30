@@ -186,7 +186,7 @@ function procesarCargaManualMip() {
     let ok = 0, mal = 0, base = Date.now();
     V.forEach((r, i) => {
       const fila = MIP_CM_FILA + i, que = String(r[0]).trim(); if (!que || /^registrad/i.test(String(r[17]))) return;
-      const falta = [], set = (estado, id) => sh.getRange(fila, 18, 1, 2).setValues([[estado, id || '']]);
+      const falta = [], set = (estado, id) => id ? sh.getRange(fila, 18, 1, 2).setValues([[estado, id]]) : sh.getRange(fila, 18).setValue(estado);   // el ID ya reservado no se borra
       try {
         const f = r[1] instanceof Date ? new Date(r[1]) : null; if (!f) falta.push('la fecha');
         const hi = cmMipHora_(r[2]), hf = cmMipHora_(r[3]);
@@ -204,7 +204,7 @@ function procesarCargaManualMip() {
         if (que !== 'Visita de control de plagas' && !hizo) falta.push('qué se hizo');
         if (falta.length) { set('Falta ' + falta.join(', ')); mal++; return; }
         if (hi) { const p = hi.split(':'); f.setHours(Number(p[0]), Number(p[1]), 0, 0); } else f.setHours(12, 0, 0, 0);
-        const fechaIso = f.toISOString(), ms = base++, nota = 'Carga manual de HyS (' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy') + ')';
+        const fechaIso = f.toISOString(), ms = cmMipIdFila_(sh, fila, r[18], base++), nota = 'Carga manual de HyS (' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy') + ')';
         let tipo, hoja, data;
         if (que === 'Visita de control de plagas') {
           tipo = 'visita'; hoja = SHEET_VISITAS;
@@ -220,7 +220,7 @@ function procesarCargaManualMip() {
           data = { id_avance: 'A-' + ms, id_trabajo: tr, fecha: fechaIso, id_operario: quien.id, operario: quien.nombre, id_establecimiento: lug.id_establecimiento, establecimiento: lug.nombre,
             tareas: 'Carga manual', detalle: hizo, foto_url: fotos, cierre: termina ? 'terminado' : 'continua', operario_acompanante: aco, notas: [obs, nota].filter(Boolean).join(' · '),
             producto_biocida: prd ? prd.nombre_comercial : '', dosis_biocida: String(r[10] || '').trim(), hora_inicio: hi, hora_fin: hf };
-          if (termina) { agregarFila(ss.getSheetByName(hoja), data); anotarTodo_(ss, tipo, data, fotos ? [fotos] : []);
+          if (termina) { if (!cmMipYaEsta_(ss, hoja, data.id_avance)) agregarFila(ss.getSheetByName(hoja), data); anotarTodo_(ss, tipo, data, fotos ? [fotos] : []);
             if (marcarTrabajoCerrado(ss, tr, fechaIso)) anotarTodo_(ss, 'cierre_trabajo', { fecha: fechaIso, id_trabajo: tr + '-fin', operario: quien.nombre, establecimiento: lug.nombre, lugar: lug.nombre }, []);
             set('Registrado ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') + ' · trabajo terminado', data.id_avance); ok++; return; }
         } else if (que === 'Tarea de HyS') {
@@ -233,7 +233,7 @@ function procesarCargaManualMip() {
             reportante: quien ? quien.nombre : (quienTxt || 's/d'), id_plaga: pla.id_plaga, tipo_plaga: pla.nombre_plaga, descripcion: [hizo, obs].filter(Boolean).join(' · '), foto_url: fotos, estado: 'Pendiente' };
         } else { set('No reconozco «' + que + '»: elegilo de la lista.'); mal++; return; }
         const hs = ss.getSheetByName(hoja); if (!hs) throw new Error('Falta la hoja ' + hoja + ' (menú MIPyV › Preparar planilla).');
-        agregarFila(hs, data); anotarTodo_(ss, tipo, data, fotos ? [fotos] : []);
+        if (!cmMipYaEsta_(ss, hoja, data[ID_POR_HOJA[hoja]])) agregarFila(hs, data); anotarTodo_(ss, tipo, data, fotos ? [fotos] : []);
         set('Registrado ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'), data[ID_POR_HOJA[hoja]] || ''); ok++;
       } catch (e) { set('No se pudo registrar: ' + e.message); mal++; }
     });
@@ -241,6 +241,17 @@ function procesarCargaManualMip() {
     try { ss.toast(t, 'MIPyV', 8); } catch (e) {}
     Logger.log(t); return t;
   } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+}
+
+// 29/12/2026: el número del registro se escribe en la fila ANTES de registrar. Si se corta a la mitad, la próxima vuelta usa el mismo y no lo carga dos veces.
+function cmMipIdFila_(sh, fila, previo, nuevo) {
+  const m = /(\d{10,})/.exec(String(previo || '')); if (m) return Number(m[1]);
+  sh.getRange(fila, 19).setValue('en curso ' + nuevo); SpreadsheetApp.flush(); return nuevo;
+}
+function cmMipYaEsta_(ss, hoja, id) {
+  const sh = ss.getSheetByName(hoja); if (!sh || sh.getLastRow() < 2 || !id) return false;
+  const c = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String).indexOf(ID_POR_HOJA[hoja]); if (c < 0) return false;
+  return sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues().some(r => String(r[0]) === String(id));
 }
 
 // Saneamiento: usa el trabajo abierto del lugar o abre uno nuevo (como la app)

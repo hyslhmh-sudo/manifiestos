@@ -566,7 +566,7 @@ html,body{margin:0; padding:0; height:100%; overflow:hidden; background:var(--mo
 // Se muestra en la pantalla de inicio y hace que los celulares
 // descarguen la versión nueva solos.
 // ============================================================
-const APP_VERSION = "2026.12.29k";
+const APP_VERSION = "2026.12.30a";
 </script>
 <script>
 // ============================================================
@@ -2640,7 +2640,9 @@ async function sincronizar(manual) {
         if (item.intentos >= 10) { item.ultimo_error = "No se pudo enviar después de varios intentos (" + (resp.mensaje || resp.error || "servidor ocupado") + "). Tocá «Reintentar ahora» más tarde."; item.codigo_error = "reintentar"; }
         await colaActualizar(item);
         ocupado = true;
-        break;
+        if (item.intentos < 3) break;
+        if (idTrabajo) trabajosTrabados.add(idTrabajo);   // ya se probó varias veces: no frena a los demás (29/12/2026)
+        continue;
       } else {
         item.intentos = (item.intentos || 0) + 1;
         item.ultimo_error = (resp && (resp.mensaje || resp.error)) || "Error desconocido";
@@ -3074,7 +3076,7 @@ document.getElementById("bPantalla").addEventListener("click", (e) => {
   if (D.mismo) { bo.mismo = D.mismo === "no" ? "" : bo.iguales[D.mismo].clave; sigue = true; }
   if (D.hice) {
     const t = B_HICE[currentModule][D.hice][1];
-    if (t === B_NOENTRE) { bo.hice = bNoEntre() ? [] : [t]; bo.bolsas = 0; } else { bo.hice = bo.hice.filter((x) => x !== B_NOENTRE); bPone(bo.hice, t); }
+    if (t === B_NOENTRE) { bo.hice = bNoEntre() ? [] : [t]; bo.bolsas = 0; bo.quedo = null; bo.falta = []; bo.epp = null; } else { bo.hice = bo.hice.filter((x) => x !== B_NOENTRE); bPone(bo.hice, t); }
     if (!bConProducto()) bo.id_producto = bo.producto = null;
   }
   if (D.bolsa) bo.bolsas = Math.max(0, bo.bolsas + +D.bolsa);
@@ -3135,7 +3137,7 @@ async function bEnviar() {
     const d = bConProducto() ? bDosis() : DOSIS_SIN_APLICACION;
     q.push({ tipo: "visita", data: Object.assign({ id_visita: id }, comun, { tipo_establecimiento: bo.tipo, sector: bSector(), id_plaga: bo.id_plaga || "", tipo_plaga: bo.plaga,
       id_producto: sin ? sin.id : bo.id_producto, producto: sin ? sin.nombre : bo.producto, dosis_aplicada: d.dosis, frecuencia_recomendada: d.frecuencia, puntos_criticos: d.puntos,
-      resultado: bNoEntre() && !mismo ? "No se pudo acceder al sector" : bo.quedo === B_TERMINE ? "Resuelto" : "Requiere otra visita",   // si no pudo entrar a un caso ya empezado, el caso sigue abierto
+      resultado: bNoEntre() && !mismo ? "No se pudo acceder al sector" : !bNoEntre() && bo.quedo === B_TERMINE ? "Resuelto" : "Requiere otra visita",   // si no pudo entrar a un caso ya empezado, el caso sigue abierto
       observaciones: [accidente, bFrase() + (bFalta() && !bNoEntre() ? " " + bCierre() : ""), obs].filter(Boolean).join(" · "), protocolo_existente: mismo ? mismo.clave : null }) });
   } else {
     const idT = mismo ? mismo.clave : "T-" + n, fin = !bNoEntre() && bo.quedo === B_TERMINE, d = bConProducto() ? bDosis() : { dosis: "", frecuencia: "" };
@@ -3750,7 +3752,11 @@ async function tqAplicarCatalogo(c) {
   // las altas que ya salieron de la cola están en la planilla: se sacan de la copia local
   try {
     const cola = await colaListar(), enCola = new Set(cola.filter(it => it.tipo === "alta_tanque").map(it => it.data && it.data.id_alta));
-    const L = tqLocal(); L.altas = L.altas.filter(a => enCola.has(a.uid)); tqLocalGuardar(L);
+    const L = tqLocal(); L.altas = L.altas.filter(a => enCola.has(a.uid));
+    // Lo corregido en este celular se muestra hasta que llega a la planilla; después manda la planilla (29/12/2026)
+    const pend = new Set(cola.map(it => it.data && it.data.CODIGO_TANQUE).filter(Boolean));
+    Object.keys(L.tanques).forEach(k => { if (!pend.has(k) && !(Date.now() - (L.tanques[k].t || 0) < 10 * 60000)) delete L.tanques[k]; });
+    tqLocalGuardar(L);
   } catch (e) { /* sin cola: se deja como está */ }
   tqPintarHome();
   if (currentModule === "tanques" && !tq.form) tqRender();
@@ -4111,6 +4117,7 @@ async function tqGuardar() {
     if (f.accion === "limp") { x.ultima_limpieza = f.FECHA; x.proxima_limpieza = tqMas(f.FECHA, 12); x.tapa = d.TAPA; }
     if (f.accion === "edit") { Object.assign(x, { ubicacion: d.UBICACION.trim(), tipo: d.TIPO, uso: d.USO, capacidad: String(tqNum(d.CAPACIDAD_L)), material: d.MATERIAL || "", acceso: d.ACCESO }); if (d.FUERA) x.fuera = true; }
   }
+  (f.accion === "limp" ? tqSel(f) : [f.codigo]).forEach(c => { if (L.tanques[c]) L.tanques[c].t = Date.now(); });
   tqLocalGuardar(L);
   await tqBorradorBorrar();
   tq.aviso = (f.accion === "alta" ? "Tanque agregado" : f.accion === "insp" ? "Revisión guardada" + (resultado !== "Conforme" ? ": " + resultado.toLowerCase() : ": conforme") : f.accion === "limp" ? (f.todo === "no" ? "Limpieza guardada como PARCIAL y aviso enviado a Belén" : tqSel(f).length > 1 ? "Limpieza guardada en " + tqSel(f).length + " tanques (" + tqSel(f).join(", ") + ")" : "Limpieza guardada") : "Corrección guardada") +
@@ -4134,7 +4141,7 @@ async function tqBorradorGuardar() {
   if (!tq.form) return;
   try { await tqbTx("readwrite", st => st.put({ form: tq.form, operario: currentOperario, acompanante: operarioAcompanante, guardado: Date.now() }, "form")); } catch (e) { /* sin IndexedDB */ }
 }
-async function tqBorradorBorrar() { try { await tqbTx("readwrite", st => st.delete("form")); } catch (e) { } tqPintarHome(); tqAvisoHome(); }
+async function tqBorradorBorrar() { clearTimeout(tqbTimer); try { await tqbTx("readwrite", st => st.delete("form")); } catch (e) { } tqPintarHome(); tqAvisoHome(); }
 async function tqBorradorLeer() { try { const b = await tqbTx("readonly", (st, set) => { const r = st.get("form"); r.onsuccess = () => set(r.result); }); if (b && Date.now() - b.guardado > 3 * 864e5) { await tqBorradorBorrar(); return null; } return b || null; } catch (e) { return null; } }
 // aviso en el inicio para seguir con un formulario a medias
 async function tqAvisoHome() {
@@ -4254,7 +4261,7 @@ async function extRender() {
 }
 
 // ---------- lo que no se pudo enviar
-const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Extintor nuevo", editar_extintor: "Corrección de extintor", tarea_hys: "Tarea de Higiene y Seguridad", visita: "Visita MIPyV", hallazgo: "Hallazgo", trabajo_nuevo: "Trabajo de saneamiento", avance: "Avance de saneamiento", cierre_trabajo: "Cierre de trabajo", alta_tanque: "Tanque nuevo", editar_tanque: "Corrección de tanque", inspeccion_tanque: "Relevamiento de tanque", limpieza_tanque: "Limpieza de tanque" };
+const EXT_TIPOS = { control_extintor: "Control de extintor", alta_extintor: "Extintor nuevo", editar_extintor: "Corrección de extintor", tarea_hys: "Tarea de Higiene y Seguridad", visita: "Visita MIPyV", hallazgo: "Hallazgo", trabajo_nuevo: "Trabajo de saneamiento", avance: "Avance de saneamiento", cierre_trabajo: "Cierre de trabajo", alta_tanque: "Tanque nuevo", editar_tanque: "Corrección de tanque", inspeccion_tanque: "Relevamiento de tanque", limpieza_tanque: "Limpieza de tanque", cierre_caso: "Cierre de caso", solicitud: "Solicitud o aviso a HyS", jornada: "Jornada", relev_edificio: "Relevamiento de edificio" };
 const EXT_CAMPOS = [["NRO_EXTINTOR", "N.º de puesto (el del cartel, solo números)"], ["NRO_INVENTARIO", "N.º de inventario (la chapita; si no tiene, s/d)"], ["PLANTA", "Planta"], ["SECTOR", "Sector o dependencia"], ["UBICACION", "¿Dónde está exactamente?"], ["CAPACIDAD_KG", "Kilos"], ["VTO_CARGA", "Vencimiento de la carga (aaaa-mm-dd)"], ["PRUEBA_HIDRAULICA_VENCE", "Vencimiento de la prueba hidráulica (aaaa-mm-dd)"]];
 function extResumen(it) {
   const d = it.data || {}, e = EXTINTORES_CAT.find(x => x.id === d.ID_EXTINTOR);
@@ -4740,7 +4747,7 @@ async function escanearExtintor() {
 // Abre el extintor escaneado en el paso «Extintores» (agrega su lugar a la tarea si hacía falta)
 function escAbrirExtintor(id, chapa) {
   const e = EXTINTORES_CAT.find(x => x.id === id);
-  if (!e) { alert("El extintor " + id + " no está en la lista guardada en este celular. Puede ser nuevo o estar dado de baja: tocá «Actualizar» en el inicio con señal, o avisá a Higiene y Seguridad."); return; }
+  if (!e) { alert("El extintor " + id + " no está en la lista guardada en este celular. Puede ser nuevo o estar dado de baja: tocá «Sincronizar» en el inicio con señal, o avisá a Higiene y Seguridad."); return; }
   let lugar = tareaHys.lugares.find(l => (e.lugares || []).indexOf(l.id) >= 0);
   if (!lugar) {
     const est = ESTABLECIMIENTOS.find(x => (e.lugares || []).indexOf(x.id) >= 0);

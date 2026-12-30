@@ -581,12 +581,13 @@ function pFichaGuardar_(x) {
     if (x.tipo === 'contacto') { d.ACTUALIZADO = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'); if (!d.FUENTE) d.FUENTE = 'Portal'; }
     const codFila = x.tipo === 'comite' ? pComiteDueno_(cod) : cod;   // comités compartidos (HMH → HZT): se guardan en la fila del dueño
     const fila = cols.map(c => c === 'CODIGO' ? codFila : (d[c] == null ? '' : String(d[c]).trim()));
+    if (x.fila) { const hay = sh.getRange(x.fila, 1, 1, cols.length).getValues()[0]; cols.forEach((c, i) => { if (c !== 'CODIGO' && d[c] == null) fila[i] = hay[i]; }); }   // 29/12/2026: lo que la pantalla no mandó queda como estaba
     if (x.tipo === 'red' && !fila[1]) return { ok: false, mensaje: 'Falta el nombre.' };
     if (x.tipo === 'contacto' && !fila[2] && !fila[4]) return { ok: false, mensaje: 'Completá al menos la unidad o el responsable.' };
     if (x.fila) {
       if (limpio_(sh.getRange(x.fila, 1).getValue()) !== codFila) return { ok: false, mensaje: 'La fila no corresponde a este establecimiento. Volvé a abrir la ficha.' };
       const antes = sh.getRange(x.fila, 1, 1, cols.length).getDisplayValues()[0];
-      fila.forEach((v, i) => { if (String(v) !== String(antes[i])) log.push([hoy, hoja, cod, cols[i], antes[i], v, 'Portal']); });
+      fila.forEach((v, i) => { if (cols[i] !== 'CODIGO' && d[cols[i]] == null) return; if (String(v) !== String(antes[i])) log.push([hoy, hoja, cod, cols[i], antes[i], v, 'Portal']); });
       sh.getRange(x.fila, 1, 1, cols.length).setValues([fila]);
     } else {
       const n = pTabla_(sh, 1).reduce((m, r) => Math.max(m, r.fila), 5) + 1;
