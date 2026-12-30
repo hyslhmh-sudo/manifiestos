@@ -32,7 +32,7 @@ const MAUD_TEMAS = [
   { k: 'cocina', n: '4 · Cocinas' }, { k: 'radiaciones', n: '5 · Radiaciones ionizantes' }, { k: 'infra', n: '6 · Servicios e infraestructura' },
   { k: 'incendio', n: '7 · Protección contra incendios' }, { k: 'personal', n: '8 · Personal y RAR' }
 ];
-const MAUD_CACHE_SEG = 300;   // la respuesta se guarda 5 minutos por establecimiento y permisos; «Actualizar» la lee de nuevo
+const MAUD_CACHE_SEG = 300;   // la respuesta se guarda hasta 5 minutos por establecimiento y permisos, y vence antes si alguien guarda algo; «Actualizar» la lee de nuevo
 const MAUD_MAX = 30;   // por tema, los más nuevos
 
 // Porcentaje en número de 0 a 100 (diagnósticos: 85; auditorías: «85 %»; M8 puede traer 0,85 → fraccion = true); vacío si no hay dato
@@ -192,13 +192,16 @@ function maudInvestigaciones_(cod) {
 }
 
 // Entrada: m_auditorias. acc: resultado de acceso_ (módulos de la persona)
-function miAuditorias_(cod, acc, fresco) {
+// 30/12/2026 (velocidad): «grupo» 1 (residuos, agua, plagas, cocina) o 2 (el resto): la app pide los dos a la vez y los junta; sin grupo viene todo, como siempre.
+function miAuditorias_(cod, acc, fresco, grupo) {
   const mods = (acc && acc.modulos) || [], tiene = m => !!(acc && acc.maestra) || mods.indexOf(m) >= 0, hys = !!(acc && acc.maestra);
   const ver = { aud: tiene('Auditoría'), diag: tiene('Diagnóstico'), agua: tiene('Agua'), plagas: tiene('Plagas'), cocina: tiene('Relevamiento de cocina'),
     radiaciones: tiene('Radiaciones'), infra: hys, incendio: tiene('Incendio'), personal: tiene('Accidentes') };
+  if (grupo === 1) ver.radiaciones = ver.infra = ver.incendio = ver.personal = false;
+  if (grupo === 2) ver.aud = ver.diag = ver.agua = ver.plagas = ver.cocina = false;
   const ck = 'maud|' + cod + '|' + Object.keys(ver).filter(k => ver[k]).join(',') + '|' + (hys ? 'h' : '');
-  if (!fresco) try { const c = CacheService.getScriptCache().get(ck); if (c) return JSON.parse(c); } catch (e) {}
-  const inf = maudInformes_(cod), temas = [];
+  const guardado = pgGet_(ck); if (!fresco && guardado) return guardado;   // vale solo mientras nadie haya guardado nada (Portal.gs › pgGet_)
+  const inf = grupo === 2 ? { diag: {}, cod: {} } : maudInformes_(cod), temas = [];
   const leer = (k, fn) => { let L = null, error = ''; try { L = fn(); } catch (e) { error = 'No se pudo leer este tema (' + e.message + ').'; }
     const t = MAUD_TEMAS.find(x => x.k === k), lista = (L || []).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
     if (!hys) lista.forEach(i => { if (i.informe) i.informe = { codigo: i.informe.codigo, doc: '', pdf: '', estado: i.informe.estado }; });
@@ -216,8 +219,8 @@ function miAuditorias_(cod, acc, fresco) {
   if (ver.infra) leer('infra', () => maudInfra_(cod).concat(maudRgrl_(cod)));
   if (ver.incendio) leer('incendio', () => maudIncendio_(cod));
   if (ver.personal) leer('personal', () => maudInvestigaciones_(cod));
-  const r = { ok: true, est: cod, hoy: fISO_(new Date()), hys: hys, temas: temas };
-  try { const j = JSON.stringify(r); if (j.length < 95000) CacheService.getScriptCache().put(ck, j, MAUD_CACHE_SEG); } catch (e) {}
+  const r = { ok: true, est: cod, hoy: fISO_(new Date()), hys: hys, temas: temas }; if (grupo) r.grupo = grupo;
+  if (!temas.some(t => t.error)) pgPut_(ck, r, MAUD_CACHE_SEG);   // un tema que no se pudo leer no queda guardado
   return r;
 }
 
