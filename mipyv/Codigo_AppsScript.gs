@@ -493,6 +493,8 @@ function doGet(e) {
   // 30/11/2026 (Belén: «hacer más rápida la apertura de la app MIP»): lo que se manda al abrir es igual para todos, así que se guarda en memoria
   // comprimida 5 minutos. Cualquier envío de la app (doPost) la vacía, para que lo nuevo se vea enseguida. Con ?fresco=1 se arma de nuevo.
   if (!prm.fresco) { const c = mipGetCache_(); if (c) return ContentService.createTextOutput(c).setMimeType(ContentService.MimeType.JSON); }
+  // 30/12/2026 (velocidad): el Portal HyS (?para=portal) solo usa los casos; no se arma para él todo lo demás (extintores, tanques, jornadas…)
+  if (prm.para === "portal") { const p = {}; try { p.casos = casosParaApp_(ss); } catch (err) { p.casos_error = String(err.message || err); } return respuesta(p); }
   const catalogos = ["operarios", "productos", "plagas", "dosis_frecuencia", "establecimientos", "sectores"];
   const out = {};
   catalogos.forEach((name) => {
