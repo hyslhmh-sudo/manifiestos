@@ -55,7 +55,7 @@ function gesPlan() {
   const orden = Object.keys(grupos).sort((a, b) => F.por === 'modulo' ? (parseInt(a) || 99) - (parseInt(b) || 99) : a.localeCompare(b));
   const fila = a => { const h = H[a.HALLAZGO] || {};
     return '<tr class="cl" data-ac="' + esc(a.ID) + '"><td>' + gesTag(a) + '<div class="mu peq">' + esc(a.ID) + '</div></td><td><b>' + esc(a.ESTABLECIMIENTO) + '</b></td><td class="peq">' + esc(a.MODULO) + '</td><td>' + esc(a.ACCION) +
-      (h.DESCRIPCION && h.DESCRIPCION !== a.ACCION ? '<div class="mu peq">Hallazgo: ' + esc(h.DESCRIPCION) + '</div>' : '') + (a.SITIO ? '<div class="mu peq">' + esc(a.SITIO) + '</div>' : '') + '</td><td class="peq">' + (gesTieneResp(a) ? esc(a.RESPONSABLE) : a.abierta ? '<b style="color:#B4361F">s/d · asignar</b>' : '—') + '</td><td class="peq"' + (ext(a) ? ' style="color:' + ext(a) + ';font-weight:700"' : '') + '>' + fechaTxt(a.FECHA_LIMITE) + '</td><td class="peq">' + esc(a.TIPO_RECURSO || '—') + (a.REQUIERE_DIRECCION === 'Sí' ? '<div class="mu">Dirección</div>' : '') + '</td></tr>'; };
+      (h.DESCRIPCION && h.DESCRIPCION !== a.ACCION ? '<div class="mu peq">Hallazgo: ' + esc(h.DESCRIPCION) + '</div>' : '') + (a.SITIO ? '<div class="mu peq">' + esc(a.SITIO) + '</div>' : '') + '<div class="peq" style="font-weight:700;color:#1F7A4D" data-pt="' + esc(a.ID) + '"></div></td><td class="peq">' + (gesTieneResp(a) ? esc(a.RESPONSABLE) : a.abierta ? '<b style="color:#B4361F">s/d · asignar</b>' : '—') + '</td><td class="peq"' + (ext(a) ? ' style="color:' + ext(a) + ';font-weight:700"' : '') + '>' + fechaTxt(a.FECHA_LIMITE) + '</td><td class="peq">' + esc(a.TIPO_RECURSO || '—') + (a.REQUIERE_DIRECCION === 'Sí' ? '<div class="mu">Dirección</div>' : '') + '</td></tr>'; };
   const tabla = orden.length ? orden.map(g => (F.por !== 'ninguno' ? '<tr><td colspan="7" style="background:#EEF2F4;font-weight:800;color:var(--az)">' + esc(g) + ' · ' + grupos[g].length + '</td></tr>' : '') + grupos[g].map(fila).join('')).join('')
     : '<tr><td colspan="7" class="mu">No hay acciones con estos filtros.' + (A.length ? '' : ' Tocá «Traer de los módulos» para pasar los planes que ya existen.') + '</td></tr>';
   marco('#ges', gesCab('Plan de acción', 'Todas las acciones de todos los módulos, con responsable, plazo, si requiere Dirección, avance, evidencia y verificación de eficacia.', '<button class="btn sec" id="gTraer">Traer de los módulos</button><button class="btn sec" id="gElevar">Elevar a la Dirección</button><button class="btn pri" id="gNueva">+ Nueva acción</button>') + gesTabs('plan') +
@@ -76,13 +76,14 @@ function gesPlan() {
   $('gR').onchange = e => { F.resp = e.target.value; re(); }; $('gT').onchange = e => { F.rec = e.target.value; re(); }; $('gP').onchange = e => { F.por = e.target.value; re(); }; $('gQ').onchange = e => { F.q = e.target.value.trim(); re(); };
   $('gTraer').onclick = gesTraer; $('gNueva').onclick = () => gesNuevaAccion(); $('gElevar').onclick = () => gesElevar();
   document.querySelectorAll('[data-ac]').forEach(tr => tr.onclick = () => gesAccion(tr.dataset.ac));
+  if (typeof ptLista === 'function') ptLista();
 }
 
 function gesAccion(id) {
   const a = GESD.acciones.find(x => x.ID === id); if (!a) return;
   const h = GESD.hallazgos.find(x => x.ID === a.HALLAZGO) || {}, L = GESD.listas;
   const info = '<div class="card peq" style="margin:0 0 10px;background:#F6F9FA"><b>' + esc(a.ID) + ' · ' + esc(gesNom(a.ESTABLECIMIENTO)) + ' · ' + esc(a.MODULO) + '</b>' +
-    (h.ID ? '<div>Hallazgo ' + esc(h.ID) + ': ' + esc(h.DESCRIPCION) + '</div><div class="mu">Origen: ' + esc(h.ORIGEN) + (h.REFERENCIA_ORIGEN ? ' · ' + esc(h.REFERENCIA_ORIGEN) : '') + (h.FUENTE ? ' · Fuente: ' + esc(h.FUENTE) : '') + (h.PRIORIDAD ? ' · ' + esc(h.PRIORIDAD) : '') + '</div>' : '') +
+    (h.ID ? '<div>Hallazgo ' + esc(h.ID) + ': ' + esc(h.DESCRIPCION) + '</div><div class="mu">Origen: ' + esc(h.ORIGEN) + (h.REFERENCIA_ORIGEN ? ' · ' + esc(h.REFERENCIA_ORIGEN) : '') + (h.FUENTE ? ' · Fuente: ' + (typeof ptUrls === 'function' ? ptUrls(h.FUENTE) : esc(h.FUENTE)) : '') + (h.PRIORIDAD ? ' · ' + esc(h.PRIORIDAD) : '') + '</div>' : '') +
     '<div class="mu">Alta: ' + fechaTxt(a.FECHA_ALTA) + ' · Último seguimiento: ' + fechaTxt(a.SEGUIMIENTO) + '</div></div>';
   const hist = a.HISTORIAL ? '<details style="margin-top:10px"><summary class="peq"><b>Historial</b></summary><pre class="peq" style="white-space:pre-wrap;margin:6px 0 0">' + esc(a.HISTORIAL) + '</pre></details>' : '';
   const ayuda = '<p class="mu peq" style="margin:8px 0 0">«Requiere Dirección» solo si hace falta una compra, obra o contratación; un cambio de organización, personal u horarios; una decisión entre servicios o con la Secretaría; o es «Actuar ya» y no se resuelve en el servicio. El responsable es obligatorio para pasarla a Aprobada, En curso, Hecha o Eficaz (elevarla a la Dirección no lo pide). «Eficaz» pide evidencia; «No eficaz» la devuelve a En curso. Inversión no aprobada pasa a «Pendiente de recursos».</p>';
@@ -99,6 +100,7 @@ function gesAccion(id) {
     if (!r.ok) return r.mensaje || 'No se pudo guardar.';
     toast('Guardado' + (r.origen ? ' · ' + r.origen : '') + '.'); gestion(true); return '';
   }, info + ayuda + hist);
+  if (typeof ptAccion === 'function') ptAccion(a);   // tareas de la acción (modulos/plan-tareas.js)
 }
 function gesNuevaAccion(pre) {
   const L = GESD.listas;

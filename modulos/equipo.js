@@ -21,19 +21,20 @@ function eqHabiles(desde, hoy) { let n = 0; const d = new Date(desde + 'T12:00:0
 // Tareas de «Mi establecimiento» (TAREAS_HYS) con la misma forma que un trabajo del equipo. Se buscan por título de columna, no por posición.
 const eqN = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const eqIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
-async function eqTareas() {
-  const out = { filas: [], url: '', error: '' }; let desde = 0, r;
+async function eqHojaTareas() {   // la hoja entera, por nombre de columna
+  const out = { filas: [], cab: [], url: '' }; let desde = 0, r;
   do {
     r = await api('p_dat_hoja', { id: HOY_BC, hoja: 'TAREAS_HYS', enc: 5, orden: 'nuevas', desde: desde }, 60000);
     if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo leer la hoja.');
-    out.url = r.url || '';
-    r.filas.forEach(f => { const o = {}; r.cab.forEach((c, j) => o[c] = String(f.v[j] == null ? '' : f.v[j]).trim());
-      if (!o.TAREA || /^aviso/i.test(o.MODULO) || !/^(abierta)?$/i.test(o.ESTADO) || out.filas.some(x => x.fila === f.fila)) return;
-      const p2 = eqIso(o.PLAZO_2);
-      out.filas.push({ th: 1, fila: f.fila, ID: o.ID || 's/d', para: o.PARA.split(/\s*[,;]\s*/).map(eqN).filter(Boolean), PERSONA: o.PARA || 's/d', TRABAJO: o.TAREA, DETALLE: o.DETALLE, LUGAR: [o.ESTABLECIMIENTO, o.SITIO].filter(Boolean).join(' · '), PLAZO: p2 || eqIso(o.PLAZO), PRIORIDAD: /urgente/i.test(o.TAREA) ? 'Alta' : '', ESTADO: 'Pendiente', ASIGNADO_EL: eqIso(o.CREADO) }); });
+    out.url = r.url || ''; out.cab = r.cab;
+    r.filas.forEach(f => { if (out.filas.some(x => x.fila === f.fila)) return; const o = { fila: f.fila }; r.cab.forEach((c, j) => o[c] = String(f.v[j] == null ? '' : f.v[j]).trim()); out.filas.push(o); });
     desde += r.porPagina || 100;
   } while (r.filas.length && desde < r.total);
   return out;
+}
+async function eqTareas() {
+  const h = await eqHojaTareas();
+  return { url: h.url, error: '', filas: h.filas.filter(o => o.TAREA && !/^aviso/i.test(o.MODULO) && /^(abierta)?$/i.test(o.ESTADO)).map(o => ({ th: 1, fila: o.fila, ID: o.ID || 's/d', para: (o.PARA || '').split(/\s*[,;]\s*/).map(eqN).filter(Boolean), PERSONA: o.PARA || 's/d', TRABAJO: o.TAREA, DETALLE: o.DETALLE, LUGAR: [o.ESTABLECIMIENTO, o.SITIO].filter(Boolean).join(' · '), PLAZO: eqIso(o.PLAZO_2) || eqIso(o.PLAZO), PRIORIDAD: /urgente/i.test(o.TAREA) ? 'Alta' : '', ESTADO: 'Pendiente', ASIGNADO_EL: eqIso(o.CREADO), OBSERVACIONES: o.OBSERVACIONES })) };
 }
 // Trabajos asignados desde acá + tareas de «Mi establecimiento» de alguien del equipo (las de Belén no van)
 function eqTodos() {
@@ -49,6 +50,7 @@ function eqGrupos(L) {
     return '<details class="eqTr" data-tr="' + g[0] + '"' + (EQP.cerr.has(g[0]) ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">' + g[1] + ' (' + l.length + ') <span class="mu peq" style="font-weight:400">· ' + g[2] + '</span></summary>' +
       '<div style="display:flex;flex-direction:column;gap:8px">' + l.map(eqFilaTrabajo).join('') + '</div></details>'; }).join('');
 }
+const eqDeAccion = t => { const m = /\bAC-\d{4,}\b/.exec(t.OBSERVACIONES || ''); return m ? ' · <a href="#ges">viene de la acción ' + m[0] + '</a>' : ''; };
 function eqBindGrupos() { document.querySelectorAll('.eqTr').forEach(d => d.ontoggle = () => EQP.cerr[d.open ? 'delete' : 'add'](d.dataset.tr)); }
 const eqLink = u => /^https:\/\//.test(String(u || '').trim()) ? String(u).trim() : '';
 const eqDoc = (u, n, falta) => eqLink(u) ? '<a class="btn sec" href="' + esc(eqLink(u)) + '" target="_blank" rel="noopener">' + n + ' ↗</a>' : '<span class="peq mu">' + n + ': s/d' + (falta ? ' (' + falta + ')' : '') + '</span>';
@@ -122,7 +124,7 @@ function eqFilaTarea(t) {
   const venc = t.PLAZO && t.PLAZO < EQD.hoy;
   return '<div class="card" style="padding:12px 14px;' + (venc ? 'border-left:4px solid var(--er)' : '') + '" data-th="' + esc(t.ID) + '">' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(t.TRABAJO) + '</b> ' + (t.PRIORIDAD ? eqPrio(t.PRIORIDAD) + ' ' : '') + '<span class="chip mini pa">En «Mi establecimiento»</span></div>' +
-    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + ' · ' + esc(t.ID) + '</div>' +
+    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + ' · ' + esc(t.ID) + eqDeAccion(t) + '</div>' +
     (t.DETALLE ? '<details class="peq" style="margin-top:4px"><summary style="cursor:pointer">Ver detalle</summary><div style="margin-top:4px">' + esc(t.DETALLE) + '</div></details>' : '') +
     '<div class="peq mu" style="margin-top:4px">Se cierra sola cuando toca «Listo».' + (eqLink(EQT.url) ? ' <a href="' + esc(EQT.url) + '&range=A' + t.fila + '" target="_blank" rel="noopener">Cambiar el plazo en la planilla ↗</a>' : '') + '</div></div>';
 }
@@ -131,7 +133,7 @@ function eqFilaTrabajo(t) {
   const venc = eqAbierto(t) && t.PLAZO && t.PLAZO < EQD.hoy;
   return '<div class="card" style="padding:12px 14px;' + (venc ? 'border-left:4px solid var(--er)' : '') + '" data-tid="' + esc(t.ID) + '">' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(t.TRABAJO) + '</b> ' + eqPrio(t.PRIORIDAD) + ' ' + eqChipT(t.ESTADO) + '</div>' +
-    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + (t.CERRADO_EL ? ' · cerrado ' + eqF(t.CERRADO_EL) : '') + ' · ' + esc(t.ID) + '</div>' +
+    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + (t.CERRADO_EL ? ' · cerrado ' + eqF(t.CERRADO_EL) : '') + ' · ' + esc(t.ID) + eqDeAccion(t) + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-end">' +
     '<label class="peq mu" style="flex:0 1 150px">Estado<select data-k="ESTADO">' + EQD.estTra.concat(EQD.estTra.indexOf(t.ESTADO) < 0 && t.ESTADO ? [t.ESTADO] : []).map(e => '<option' + (e === t.ESTADO ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>' +
     '<label class="peq mu" style="flex:0 1 150px">Plazo<input type="date" data-k="PLAZO" value="' + esc(t.PLAZO) + '"></label>' +
