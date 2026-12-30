@@ -164,7 +164,7 @@ function hoyReglas(H) {
 }
 // Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, avisos de las reglas y altas para validar
 function hoyExtras(H, listo) {
-  const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
+  const E = [], hoy = hoyISO(), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
   const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
   if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
   try { mnAvisos(hoy).forEach(a => x('mat', a[1] + ', ' + a[2], a[3], { n: a[0], eje: '1' })); } catch (e) {}

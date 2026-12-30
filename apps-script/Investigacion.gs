@@ -248,7 +248,7 @@ function invGuardar_(x) {
       LUGAR_EXACTO: y.LUGAR_EXACTO || '', TAREA: y.TAREA || '', DESCRIPCION: y.DESCRIPCION || '', FORMA: y.FORMA || '', AGENTE_MATERIAL: y.AGENTE_MATERIAL || '',
       ZONA_CUERPO: y.ZONA_CUERPO || '', NATURALEZA_LESION: y.NATURALEZA_LESION || '', ENTREVISTADOS: y.ENTREVISTADOS || '', CONCLUSION: y.CONCLUSION || '',
       NOTA_CODIGO: inv ? inv.NOTA_CODIGO : '', NOTA_DOC: inv ? inv.NOTA_DOC : '', ESTADO: estado, INVESTIGO: y.INVESTIGO || (inv && inv.INVESTIGO) || 'Belén Pellegrini',
-      ACTUALIZADO: ahora, OBSERVACIONES: y.OBSERVACIONES || (inv && inv.OBSERVACIONES) || '', TURNO: y.TURNO || '', SUPERVISION: y.SUPERVISION || '',
+      ACTUALIZADO: ahora, OBSERVACIONES: y.OBSERVACIONES != null ? y.OBSERVACIONES : (inv && inv.OBSERVACIONES) || '', TURNO: y.TURNO || '', SUPERVISION: y.SUPERVISION || '',
       MESA_ENTRADAS: y.MESA_ENTRADAS || '' };
     invPoner_(I, INV_H, inv ? inv._fila : 0, datos);
 
@@ -283,7 +283,7 @@ function invGuardar_(x) {
       let verif = String(m.FECHA_VERIFICACION || '').slice(0, 10); if (!verif && plazo) { const d = new Date(plazo + 'T12:00:00'); d.setDate(d.getDate() + verifDef); verif = Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
       // Con la nota ingresada por Mesa de Entradas, las medidas propuestas quedan comunicadas; con el plazo del servicio, en curso
       let est = m.ESTADO || 'Propuesta', com = m.COMUNICADA || (ya ? ya.COMUNICADA : '');
-      if (mesa && notaCod && est === 'Propuesta') { est = 'Comunicada'; com = 'Nota ' + notaCod + ' · Mesa de Entradas ' + accFTxt_(mesa); }
+      if (mesa && notaCod && est === 'Propuesta') { est = 'Comunicada'; com = 'Nota ' + (/^borrador/i.test(notaCod) ? '' : notaCod + ' ') + '· Mesa de Entradas ' + accFTxt_(mesa); }
       if (plazo && est === 'Comunicada' && !(ya && accIso_(ya.PLAZO))) est = 'En curso';
       invPoner_(MM, MED_H, ya ? ya._fila : 0, { ID: id, ID_INV: idInv, ID_SINIESTRO: s.ID, ID_HECHO: mapa[m.ID_HECHO] || m.ID_HECHO || '', MEDIDA: String(m.MEDIDA).trim(), NIVEL: m.NIVEL || '',
         RESPONSABLE: m.RESPONSABLE || serv0, PLAZO: plazo, ESTADO: est, COMUNICADA: com, VERIFICADA: m.VERIFICADA || (ya ? ya.VERIFICADA : ''),
@@ -291,7 +291,7 @@ function invGuardar_(x) {
     });
     viejasM.filter(v => !vienenM[v.ID]).forEach(v => accCelda_(MM, v._fila, 'ESTADO', 'Anulada'));
     // La nota pasa a «Emitido» en el registro de documentos cuando entra por Mesa de Entradas
-    if (mesa && notaCod && (!inv || String(inv.MESA_ENTRADAS || '').slice(0, 10) !== mesa)) try { docActualizar_({ codigo: notaCod, estado: 'Emitido', motivo: 'Mesa de Entradas ' + accFTxt_(mesa) }); } catch (e) {}
+    if (mesa && notaCod && !/^borrador/i.test(notaCod) && accIso_(inv.MESA_ENTRADAS) !== mesa) try { docActualizar_({ codigo: notaCod, estado: 'Emitido', motivo: 'Mesa de Entradas ' + accFTxt_(mesa) }); } catch (e) {}
 
     // El siniestro queda «Analizado» cuando la investigación se cierra
     accCelda_(S, s._fila, 'ESTADO_HYS', estado === 'Cerrada' ? 'Analizado' : 'Pendiente de análisis');

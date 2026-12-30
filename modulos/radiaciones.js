@@ -207,7 +207,7 @@ function radBajaForm(D, p) {
   const arch = {};
   const m0 = modal('Baja del dosímetro · ' + p.APELLIDO_Y_NOMBRE, [['TIPO', 'Tipo de baja', ['Baja a pedido del trabajador', 'Baja por fin de exposición']], ['MOTIVO_TIPO', 'Motivo', RAD_MOTIVOS_BAJA], ['BAJA_DOSIMETRO', 'Fecha de baja', 'date'],
     ['ENTREGA', '¿Entrega el dosímetro?', ['Sí', 'No']], ['MOTIVO_BAJA', 'Detalle del motivo', null, 1]],
-    { TIPO: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: new Date().toISOString().slice(0, 10) },
+    { TIPO: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: hoyISO() },
     async out => {
       if (!out.TIPO || !out.BAJA_DOSIMETRO) return 'Elegí el tipo y la fecha.';
       const mot = [out.MOTIVO_TIPO, out.MOTIVO_BAJA].filter(Boolean).join(': ');
@@ -221,7 +221,7 @@ function radBajaForm(D, p) {
 function radReactivarForm(D, p) {
   const arch = {};
   const m0 = modal('Reactivar dosímetro · ' + p.APELLIDO_Y_NOMBRE, [['ALTA_DOSIMETRO', 'Fecha de la nueva alta', 'date'], ['DOSIMETRO_NRO', 'Número de dosímetro'], radSitF(D), ['SECTOR_EXPOSICION', 'Sector donde se expone', D.listas.sectores], ['DETALLE', 'Detalle', null, 1]],
-    { ALTA_DOSIMETRO: new Date().toISOString().slice(0, 10), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION, SITIO: p.SITIO },
+    { ALTA_DOSIMETRO: hoyISO(), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION, SITIO: p.SITIO },
     async out => {
       const datos = { ID: p.ID, ESTABLECIMIENTO: D.cod, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, ESTADO_DOSIMETRO: 'Activo', ALTA_DOSIMETRO: out.ALTA_DOSIMETRO, DOSIMETRO_NRO: out.DOSIMETRO_NRO, SECTOR_EXPOSICION: out.SECTOR_EXPOSICION, SITIO: out.SITIO,
         BAJA_DOSIMETRO: '', MOTIVO_BAJA: '', movimiento: { tipo: 'Reactivación', detalle: (out.DETALLE || '') + (p.BAJA_DOSIMETRO ? ' (baja anterior ' + fechaTxt(p.BAJA_DOSIMETRO) + ')' : '') } };
@@ -240,7 +240,7 @@ function radFormBtn(D, m, tipo, p, per) {
   const cod = { alta: 'F-RAD-01', baja: 'F-RAD-02', novedad: 'F-RAD-03' }[tipo], b = document.createElement('button');
   b.className = 'btn sec'; b.type = 'button'; b.textContent = 'Imprimir ' + cod; m.extra.appendChild(b);
   b.onclick = () => { const o = {}; document.querySelectorAll('#ov [data-k]').forEach(el => { if (el.value) o[el.dataset.k] = el.value; });
-    let id = p ? p.ID : ''; if (tipo === 'novedad') { const i = (per || []).indexOf(o.PERSONA); id = i >= 0 ? D.personal[i].ID : ''; delete o.PERSONA; delete o.SITIO; o.FECHA_FORM = new Date().toISOString().slice(0, 10); }
+    let id = p ? p.ID : ''; if (tipo === 'novedad') { const i = (per || []).indexOf(o.PERSONA); id = i >= 0 ? D.personal[i].ID : ''; delete o.PERSONA; delete o.SITIO; o.FECHA_FORM = hoyISO(); }
     if (tipo === 'baja') o.TIPO_BAJA = o.TIPO; delete o.TIPO;
     impPAbrir({ cod: D.cod, tema: 'rad_form', blanco: { form: tipo, persona: id || '*' }, datos: o }, cod + ' · ' + (o.APELLIDO_Y_NOMBRE || (p && p.APELLIDO_Y_NOMBRE) || 'en blanco')); };
 }
@@ -283,23 +283,24 @@ function radForm(D) {
 }
 function radFormEv(D) {
   const leer = () => document.querySelectorAll('[data-rf]').forEach(el => { RADFF.v[el.dataset.rf] = el.value; });
-  document.querySelectorAll('[data-rft]').forEach(b => b.onclick = () => { leer(); RADFF.mksRes = ''; RADFF.tipo = b.dataset.rft; if (RADFF.tipo === 'baja' && RADFF.id && !RADFF.v.BAJA_DOSIMETRO) RADFF.v.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); radEst(encodeURIComponent(D.cod) + '/form'); });
+  document.querySelectorAll('[data-rft]').forEach(b => b.onclick = () => { leer(); RADFF.mksRes = ''; RADFF.tipo = b.dataset.rft; if (RADFF.tipo === 'baja' && RADFF.id && !RADFF.v.BAJA_DOSIMETRO) RADFF.v.BAJA_DOSIMETRO = hoyISO(); radEst(encodeURIComponent(D.cod) + '/form'); });
   const per = $('rfPer'); if (per) per.onchange = async () => { const p = radFormLista(D).find(x => radFormPer(x) === per.value); leer(); RADFF.mksRes = '';
     if (p) { RADFF.id = p.ID; const v = {}; RADF_CAMPOS.forEach(c => { v[c[0]] = radSd(p[c[0]]); }); if (!v.SERVICIOS) v.SERVICIOS = radSd(p.SERVICIO);
-      Object.keys(RADFF.v).forEach(k => { if (!(k in v)) v[k] = RADFF.v[k]; }); if (RADFF.tipo === 'baja' && !v.BAJA_DOSIMETRO) v.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); RADFF.v = v; }
+      Object.keys(RADFF.v).forEach(k => { if (!(k in v)) v[k] = RADFF.v[k]; }); if (RADFF.tipo === 'baja' && !v.BAJA_DOSIMETRO) v.BAJA_DOSIMETRO = hoyISO(); RADFF.v = v; }
     else RADFF.id = ''; radEst(encodeURIComponent(D.cod) + '/form');
     // Lo que falta (CUIL, correo, teléfono, función, servicio) se completa con la BASE DE TRABAJADORES por DNI
     const dni = p && String(p.DNI || '').replace(/\D/g, ''); if (!dni || dni.length < 7) return;
     try { const r = await api('p_rad_dni', { dni: dni }); const b = r && r.ok && r.persona; if (!b || RADFF.id !== p.ID) return; const V = RADFF.v;
+      if (RADF.tab === 'form' && $('rfPer')) leer();   // lo que se escribió mientras llegaba la respuesta
       [['APELLIDO_Y_NOMBRE', b.nombre], ['CUIL', b.cuil], ['EMAIL', b.email], ['TELEFONO', b.telefono], ['FUNCION', b.funcion], ['SERVICIOS', b.servicios || b.servicio], ['TITULO', b.titulo], ['MATRICULA', b.matricula]].forEach(x => { if (radSd(x[1])) V[x[0]] = x[1]; });   // la base manda
       if (RADF.tab === 'form' && $('rfPer')) radEst(encodeURIComponent(D.cod) + '/form'); } catch (e) {} };
   const lim = $('rfLimpiar'); if (lim) lim.onclick = () => { RADFF.id = ''; RADFF.v = {}; radEst(encodeURIComponent(D.cod) + '/form'); };
   const nom = () => RADF_NOM[RADFF.tipo][0];
-  $('rfImp').onclick = () => { leer(); const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'novedad') o.FECHA_FORM = new Date().toISOString().slice(0, 10);
+  $('rfImp').onclick = () => { leer(); const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'novedad') o.FECHA_FORM = hoyISO();
     impPAbrir({ cod: D.cod, tema: 'rad_form', blanco: { form: RADFF.tipo, persona: RADFF.id || '*' }, datos: o }, nom() + ' · ' + (o.APELLIDO_Y_NOMBRE || 'sin nombre')); };
   $('rfMks').onclick = async () => { leer(); const b = $('rfMks'); RADFF.mks = $('rfMksPara').value.trim(); RADFF.mksCc = $('rfMksCc').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(RADFF.mks)) return toast('Escribí el correo de MKS.');
-    const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'alta') delete o.DOSIMETRO_NRO; if (RADFF.tipo === 'novedad') o.FECHA_FORM = new Date().toISOString().slice(0, 10);
+    const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'alta') delete o.DOSIMETRO_NRO; if (RADFF.tipo === 'novedad') o.FECHA_FORM = hoyISO();
     if (!o.APELLIDO_Y_NOMBRE || !o.DNI) return toast('Faltan el apellido y nombre o el DNI.');
     b.disabled = true; b.textContent = 'Armando el borrador…';
     try { const r = await api('p_rad_mail_mks', { cod: D.cod, form: RADFF.tipo, persona: RADFF.id || '', datos: o, para: RADFF.mks, cc: RADFF.mksCc }, 180000);
@@ -335,7 +336,7 @@ function radConEv(D) {
   document.querySelectorAll('[data-con]').forEach(b => b.onclick = () => radConForm(D, D.controles.find(c => c.ID === b.dataset.con)));
 }
 function radConForm(D, c, base) {
-  const arch = {}, v = Object.assign({ CON_ANORMALES: 'No', SITIO: RADF.sitio, FECHA_RECEPCION: new Date().toISOString().slice(0, 10) }, base || c || {});
+  const arch = {}, v = Object.assign({ CON_ANORMALES: 'No', SITIO: RADF.sitio, FECHA_RECEPCION: hoyISO() }, base || c || {});
   modal(c ? 'Informe de dosimetría · ' + radBim(c.PERIODO) : 'Subir informe de dosimetría', [['PERIODO', 'Bimestre del informe', D.meses.concat(c && !D.meses.includes(c.PERIODO) ? [c.PERIODO] : []).map(radBimOp)], ['SITIO', 'Sitio (vacío = todo el establecimiento)', D.sitios.map(s => s.SITIO)], ['PROVEEDOR', 'Servicio de dosimetría'], ['FECHA_RECEPCION', 'Fecha en que llegó', 'date'],
     ['CON_ANORMALES', '¿Trae valores anormales?', ['Sí', 'No', 's/d']], ['ESTADO', 'Estado', ['Vigente', 'Anulado']], ['OBSERVACIONES', 'Observaciones', null, 1]], Object.assign({ ESTADO: 'Vigente' }, v),
     async out => {
@@ -466,7 +467,7 @@ function radInv(D) {
 }
 function radInvEv(D) {
   $('riNuevo').onclick = () => radInvForm(D, null);
-  $('riRev').onclick = async () => { const r = await api('p_rad_inv_revisar', {}, 180000); if (!r.ok) return toast(r.mensaje || 'No se pudo revisar.'); radRecargar(D, r.nuevas ? r.nuevas + ' caso(s) nuevo(s).' : 'No había dosis nuevas para investigar.'); };
+  $('riRev').onclick = async () => { $('riRev').disabled = true; const r = await api('p_rad_inv_revisar', {}, 180000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); if ($('riRev')) $('riRev').disabled = false; if (!r.ok) return toast(r.mensaje || 'No se pudo revisar.'); radRecargar(D, r.nuevas ? r.nuevas + ' caso(s) nuevo(s).' : 'No había dosis nuevas para investigar.'); };
   document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => radInvForm(D, (D.investigaciones || []).find(c => c.ID === b.dataset.inv)));
 }
 function radInvForm(D, c) {
@@ -505,7 +506,7 @@ function radEveEv(D) {
 }
 function radEveForm(D, e) {
   const arch = {}, per = D.personal.map(p => p.APELLIDO_Y_NOMBRE + ' · DNI ' + (p.DNI || 's/d'));
-  const v = Object.assign({ FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Abierto', SITIO: RADF.sitio }, e || {});
+  const v = Object.assign({ FECHA: hoyISO(), ESTADO: 'Abierto', SITIO: RADF.sitio }, e || {});
   const pe = e && D.personal.find(p => p.ID === e.ID_PERSONA); if (pe) v.PERSONA = pe.APELLIDO_Y_NOMBRE + ' · DNI ' + (pe.DNI || 's/d');
   const m0 = modal(e ? 'Evento · ' + e.TIPO : 'Cargar evento', [['TIPO', 'Tipo', D.listas.tiposEve], ['FECHA', 'Fecha', 'date'], radSitF(D), ['PERSONA', 'Persona (si corresponde)', per],
     ['NOVEDAD', 'Novedad del dosímetro (F-RAD-03)', RAD_NOVEDADES], ['FECHA_HECHO', 'Fecha en que cree que ocurrió (F-RAD-03)', 'date'], ['PERIODO', 'Mes del control (aaaa-mm, si corresponde)', D.meses],
@@ -572,7 +573,7 @@ function radDocEv(D) {
   document.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => radDocForm(D, D.documentos.find(d => d.ID === b.dataset.doc)));
 }
 function radDocForm(D, d, base) {
-  const arch = {}, salas = D.salas.map(s => (s.SALA || 's/d') + ' · ' + (s.TIPO_EQUIPO || '') + ' · ' + s.ID), v = Object.assign({ FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Vigente', SITIO: RADF.sitio }, base || d || {});
+  const arch = {}, salas = D.salas.map(s => (s.SALA || 's/d') + ' · ' + (s.TIPO_EQUIPO || '') + ' · ' + s.ID), v = Object.assign({ FECHA: hoyISO(), ESTADO: 'Vigente', SITIO: RADF.sitio }, base || d || {});
   const s0 = d && D.salas.find(s => s.ID === d.ID_SALA); if (s0) v.SALA = salas[D.salas.indexOf(s0)];
   modal(d ? 'Documento · ' + d.TIPO : 'Cargar documento', [['TIPO', 'Tipo de documento', D.listas.tiposDoc], ['TITULO', 'Título o número'], radSitF(D), ['SALA', 'Equipo al que corresponde (si corresponde)', salas], ['FECHA', 'Fecha', 'date'], ['VENCE', 'Vence (si corresponde)', 'date'],
     ['ARCHIVO', 'O pegá el enlace (Drive)'], ['ESTADO', 'Estado', ['Vigente', 'Reemplazado', 'Anulado']], ['OBSERVACIONES', 'Observaciones', null, 1]], v,

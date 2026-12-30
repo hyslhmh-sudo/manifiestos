@@ -430,7 +430,7 @@ function resEvolEnlazar() {
 // (Nombre en REDCap, Código SISA, campos latitud y longitud); los puntajes, de la última fila del sitio en MATRIZ_NACION_SIN, MATRIZ_NACION_CON o MATRIZ_HYS.
 function mnLink(s, t) {
   const base = t === 'hys' ? RES_EV.formHys : t === 'con' ? RES_MN.form.con : RES_MN.form.sin, rc = s.rc || {}, E = RES_EV.datos || LS.get('resEvol1', null);
-  const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || new Date().toISOString().slice(0, 10);
+  const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || hoyISO();
   const p = { jurisdiccion: '4', establecimiento: rc.nom || String(s.sitio || '').toUpperCase(), sisaroto: rc.sisa || (ult && ult.sisa) || '', responsable_ca: 'PELLEGRINI BELÉN',
     mail_de_contacto: 'belenpellegrini.hys@gmail.com', fecha_evaluacion: hoy, latitud: rc.lat || '', longitud: rc.lon || '' };
   if (E && (!s.est || evEsDueno(s))) { const d = (E.det[t] || []).filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)).pop(), P = E.preg[evModelo[t]] || [];

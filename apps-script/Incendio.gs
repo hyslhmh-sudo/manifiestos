@@ -796,7 +796,9 @@ function resumenFallasIncendio(fuerza) {
 function recordarFallasIncendio() { return resumenFallasIncendio(); }   // nombre anterior del activador
 // Marcar resuelto (portal: HyS; aplicación: SOMI, Melani). El cierre va en el próximo correo (sección «Resueltos»).
 function incResolverFalla_(x, quien, codPermitido) {
-  const f = incFallasAbiertas_().find(z => z.ID === x.ID || z.ID_EXTINTOR === x.ID_EXTINTOR); if (!f) return { ok: false, mensaje: 'Ese extintor no tiene problemas abiertos.' };
+  const f = incFallasAbiertas_().find(z => z.ID === x.ID || z.ID_EXTINTOR === x.ID_EXTINTOR); if (!f) {   // 29/12/2026: si ya se marcó como resuelto hoy (se cortó la señal y se reintenta), no se frena el «Todo OK»
+    const ya = incLeer_('FALLAS', INC.H_FAL).find(z => (z.ID === x.ID || z.ID_EXTINTOR === x.ID_EXTINTOR) && z.ESTADO === 'Resuelta' && incISO_(z.RESUELTO) === incISO_(incHoy_()) && (!codPermitido || limpio_(z.ESTABLECIMIENTO) === codPermitido));
+    return ya ? { ok: true, aviso: '', yaEstaba: true } : { ok: false, mensaje: 'Ese extintor no tiene problemas abiertos.' }; }
   if (codPermitido && limpio_(f.ESTABLECIMIENTO) !== codPermitido) return { ok: false, mensaje: 'Ese extintor no es de este establecimiento.' };
   const o = Object.assign({}, f); delete o.fila;
   Object.assign(o, { ESTADO: 'Resuelta', RESUELTO: incHoy_(), RESUELTO_POR: quien, RESOLUCION: limpio_(x.RESOLUCION) });

@@ -265,7 +265,7 @@ async function arNueva() {
     const lug = [...document.querySelectorAll('.arLug:checked')].map(c => c.value), nom = $('arNom').value.trim();
     if (!nom) return toast('Escribí tu nombre.'); if (!lug.length) return toast('Elegí al menos un lugar.');
     LS.set('arNom', nom); $('arCrear').disabled = true; $('arCrear').textContent = 'Preparando…';
-    try { const x = await post('a_crear', { auditor: nom, lugares: lug }); if (!x.ok) { toast(x.mensaje); $('arCrear').disabled = false; $('arCrear').textContent = 'Empezar'; return; } arAbrir(x.id); } catch (e) { $('arCrear').disabled = false; }
+    try { const x = await post('a_crear', { auditor: nom, lugares: lug }); if (!x.ok) { toast(x.mensaje); $('arCrear').disabled = false; $('arCrear').textContent = 'Empezar'; return; } arAbrir(x.id); } catch (e) { toast('No se pudo empezar. Revisá la señal y probá de nuevo.'); if ($('arCrear')) { $('arCrear').disabled = false; $('arCrear').textContent = 'Empezar'; } }
   };
 }
 async function arAbrir(id) {
@@ -294,7 +294,8 @@ function arPintar() {
   document.querySelectorAll('.ar-op').forEach(b => b.onclick = () => { const y = window.scrollY, i = +b.dataset.i, c = { respuesta: b.dataset.r };
     if (P[i].soloObs && b.dataset.r === 'Obs') { const t = document.querySelector('.ar-nota[data-i="' + i + '"]'); c.nota = t ? t.value : (P[i].precarga || ''); }
     fija(i, c); arPintar(); window.scrollTo(0, y); });
-  document.querySelectorAll('.ar-nota').forEach(t => t.onchange = () => fija(+t.dataset.i, { nota: t.value }));
+  document.querySelectorAll('.ar-nota').forEach(t => t.onchange = () => { const i = +t.dataset.i, sinR = P[i].soloObs && !arResp(P[i]).respuesta && t.value.trim(); fija(i, sinR ? { nota: t.value, respuesta: 'Obs' } : { nota: t.value });   // escribió lo que observó: vale como «Anotado»
+    if (sinR) { const b = document.querySelector('.ar-op[data-i="' + i + '"][data-r="Obs"]'); if (b) b.className = 'btn pri ar-op'; } });
   document.querySelectorAll('.ar-foto').forEach(inp => inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return; const i = +inp.dataset.i; toast('Subiendo la foto…');
     try { const data = await achicar(f), x = await post('a_foto', { id: AR.id, codigo: P[i].codigo, base64: data }); if (!x.ok) return toast(x.mensaje);
@@ -314,7 +315,7 @@ function arPintar() {
     if (falt && !confirm('Quedan ' + falt + ' preguntas sin responder. ¿Terminar igual?')) return;
     $('arEnviar').disabled = true; $('arEnviar').textContent = 'Guardando…';
     try { if (!(await subir())) { $('arEnviar').disabled = false; $('arEnviar').textContent = 'Terminar la auditoría'; return; }
-      const x = await post('a_enviar', { id: AR.id }); if (!x.ok) { toast(x.mensaje); $('arEnviar').disabled = false; return; }
+      const x = await post('a_enviar', { id: AR.id }); if (!x.ok) { toast(x.mensaje); $('arEnviar').disabled = false; $('arEnviar').textContent = 'Terminar la auditoría'; return; }
       toast('¡Listo! Auditoría terminada' + (x.cumplimiento === '' || x.cumplimiento == null ? '' : ': ' + x.cumplimiento + ' % de cumplimiento') + (x.hallazgos ? ' · ' + x.hallazgos + ' para corregir u observar' : '') + '.'); arLista(); } catch (e) { toast('Sin señal: queda guardado en este celular. Probá enviar más tarde.'); $('arEnviar').disabled = false; $('arEnviar').textContent = 'Terminar la auditoría'; }
   };
 }
@@ -466,8 +467,8 @@ function diagPintar() {
   if ($('dgNuevo')) $('dgNuevo').onclick = () => { DG.D.previo = DG.D.actual || DG.D.previo; DG.D.respuestasPrevio = (DG.D.respuestas || []).length ? DG.D.respuestas : DG.D.respuestasPrevio; DG.D.actual = null; DG.D.respuestas = [];
     DG.id = ''; DG.estado = 'Nuevo'; DG.R = {}; DG.cab.FECHA = hoyISO(); DG.sucio = true; diagPintar(); };
 }
-function diagPayload(estado) {
-  q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
+function diagPayload(estado, sinPantalla) {
+  if (!sinPantalla) q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
   const respuestas = Object.keys(DG.R).map(k => { const i = k.indexOf('|'), r = DG.R[k]; return { sitio: k.slice(0, i), item: k.slice(i + 1), resp: r.resp || '', valor: r.valor || '', obs: r.obs || '', fotos: r.fotos || [] }; })
     .filter(r => r.resp || r.valor || r.obs || r.fotos.length);
   return { cod: DG.cod, id: DG.id, cabecera: DG.cab, respuestas: respuestas, estado: estado };
@@ -493,16 +494,19 @@ function achicar(file) {
 }
 async function diagSubirFotos(k, files) {
   if (!files.length) return;
-  if (!DG.id) { const ok = await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); if (!ok) return; }
-  const i = k.indexOf('|'), r = DG.R[k] = DG.R[k] || {}; r.fotos = r.fotos || [];
-  DG.subiendo += files.length; diagPintar();
+  const g = DG, pintar = () => { if (DG === g) diagPintar(); };   // si abrís otro mientras suben, las fotos quedan en el suyo
+  if (!g.id) { const ok = await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); if (!ok || DG !== g) return; }
+  const i = k.indexOf('|'), r = g.R[k] = g.R[k] || {}; r.fotos = r.fotos || [];
+  g.subiendo += files.length; pintar();
   for (const f of files) {
-    try { const data = await achicar(f), res = await DCFG.foto({ cod: DG.cod, id: DG.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
-      if (res && res.ok) { r.fotos.push(res.url); DG.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
+    try { const data = await achicar(f), res = await DCFG.foto({ cod: g.cod, id: g.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
+      if (res && res.ok) { r.fotos.push(res.url); g.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
     catch (e) { toast(e.message || 'No se pudo subir la foto.'); }
-    DG.subiendo--; diagPintar();
+    g.subiendo--; pintar();
   }
-  await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); diagPintar();
+  if (g.subiendo) return;
+  if (DG === g) { await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); pintar(); }
+  else if (g.sucio) { const otro = DG; DG = g; const datos = diagPayload(g.estado, true); DG = otro; try { await DCFG.guardar(datos); } catch (e) {} }
 }
 window.addEventListener('beforeunload', e => { if (DG && (DG.sucio || DG.subiendo)) { e.preventDefault(); e.returnValue = ''; } });
 

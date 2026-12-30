@@ -628,7 +628,7 @@ function abrirAyuda(ruta, enfocarBusqueda) {
   $('ov').hidden = false; $('ayCer').onclick = cerrar;
   $('ayF').onsubmit = e => e.preventDefault();
   $('ayQ').oninput = () => { const q = $('ayQ').value; ayResultados(q, $('ayRes')); $('ayEsta').hidden = !!q.trim(); };
-  $('ov').addEventListener('click', e => { if (e.target.closest('a')) cerrar(); });
+  $('ov').firstElementChild.addEventListener('click', e => { if (e.target.closest('a')) cerrar(); });   // en el panel: así no queda escuchando en las ventanas que se abran después
   if (enfocarBusqueda) $('ayQ').focus();
 }
 function ayuda() {
@@ -746,7 +746,7 @@ function bibForm(v, version) {
     '<label class="f">Tipo<select class="c" id="bfTipo">' + Object.keys(tipos).map(k => '<option value="' + k + '"' + ((v.CODIGO || '').indexOf(k + '-') === 0 ? ' selected' : '') + '>' + k + ' · ' + esc(tipos[k]) + '</option>').join('') + '</select></label>' +
     '<label class="f">Código<input class="c" id="bfCod" value="' + esc(v.CODIGO || '') + '" placeholder="Ej.: PTS-ELE-001"' + (version ? ' readonly' : '') + '></label><span class="mu peq" id="bfSug" style="margin-top:-6px"></span>' +
     '<label class="f">Título<input class="c" id="bfTit" value="' + esc(v.TITULO || '') + '"></label><label class="f">Tema<input class="c" id="bfTema" value="' + esc(v.TEMA || '') + '" placeholder="Residuos, Agua, Bioseguridad, Seguridad…"></label>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Versión<input class="c" id="bfVer" value="' + esc(v.VERSION || '1') + '"></label><label class="f">Vigente desde<input class="c" type="date" id="bfDesde" value="' + new Date().toISOString().slice(0, 10) + '"></label></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Versión<input class="c" id="bfVer" value="' + esc(v.VERSION || '1') + '"></label><label class="f">Vigente desde<input class="c" type="date" id="bfDesde" value="' + hoyISO() + '"></label></div>' +
     '<label class="f">Revisar cada<select class="c" id="bfRev">' + [6, 12, 24, 36].map(m => '<option value="' + m + '"' + (String(v.REVISION_MESES || 12) === String(m) ? ' selected' : '') + '>' + m + ' meses</option>').join('') + '</select></label>' +
     '<label class="f">Alcance<input class="c" id="bfAlc" value="' + esc(v.ALCANCE || 'Toda la red') + '" list="bfAreas"><datalist id="bfAreas"><option>Toda la red</option>' + BIB.areas.map(a => '<option>' + esc(a) + '</option>').join('') + '</datalist></label><span class="mu peq" style="margin-top:-6px">«Toda la red», un área o códigos de establecimiento separados por coma (ej.: HZT, HMH).</span>' +
     '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="bfVis"' + (v.VISIBLE === 'No' ? '' : ' checked') + '> Visible en «Mi establecimiento»</label>' +
@@ -983,48 +983,48 @@ function fichaPunto(cod, R, p) {
 // ------------------------------------------------------------------ Navegación
 </script>
 <script src="modulos/riesgos.js?v=14.75"></script>
-<script src="modulos/plan.js?v=15.23"></script>
-<script src="modulos/documentos.js?v=16.33"></script>
+<script src="modulos/plan.js?v=16.40"></script>
+<script src="modulos/documentos.js?v=16.40"></script>
 <script src="modulos/cocinas.js?v=16.00"></script>
 <script src="modulos/trabajadores.js?v=15.29"></script>
 <script src="modulos/siniestros.js?v=14.13"></script>
-<script src="modulos/agua-plagas.js?v=16.24"></script>
-<script src="modulos/agua-tablero.js?v=16.24"></script>
-<script src="modulos/capacitaciones.js?v=16.08"></script>
-<script src="modulos/capacitaciones-tablero.js?v=16.08"></script>
-<script src="modulos/residuos.js?v=14.5"></script>
-<script src="modulos/diagnostico.js?v=14.7"></script>
+<script src="modulos/agua-plagas.js?v=16.40"></script>
+<script src="modulos/agua-tablero.js?v=16.40"></script>
+<script src="modulos/capacitaciones.js?v=16.40"></script>
+<script src="modulos/capacitaciones-tablero.js?v=16.40"></script>
+<script src="modulos/residuos.js?v=16.40"></script>
+<script src="modulos/diagnostico.js?v=16.40"></script>
 <script src="modulos/diag-modulos.js?v=15.23"></script>
 <script src="modulos/accesos.js?v=14.11"></script>
-<script src="modulos/acciones.js?v=15.37"></script>
-<script src="modulos/m8.js?v=15.23"></script>
+<script src="modulos/acciones.js?v=16.40"></script>
+<script src="modulos/m8.js?v=16.40"></script>
 <script src="modulos/relev-caps.js?v=1.0"></script>
 <script src="modulos/quimicos.js?v=1.0"></script>
-<script src="modulos/ergonomia.js?v=1.1"></script>
-<script src="modulos/estado-est.js?v=15.53"></script>
-<script src="modulos/radiaciones.js?v=15.00"></script>
+<script src="modulos/ergonomia.js?v=16.40"></script>
+<script src="modulos/estado-est.js?v=16.40"></script>
+<script src="modulos/radiaciones.js?v=16.40"></script>
 <script src="modulos/rad-entrega.js?v=1.1"></script>
-<script src="modulos/rgrl.js?v=16.00"></script>
+<script src="modulos/rgrl.js?v=16.40"></script>
 <script src="modulos/datos.js?v=14.53"></script>
-<script src="modulos/gestion.js?v=16.12"></script>
+<script src="modulos/gestion.js?v=16.40"></script>
 <script src="modulos/incendio.js?v=16.39"></script>
 <script src="modulos/incendio-tablero.js?v=16.39"></script>
 <script src="modulos/incendio-etiquetas.js?v=3"></script>
-<script src="modulos/incendio-ubicaciones.js?v=2"></script>
+<script src="modulos/incendio-ubicaciones.js?v=16.40"></script>
 <script src="modulos/residuos-novedades.js?v=14.85"></script>
-<script src="modulos/desvios-acciones.js?v=14.86"></script>
-<script src="modulos/residuos-tablero.js?v=16.30"></script>
+<script src="modulos/desvios-acciones.js?v=16.40"></script>
+<script src="modulos/residuos-tablero.js?v=16.40"></script>
 <script src="modulos/residuos-contratos.js?v=14.30"></script>
 <script src="modulos/residuos-informe.js?v=14.34"></script>
 <script src="modulos/imprimir.js?v=14.92"></script>
-<script src="modulos/tablero-control.js?v=16.38"></script>
+<script src="modulos/tablero-control.js?v=16.40"></script>
 <script src="modulos/libros.js?v=15.46"></script>
-<script src="modulos/carteles.js?v=15.52"></script>
-<script src="modulos/equipo.js?v=16.35"></script>
-<script src="modulos/hoy.js?v=16.39"></script>
+<script src="modulos/carteles.js?v=16.40"></script>
+<script src="modulos/equipo.js?v=16.40"></script>
+<script src="modulos/hoy.js?v=16.40"></script>
 <script src="modulos/recordatorios.js?v=16.36"></script>
 <script src="modulos/herramientas.js?v=16.21"></script>
-<script src="modulos/legajo.js?v=16.39"></script>
+<script src="modulos/legajo.js?v=16.40"></script>
 <script src="modulos/ascensores.js?v=16.24"></script>
 <script src="modulos/ortografia.js?v=16.27"></script>
 <script src="modulos/ficha-estado.js?v=16.29"></script>

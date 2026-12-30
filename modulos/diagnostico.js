@@ -177,8 +177,8 @@ function diagPintar() {
   if ($('dgNuevo')) $('dgNuevo').onclick = () => { DG.D.previo = DG.D.actual || DG.D.previo; DG.D.respuestasPrevio = (DG.D.respuestas || []).length ? DG.D.respuestas : DG.D.respuestasPrevio; DG.D.actual = null; DG.D.respuestas = [];
     DG.id = ''; DG.estado = 'Nuevo'; DG.R = {}; DG.cab.FECHA = hoyISO(); DG.sucio = true; diagPintar(); };
 }
-function diagPayload(estado) {
-  q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
+function diagPayload(estado, sinPantalla) {
+  if (!sinPantalla) q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
   const respuestas = Object.keys(DG.R).map(k => { const i = k.indexOf('|'), r = DG.R[k]; return { sitio: k.slice(0, i), item: k.slice(i + 1), resp: r.resp || '', valor: r.valor || '', obs: r.obs || '', fotos: r.fotos || [] }; })
     .filter(r => r.resp || r.valor || r.obs || r.fotos.length);
   return { cod: DG.cod, id: DG.id, cabecera: DG.cab, respuestas: respuestas, estado: estado };
@@ -208,15 +208,18 @@ function achicar(file) {
 }
 async function diagSubirFotos(k, files) {
   if (!files.length) return;
-  if (!DG.id) { const ok = await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); if (!ok) return; }
-  const i = k.indexOf('|'), r = DG.R[k] = DG.R[k] || {}; r.fotos = r.fotos || [];
-  DG.subiendo += files.length; diagPintar();
+  const g = DG, pintar = () => { if (DG === g) diagPintar(); };   // si abrís otro mientras suben, las fotos quedan en el suyo
+  if (!g.id) { const ok = await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); if (!ok || DG !== g) return; }
+  const i = k.indexOf('|'), r = g.R[k] = g.R[k] || {}; r.fotos = r.fotos || [];
+  g.subiendo += files.length; pintar();
   for (const f of files) {
-    try { const data = await achicar(f), res = await DCFG.foto({ cod: DG.cod, id: DG.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
-      if (res && res.ok) { r.fotos.push(res.url); DG.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
+    try { const data = await achicar(f), res = await DCFG.foto({ cod: g.cod, id: g.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
+      if (res && res.ok) { r.fotos.push(res.url); g.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
     catch (e) { toast(e.message || 'No se pudo subir la foto.'); }
-    DG.subiendo--; diagPintar();
+    g.subiendo--; pintar();
   }
-  await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); diagPintar();
+  if (g.subiendo) return;
+  if (DG === g) { await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); pintar(); }
+  else if (g.sucio) { const otro = DG; DG = g; const datos = diagPayload(g.estado, true); DG = otro; try { await DCFG.guardar(datos); } catch (e) {} }
 }
 window.addEventListener('beforeunload', e => { if (DG && (DG.sucio || DG.subiendo)) { e.preventDefault(); e.returnValue = ''; } });

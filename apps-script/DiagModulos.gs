@@ -130,9 +130,7 @@ function dgmGuardar_(m, x, red) {
   if (!fila) id = C.pref + '-' + cod.replace(/\s+/g, '').toUpperCase().slice(0, 8) + '-' + Utilities.formatDate(hoy, TZ, 'yyyyMMdd-HHmmss');
   const cab = [id, cod, c.FECHA || Utilities.formatDate(hoy, TZ, 'yyyy-MM-dd'), c.MODALIDAD || 'Visita', c.RELEVADO_POR || (red ? '' : 'Belén Pellegrini'), c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy];
   if (fila) sh.getRange(fila, 1, 1, cab.length).setValues([cab]); else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, cab.length).setValues([cab]);
-  const viejas = pTabla_(rp, 1).filter(r => r.v[0] === id).map(r => r.fila).sort((a, b) => a - b);
-  if (viejas.length && viejas[viejas.length - 1] - viejas[0] + 1 === viejas.length) rp.deleteRows(viejas[0], viejas.length); else viejas.reverse().forEach(f => rp.deleteRow(f));
-  if (resp.length) rp.getRange(Math.max(rp.getLastRow(), 5) + 1, 1, resp.length, DIAG_H_RESP.length).setValues(resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
+  diagRespuestas_(rp, id, resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
   CacheService.getScriptCache().removeAll(['dgm_tablero_' + m, 'p_resumen', 'tablero']);
   return { ok: true, id: id, pct: calc.pct, criticos: calc.criticos, n: calc.n, porSeccion: calc.porSeccion, estado: estado };
 }

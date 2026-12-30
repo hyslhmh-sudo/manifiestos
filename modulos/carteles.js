@@ -26,7 +26,7 @@ async function cartelesPantalla(fresco) {
     '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="flex:none"><img src="' + cartMini(c.id) + '" alt="Cartel: ' + esc(c.titulo) + '" loading="lazy" style="width:120px;height:170px;object-fit:cover;border-radius:8px;border:1px solid #DCE3E7;background:#F3F6F8" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'ms\',textContent:\'image\',style:\'font-size:64px;color:#9AA9B2;width:120px;text-align:center\'}))"></a>' +
     '<div style="flex:1 1 240px;min-width:220px;display:flex;flex-direction:column;gap:6px">' +
       '<label class="peq mu">Título (va en el asunto)<input class="c" data-k="TITULO" value="' + esc(c.titulo) + '"></label>' +
-      '<div class="peq mu">' + esc(c.tema) + ' · <span class="chip ' + (CART_EST[c.estado] || 'nd') + '">' + esc(c.estado) + '</span>' + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
+      '<div class="peq mu">' + esc(c.tema) + ' · ' + cartChip(c.estado) + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<label class="peq mu" style="flex:1 1 140px">Fecha de envío<input class="c" type="date" data-k="FECHA_ENVIO" value="' + esc(c.fecha) + '"></label>' +
         '<label class="peq mu" style="flex:1 1 140px">Estado<select class="c" data-k="ESTADO">' + optsEst(c.estado) + '</select></label></div>' +
@@ -60,20 +60,20 @@ async function cartelesPantalla(fresco) {
   // Antes de armar el borrador se guarda lo que está en la tarjeta (destinatarios, fecha, título), para no usar lo anterior
   document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-cid]'), d = { id: b.dataset.cb }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
-    const r = await api('p_cart_guardar', d); if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo guardar.');
+    b.disabled = true; const r = await api('p_cart_guardar', d).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false; if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo guardar.');
     cartBorrador(b.dataset.cb); });
-  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
+  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
   document.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => cartDestPanel(b.closest('[data-cid]')));
   document.querySelectorAll('[data-cg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-cid]'), d = { id: b.dataset.cg }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_cart_guardar', d); b.disabled = false;
+    b.disabled = true; const r = await api('p_cart_guardar', d).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); cartelesPantalla(true); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
 async function cartBorrador(id) {
   if (!confirm(id ? '¿Armo el borrador en Gmail con este cartel? No se envía: lo revisás y lo enviás vos.' : '¿Armo el borrador del lunes en Gmail? No se envía: lo revisás y lo enviás vos.')) return;
   toast('Armando el borrador…');
-  const r = await api('p_cart_lunes', { id: id }, 90000);
+  const r = await api('p_cart_lunes', { id: id }, 90000).catch(() => ({ ok: false, mensaje: 'No hubo respuesta. Antes de repetir, mirá en Borradores de Gmail si ya se armó.' }));
   if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo armar el borrador.');
   alert((r.partes > 1 ? r.partes + ' borradores listos' : 'Borrador listo') + ' en Gmail: «Mensaje de seguridad · ' + r.titulo + '», para ' + r.lista + ' (' + r.cuantos + ' correos en CCO), lunes ' + cartFecha(r.fecha) + '.' + (r.aviso ? '\n\n' + r.aviso : '') + '\n\nAbrilo en Gmail › Borradores, revisalo y envialo. Después tocá «Ya lo envié».');
   cartelesPantalla(true);

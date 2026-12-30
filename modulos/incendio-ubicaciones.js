@@ -133,7 +133,7 @@ function incuMarcar(id, decision) {
   e._antes = e._antes === undefined ? e.rev : e._antes;   // para volver atrás si no se puede guardar
   INCUCOLA.queda.delete(id); INCUCOLA.borrar.delete(id);
   INCUCOLA[decision].add(id);
-  e.rev = decision === 'queda' ? { ESTADO: 'Queda', A_NRO: '', A_PLANTA: '', A_SECTOR: '', A_UBICACION: '', NOTA: (e.rev && e.rev.NOTA) || '', DECIDIDO: new Date().toISOString().slice(0, 10), MOVIDO: '' } : null;
+  e.rev = decision === 'queda' ? { ESTADO: 'Queda', A_NRO: '', A_PLANTA: '', A_SECTOR: '', A_UBICACION: '', NOTA: (e.rev && e.rev.NOTA) || '', DECIDIDO: hoyISO(), MOVIDO: '' } : null;
   clearTimeout(INCUENVIO); INCUENVIO = setTimeout(incuEnviar, 1200);
 }
 async function incuEnviar() {

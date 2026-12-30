@@ -301,10 +301,10 @@ function bjAplicar_(x) {
   return conLock_(() => {
     const sh = bjHoja_(), n = sh.getLastRow() - 5, ids = sh.getRange(6, 1, n, 1).getValues().map(r => String(r[0])), i = ids.indexOf(String(x.id));
     if (i < 0) return { ok: false, mensaje: 'No se encontró la propuesta.' };
-    const f = 6 + i, row = sh.getRange(f, 1, 1, BJ_H.length).getValues()[0]; if (row[7] === 'Aplicado') return { ok: false, mensaje: 'Esa propuesta ya se aplicó.' };
+    const f = 6 + i, row = sh.getRange(f, 1, 1, BJ_H.length).getValues()[0]; if (!/^Para revisar/.test(String(row[7]))) return { ok: false, mensaje: 'Esa propuesta ya se cerró (' + row[7] + '). Si falta algo, volvé a subir la planilla.' };
     const delCruce = tipo0 => tipo0 === 'NOMINA_PERSONAL' && String(row[6]) === 'Cruce nocturno con capacitaciones';
     if (x.rechazar) { sh.getRange(f, 8).setValue('Rechazado'); if (delCruce(row[2])) bjDescartar_(bjCambios_(row[11]), limpio_(row[3]), row[0], 'Rechazada la propuesta completa'); return { ok: true }; }
-    const tipo = row[2], cod = limpio_(row[3]), ref = row[4], todos = bjCambios_(row[11]), sel = Array.isArray(x.indices) ? x.indices : todos.map((_, j) => j), C = todos.filter((_, j) => sel.indexOf(j) >= 0);
+    const tipo = row[2], cod = limpio_(row[3]), ref = row[4], todos = bjCambios_(row[11]), sel = Array.isArray(x.indices) ? x.indices : todos.map((_, j) => j), C = todos.filter((_, j) => sel.indexOf(j) >= 0), saltos = [];
     const hist = (hoja, clave, campo, a, d) => pBC_().getSheetByName('HISTORIAL').appendRow([Utilities.formatDate(new Date(), TZ, 'd/M/yyyy'), hoja, cod + ' · ' + clave, campo, a, d, 'Bandeja ' + row[0]]);
     if (tipo === 'RESPUESTA_INFORME') {
       const filas = {}; C.forEach(c => { (filas[c.clave] = filas[c.clave] || { n: c.clave })[c.campo] = c.despues; });
@@ -322,17 +322,22 @@ function bjAplicar_(x) {
       Object.keys(porHoja).forEach(h => bjAplicarTrab_(h, porHoja[h], 'Bandeja ' + row[0]));
     } else {
       const hoja = tipo === 'DATOS_ESTABLECIMIENTO' ? 'ESTABLECIMIENTOS' : tipo, shB = pBC_().getSheetByName(hoja), H = shB.getRange(5, 1, 1, shB.getLastColumn()).getValues()[0].map(String);
+      // 29/12/2026: antes de escribir se comprueba que la fila siga siendo la misma y que el dato no haya cambiado desde que se armó la propuesta
+      const ya = () => pTabla_(shB, H.length), igual = (r, c) => limpio_(r.v[0]) === cod && bjVal_(r.v[H.indexOf(c.campo)]) === String(c.antes == null ? '' : c.antes);
       C.forEach(c => {
+        if (c.nueva && ya().some(r => limpio_(r.v[0]) === cod && Object.keys(c.nueva).filter(h => c.nueva[h] && H.indexOf(h) >= 0).every(h => bjVal_(r.v[H.indexOf(h)]) === String(c.nueva[h])))) return;   // esa alta ya está
         if (c.nueva) { const v = H.map(h => h === 'CODIGO' ? cod : h === 'FUENTE' ? 'Bandeja' : h === 'ACTUALIZADO' ? bjHoy_() : (c.nueva[h] || (h === 'ESTADO' && hoja === 'RED_HYS' ? 'A confirmar' : ''))); shB.getRange(Math.max(shB.getLastRow(), 5) + 1, 1, 1, v.length).setValues([v]); hist(hoja, c.clave, 'ALTA', '', c.despues); return; }
         const j = H.indexOf(c.campo); if (j < 0 || !c.fila) return;
+        { const T = ya(), r = T.find(q => q.fila === c.fila); if (r && limpio_(r.v[0]) === cod && bjVal_(r.v[j]) === String(c.despues)) return; if (!r || !igual(r, c)) { saltos.push(c.clave + ' (' + c.campo + ')'); return; } }
         shB.getRange(c.fila, j + 1).setValue(c.despues); hist(hoja, c.clave, c.campo, c.antes, c.despues);
         if (H.indexOf('ACTUALIZADO') >= 0) shB.getRange(c.fila, H.indexOf('ACTUALIZADO') + 1).setValue(bjHoy_());
       });
     }
+    const hechos = C.length - saltos.length;
     if (delCruce(tipo) && C.length < todos.length) bjDescartar_(todos.filter((_, j) => sel.indexOf(j) < 0), cod, row[0], 'No marcada al aplicar la propuesta');   // las no marcadas no vuelven a proponerse
-    sh.getRange(f, 8).setValue(C.length === todos.length ? 'Aplicado' : 'Aplicado en parte'); sh.getRange(f, 13).setValue(bjHoy_() + ' · ' + C.length + ' de ' + todos.length);
+    sh.getRange(f, 8).setValue(hechos === todos.length ? 'Aplicado' : 'Aplicado en parte'); sh.getRange(f, 13).setValue(bjHoy_() + ' · ' + hechos + ' de ' + todos.length + (saltos.length ? ' · Sin aplicar porque la planilla cambió: ' + saltos.join(', ').slice(0, 800) : ''));
     CacheService.getScriptCache().removeAll(['libros', 'p_resumen']);
-    return { ok: true, aplicados: C.length };
+    return { ok: true, aplicados: hechos, saltos: saltos };
   });
 }
 // Desde la planilla (sin portal): aplica todas las propuestas con APROBAR = Sí

@@ -28,7 +28,7 @@ const itCrit_ = v => { const m = /(\d+)\s*de\s*(\d+)/.exec(String(v || '')); ret
 // ------------------------------------------------------------------ Datos del trimestre
 function itDatos_(cod, clave) {
   cod = limpio_(cod);
-  const todas = audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && a.CUMPLIMIENTO !== '' && !/^(Planificada|En curso)$/.test(a.ESTADO));
+  const todas = audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && a.CUMPLIMIENTO !== '' && !/^(Planificada|En curso|Anulad)/.test(a.ESTADO));
   if (!clave) { const ks = todas.map(a => itTrim_(a.FECHA)).filter(Boolean).sort(); clave = ks[ks.length - 1]; }
   const Aq = todas.filter(a => itTrim_(a.FECHA) === clave).sort((a, b) => String(a.FECHA).localeCompare(String(b.FECHA)));
   if (!Aq.length) return { ok: false, mensaje: 'No hay auditorías cerradas de ' + cod + ' en el ' + itTrimTxt_(clave || '') + '.' };
@@ -247,7 +247,7 @@ function informeTrim_(x) {
 
 // Trimestres con auditorías cerradas de un establecimiento (para elegir en el portal)
 function informeTrimOpciones_(x) {
-  const cod = limpio_(x.cod), A = audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && a.CUMPLIMIENTO !== '' && !/^(Planificada|En curso)$/.test(a.ESTADO));
+  const cod = limpio_(x.cod), A = audLeer_(audHojaA_(), AUD_H).filter(a => a.ESTABLECIMIENTO === cod && a.CUMPLIMIENTO !== '' && !/^(Planificada|En curso|Anulad)/.test(a.ESTADO));
   const m = {}; A.forEach(a => { const k = itTrim_(a.FECHA); if (k) m[k] = (m[k] || 0) + 1; });
   const reg = (docRegistro_({}).filas || []).filter(f => /^TRIM-/.test(String(f.v[11])) && f.v[14] !== 'Anulado');
   return { ok: true, trimestres: Object.keys(m).sort().reverse().map(k => { const r = reg.find(f => String(f.v[11]) === 'TRIM-' + cod + '-' + k); return { clave: k, texto: itTrimTxt_(k), auditorias: m[k], codigo: r ? r.v[0] : '', doc: r ? r.v[12] : '', pdf: r ? r.v[13] : '' }; }) };

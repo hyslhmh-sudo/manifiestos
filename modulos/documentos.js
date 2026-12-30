@@ -188,7 +188,7 @@ async function bandeja(propuesta) {
     const todos = sec.querySelector('[data-todos]'); if (todos) todos.onchange = e => sec.querySelectorAll('[data-j]').forEach(c => c.checked = e.target.checked);
     sec.querySelector('[data-rech]').onclick = async () => { if (!confirm('¿Rechazar esta propuesta? No se aplica ningún cambio.')) return; try { await api('p_bj_aplicar', { id: id, rechazar: true }); toast('Propuesta rechazada.'); bandeja(); } catch (e) {} };
     sec.querySelector('[data-apl]').onclick = async () => { const grande = !!sec.querySelector('[data-todo-grande]'), idx = grande ? undefined : [...sec.querySelectorAll('[data-j]')].filter(c => c.checked).map(c => Number(c.dataset.j)); if (!grande && !idx.length) return toast('Marcá al menos un cambio.');
-      try { const r = await api('p_bj_aplicar', { id: id, indices: idx }, 120000); if (!r.ok) return toast(r.mensaje); toast(r.aplicados + ' cambio(s) aplicado(s).'); bandeja(); } catch (e) {} };
+      try { const r = await api('p_bj_aplicar', { id: id, indices: idx }, 120000); if (!r.ok) return toast(r.mensaje); toast(r.aplicados + ' cambio(s) aplicado(s).' + (r.saltos && r.saltos.length ? ' Sin aplicar porque la planilla cambió mientras tanto: ' + r.saltos.slice(0, 3).join(', ') + (r.saltos.length > 3 ? ' y ' + (r.saltos.length - 3) + ' más' : '') + '.' : '')); bandeja(); } catch (e) {} };
   });
 }
 

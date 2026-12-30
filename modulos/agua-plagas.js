@@ -455,7 +455,7 @@ async function mpSinProd() {
     const ids = [...document.querySelectorAll('.pspV:checked')].map(i => i.value); if (!ids.length) return toast('Marcá al menos una visita.');
     b.disabled = true; b.textContent = 'Armando la nota…';
     try { const g = await api('p_psp_nota', { ids: ids, epp: $('pspEpp').checked, nro: $('pspNro').value.trim() }, 120000); if (!g.ok) throw new Error(g.mensaje);
-      $('pspRes').innerHTML = '✅ Borrador listo: <a href="' + esc(g.url) + '" target="_blank" rel="noopener">abrir la nota ↗</a>' + (g.aviso ? ' · ' + esc(g.aviso) : ''); b.textContent = 'Nota generada'; setTimeout(mpSinProd, 4000); }
+      $('pspRes').innerHTML = '✅ Borrador listo: <a href="' + esc(g.url) + '" target="_blank" rel="noopener">abrir la nota ↗</a>' + (g.aviso ? ' · ' + esc(g.aviso) : ''); b.textContent = 'Nota generada'; const aviso = $('pspRes').innerHTML; setTimeout(async () => { await mpSinProd(); if ($('mpSinProd')) $('mpSinProd').insertAdjacentHTML('beforeend', '<div class="peq" style="margin-top:8px">' + aviso + '</div>'); }, 4000); }
     catch (e) { b.disabled = false; b.textContent = '📝 Generar nota interna (borrador)'; toast(e.message || 'No se pudo generar la nota.'); } };
 }
 function mipyvVer(v) {

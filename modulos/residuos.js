@@ -45,7 +45,7 @@ async function audNueva() {
   cargando('#aud', 'Preparando el plan…');
   let O; try { O = await api('p_aud_opciones', { cod: AU.cod }); } catch (e) { return; }
   if (!O.ok) return toast(O.mensaje);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyISO();
   marco('#aud', '<div class="cab"><div><a class="link peq" href="#aud">‹ Auditorías</a><h1>Planificar una auditoría</h1><span class="mu">' + esc(AU.cod) + ' · El plan fija alcance, criterios y fecha antes de ir al terreno.</span></div></div>' +
     (O.categoriaTxt ? '<div class="aviso">Categoría <b>' + esc(O.categoria + ' · ' + O.categoriaTxt) + '</b> · módulos: ' + esc((O.modulos || []).join(', ') || 'ninguno') +
       '. Los puntos se eligen solos según la categoría y los módulos de cada lugar; se corrigen en la BASE COMÚN (CATEGORIA_AUDITORIA y MODULOS).</div>' : '') +
@@ -110,12 +110,15 @@ function audPintar() {
       if (!r.ok) return toast(r.mensaje); const y = window.scrollY; fija(i, { foto: r.url }); audPintar(); window.scrollTo(0, y); toast('Foto agregada: guardá las respuestas.'); } catch (e) { toast('No se pudo subir la foto.'); }
   });
   const guardar = async () => {
+    const sinR = Object.entries(AU.cambios).filter(([, c]) => !c.respuesta && (c.nota || c.foto));   // nota o foto sin respuesta elegida: se avisa, no se descarta
+    const faltaR = () => { if (!sinR.length) return true; toast('Elegí la respuesta en: ' + sinR.map(([, c]) => c.codigo).join(', ') + '. La nota o la foto todavía no se guardó.'); return false; };
     const L = Object.values(AU.cambios).filter(c => c.respuesta).map(c => ({ codigo: c.codigo, lugar: c.lugar, respuesta: c.respuesta, nota: c.nota || '', foto: c.foto || '' }));
-    if (!L.length) return true;
+    if (!L.length) return faltaR();
     const r = await api('p_aud_responder', { id: AU.A.auditoria.ID_AUD, respuestas: L }, 120000);
     if (!r.ok) { toast(r.mensaje); return false; }
     if (r.faltaEvidencia && r.faltaEvidencia.length) { toast('Faltan nota o foto en: ' + r.faltaEvidencia.join(', ')); return false; }
-    AU.cambios = {}; return true;
+    P.forEach(p => { const c = AU.cambios[p.codigo + '|' + p.lugar]; if (c && c.respuesta) p.r = Object.assign({}, p.r || {}, c); });
+    AU.cambios = Object.fromEntries(sinR); if (sinR.length) { const y = window.scrollY; audPintar(); window.scrollTo(0, y); } return faltaR();
   };
   $('auGuardar').onclick = async () => { $('auGuardar').disabled = true; try { if (await guardar()) { toast('Respuestas guardadas.'); audEjecutar(AU.A.auditoria.ID_AUD); } } catch (e) {} $('auGuardar').disabled = false; };
   $('auCerrar').onclick = async () => {
@@ -123,8 +126,8 @@ function audPintar() {
     if (falt && !confirm('Quedan ' + falt + ' puntos sin responder. ¿Terminar igual? Los que falten no cuentan en el resultado.')) return;
     $('auCerrar').disabled = true; $('auCerrar').textContent = 'Calculando…';
     try { if (!(await guardar())) { $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; return; }
-      const r = await api('p_aud_cerrar', { id: AU.A.auditoria.ID_AUD }, 120000); if (!r.ok) { toast(r.mensaje); $('auCerrar').disabled = false; return; }
-      location.hash = '#audr/' + encodeURIComponent(AU.A.auditoria.ID_AUD); } catch (e) { $('auCerrar').disabled = false; }
+      const r = await api('p_aud_cerrar', { id: AU.A.auditoria.ID_AUD }, 120000); if (!r.ok) { toast(r.mensaje); $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; return; }
+      location.hash = '#audr/' + encodeURIComponent(AU.A.auditoria.ID_AUD); } catch (e) { $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; }
   };
 }
 async function audResultado(id) {

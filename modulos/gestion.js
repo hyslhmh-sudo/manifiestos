@@ -212,7 +212,7 @@ async function gesElevar(cod) {
   const cods = Array.from(new Set(cand.map(a => a.ESTABLECIMIENTO))).sort();
   if (!cods.length) return toast('No hay acciones abiertas sin elevar.');
   cod = cod && cods.indexOf(cod) >= 0 ? cod : (GESF.cod && cods.indexOf(GESF.cod) >= 0 ? GESF.cod : cods[0]);
-  const L = cand.filter(a => a.ESTABLECIMIENTO === cod), hoy = new Date().toISOString().slice(0, 10);
+  const L = cand.filter(a => a.ESTABLECIMIENTO === cod), hoy = hoyISO();
   $('ov').innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Elevar a la Dirección"><h2>Elevar a la Dirección</h2><div class="aviso error" id="mErr" hidden></div>' +
     '<p class="mu peq" style="margin:0 0 10px">Marcá las acciones que necesitan una decisión o recursos de la Dirección. Quedan «Elevada» con la fecha, se registra el envío en su informe de origen y se copia el correo para que lo pegues y lo mandes vos.</p>' +
     '<div class="campos"><label class="f">Establecimiento<select class="c" id="evE">' + cods.map(c => gesOpt(c, gesNom(c) + ' · ' + cand.filter(a => a.ESTABLECIMIENTO === c).length, cod)).join('') + '</select></label>' +

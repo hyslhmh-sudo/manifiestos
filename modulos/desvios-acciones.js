@@ -55,11 +55,11 @@ async function desvAcc(fresco) {
   const re = () => { const y = window.scrollY; desvAcc(); window.scrollTo(0, y); };
   $('dvAct').onclick = () => { DAC = null; desvAcc(true); };
   $('dvRep').onclick = async () => { const b = $('dvRep'); b.disabled = true; b.textContent = 'Armando…';
-    const r = await api('p_desv_reporte', {}, 120000); b.disabled = false; b.textContent = 'Reporte semanal a Star Union'; if (!r.ok) return toast(r.mensaje || 'No se pudo armar.');
+    const r = await api('p_desv_reporte', {}, 120000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false; b.textContent = 'Reporte semanal a Star Union'; if (!r.ok) return toast(r.mensaje || 'No se pudo armar.');
     const c = r.config || {};
     const m = modal('Reporte semanal · vista previa', [], {}, async () => '', '<p class="mu peq" style="margin:0 0 8px">Para: <b>' + esc(c.correo || 's/d') + '</b> · Envío automático: <b>' + (c.activo ? 'activado (lunes 8 h)' : 'desactivado') + '</b>. Se configura en la planilla de desvíos › CONFIG (CORREO_SUPERVISOR y REPORTE_SEMANAL).</p>' +
       '<div style="border:1px solid var(--ln);border-radius:10px;padding:12px;max-height:55vh;overflow:auto">' + r.html + '</div>');
-    $('mOk').textContent = 'Enviar ahora'; $('mOk').onclick = async () => { $('mOk').disabled = true; const e = await api('p_desv_reporte_enviar', {}, 120000); $('mOk').disabled = false;
+    $('mOk').textContent = 'Enviar ahora'; $('mOk').onclick = async () => { $('mOk').disabled = true; const e = await api('p_desv_reporte_enviar', {}, 120000).catch(() => ({ ok: false, mensaje: 'No hubo respuesta. Antes de volver a enviarlo, mirá en Enviados de Gmail si salió.' })); $('mOk').disabled = false;
       if (!e.ok) { $('mErr').textContent = e.mensaje || 'No se pudo enviar.'; $('mErr').hidden = false; return; } m.cerrar(); toast('Reporte enviado a ' + e.enviado + '.'); }; };
   document.querySelectorAll('[data-dv]').forEach(a => a.onclick = e => { e.preventDefault(); F.vista = a.dataset.dv; F.sel = {}; desvAcc(); });
   $('dvQ').onchange = () => { F.q = $('dvQ').value.trim(); re(); };
@@ -71,7 +71,7 @@ async function desvAcc(fresco) {
   document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => desvVerModal([b.dataset.ver]));
   document.querySelectorAll('[data-conf],[data-noconf]').forEach(b => b.onclick = async () => {
     const si = !!b.dataset.conf, id = b.dataset.conf || b.dataset.noconf; b.disabled = true;
-    const r = await api('p_desv_confirmar', { id: id, confirmar: si }, 120000);
+    const r = await api('p_desv_confirmar', { id: id, confirmar: si }, 120000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' }));
     if (!r.ok) { b.disabled = false; return toast(r.mensaje || 'No se pudo guardar.'); }
     toast(si ? 'Confirmado: desvío cerrado.' : 'Vuelve a seguimiento.'); DAC = null; TB = null; desvAcc(true); });
   document.querySelectorAll('[data-cla]').forEach(b => b.onclick = () => { const d = L.find(x => x.ID === b.dataset.cla);

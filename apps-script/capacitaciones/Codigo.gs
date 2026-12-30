@@ -16,7 +16,7 @@ var PAUSA_CORREOS = true;
 // Correos: solo los de la agenda (Agenda.gs), desde belenpellegrini.hys@gmail.com. Ningún otro sale solo.
 // Si el portal falla, el mismo tablero queda en la hoja TABLERO.
 // =====================================================================
-const VERSION_CAP = '2026-12-10 · 5.31';
+const VERSION_CAP = '2026-12-29 · 5.32';
 const PORTAL_API = 'https://script.google.com/macros/s/AKfycbwEf6wxSyzMPh0vu2qoeMJnBwZHNu6IRJgCnAG1sykyuu5N4N4JEFUd_Ve_0Zlu5nME/exec';   // portal HyS: valida la clave
 const ZONA = 'America/Argentina/Buenos_Aires';
 const ID = {
@@ -402,7 +402,7 @@ function escribirHoja_(t) {
 // ------------------------------------------------------------------ Utilidades
 function hojaDe_(lib, nombre) { const h = lib.getSheetByName(nombre); if (!h) throw new Error('Falta la hoja ' + nombre + ' en ' + lib.getName()); return h; }
 function norm_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
-function num_(v) { const m = String(v == null ? '' : v).replace(/\./g, '').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : 0; }
+function num_(v) { const m = String(v == null ? '' : v).trim().replace(/^(-?\d+)\.(\d{1,2})(?=\D|$)/, '$1,$2').replace(/\./g, '').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : 0; }
 function iso_(d) { return Utilities.formatDate(d, ZONA, 'yyyy-MM-dd'); }
 function dma_(s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : ''; }
 function isoDe_(v) {
@@ -918,21 +918,30 @@ function instalarCargaManualCap() {
   ScriptApp.newTrigger('procesarCargaManualCap').timeBased().everyHours(6).create();
   Logger.log('CARGA_MANUAL de Capacitaciones: se registra sola cada 6 horas.');
 }
-function procesarCargaManualCap_() {
-  const C = tabla_('CARGA_MANUAL'), i = C.i, P = tabla_('PERSONAS'), R = tabla_('REGISTROS');
-  const nuevosP = [], nuevosR = [], hoy = ahoraTxt_(); let n = 0, err = 0;
+// 29/12/2026: con turno (no se cruza con otra carga), sin repetir lo ya registrado y anotando «Procesado» recién después de guardar.
+function procesarCargaManualCap_() { return conLock_(() => cargaManualCap_()); }
+function cargaManualCap_() {
+  const C = tabla_('CARGA_MANUAL'), i = C.i, P = tabla_('PERSONAS'), R = tabla_('REGISTROS'), caps = {}, evs = evaluaciones_();
+  const nuevosP = [], nuevosR = [], marcas = [], hoy = ahoraTxt_(); let n = 0, err = 0;
+  const marcar = (k, t) => marcas.push([k, t]), clave = (dni, cod, f, dic, tipo) => [dni, cod, f, vacio_(dic) ? '' : dic, tipo].join('|'), ya = {};
+  R.filas.forEach(r => { if (!/anulad/i.test(r[R.i('ESTADO')])) ya[clave(soloDni_(r[R.i('DNI')]), r[R.i('CODIGO')], isoDe_(r[R.i('FECHA')]), r[R.i('ID_DICTADO')], r[R.i('TIPO')])] = true; });
   C.filas.forEach((r, k) => {
     if (!r[i('DNI')] || r[i('PROCESADO')]) return;
-    const dni = soloDni_(r[i('DNI')]), f = isoDe_(r[i('FECHA')]) || iso_(new Date()), cod = String(r[i('CODIGO')]).trim();
-    if (!dni || !cod) { C.sh.getRange(k + 6, i('PROCESADO') + 1).setValue('Error: falta DNI o CODIGO'); err++; return; }
-    if (/^no$/i.test(r[i('ASISTIO')])) { C.sh.getRange(k + 6, i('PROCESADO') + 1).setValue('Sin registro: no asistió'); return; }
+    const dni = soloDni_(r[i('DNI')]), fTxt = String(r[i('FECHA')] || '').trim(), f = vacio_(fTxt) ? iso_(new Date()) : isoDe_(fTxt), cod = String(r[i('CODIGO')]).trim();
+    if (!dni || !cod) { marcar(k, 'Error: falta DNI o CODIGO'); err++; return; }
+    if (!f) { marcar(k, 'Error: la fecha «' + fTxt + '» no se entiende (usar dd/mm/aaaa). Corregila y borrá esta celda'); err++; return; }
+    if (/^no$/i.test(r[i('ASISTIO')])) { marcar(k, 'Sin registro: no asistió'); return; }
+    const nota = String(r[i('NOTA')] == null ? '' : r[i('NOTA')]).trim(), tipo = nota !== '' ? 'Evaluación' : 'Asistencia', kk = clave(dni, cod, f, r[i('ID_DICTADO')], tipo);
+    if (ya[kk]) { marcar(k, 'Ya estaba registrado'); return; } ya[kk] = true;
     if (!P.filas.some(x => x[P.i('DNI')] === dni) && !nuevosP.some(x => x.DNI === dni))
       nuevosP.push({ DNI: dni, PAIS_DOCUMENTO: 'Argentina', APELLIDOS: sd_(r[i('APELLIDOS')]), NOMBRES: sd_(r[i('NOMBRES')]), CORREO: sd_(r[i('CORREO')]), PUBLICO: sd_(r[i('PUBLICO')]), ORIGEN_DE_DATOS: 'Carga manual', ULTIMA_ACTUALIZACION: hoy, REVISAR: 'Completar datos (carga manual)' });
-    const nota = r[i('NOTA')];
-    nuevosR.push({ ID_REGISTRO: 'MAN-' + Utilities.formatDate(new Date(), ZONA, 'yyyyMMdd-HHmmss') + '-' + (k + 6), FECHA: dma_(f), DNI: dni, CODIGO: cod, VERSION: '1', ID_DICTADO: sd_(r[i('ID_DICTADO')]), TIPO: nota !== '' ? 'Evaluación' : 'Asistencia', NOTA: nota, APROBADO: '', CICLO: cicloDe_(f), VENCE: dma_(masDoce_(f)), ORIGEN: 'Carga manual', CARGADO_POR: (function () { try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; } })() || 'Carga manual (automática)', ESTADO: 'Válido', MOTIVO_ANULACION: '' });
-    C.sh.getRange(k + 6, i('PROCESADO') + 1).setValue('Procesado ' + hoy); n++;
+    const cap = caps[cod] = caps[cod] || capDe_(cod) || {}, ev = tipo === 'Evaluación' ? evalDe_(cod, '', evs) : null, val = num_(nota);
+    const apr = tipo === 'Evaluación' && /\d/.test(nota) && (val === 0 || val > 10) ? (val >= (num_(ev && ev['NOTA_MINIMA_%']) || NOTA_DEFECTO) ? 'Sí' : 'No') : '';   // sobre 100; una nota hasta 10 puede ser sobre 10: la completa HyS
+    nuevosR.push({ ID_REGISTRO: 'MAN-' + sello_() + '-' + (k + 6), FECHA: dma_(f), DNI: dni, CODIGO: cod, VERSION: cap.VERSION || '1', ID_DICTADO: sd_(r[i('ID_DICTADO')]), TIPO: tipo, NOTA: nota, APROBADO: apr, CICLO: cicloDe_(f), VENCE: /no vence/i.test(cap.VENCE) ? 'No vence' : dma_(masDoce_(f)), ORIGEN: 'Carga manual', CARGADO_POR: (function () { try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; } })() || 'Carga manual (automática)', ESTADO: 'Válido', MOTIVO_ANULACION: '' });
+    marcar(k, 'Procesado ' + hoy + (tipo === 'Evaluación' && !apr ? ' · completar APROBADO en REGISTROS' : '')); n++;
   });
-  agregar_(P, nuevosP); agregar_(R, nuevosR);
+  agregar_(P, nuevosP); agregar_(R, nuevosR); SpreadsheetApp.flush();
+  marcas.forEach(m => C.sh.getRange(m[0] + 6, i('PROCESADO') + 1).setValue(m[1]));
   return { n: n, texto: n + ' fila(s) pasadas a REGISTROS' + (nuevosP.length ? ' · ' + nuevosP.length + ' persona(s) nueva(s) para completar en PERSONAS' : '') + (err ? ' · ' + err + ' con error (ver PROCESADO)' : '') + '.' };
 }
 
@@ -1302,7 +1311,7 @@ function firmantesOrden_(lista) {
 }
 function nuevoIdDictado_(D, fechaIso) {
   const base = 'DIC-' + fechaIso.replace(/-/g, '') + '-';
-  const n = D.filas.filter(r => String(r[D.i('ID_DICTADO')]).indexOf(base) === 0).length + 1;
+  const n = D.filas.reduce((m, r) => { const id = String(r[D.i('ID_DICTADO')]); return id.indexOf(base) === 0 ? Math.max(m, parseInt(id.slice(base.length), 10) || 0) : m; }, 0) + 1;   // sigue del más alto, aunque se haya borrado uno
   return base + ('0' + n).slice(-2);
 }
 function completarDictado_(D, o, cap) {
@@ -1878,7 +1887,7 @@ function lugarPersona_(p) {
 function crearCertificado_(tipo, reg, extra) {
   prepararF6_();
   const C = tabla_('CERTIFICADOS');
-  if (reg.ID_REGISTRO && C.filas.some(r => r[C.i('ID_REGISTRO')] === reg.ID_REGISTRO && !/anulad/i.test(r[C.i('ESTADO')]))) return C.filas.find(r => r[C.i('ID_REGISTRO')] === reg.ID_REGISTRO)[C.i('ID_CERTIFICADO')];
+  if (reg.ID_REGISTRO && C.filas.some(r => r[C.i('ID_REGISTRO')] === reg.ID_REGISTRO && !/anulad/i.test(r[C.i('ESTADO')]))) return C.filas.find(r => r[C.i('ID_REGISTRO')] === reg.ID_REGISTRO && !/anulad/i.test(r[C.i('ESTADO')]))[C.i('ID_CERTIFICADO')];
   const cap = capDe_(reg.CODIGO) || {}, p = extra && extra.persona !== undefined ? extra.persona : personaPara_(reg.DNI);
   const cod = nuevoCodigoCert_(C);
   let firm = cap.FIRMANTES;

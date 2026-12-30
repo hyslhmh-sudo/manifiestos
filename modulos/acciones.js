@@ -10,7 +10,7 @@ async function acciones(fresco) {
   if (!RES) { try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) {} }
   let m8 = [];
   if (m8url()) { try { if (!M8 || fresco) { const d = await m8api('m8_datos'); if (d.ok) M8 = d; }
-    if (M8 && M8.ok) { const estDe = {}; M8.relevamientos.forEach(x => estDe[x.id] = x.est || (M8.servicios.find(v => v.id === x.servicio) || {}).est); const hoy = new Date().toISOString().slice(0, 10);
+    if (M8 && M8.ok) { const estDe = {}; M8.relevamientos.forEach(x => estDe[x.id] = x.est || (M8.servicios.find(v => v.id === x.servicio) || {}).est); const hoy = hoyISO();
       m8 = M8.hallazgos.filter(h => !/cerr|cumpl|descart|resuelto/i.test(h.estado || '')).map(h => ({ cod: estDe[h.rel] || 's/d', origen: 'Servicios e infraestructura', vencida: !!h.limite && h.limite < hoy,
         estado: h.limite && h.limite < hoy ? 'Vencida' : (h.estado || 'Abierto'), que: (h.item || h.cod) + (h.propuesta ? ' · ' + h.propuesta : ''), donde: h.servicio, prioridad: h.prioridad || '', aCargo: h.responsable || '', limite: h.limite || '', ref: h.id, ir: '#m8plan' })); } } catch (e) {} }
   const nom = c => ((RES && RES.filas.find(f => f.cod === c)) || {}).nombre || c;
@@ -19,7 +19,7 @@ async function acciones(fresco) {
   const F = ACCF, q = F.q.toLowerCase();
   const vis = L.filter(a => (!F.cod || a.cod === F.cod) && (!F.origen || a.origen === F.origen) && (F.estado !== 'vencidas' || a.vencida) && (!q || (a.que + ' ' + a.donde + ' ' + a.ref).toLowerCase().indexOf(q) >= 0))
     .sort((a, b) => (b.vencida - a.vencida) || String(a.limite || '9999').localeCompare(String(b.limite || '9999')));
-  const venc = L.filter(a => a.vencida).length, sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), hoy = new Date().toISOString().slice(0, 10);
+  const venc = L.filter(a => a.vencida).length, sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), hoy = hoyISO();
   const prox = L.filter(a => !a.vencida && a.limite && a.limite >= hoy && a.limite <= sem).length;
   const cods = Array.from(new Set(L.map(a => a.cod))).sort(), origenes = Array.from(new Set(L.map(a => a.origen)));
   const ch = a => a.vencida ? '<span class="tag er">Vencida</span>' : a.limite && a.limite <= sem ? '<span class="tag wa">Vence pronto</span>' : '<span class="tag ok">En plazo</span>';

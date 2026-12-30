@@ -185,6 +185,9 @@ function guardarCarga_(d) {
   try {
     var hoja = ss_().getSheetByName(HOJA_REG);
     asegurarEncabezado_(hoja);
+    // 29/12/2026: si el teléfono manda dos veces el mismo registro (se cortó la señal), no se guarda de nuevo
+    var envio = d.creado ? 'env_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, ope.COD + '|' + d.creado + '|' + d.punto)) : '', previo = envio ? CacheService.getScriptCache().get(envio) : null;
+    if (previo) return JSON.parse(previo);
     var id = nuevoId_(hoja);
     (d.fotos || []).forEach(function (f, i) {
       links.push(guardarFoto_(f, id, i + 1, cfg));
@@ -242,6 +245,8 @@ function guardarCarga_(d) {
     };
     hoja.appendRow(COLS.map(function (c) { return fila[c] !== undefined ? fila[c] : ''; }));
     var nFila = hoja.getLastRow();
+    SpreadsheetApp.flush();   // guarda antes de soltar el turno
+    if (envio) CacheService.getScriptCache().put(envio, JSON.stringify({ ok: true, id: id, urgente: urgente, repetido: true }), 21600);
   } finally {
     lock.releaseLock();
   }
@@ -648,7 +653,7 @@ function seguirOperario_(d) {
       n += seguimientoAnotar_([it.id], it.resultado, ope.NOMBRE + ' ' + ope.APELLIDO, ope.EMPRESA === 'HySL' ? 'HyS' : 'Operario', '', ope.EMPRESA === 'HySL').anotados;
     });
     return { ok: true, anotados: n };
-  } finally { lock.releaseLock(); }
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 
 /** Melani (o quien tenga acceso) desde «Mi establecimiento»: { est, dni, clave, ids, resultado, obs, quien }. Cuenta como verificado. */
@@ -658,7 +663,7 @@ function verificarPortal_(d) {
   if (['Corregido', 'Persiste'].indexOf(d.resultado) < 0) return { ok: false, mensaje: 'Elegí si se corrigió o si persiste.' };
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { return seguimientoAnotar_(d.ids || [], d.resultado, String(d.quien || 'Mi establecimiento'), 'Mi establecimiento', String(d.obs || ''), true); }
-  finally { lock.releaseLock(); }
+  finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
 }
 
 

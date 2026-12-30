@@ -35,7 +35,7 @@ async function rgrlLista(a) {
   $('rgE').onchange = e => { RGL.est = e.target.value; if (RGL.est) lugares(RGL.est); };
   if (RGL.est) lugares(RGL.est);
   $('rgN').onclick = () => { const cod = $('rgE').value, lug = $('rgL').value; if (!cod) return toast('Elegí el establecimiento.');
-    RGF = { nuevo: true, d: { ESTABLECIMIENTO: cod, LUGAR: lug || cod, FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Borrador', PROVINCIA: 'Chubut', EMPRESA: rgNom(cod) }, r: {}, p: { A: [], B: [], C: [] } }; location.hash = '#rgrl/nuevo'; };
+    RGF = { nuevo: true, d: { ESTABLECIMIENTO: cod, LUGAR: lug || cod, FECHA: hoyISO(), ESTADO: 'Borrador', PROVINCIA: 'Chubut', EMPRESA: rgNom(cod) }, r: {}, p: { A: [], B: [], C: [] } }; location.hash = '#rgrl/nuevo'; };
   document.querySelectorAll('tr.cl[data-id]').forEach(tr => tr.onclick = () => location.hash = '#rgrl/' + encodeURIComponent(tr.dataset.id));
 }
 
@@ -71,7 +71,7 @@ async function rgrlForm(id) {
   document.querySelectorAll('details[data-sec]').forEach(dt => dt.ontoggle = () => { if (dt.open) F.abierta = +dt.dataset.sec; });
   document.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => { leer(); const k = b.dataset.rn, v = b.dataset.rv; F.r[k] = F.r[k] || {}; F.r[k].r = F.r[k].r === v ? '' : v; const y = window.scrollY; rgrlForm(id); window.scrollTo(0, y); });
   $('rgVolver').onclick = () => { location.hash = '#rgrl'; };
-  if ($('rgCopia')) $('rgCopia').onclick = () => { leer(); RGF = { nuevo: true, d: Object.assign({}, d, { ID: '', FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Borrador' }), r: JSON.parse(JSON.stringify(F.r)), p: JSON.parse(JSON.stringify(F.p)) }; location.hash = '#rgrl/nuevo'; toast('Copia lista: revisá las respuestas y guardá.'); };
+  if ($('rgCopia')) $('rgCopia').onclick = () => { leer(); RGF = { nuevo: true, d: Object.assign({}, d, { ID: '', FECHA: hoyISO(), ESTADO: 'Borrador' }), r: JSON.parse(JSON.stringify(F.r)), p: JSON.parse(JSON.stringify(F.p)) }; location.hash = '#rgrl/nuevo'; toast('Copia lista: revisá las respuestas y guardá.'); };
   const guardar = async estado => { leer(); if (estado) d.ESTADO = estado;
     const sinFecha = Object.keys(F.r).filter(k => F.r[k].r === 'No' && !F.r[k].f); if (estado === 'Completo' && sinFecha.length) return toast('Falta la fecha de regularización en ' + sinFecha.length + ' condición(es) en «No»: ' + sinFecha.slice(0, 8).join(', ') + (sinFecha.length > 8 ? '…' : '') + '.');
     const msg = $('rgMsg'); msg.textContent = 'Guardando…'; document.querySelectorAll('#rgGuardar,#rgCompleto').forEach(b => b.disabled = true);

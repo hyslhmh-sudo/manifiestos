@@ -28,7 +28,7 @@ function legPlanos(cod, L, p, vacios) { const re = { 1: /mapa de riesgo/i, 5: /^
     .sort((a, b) => (b.si - a.si) || a.t.split(' · ')[0].localeCompare(b.t.split(' · ')[0], 'es') || LEG_PISO.indexOf(a.piso) - LEG_PISO.indexOf(b.piso)); }
 const LEG_EST = { ok: 'Al día', wa: 'Ver', er: 'Pendiente', gr: 'Sin cargar' };
 const LEG_NOAP = { 11: true };   // en los CAPS (una sola planta) no se pide, salvo que se marque «Sí corresponde»
-const legHoy = () => (DE.L && DE.L.hoy) || new Date().toISOString().slice(0, 10);
+const legHoy = () => (DE.L && DE.L.hoy) || hoyISO();
 const legIso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? String(v).slice(0, 10) : '';
 const legDias = f => Math.round((Date.parse(legHoy() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5);
 function legMas(f, m) { if (!legIso(f)) return ''; const [y, mo, d] = f.slice(0, 10).split('-').map(Number), u = new Date(Date.UTC(y, mo - 1 + m + 1, 0)).getUTCDate(), x = new Date(Date.UTC(y, mo - 1 + m, Math.min(d, u))); return x.toISOString().slice(0, 10); }

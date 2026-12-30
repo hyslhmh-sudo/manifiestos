@@ -48,7 +48,7 @@ function capTbServicios() {
     (ch.length ? '<span class="mu peq">Hay otros ' + ch.length + ' nombres de servicio con 1 o 2 personas. Muchos son el mismo servicio escrito distinto. <a href="#capcump">Verlos en Cumplimiento</a></span>' : '') + '</div></section>';
 }
 function capTbClases(T) {
-  const D = {}, hoy = new Date().toISOString().slice(0, 10); T.dictados.filter(d => d.fecha >= hoy).forEach(d => { const k = d.codigo; (D[k] = D[k] || { n: String(d.nombre).replace(/^CAP-HYS-\d+ · /, ''), L: [], x: d }).L.push(d); });
+  const D = {}, hoy = hoyISO(); T.dictados.filter(d => d.fecha >= hoy).forEach(d => { const k = d.codigo; (D[k] = D[k] || { n: String(d.nombre).replace(/^CAP-HYS-\d+ · /, ''), L: [], x: d }).L.push(d); });
   const f = d => d.fecha.slice(8, 10) + '/' + d.fecha.slice(5, 7), G = Object.values(D);
   return '<section class="card tabla" style="padding:0"><div class="ctH"><h2>Próximas clases</h2><a class="btn sec" href="#capdicnuevo">Nueva clase</a></div>' +
     (G.length ? G.map(g => '<a class="ctR" href="#capdic"><span><b>' + esc(g.n) + '</b><small>' + g.L.map(f).join(', ') + ' · ' + esc(g.x.hora || 's/d') + ' · ' + esc(g.x.modalidad || 's/d') + (g.L.some(d => d.abierta === false) ? ' · falta abrirla' : '') + '</small></span></a>').join('') : '<p class="mu" style="margin:0;padding:4px 18px 16px">No hay clases con fecha.</p>') +

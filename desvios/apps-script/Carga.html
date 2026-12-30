@@ -61,6 +61,7 @@
 <body>
 <header><div class="in"><div><b>Desvíos en residuos · HMH</b><small id="quienTop">Registro del recorrido de retiro</small></div>
   <div style="display:flex;gap:8px;align-items:center"><span id="net" class="net on">En línea</span><button class="ayuda" id="btnAyuda" aria-label="Ayuda">?</button></div></div></header>
+<div id="colaMal" class="notice er" role="status" hidden style="margin:12px 16px 0"></div>
 <main id="app"><p class="mu" style="margin-top:24px">Cargando…</p></main>
 <div class="bar" id="bar" hidden><div class="in" id="barIn"></div></div>
 <dialog id="dlgAyuda">
@@ -68,7 +69,7 @@
   <p><b>Para qué es:</b> para registrar lo que ves mal en el recorrido de retiro de residuos (bolsas en el piso, bolsa del color equivocado, agujas o vidrios sueltos, contenedor lleno, etc.).</p>
   <ol>
     <li>Elegí tu nombre y escribí los <b>3 últimos números de tu DNI</b>. El teléfono te recuerda para la próxima.</li>
-    <li>Elegí el <b>lugar</b> del recorrido (planta baja o alta). Si escaneaste el QR del depósito, ya aparece elegido.</li>
+    <li>Elegí el <b>sector</b> y después el <b>lugar</b>. Si escaneaste el QR del lugar, ya aparece elegido.</li>
     <li>Marcá <b>qué viste</b> (podés marcar varias cosas) y qué residuo es.</li>
     <li>Si marcaste <b>contenedor lleno</b> o <b>residuo fuera de contenedor</b>, contá <b>por qué</b>: si no había lugar en ningún contenedor, el problema es que faltan contenedores, no la gente del servicio.</li>
     <li>Si marcaste <b>segregación incorrecta</b> o <b>bolsa incorrecta</b>, fijate si venía de una habitación con <b>aislamiento</b>: si es por una enfermedad infectocontagiosa, todo lo que sale de ahí, incluida la comida, va en bolsa roja (no es un error).</li>
@@ -89,7 +90,13 @@
 // Guarda en la planilla «DESVÍOS RESIDUOS HMH · Registro (v0)» a través de su Apps Script.
 // Si GitHub no anda, la misma página se abre desde Google: URL de la app web + ?p=carga
 // ==================================================================
-const API = 'https://script.google.com/macros/s/AKfycbwb-2oRk1rl97XUaTspz5VBU0RpVDVGuj2cYGN_MRoiaPd9t_l3cx4VFmW-2G1A6xwRSA/exec';
+// 29/10/2026: también el HSST (Rawson), con su propia planilla «DESVÍOS RESIDUOS HSST · Registro (v0)»: esta página + ?e=HSST
+const ESTS = {
+  HMH: { api: 'https://script.google.com/macros/s/AKfycbwb-2oRk1rl97XUaTspz5VBU0RpVDVGuj2cYGN_MRoiaPd9t_l3cx4VFmW-2G1A6xwRSA/exec', nombre: 'HMH', sub: 'Registro del recorrido de retiro', aviso: true },
+  HSST: { api: 'https://script.google.com/macros/s/AKfycbyvDGN5cYxmXFkr-5wIjHRM2INyscCYUADiXKw2qTcE0yOTpdfMXdgFAJx5O2LFlqk-qA/exec', nombre: 'HSST', sub: 'Registro de desvíos · Hospital Santa Teresita y CAPS', aviso: false }
+};
+const EST = 'HMH';   // respaldo sin GitHub (Carga.html de la planilla del HMH)
+const API = ESTS[EST].api;
 const RESIDUOS = ['Biopatogénico (bolsa roja)', 'Cortopunzante', 'Común / RSU (bolsa negra)', 'Reciclable (bolsa verde)', 'Químico / especial (bolsa amarilla)', 'Medicamentos / ampollas', 'No se puede saber'];
 const GRAV = ['Baja', 'Media', 'Alta', 'Crítica'];
 const SEGRE = ['Residuo peligroso (bolsa roja, cortopunzante, químico o medicamento) en bolsa común o reciclable', 'Residuo común o reciclable en la bolsa equivocada', 'No sé'];
@@ -98,9 +105,11 @@ const PORTAL_RES = 'https://hyslhmh-sudo.github.io/residuos-hmh/';
 const CAUSAS = ['No había lugar: todos los contenedores estaban llenos', 'Había lugar en otro contenedor y no lo usaron', 'Contenedor roto, sin tapa o sin bolsa', 'Hacía mucho que no se retiraba', 'No sé'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const LS = { get: (k, d) => { try { const v = localStorage.getItem('desv_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set: (k, v) => { try { localStorage.setItem('desv_' + k, JSON.stringify(v)); } catch (e) {} } };
-let L = LS.get('listas', null), YO = LS.get('yo', null), F = null, PISO = 'Planta baja';
+const PREF = 'desv_' + (EST === 'HMH' ? '' : EST + '_');   // cada establecimiento guarda lo suyo en el teléfono
+const LS = { get: (k, d) => { try { const v = localStorage.getItem(PREF + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };   // false = no hay lugar en el teléfono
+let L = LS.get('listas', null), YO = LS.get('yo', null), F = null, PISO = '';
+const pisosDe = () => { const v = []; (L && L.puntos || []).forEach(x => { if (x.piso && x.piso !== 's/d' && v.indexOf(x.piso) < 0) v.push(x.piso); }); return v; };
 const QR = new URLSearchParams(location.search).get('p');   // ?p=PB-06 (QR pegado en el punto)
 
 function bar(html) { $('bar').hidden = !html; $('barIn').innerHTML = html || ''; }
@@ -154,8 +163,9 @@ function datosSeg() { const it = Object.keys(F.seg).map(id => ({ id: id, resulta
 function puntoDe(cod) { return (L.puntos || []).find(p => p.cod === cod); }
 function pantallaCarga(err) {
   $('quienTop').textContent = YO.nombre + ' · ' + (YO.empresa || '');
-  const p = puntoDe(F.punto), pisos = ['Planta baja', 'Planta alta', 's/d'];
-  const lugares = (L.puntos || []).filter(x => x.piso === PISO || (PISO === 's/d' && pisos.indexOf(x.piso) < 0));
+  const pisos = pisosDe(); if (!PISO) PISO = pisos[0] || 's/d';
+  const p = puntoDe(F.punto);
+  const lugares = (L.puntos || []).filter(x => x.piso === PISO || (PISO === 's/d' && (x.piso === 's/d' || pisos.indexOf(x.piso) < 0)));
   const chips = (k, arr, multi) => '<div class="chips">' + arr.map(v => { const val = typeof v === 'string' ? v : v.tipo, urg = typeof v === 'object' && v.urgente;
     const sel = multi ? F[k].indexOf(val) >= 0 : F[k] === val;
     return '<button type="button" class="' + (sel ? 'sel ' : '') + (urg ? 'urg' : '') + '" data-k="' + k + '" data-v="' + esc(val) + '" data-m="' + (multi ? 1 : 0) + '">' + esc(val) + '</button>'; }).join('') + '</div>';
@@ -164,7 +174,7 @@ function pantallaCarga(err) {
     '<h1>Registrar un desvío</h1><p class="mu">La fecha y la hora se guardan solas.</p>' + (err ? '<div class="notice er">' + esc(err) + '</div>' : '') +
     '<h2>1 · ¿Dónde?</h2>' +
     (p ? '<div class="elegido"><div><b>' + esc(p.servicio) + '</b><br><span class="mu">' + esc(p.piso + ' · ' + p.ubicacion) + '</span></div><button class="link" id="cambiarP">Cambiar</button></div>'
-       : '<div class="pisos">' + ['Planta baja', 'Planta alta', 'Otro'].map(x => '<button type="button" class="' + ((x === 'Otro' ? 's/d' : x) === PISO ? 'sel' : '') + '" data-piso="' + (x === 'Otro' ? 's/d' : x) + '">' + x + '</button>').join('') + '</div>' +
+       : '<div class="pisos">' + pisos.concat(['Otro']).map(x => '<button type="button" class="' + ((x === 'Otro' ? 's/d' : x) === PISO ? 'sel' : '') + '" data-piso="' + (x === 'Otro' ? 's/d' : x) + '">' + x + '</button>').join('') + '</div>' +
          '<div class="lista">' + lugares.map(x => '<button type="button" data-punto="' + esc(x.cod) + '"><b>' + esc(x.servicio) + '</b><span>' + esc(x.ubicacion) + '</span></button>').join('') + '</div>') +
     (p ? revisarAntes(p.cod) : '') +
     '<div class="field"><label class="lab" for="detalle">Más precisión del lugar (opcional)</label><input id="detalle" value="' + esc(F.detalle) + '" placeholder="Ej.: al lado del ascensor, tacho del fondo"></div>' +
@@ -276,8 +286,15 @@ async function enviar() {
   const r = await mandar(datos);
   if (r && r.ok) { if (seg) { const r2 = await mandar(seg); if (!(r2 && r2.ok)) { const q = cola(); q.push(seg); LS.set('cola', q); red(); } else (L.seguir || []).forEach(x => { if (F.seg[x.id]) x.punto = ''; }); } return listo(r); }
   if (r && r.error && !r.red) { b.disabled = false; b.textContent = 'Enviar'; if (/DNI/.test(r.error)) { YO = null; LS.set('yo', null); return pantallaQuien(r.error); } return pantallaCarga(r.error); }
-  const q = cola(); q.push(datos); if (seg) q.push(seg); LS.set('cola', q); red();
-  bar(null); $('app').innerHTML = '<div class="notice" style="margin-top:24px"><b>Quedó guardado en el teléfono.</b><br>No hay señal: se manda solo cuando vuelva la conexión. No lo cargues de nuevo.</div>' + otraVez();
+  // Sin señal: queda en la cola del teléfono. Si no entra (fotos muy pesadas), se guarda sin fotos y se avisa; si tampoco entra, no se borra la pantalla.
+  const q = cola(); q.push(datos); if (seg) q.push(seg);
+  let sinFotos = false;
+  if (!LS.set('cola', q)) {
+    if (datos.fotos && datos.fotos.length) { datos.fotos = []; sinFotos = LS.set('cola', q); }
+    if (!sinFotos) { b.disabled = false; b.textContent = 'Enviar'; return pantallaCarga('No hay señal y el teléfono no tiene lugar para guardar este registro. Esperá a tener señal y tocá «Enviar» de nuevo (no cierres esta pantalla).'); }
+  }
+  red();
+  bar(null); $('app').innerHTML = '<div class="notice" style="margin-top:24px"><b>Quedó guardado en el teléfono' + (sinFotos ? ', sin las fotos' : '') + '.</b><br>No hay señal: se manda solo cuando vuelva la conexión. No lo cargues de nuevo.' + (sinFotos ? '<br>Las fotos no entraban en la memoria del teléfono: si podés, mandalas después por otro medio a Higiene y Seguridad.' : '') + '</div>' + otraVez();
   activarOtraVez();
 }
 async function mandar(d) {
@@ -285,21 +302,28 @@ async function mandar(d) {
   catch (e) { return { ok: false, red: true }; }
 }
 async function vaciarCola() {
-  if (!navigator.onLine) return; let q = cola(); if (!q.length) return; const quedan = [];
-  for (const d of q) { const r = await mandar(d); if (!(r && r.ok) && (!r || r.red)) quedan.push(d); }
-  LS.set('cola', quedan); red();
+  // Una sola a la vez: al abrir y al volver la señal pueden dispararse dos juntas y mandar lo mismo dos veces
+  if (vaciarCola.ocupado || !navigator.onLine) return; let q = cola(); if (!q.length) return; const quedan = [];
+  vaciarCola.ocupado = true;
+  try { for (const d of q) { const r = await mandar(d); if (!(r && r.ok) && (!r || r.red)) quedan.push(d); } }
+  finally { vaciarCola.ocupado = false; }
+  // Lo que se agregó a la cola mientras se enviaba no se pierde
+  const nuevos = cola().slice(q.length);
+  LS.set('cola', quedan.concat(nuevos)); red();
 }
 function otraVez() { return '<div style="display:flex;flex-direction:column;gap:10px;margin-top:18px"><button class="btn pri" id="otro">Registrar otro desvío</button><button class="btn" id="mismo">Otro en el mismo lugar</button></div>'; }
 function activarOtraVez() { const pto = F.punto; $('otro').onclick = () => nuevo(); $('mismo').onclick = () => { nuevo(); F.punto = pto; pantallaCarga(); }; }
 function listo(r) {
   bar(null);
-  $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Enviado. Registro ' + esc(r.id) + '.</b><br>Higiene y Seguridad ya recibió el aviso' + (r.urgente ? ' como <b>URGENTE</b>' : '') + '. Gracias.</div>' + otraVez();
+  $('app').innerHTML = '<div class="notice ok" style="margin-top:24px"><b>Enviado. Registro ' + esc(r.id) + '.</b><br>' + (ESTS[EST].aviso ? 'Higiene y Seguridad ya recibió el aviso' + (r.urgente ? ' como <b>URGENTE</b>' : '') : 'Quedó registrado y Higiene y Seguridad lo ve en el sistema' + (r.urgente ? ' como <b>URGENTE</b>' : '')) + '. Gracias.</div>' + otraVez();
   activarOtraVez(); window.scrollTo(0, 0);
 }
 
 $('btnAyuda').onclick = () => $('dlgAyuda').showModal();
 window.addEventListener('online', () => { red(); vaciarCola(); }); window.addEventListener('offline', red);
 (async function inicio() {
+  if (EST !== 'HMH') { document.title = 'Desvíos en residuos · ' + ESTS[EST].nombre; document.querySelector('header b').textContent = 'Desvíos en residuos · ' + ESTS[EST].nombre; $('quienTop').textContent = ESTS[EST].sub; }
+  if (/^PENDIENTE/.test(API)) { $('app').innerHTML = '<div class="notice er" style="margin-top:24px">La página de desvíos de este establecimiento todavía no está habilitada. Consultá con Higiene y Seguridad.</div>'; return; }
   red(); const ok = await listas(); if (!ok) return;
   vaciarCola(); if (YO && (L.operarios || []).some(o => o.cod === YO.cod)) nuevo(); else pantallaQuien();
 })();

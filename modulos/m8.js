@@ -41,7 +41,7 @@ const m8act = fn => { const b = $('m8act'); if (b) b.onclick = async () => { if 
 async function m8Tablero() {
   if (!(await m8cargar('#m8'))) return;
   const R = M8.relevamientos, Hh = M8.hallazgos, S = M8.servicios;
-  const abiertos = Hh.filter(h => !/resuelto|descartado/i.test(h.estado)), hoy = new Date().toISOString().slice(0, 10);
+  const abiertos = Hh.filter(h => !/resuelto|descartado/i.test(h.estado)), hoy = hoyISO();
   const vencidos = abiertos.filter(h => h.limite && h.limite < hoy), urgentes = abiertos.filter(h => h.prioridad === 'Actuar ya');
   const ultimo = {}; R.forEach(r => { if (!ultimo[r.servicio] || r.fecha > ultimo[r.servicio].fecha) ultimo[r.servicio] = r; });
   const kpi = (n, t, s) => '<div class="kpi2"><span>' + t + '</span><b>' + n + '</b><small>' + s + '</small></div>';
@@ -65,36 +65,38 @@ async function m8Relev(arg) {
   const [idArg, pre] = String(arg || 'nuevo').split('?');
   const nuevo = idArg === 'nuevo', cab0 = nuevo ? null : M8.relevamientos.find(r => r.id === idArg);
   if (!nuevo && !cab0) return marco('#m8rel', '<div class="aviso error">No existe el relevamiento ' + esc(idArg) + '.</div>');
-  const S = M8.servicios, hoy = new Date().toISOString().slice(0, 10);
+  const S = M8.servicios, hoy = hoyISO();
   let sid = cab0 ? cab0.servicio : decodeURIComponent(pre || ''), items = [];
+  const cb = cab0 ? Object.assign({}, cab0) : { id: sid ? sid + '-' + hoy.replace(/-/g, '') : '', fecha: hoy, tipo: 'Diagnóstico', relevo: 'Belén Pellegrini', acompano: '', obs: '' }; let sucio = false;   // encabezado escrito: se conserva al tocar una respuesta
   const pintar = () => {
     const sv = S.find(s => s.id === sid);
     const cont = { C: 0, P: 0, NC: 0, NA: 0, '': 0 }; items.forEach(i => cont[i.resp || '']++);
     marco('#m8rel', m8cab(nuevo ? 'Nuevo relevamiento' : 'Relevamiento ' + esc(idArg), sv ? esc(sv.servicio) + ' · ' + esc(sv.est) + ' · ' + esc(sv.edificio) : 'Elegí el edificio o servicio') +
       '<section class="card"><div class="campos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' +
       '<label class="f">Edificio o servicio<select class="c" id="m8s"' + (nuevo ? '' : ' disabled') + '><option value=""></option>' + S.map(s => '<option value="' + esc(s.id) + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(s.id + ' · ' + s.servicio) + '</option>').join('') + '</select></label>' +
-      '<label class="f">ID del relevamiento<input class="c" id="m8id" value="' + esc(cab0 ? cab0.id : (sid ? sid + '-' + hoy.replace(/-/g, '') : '')) + '"' + (nuevo ? '' : ' disabled') + '></label>' +
-      '<label class="f">Fecha<input class="c" type="date" id="m8f" value="' + esc(cab0 ? cab0.fecha : hoy) + '"></label>' +
-      '<label class="f">Tipo<select class="c" id="m8t"><option' + (!cab0 || cab0.tipo === 'Diagnóstico' ? ' selected' : '') + '>Diagnóstico</option><option' + (cab0 && cab0.tipo === 'Auditoría' ? ' selected' : '') + '>Auditoría</option></select></label>' +
-      '<label class="f">Relevó<input class="c" id="m8r" value="' + esc(cab0 ? cab0.relevo : 'Belén Pellegrini') + '"></label>' +
-      '<label class="f">Acompañó (nombre y función)<input class="c" id="m8a" value="' + esc(cab0 ? cab0.acompano : '') + '"></label>' +
-      '<label class="f" style="grid-column:1/-1">Observaciones generales<input class="c" id="m8o" value="' + esc(cab0 ? cab0.obs : '') + '"></label></div></section>' +
+      '<label class="f">ID del relevamiento<input class="c" id="m8id" value="' + esc(cb.id) + '"' + (nuevo ? '' : ' disabled') + '></label>' +
+      '<label class="f">Fecha<input class="c" type="date" id="m8f" value="' + esc(cb.fecha) + '"></label>' +
+      '<label class="f">Tipo<select class="c" id="m8t"><option' + (cb.tipo !== 'Auditoría' ? ' selected' : '') + '>Diagnóstico</option><option' + (cb.tipo === 'Auditoría' ? ' selected' : '') + '>Auditoría</option></select></label>' +
+      '<label class="f">Relevó<input class="c" id="m8r" value="' + esc(cb.relevo) + '"></label>' +
+      '<label class="f">Acompañó (nombre y función)<input class="c" id="m8a" value="' + esc(cb.acompano) + '"></label>' +
+      '<label class="f" style="grid-column:1/-1">Observaciones generales<input class="c" id="m8o" value="' + esc(cb.obs) + '"></label></div></section>' +
       (items.length ? '<section class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0;font-size:16px">' + items.length + ' puntos a verificar</h2><span class="peq">C ' + cont.C + ' · P ' + cont.P + ' · NC ' + cont.NC + ' · NA ' + cont.NA + ' · sin responder ' + cont[''] + '</span></div>' +
         '<div class="mu peq" style="margin:4px 0 10px">★ = punto crítico: si no cumple, sacá foto y pegá el enlace. Las respuestas se guardan al tocar «Guardar».</div>' +
         items.map((i, n) => '<div style="border-top:1px solid #EEF2F4;padding:10px 0;display:flex;flex-direction:column;gap:6px"><div><b>' + (i.critico ? '★ ' : '') + esc(i.cod.replace('M8-', '')) + '</b> · ' + esc(i.item) + '<div class="mu peq">' + esc(i.verificar) + ' · ' + esc(i.fund) + '</div></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ['C', 'P', 'NC', 'NA'].map(o => '<button class="btn ' + (i.resp === o ? 'pri' : 'sec') + '" style="min-width:52px" data-r="' + n + '" data-o="' + o + '">' + o + '</button>').join('') + '</div>' +
           '<div style="display:grid;grid-template-columns:2fr 1fr;gap:6px"><input class="c" data-obs="' + n + '" placeholder="Observación: qué, dónde, cuándo" value="' + esc(i.obs) + '"><input class="c" data-foto="' + n + '" placeholder="Enlace de la foto" value="' + esc(i.foto) + '"></div></div>').join('') + '</section>' : '') +
       '<section class="card" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' + (nuevo ? '' : '<button class="btn sec" id="m8h">Generar hallazgos (P y NC)</button>' + (cab0 && cab0.informe ? '<a class="btn sec" href="' + esc(cab0.informe) + '" target="_blank" rel="noopener">Abrir informe ↗</a>' : '') + '<button class="btn sec" id="m8inf">' + (cab0 && cab0.informe ? 'Generar otro borrador' : 'Generar informe a la Dirección') + '</button>') + '<a class="btn sec" href="' + M8_LINKS.modelo + '" target="_blank" rel="noopener">Modelo de informe ↗</a><button class="btn pri" id="m8save"' + (items.length ? '' : ' disabled') + '>Guardar</button></section>');
-    const sel = $('m8s'); if (sel && nuevo) sel.onchange = async e => { sid = e.target.value; $('m8id').value = sid ? sid + '-' + hoy.replace(/-/g, '') : ''; await traer(); };
-    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { leer(); const i = items[Number(b.dataset.r)]; i.resp = i.resp === b.dataset.o ? '' : b.dataset.o; const y = window.scrollY; pintar(); window.scrollTo(0, y); });
+    const sel = $('m8s'); if (sel && nuevo) sel.onchange = async e => { if (items.some(i => i.resp) && !confirm('Se pierden las respuestas marcadas en este relevamiento. ¿Cambiar de servicio?')) { sel.value = sid; return; } leer(); sid = e.target.value; cb.id = sid ? sid + '-' + hoy.replace(/-/g, '') : ''; await traer(); };
+    ['m8id', 'm8f', 'm8t', 'm8r', 'm8a', 'm8o'].forEach(k => { if ($(k)) $(k).addEventListener('input', () => { sucio = true; }); }); document.querySelectorAll('[data-obs],[data-foto]').forEach(x => x.addEventListener('input', () => { sucio = true; }));
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { leer(); const i = items[Number(b.dataset.r)]; i.resp = i.resp === b.dataset.o ? '' : b.dataset.o; sucio = true; const y = window.scrollY; pintar(); window.scrollTo(0, y); });
     $('m8save').onclick = guardar;
-    const bi = $('m8inf'); if (bi) bi.onclick = async () => { bi.disabled = true; bi.textContent = 'Armando el informe…';
+    const bi = $('m8inf'); if (bi) bi.onclick = async () => { if (sucio) return toast('Primero tocá «Guardar»: hay respuestas sin guardar.'); bi.disabled = true; bi.textContent = 'Armando el informe…';
       try { const r = await m8api('m8_informe', { id: idArg }, 300000); if (r.ok) { toast('Informe ' + r.nro + ' listo: tocá «Abrir informe».'); M8 = null; return m8Relev(arg); } else toast(r.mensaje); } catch (e) {}
       bi.disabled = false; bi.textContent = 'Generar informe a la Dirección'; };
-    const bh = $('m8h'); if (bh) bh.onclick = async () => { bh.disabled = true; try { const r = await m8api('m8_hallazgos_generar', { id: idArg }); toast(r.ok ? r.nuevos + ' hallazgo(s) nuevo(s) en el plan de acción.' : r.mensaje); if (r.ok) { M8 = null; } } catch (e) {} bh.disabled = false; };
+    const bh = $('m8h'); if (bh) bh.onclick = async () => { if (sucio) return toast('Primero tocá «Guardar»: hay respuestas sin guardar.'); bh.disabled = true; try { const r = await m8api('m8_hallazgos_generar', { id: idArg }); toast(r.ok ? r.nuevos + ' hallazgo(s) nuevo(s) en el plan de acción.' : r.mensaje); if (r.ok) { M8 = null; } } catch (e) {} bh.disabled = false; };
     m8act(() => m8Relev(arg));
   };
-  const leer = () => { document.querySelectorAll('[data-obs]').forEach(x => items[Number(x.dataset.obs)].obs = x.value); document.querySelectorAll('[data-foto]').forEach(x => items[Number(x.dataset.foto)].foto = x.value); };
+  const leer = () => { [['m8id', 'id'], ['m8f', 'fecha'], ['m8t', 'tipo'], ['m8r', 'relevo'], ['m8a', 'acompano'], ['m8o', 'obs']].forEach(x => { if ($(x[0])) cb[x[1]] = $(x[0]).value; }); document.querySelectorAll('[data-obs]').forEach(x => items[Number(x.dataset.obs)].obs = x.value); document.querySelectorAll('[data-foto]').forEach(x => items[Number(x.dataset.foto)].foto = x.value); };
   const traer = async () => {
     if (!sid) { items = []; return pintar(); }
     cargando('#m8rel', 'Armando la lista de verificación…');
@@ -121,7 +123,7 @@ async function m8Relev(arg) {
 // Hallazgos del relevamiento (antes «Plan de acción del módulo»; el plan es uno solo: 11 · Gestión)
 async function m8Plan() {
   if (!(await m8cargar('#m8plan'))) return;
-  const Hh = M8.hallazgos, hoy = new Date().toISOString().slice(0, 10);
+  const Hh = M8.hallazgos, hoy = hoyISO();
   const servs = Array.from(new Set(Hh.map(h => h.servicio).filter(Boolean))).sort();
   const vis = Hh.filter(h => (M8F.estado === 'todos' || (M8F.estado === 'abiertos' ? !/resuelto|descartado/i.test(h.estado) : h.estado === M8F.estado)) && (!M8F.prio || h.prioridad === M8F.prio) && (!M8F.serv || h.servicio === M8F.serv))
     .sort((a, b) => (['Actuar ya', 'Resolver rápido', 'Planificar'].indexOf(a.prioridad) - ['Actuar ya', 'Resolver rápido', 'Planificar'].indexOf(b.prioridad)) || String(a.limite).localeCompare(String(b.limite)));

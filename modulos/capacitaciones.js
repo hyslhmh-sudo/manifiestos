@@ -16,7 +16,8 @@ async function capApi(accion, datos, ms) {
     let txt = '';
     // Si Google responde una página de error (p. ej. «No se puede abrir el archivo en estos momentos», libro ocupado un instante),
     // se reintenta: las consultas hasta 4 veces; las que guardan, una sola vez (para no duplicar nada). 15/10/2026.
-    const veces = /guardar|nuev|alta|anular|emitir|enviar|cerrar|subir|borrar|agregar|aplicar|rehacer|suspend|confirmar|marcar|descartar/i.test(accion) ? 2 : 4;
+    // Las que mandan correos, emiten o cambian estados no se repiten nunca solas (29/12/2026).
+    const veces = /^c_(ag_(abrir|clase|estado|franjas|recordatorios)|cap_estado|dictado_estado|lote_pdf|cert_regenerar|invitar_enviar)/.test(accion) ? 1 : /guardar|nuev|alta|anular|emitir|enviar|cerrar|subir|borrar|agregar|aplicar|rehacer|suspend|confirmar|marcar|descartar/i.test(accion) ? 2 : 4;
     for (let intento = 0; intento < veces; intento++) {
       const r = await fetch(CAP_API, { method: 'POST', body: JSON.stringify({ accion: accion, clave: CLAVE, datos: datos || {} }), signal: ctl.signal });
       txt = await r.text();
@@ -1177,7 +1178,7 @@ async function capCorreos(fresco) {
 // en tandas de 90) y anota la invitación en el libro (_INVITACIONES) para cruzarla después con quienes se registraron.
 // Respaldo sin GitHub: hoja CORREOS del libro (menú Capacitaciones HyS › Correos: actualizar la hoja CORREOS).
 let CAPINV = { datos: null, area: [], est: [], sg: [], fg: [], pub: [], q: '', cod: '', cond: 'todas', solo: true, ver: {} };
-const capInvHoy = () => new Date().toISOString().slice(0, 10);
+const capInvHoy = () => hoyISO();
 const CAPINV_FAC = [['area', 'Área programática', p => p.area || 's/d'], ['est', 'Establecimiento', p => p.estN], ['sg', 'Servicio', p => p.sg || p.serv], ['fg', 'Función', p => p.fg || p.func], ['pub', 'Público', p => p.pub]];
 function capInvPasa(p, salvo) {
   const hoy = capInvHoy(), en60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), q = capNorm(CAPINV.q);

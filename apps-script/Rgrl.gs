@@ -307,12 +307,14 @@ function rgrlMedGuardar_(x, quien) {
     m.ARCHIVO = f.getUrl(); } catch (e) { return { ok: false, mensaje: 'No se pudo guardar el archivo: ' + e.message }; } }
   m.CARGADO_POR = limpio_(quien) || 'Portal'; m.ACTUALIZADO = new Date();
   if (antes) rgrlPoner_('MEDICIONES', RGRL.H_MED, antes.fila, m);
-  else {   // la nueva reemplaza a la vigente del mismo tipo y lugar
-    L.filter(o => o.ESTABLECIMIENTO === cod && o.LUGAR === lugar && o.TIPO === tipo && o.ESTADO === 'Vigente').forEach(o => { o.ESTADO = 'Reemplazada'; o.ACTUALIZADO = new Date(); ['FECHA_MEDICION', 'VENCE'].forEach(k => o[k] = rgrlFecha_(o[k])); rgrlPoner_('MEDICIONES', RGRL.H_MED, o.fila, o); });
+  else {   // la nueva reemplaza a la vigente del mismo tipo y lugar. Si se carga una medición vieja y ya hay otra posterior, la vieja queda como historial (29/12/2026)
+    const vig = m.ESTADO !== 'Vigente' ? [] : L.filter(o => o.ESTABLECIMIENTO === cod && o.LUGAR === lugar && o.TIPO === tipo && o.ESTADO === 'Vigente'), fm = rgrlISO_(m.FECHA_MEDICION);
+    if (fm && vig.some(o => rgrlISO_(o.FECHA_MEDICION) > fm)) m.ESTADO = 'Reemplazada';
+    else vig.forEach(o => { o.ESTADO = 'Reemplazada'; o.ACTUALIZADO = new Date(); ['FECHA_MEDICION', 'VENCE'].forEach(k => o[k] = rgrlFecha_(o[k])); rgrlPoner_('MEDICIONES', RGRL.H_MED, o.fila, o); });
     rgrlFilas_('MEDICIONES', RGRL.H_MED, [m]);
   }
   CacheService.getScriptCache().remove('p_tablero');
-  return { ok: true, id: m.ID, vence: vence, estado: rgrlEstadoVto_(vence) };
+  return { ok: true, id: m.ID, vence: vence, estado: rgrlEstadoVto_(vence), historial: !antes && m.ESTADO === 'Reemplazada' };
 }
 // Mediciones vigentes con su estado, para el tablero (Tablero.gs › mediciones) y el correo
 function rgrlMedVigentes_() {

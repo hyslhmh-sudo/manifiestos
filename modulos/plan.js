@@ -56,15 +56,15 @@ function planPintar() {
   $('plArriba').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   document.querySelectorAll('.pl-resp,.pl-fecha,.pl-est,.pl-obs').forEach(el => el.addEventListener('change', () => { $('plSucio').textContent = 'Hay cambios sin guardar.'; }));
   $('plCorreo').onclick = async () => { try { const r = await api('p_informe_correo', { cod: R.cod, id: R.id }); if (!r.ok) return toast(r.mensaje); copiarCorreo(r.correo); } catch (e) {} };
-  $('plEnviar').onclick = async () => { const f = $('plEnvio').value; if (!f) return toast('Elegí la fecha de envío.'); try { const r = await api('p_plan_enviado', { codigo: R.codigo, fecha: f }); if (!r.ok) return toast(r.mensaje); toast('Fecha de envío guardada.'); planDetalle(R.codigo); } catch (e) {} };
+  $('plEnviar').onclick = async () => { const f = $('plEnvio').value; if (!f) return toast('Elegí la fecha de envío.'); if ($('plSucio').textContent) return toast('Primero tocá «Guardar cambios»: hay datos sin guardar.'); try { const r = await api('p_plan_enviado', { codigo: R.codigo, fecha: f }); if (!r.ok) return toast(r.mensaje); toast('Fecha de envío guardada.'); planDetalle(R.codigo); } catch (e) {} };
   const filaEv = i => document.querySelectorAll('#main .plr[data-n]')[i].querySelector('.pl-ev');
-  document.querySelectorAll('.pl-link').forEach(b => b.onclick = () => { const u = prompt('Pegá el enlace de la evidencia (Drive, correo, etc.):'); if (!u) return; const h = filaEv(+b.dataset.i); h.value = h.value ? h.value + ' | ' + u.trim() : u.trim(); toast('Enlace agregado: guardá los cambios.'); });
+  document.querySelectorAll('.pl-link').forEach(b => b.onclick = () => { const u = prompt('Pegá el enlace de la evidencia (Drive, correo, etc.):'); if (!u) return; const h = filaEv(+b.dataset.i); h.value = h.value ? h.value + ' | ' + u.trim() : u.trim(); $('plSucio').textContent = 'Hay cambios sin guardar.'; toast('Enlace agregado: guardá los cambios.'); });
   document.querySelectorAll('.pl-sub').forEach(inp => inp.onchange = async () => {
     const file = inp.files[0]; if (!file) return; const i = +inp.dataset.i, n = F[i].N_REC;
     toast('Subiendo evidencia…');
     try { const data = /pdf/.test(file.type) ? await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(file); }) : await achicar(file);
       const r = await api('p_plan_evidencia', { cod: R.cod, codigo: R.codigo, n: n, dataUrl: data }, 120000); if (!r.ok) return toast(r.mensaje);
-      const h = filaEv(i); h.value = h.value ? h.value + ' | ' + r.url : r.url; toast('Evidencia subida: guardá los cambios.'); } catch (e) { toast('No se pudo subir el archivo.'); }
+      const h = filaEv(i); h.value = h.value ? h.value + ' | ' + r.url : r.url; $('plSucio').textContent = 'Hay cambios sin guardar.'; toast('Evidencia subida: guardá los cambios.'); } catch (e) { toast('No se pudo subir el archivo.'); }
   });
   $('plGuardar').onclick = async () => {
     const filas = [...document.querySelectorAll('#main .plr[data-n]')].map(tr => ({ n: tr.dataset.n, responsable: tr.querySelector('.pl-resp').value, fechaPrevista: tr.querySelector('.pl-fecha').value, estado: tr.querySelector('.pl-est').value, evidencia: tr.querySelector('.pl-ev').value, obs: tr.querySelector('.pl-obs').value }));

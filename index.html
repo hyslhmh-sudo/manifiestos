@@ -313,7 +313,10 @@ async function enviarCola() {
         if (res.error === 'interno') { y.intentos = (y.intentos || 0) + 1; if (y.intentos >= COLA_INTENTOS) { y.estado = 'error'; y.mensaje = 'El sistema no la pudo guardar. No se perdió: tocá «Reintentar» y, si sigue, avisá a Higiene y Seguridad.'; } }
         else { y.estado = 'error'; y.mensaje = res.mensaje || res.error; } }
       guardarCola();
-    } catch (e) { break; }   // sin conexión: se reintenta más tarde
+    } catch (e) {   // sin conexión: se corta y se reintenta más tarde. Si hay señal y una sola carga no pasa, no frena a las demás (29/12/2026)
+      if (!/^(tiempo|respuesta)$/.test(e.message)) break;
+      const y = COLA.find(x => x.datos.idLocal === id); if (!y) break; y.trabas = (y.trabas || 0) + 1; guardarCola(); if (y.trabas < 3) break;
+    }
   }
 }
 // 28/12/2026: la sesión guardada en el teléfono toma los módulos de hoy de ACCESOS. Antes quedaban los del día en que se ingresó:
@@ -627,10 +630,13 @@ function adelante() {
     res: M.res.filter(tieneDatos).map(r => ({ corriente: r.corriente, contenedor: r.contenedor, cant: r.cant, tam: r.uni === 'dm³' ? r.tam : '', vol: r.vol, uni: r.uni, estado: r.estado })) };
   encolar('manifiesto', datos, 'Manifiesto ' + datos.nro);
 }
+let CORR_LOCAL = null;
 function encolar(tipo, datos, txt) {
-  COLA = COLA.filter(c => c.datos.idLocal !== datos.idLocal);
+  const antesCola = COLA, sale = CORR_LOCAL && CORR_LOCAL.nuevo === datos.idLocal ? CORR_LOCAL.viejo : '';
+  COLA = COLA.filter(c => c.datos.idLocal !== datos.idLocal && c.datos.idLocal !== sale);
   COLA.push({ tipo: tipo, est: SES.est, clave: SES.clave, dni: SES.dni || '', datos: datos, estado: 'pendiente', creado: new Date().toISOString() });
-  if (!guardarCola()) { COLA.pop(); alertaEspacio(); return; }
+  if (!guardarCola()) { COLA = antesCola; guardarCola(); alertaEspacio(); return; }
+  if (sale) CORR_LOCAL = null;
   listo(txt + ' guardado.', tipo); sincronizar();
 }
 function alertaEspacio() {
@@ -844,13 +850,14 @@ const ACT = {
   cal: b => { if (b.dataset.obj === 'M' && M) leer(); const ob = b.dataset.obj === 'C' ? C : M, v = ob[b.dataset.arg] || hoyISO(); CAL = { k: b.dataset.arg, o: b.dataset.obj, y: Number(v.slice(0, 4)), m: Number(v.slice(5, 7)) - 1 }; calendario(); },
   calMes: b => { let m = CAL.m + Number(b.dataset.arg), y = CAL.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (y < 2025 || y > new Date().getFullYear()) return; CAL.m = m; CAL.y = y; calendario(); },
   calDia: b => { const ob = objFecha(CAL.o); ob[CAL.k] = b.dataset.arg; ob['_' + CAL.k] = isoATxt(b.dataset.arg); cerrarAyuda(); delete ERR[CAL.k]; CAL.o === 'M' ? pasoMan() : pasoCert(); },
-  corregirLocal: b => { const c = COLA.find(x => x.datos.idLocal === b.dataset.arg); if (!c) return; COLA = COLA.filter(x => x !== c); guardarCola();
-    if (c.tipo === 'manifiesto') { const d = c.datos; nuevoManifiesto({ tipo: 'manifiesto', idLocal: idNuevo(), sitio: d.sitio, nro: d.nro, fecha: d.fecha, firma: d.firma, original: d.original, foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1), fotoUrl: d.fotoUrl || '', obs: d.obs, res: corrCfg().map(x => Object.assign(nuevoRes(x.c, d.sitio), d.res.find(r => r.corriente === x.c) || {})) }); }
-    else { const d = c.datos; nuevoCertificado({ tipo: 'certificado', idLocal: idNuevo(), empresa: d.empresa, mesM: d.mes.slice(5, 7), mesA: d.mes.slice(0, 4), ncert: d.ncert, ftrat: d.ftrat, res: d.res || [], foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1) }); } },
+  corregirLocal: b => { const c = COLA.find(x => x.datos.idLocal === b.dataset.arg); if (!c) return; CORR_LOCAL = { viejo: c.datos.idLocal, nuevo: idNuevo() };   // la rechazada se saca recién al guardar la corregida: si cerrás a la mitad, no se pierde
+    if (c.tipo === 'manifiesto') { const d = c.datos; nuevoManifiesto({ tipo: 'manifiesto', idLocal: CORR_LOCAL.nuevo, sitio: d.sitio, nro: d.nro, fecha: d.fecha, firma: d.firma, original: d.original, foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1), fotoUrl: d.fotoUrl || '', obs: d.obs, res: corrCfg().map(x => Object.assign(nuevoRes(x.c, d.sitio), d.res.find(r => r.corriente === x.c) || {})) }); }
+    else { const d = c.datos; nuevoCertificado({ tipo: 'certificado', idLocal: CORR_LOCAL.nuevo, empresa: d.empresa, mesM: d.mes.slice(5, 7), mesA: d.mes.slice(0, 4), ncert: d.ncert, ftrat: d.ftrat, res: d.res || [], foto: [].concat(d.foto || '')[0], fotoMas: [].concat(d.foto || '').slice(1) }); } },
   reintentarLocal: b => { const c = COLA.find(x => x.datos.idLocal === b.dataset.arg); if (!c) return; c.estado = 'pendiente'; c.mensaje = ''; c.intentos = 0; guardarCola(); consulta(); sincronizar(); },
   descartar: b => preguntar('¿Descartar esta carga? No se va a registrar.', 'Sí, descartar', () => { COLA = COLA.filter(x => x.datos.idLocal !== b.dataset.arg); guardarCola(); consulta(); pintarRed(); }),
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act] && !b.disabled) { e.preventDefault(); ACT[b.dataset.act](b); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act] && !b.disabled) { e.preventDefault(); const r = ACT[b.dataset.act](b);
+  if (r && r.then && b.tagName === 'BUTTON' && !b.disabled) { b.disabled = true; const libre = () => { b.disabled = false; }; r.then(libre, x => { libre(); console.error(x); }); } } });   // mientras espera la respuesta, un segundo toque no repite la acción
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.chg === 'foto') foto(t, M, pasoMan);
@@ -1319,8 +1326,16 @@ function irDiag(h) {
 }
 
 // ------------------------------------------------------------------ Cola: las cargas de estos módulos usan la misma cola que los manifiestos
+// Mismo formulario y mismos datos = mismo número: si el primer envío entró y la respuesta se perdió, el segundo no lo carga dos veces (29/12/2026)
+const IDS_FORM = new WeakMap();
+function idDeForm(datos) {
+  if (!F) return idNuevo();
+  const firma = JSON.stringify(datos, (k, v) => k === 'idLocal' || k === '_txt' ? undefined : typeof v === 'string' && v.length > 2000 ? v.length : v), g = IDS_FORM.get(F);
+  if (g && g.firma === firma) return g.id;
+  const id = idNuevo(); IDS_FORM.set(F, { firma: firma, id: id }); return id;
+}
 function encolarMi(tipo, datos, texto) {
-  datos.idLocal = idNuevo(); datos.quien = SES.persona.nombre; datos._txt = texto;
+  datos.idLocal = idDeForm(datos); datos.quien = SES.persona.nombre; datos._txt = texto;
   COLA.push({ tipo: tipo, est: SES.est, clave: SES.clave, dni: SES.dni || '', datos: datos, estado: 'pendiente', creado: new Date().toISOString() });
   if (!guardarCola()) { COLA.pop(); if (navigator.onLine) return enviarDirecto(tipo, datos, texto); alertaEspacio(); return; }
   F = null; vista('form');
@@ -1689,7 +1704,7 @@ function aguaRelArmar() {
 }
 function aguaRelMas() { const i = F._n++; F['T' + i + '_TIPO'] = 'Tanque elevado'; F['T' + i + '_USO'] = 'Consumo humano'; F['T' + i + '_ACCESO'] = 'Escalera fija'; F['T' + i + '_ESTADO'] = 'Activo'; aguaRelDep(); }
 function aguaRelQuitar(i) {   // solo los nuevos; corre los siguientes un lugar
-  i = Number(i); for (let j = i; j < F._n - 1; j++) Object.keys(F).filter(k => k.indexOf('T' + (j + 1) + '_') === 0).forEach(k => { F['T' + j + '_' + k.split('_').slice(1).join('_')] = F[k]; });
+  i = Number(i); for (let j = i; j < F._n - 1; j++) { Object.keys(F).filter(k => k.indexOf('T' + j + '_') === 0).forEach(k => delete F[k]); Object.keys(F).filter(k => k.indexOf('T' + (j + 1) + '_') === 0).forEach(k => { F['T' + j + '_' + k.split('_').slice(1).join('_')] = F[k]; }); }
   Object.keys(F).filter(k => k.indexOf('T' + (F._n - 1) + '_') === 0).forEach(k => delete F[k]); F._n = Math.max(1, F._n - 1); aguaRelDep();
 }
 function guardarRelDep() {
@@ -1861,7 +1876,7 @@ function guardarAccidente() {
   const d = Object.assign({}, F, { DNI: dni, NRO_SINIESTRO: nro, VIENE_DE: String(F.VIENE_DE || '').replace(/\s+/g, '').toUpperCase(), ESTABLECIMIENTO: sede[0] || SES.est, SITIO: sede[1] || '', archivos: (F.archivos || []).slice() });
   if (F._sinCorr) { d.op = 'corregir'; d.ID_SINIESTRO = F._sinCorr; const thT = thDeSin(sinDe(F._sinCorr)); if (thT) d._thCerrar = thT.id; }   // tarea de HyS que pedía revisarlo (24/11/2026)
   ['SEDE', '_f', '_sinCorr', 'archivosYa', 'foto', 'fotoNombre'].forEach(k => delete d[k]);
-  SIN = null; encolarMi('m_accidente', d, (F._sinCorr ? 'Corrección del siniestro ' : 'Siniestro ') + nro + ' (' + d.ESTABLECIMIENTO + ')');
+  const envio = encolarMi('m_accidente', d, (F._sinCorr ? 'Corrección del siniestro ' : 'Siniestro ') + nro + ' (' + d.ESTABLECIMIENTO + ')'); if (!F) SIN = null; return envio;
 }
 // Lista: abiertos primero, con avisos; búsqueda por nombre, DNI o N.º CH
 async function siniestros(fresco) {
@@ -1928,7 +1943,7 @@ function guardarNov() {
   if (F.NOVEDAD === 'Otra' && !String(F.OBSERVACIONES || '').trim()) return miErr('Contá brevemente cuál es la novedad.');
   if (archPeso(F.archivos) > 30e6) return miErr('Los archivos pesan demasiado juntos. Cargá menos.');
   const s = sinDe(F.ID_SINIESTRO) || {}, d = Object.assign({ op: 'novedad' }, F, { archivos: (F.archivos || []).slice() }); ['_f', 'archivosYa', 'foto', 'fotoNombre'].forEach(k => delete d[k]);
-  SIN = null; encolarMi('m_accidente', d, (F.REEMPLAZA ? 'Corrección: ' : '') + F.NOVEDAD + ' · ' + (s.nombre || ''));
+  const envio = encolarMi('m_accidente', d, (F.REEMPLAZA ? 'Corrección: ' : '') + F.NOVEDAD + ' · ' + (s.nombre || '')); if (!F) SIN = null; return envio;
 }
 // Anular (siniestro o novedad): con motivo, al momento y con señal
 function sinAnular(id, nid) {
@@ -2288,7 +2303,7 @@ async function rxPers(fresco) {
 const rxSitios = () => [['', 'Elegí…']].concat(RX.sitios || []);
 function rxEditar(id, base) {
   const p = id ? RX.personal.find(x => x.ID === id) : null;
-  F = p ? Object.assign({ _f: 'rx' }, p) : Object.assign({ _f: 'rx', ESTADO_DOSIMETRO: 'Activo', AUTORIZACION_INDIVIDUAL: 's/d', ALTA_DOSIMETRO: new Date().toISOString().slice(0, 10) }, base || {});
+  F = p ? Object.assign({ _f: 'rx' }, p) : Object.assign({ _f: 'rx', ESTADO_DOSIMETRO: 'Activo', AUTORIZACION_INDIVIDUAL: 's/d', ALTA_DOSIMETRO: hoyISO() }, base || {});
   if (!F.SERVICIOS && F.SERVICIO) F.SERVICIOS = F.SERVICIO;   // F-RAD-01: servicio o servicios (25/10/2026)
   delete F.fila; MIV = { f: formRX }; formRX();
 }
@@ -2359,7 +2374,7 @@ async function rxForms(fresco) {
     '<div class="menu"><button class="big main" data-act="rxImprimir" data-arg="' + t + '"><b>Imprimir con estos datos</b><span>' + RX_FORMS[t][0] + ' en dos copias, listo para firmar</span></button><button class="big" data-act="rxFormBlanco" data-arg="' + t + '"><b>Imprimir en blanco</b><span>Para completar a mano</span></button></div>' +
     '<p class="mu" style="font-size:13px">Los datos personales salen de la base de personal (base única). Lo que cambies acá sirve solo para imprimir; para corregirlos en la base usá «Personal con dosímetro» › «Actualizar datos». Firmado el formulario, se adjunta en el alta, la baja o el evento.</p>';
   $('rxfPer').onchange = e => { const p = L.find(x => x.ID === e.target.value), n = { _f: 'rxf', FORM: F.FORM };
-    if (p) { n.ID = p.ID; RXF_PER.forEach(k => { if (rxSd(p[k])) n[k] = p[k]; }); if (!n.SERVICIOS && rxSd(p.SERVICIO)) n.SERVICIOS = p.SERVICIO; if (n.FORM === 'baja') n.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); }
+    if (p) { n.ID = p.ID; RXF_PER.forEach(k => { if (rxSd(p[k])) n[k] = p[k]; }); if (!n.SERVICIOS && rxSd(p.SERVICIO)) n.SERVICIOS = p.SERVICIO; if (n.FORM === 'baja') n.BAJA_DOSIMETRO = hoyISO(); }
     F = n; rxForms(); if (p) rxfBase(p); };
   miVolver(); window.scrollTo(0, 0);
 }
@@ -2378,7 +2393,7 @@ function rxImprimir(tipo) {
   if (tipo === 'baja' && F.TIPO_BAJA) D.TIPO_BAJA = F.TIPO_BAJA;
   if (tipo === 'alta' && !F.ID) delete D.ALTA_DOSIMETRO;   // la fecha de alta la completa Higiene y Seguridad cuando asigna el dosímetro
   const id = F._f === 'rxe' ? (F.ID_PERSONA || '') : (F.ID || '');
-  if (tipo === 'novedad') { delete D.SITIO; D.FECHA_FORM = new Date().toISOString().slice(0, 10); }
+  if (tipo === 'novedad') { delete D.SITIO; D.FECHA_FORM = hoyISO(); }
   impAbrir({ tema: 'rad_form', blanco: { form: tipo, persona: id || '*' }, datos: D }, RX_FORMS[tipo][0] + ' · ' + (F.APELLIDO_Y_NOMBRE || 'en blanco'));
 }
 async function rxEnviar(accion, d, act) {
@@ -3315,7 +3330,7 @@ async function rxEve(fresco) {
 }
 function rxEveEditar(id) {
   const e = id ? RX.eventos.find(x => x.ID === id) : null;
-  F = e ? Object.assign({ _f: 'rxe' }, e) : { _f: 'rxe', FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Abierto' }; delete F.fila;
+  F = e ? Object.assign({ _f: 'rxe' }, e) : { _f: 'rxe', FECHA: hoyISO(), ESTADO: 'Abierto' }; delete F.fila;
   MIV = { f: formRXEve }; formRXEve();
 }
 function formRXEve() {
@@ -3339,14 +3354,14 @@ async function rxEveGuardar() {
 Object.assign(ACT, { rxPers: () => { F = null; rxPers(); }, rxAct: () => rxPers(true), rxVolver: () => { F = null; rxPers(); }, rxEditar: b => rxEditar(b.dataset.arg), rxGuardar: () => rxGuardar(), rxDni: () => rxDni(),
   rxImprimir: b => rxImprimir(b.dataset.arg), rxForms: () => { F = null; rxForms(); }, rxfMks: async b => { if (!F.APELLIDO_Y_NOMBRE || !F.DNI) return miErr('Faltan el apellido y nombre o el DNI.'); if (!navigator.onLine) return miErr('Para preparar el correo hace falta señal.');
     const D = {}; RXF_PER.concat(['INICIO_EXPOSICION', 'BAJA_DOSIMETRO', 'MOTIVO_BAJA', 'MOTIVO_TIPO', 'ENTREGA', 'NOVEDAD', 'FECHA_HECHO', 'HORA_HECHO', 'LUGAR_HECHO', 'DENUNCIA', 'DENUNCIA_NRO', 'DESCRIPCION']).forEach(k => { if (rxSd(F[k])) D[k] = String(F[k]); });
-    if (F.FORM === 'alta') delete D.DOSIMETRO_NRO; if (F.FORM === 'novedad') D.FECHA_FORM = new Date().toISOString().slice(0, 10);
+    if (F.FORM === 'alta') delete D.DOSIMETRO_NRO; if (F.FORM === 'novedad') D.FECHA_FORM = hoyISO();
     b.disabled = true; b.querySelector('b').textContent = 'Armando el borrador…'; const an = ESPERA_MS; ESPERA_MS = 120000;
     try { const r = await api('r_mail_mks', { form: F.FORM, persona: F.ID || '', datos: D, quien: (SES.persona && SES.persona.nombre) || '' }); ESPERA_MS = an; if (!r.ok) throw new Error(r.mensaje || 'No se pudo armar el borrador.');
       F.MKS_RES = '<b>Borrador listo en Gmail</b> (no se envió): «' + esc(r.asunto) + '». ' + '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">Abrir el borrador en Gmail</a> (solo desde la cuenta de Higiene y Seguridad)' + (r.aviso ? '<br>' + esc(r.aviso) : ''); rxForms(); }
-    catch (e) { ESPERA_MS = an; b.disabled = false; b.querySelector('b').textContent = 'Preparar correo a MKS'; miErr(e.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : e.message); } }, rxfForm: b => { F.FORM = b.dataset.arg; F.MKS_RES = ''; if (F.FORM === 'baja' && F.ID && !F.BAJA_DOSIMETRO) F.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); rxForms(); }, rxFormBlanco: b => impAbrir({ tema: 'rad_form', blanco: { form: b.dataset.arg, persona: '*' }, datos: {} }, RX_FORMS[b.dataset.arg][0] + ' · en blanco'),
+    catch (e) { ESPERA_MS = an; b.disabled = false; b.querySelector('b').textContent = 'Preparar correo a MKS'; miErr(e.message === 'tiempo' ? 'El sistema tardó demasiado. Probá de nuevo.' : e.message); } }, rxfForm: b => { F.FORM = b.dataset.arg; F.MKS_RES = ''; if (F.FORM === 'baja' && F.ID && !F.BAJA_DOSIMETRO) F.BAJA_DOSIMETRO = hoyISO(); rxForms(); }, rxFormBlanco: b => impAbrir({ tema: 'rad_form', blanco: { form: b.dataset.arg, persona: '*' }, datos: {} }, RX_FORMS[b.dataset.arg][0] + ' · en blanco'),
   rxSug: b => { const s = RX.sugeridas[Number(b.dataset.arg)]; rxEditar('', { DNI: s.dni, CUIL: s.cuil, APELLIDO_Y_NOMBRE: s.nombre, FUNCION: s.funcion, SERVICIO: s.servicio }); },
-  rxBaja: b => { const p = RX.personal.find(x => x.ID === b.dataset.arg); F = { _f: 'rxb', ID: p.ID, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, TIPO_BAJA: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: new Date().toISOString().slice(0, 10) }; MIV = { f: formRXBaja }; formRXBaja(); },
-  rxReact: b => { const p = RX.personal.find(x => x.ID === b.dataset.arg); F = { _f: 'rxr', ID: p.ID, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, BAJA_ANT: p.BAJA_DOSIMETRO, ALTA_DOSIMETRO: new Date().toISOString().slice(0, 10), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SITIO: p.SITIO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION }; MIV = { f: formRXReact }; formRXReact(); },
+  rxBaja: b => { const p = RX.personal.find(x => x.ID === b.dataset.arg); F = { _f: 'rxb', ID: p.ID, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, TIPO_BAJA: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: hoyISO() }; MIV = { f: formRXBaja }; formRXBaja(); },
+  rxReact: b => { const p = RX.personal.find(x => x.ID === b.dataset.arg); F = { _f: 'rxr', ID: p.ID, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, BAJA_ANT: p.BAJA_DOSIMETRO, ALTA_DOSIMETRO: hoyISO(), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SITIO: p.SITIO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION }; MIV = { f: formRXReact }; formRXReact(); },
   rxGuardarBaja: () => rxGuardarBaja(), rxGuardarReact: () => rxGuardarReact(),
   rxEve: () => { F = null; rxEve(); }, rxEveAct: () => rxEve(true), rxEveVolver: () => { F = null; rxEve(); }, rxEveEditar: b => rxEveEditar(b.dataset.arg), rxEveGuardar: () => rxEveGuardar() });
 
@@ -3479,7 +3494,7 @@ const AYG = [
   { m: 'Sustancias químicas', t: 'Inventario de sustancias químicas', p: ['Inicio › Sustancias químicas › «Inventario por servicio»: elegí el servicio que vas a recorrer. Lo que ya figuraba aparece en «Para revisar»: si está igual, tocá «✓ Está»; si falta algo o cambió, «Completar».', '«+ Agregar un producto»: foto de la etiqueta, cómo está, qué es, cuánto hay, dónde se guarda, etiqueta y ficha de seguridad. «Guardar y cargar otro» sigue con el próximo y recuerda el lugar. Lo demás está en «Más datos» y es opcional.', 'Sin etiqueta o ilegible: marcá «Sin identificar»; no hace falta el nombre. No abras, no huelas y no muevas nada.', 'Sin señal se carga igual: queda en el teléfono y se envía solo. Al final, «✓ Terminé este servicio».', '«Imprimir la planilla de este servicio» trae lo cargado y renglones libres; en la pantalla de servicios está la planilla en blanco. Lo que se completa a mano se carga después acá.'] },
   { m: '', t: 'Hojas para imprimir', p: ['Inicio › «Hojas para imprimir»: cada tema que tenés asignado (auditorías y diagnóstico de residuos, agua, plagas, cocina, extintores y recorridas; infraestructura y RGRL solo Higiene y Seguridad).', '«Imprimir en blanco»: elegí el tipo, el lugar o el servicio. La hoja se arma con los puntos de este establecimiento, con la ayuda y la referencia normativa de cada punto y lugar para las firmas.', '«Imprimir» en una completada: la misma hoja con las respuestas. Se ve en pantalla; desde ahí se imprime o se guarda como PDF. Si el celular no imprime, tocá «Abrir en otra pestaña».', 'Lo que se completó en papel se carga en su pantalla de siempre; después, acá, «Adjuntar hoja firmada»: hasta 5 fotos o un PDF. Si adjuntás otra, la anterior queda reemplazada.', 'También se imprime desde la ficha de cada auditoría o diagnóstico («Auditorías y diagnósticos por tema» › «Imprimir»).'] },
   { m: 'Auditoría', t: 'Auditoría interna de residuos (una vez por mes)', p: ['La hace Higiene y Seguridad: Belén o Macarena. La primera es en la semana del 18/01/2027 y cuenta como la de enero; antes de esa fecha no aparece como pendiente. Desde ahí, mientras falte la del mes, aparece en «Lo que tenés pendiente».', 'Inicio › Residuos › «Auditoría interna» › «Empezar una auditoría»: marcá los lugares que vas a recorrer. En cada pregunta tocá «Sí, se cumple», «No se cumple» o «No aplica». En «No se cumple», contá qué viste o sacá una foto.', 'Podés dejarla por la mitad con «Guardar» y seguir después. Las respuestas quedan en el celular aunque no haya señal; para subir fotos hace falta señal.', 'Al terminar, tocá «Terminar la auditoría». El resultado y lo que no se cumple quedan en el portal, en Residuos › Auditorías, para pasarlo al plan de acción.', 'La auditoría formal es otra: la hace Belén tres veces por año, desde el portal.',
-    'Si algo no funciona (Macarena, durante la licencia de Belén del 16/01 al 28/02/2027): 1) Fijate que el celular tenga señal, cerrá la página y volvé a abrirla en el mismo celular y el mismo navegador: lo que respondiste sigue ahí. No borres los datos del navegador.', '2) Si no ves «Auditoría interna», tocá «Salir» y volvé a entrar. Si no te deja entrar, revisá el DNI y la clave, o probá desde otro celular o computadora.', '3) Si no sube una foto, contá qué viste en la nota: alcanza para terminar la auditoría. Guardá la foto en el celular.', '4) Si igual no podés, hacela en papel o en las notas del celular: fecha, hospital, lugares recorridos, qué no se cumple y las fotos. Cargala cuando vuelva a andar; si no se puede, se la pasás a Belén cuando vuelva. No se pierde nada ni hay que hacer dos.'] },
+    'Si algo no funciona (Macarena, durante la licencia de Belén del 18/01 al 28/02/2027): 1) Fijate que el celular tenga señal, cerrá la página y volvé a abrirla en el mismo celular y el mismo navegador: lo que respondiste sigue ahí. No borres los datos del navegador.', '2) Si no ves «Auditoría interna», tocá «Salir» y volvé a entrar. Si no te deja entrar, revisá el DNI y la clave, o probá desde otro celular o computadora.', '3) Si no sube una foto, contá qué viste en la nota: alcanza para terminar la auditoría. Guardá la foto en el celular.', '4) Si igual no podés, hacela en papel o en las notas del celular: fecha, hospital, lugares recorridos, qué no se cumple y las fotos. Cargala cuando vuelva a andar; si no se puede, se la pasás a Belén cuando vuelva. No se pierde nada ni hay que hacer dos.'] },
   { m: '', t: 'Auditorías y diagnósticos por tema', p: ['Inicio › «Auditorías y diagnósticos por tema»: todas las evaluaciones del establecimiento que la Res. SRT 905/2015 pone a cargo de Higiene y Seguridad, agrupadas por tema (residuos, agua, plagas, cocinas, radiaciones, infraestructura, incendio y personal), de la más nueva a la más vieja: auditorías y diagnósticos, análisis de agua, controles de dosimetría, RGRL y mediciones, recorridas y control de extintores, e investigaciones de siniestros. Cada uno ve los temas que tiene asignados.', 'El porcentaje es el cumplimiento: verde 80 % o más, amarillo de 50 a 79 %, rojo menos de 50 %. «Críticos» son los puntos críticos que no se cumplen.', 'Tocá una para ver el detalle (estado, no conformidades abiertas, lugares, observaciones e informe). Para hacer una nueva: «Empezar o seguir una auditoría interna», arriba de todo. Si es una auditoría interna o un diagnóstico que estás completando, desde ahí la seguís.', 'Nada se corrige desde esta pantalla: para cambiar algo, consultá a Higiene y Seguridad. En el HSST la ve solo Higiene y Seguridad: el referente no ve auditorías ni diagnósticos.'] },
   { m: 'Relevamiento CAPS', t: 'Relevamiento de CAPS', p: ['Inicio › 6 · Servicios e infraestructura › «Relevamiento de CAPS». Se hace recorriendo el CAPS, en 5 pasos (los botones de arriba llevan a cada uno).', '1 · Datos y acceso: el CAPS, la fecha, quién te acompañó, el coordinador, el horario, si hay escalones o rampa y una foto de la entrada.', '2 · Locales: tocá «+ Agregar un local» por cada ambiente (consultorios, sala de espera, baños, depósitos, sala de máquinas…). En cada uno: qué es, cuántos tachos hay y de qué color es la bolsa de cada uno y si tiene tapa, si hay cerraduras o vidrios rotos y cuáles, el estado y las fotos. En los baños, además: para quién es, si funcionan el inodoro y el lavatorio, si hay jabón y toallas y, si es adaptado, si tiene barras.', '3 · Residuos: si usan bolsa roja y amarilla, si tienen libro de actas para los manifiestos, el depósito (si es exclusivo o se comparte, si tiene llave), el carro de la mucama y cómo y por qué puerta se retiran los residuos.', '4 · Coordinador: preguntale por los caloramas y la caldera (quién los limpia o mantiene, cuándo fue la última vez y si hay constancia). Si no lo encontrás, marcá «No» y escribí por qué.', '5 · Revisar y guardar: muestra el resumen y lo que falta; tocando lo que falta vas directo a ese paso.', 'Si no podés ver algo, elegí «No pude ver» y escribí por qué. No inventes datos: lo que no sepas, «No sabe» o s/d.', 'Si se corta la señal o cerrás la aplicación, el relevamiento queda guardado en el teléfono: al volver a entrar, «Seguir el relevamiento sin terminar». Al guardar, si no hay señal, se envía solo cuando vuelva.', '«Relevamientos cargados»: el último de cada CAPS con su resumen, y cuáles faltan.'] },
   { m: '', t: '¿Algo no funciona?', p: ['No escribas datos directamente en las planillas ni inventes datos: consultá a Higiene y Seguridad (Belén Pellegrini).'] }

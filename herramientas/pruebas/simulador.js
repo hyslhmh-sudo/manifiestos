@@ -10,12 +10,12 @@ class Hoja {
     if (typeof r === 'string') return this.getRange(1, 1);
     const h = this, celdas = fn => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => fn(h.get(r + i, c + j))));
     const R = { getValues: () => celdas(v => v), getDisplayValues: () => celdas(v => v instanceof Date ? v.toLocaleDateString('es-AR') : String(v)), getValue: () => h.get(r, c), getDisplayValue: () => String(h.get(r, c)), getRow: () => r, getColumn: () => c,
-      setValues: L => { L.forEach((f, i) => f.forEach((v, j) => h.set(r + i, c + j, v))); return P; }, setValue: v => { h.set(r, c, v); return P; }, setFormulaR1C1: () => P, getCell: (a, b) => h.getRange(r + a - 1, c + b - 1) };
+      setValues: L => { L.forEach((f, i) => f.forEach((v, j) => h.set(r + i, c + j, v))); return P; }, setValue: v => { h.set(r, c, v); return P; }, setFormulaR1C1: () => P, clearContent: () => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) h.set(r + i, c + j, ''); return P; }, getCell: (a, b) => h.getRange(r + a - 1, c + b - 1) };
     const P = new Proxy(R, { get: (o, k) => k in o ? o[k] : () => P }); return P;   // formatos y demás: no hacen nada
   }
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.getLastRow()), this.getLastColumn()); }
   appendRow(f) { const r = this.getLastRow() + 1; f.forEach((v, j) => this.set(r, j + 1, v)); }
-  deleteRow(r) { this.d.splice(r - 1, 1); } insertColumnsAfter() {} setFrozenRows() {}
+  deleteRow(r) { if (this.fallaBorrar) throw new Error('corte simulado al borrar'); this.d.splice(r - 1, 1); } deleteRows(r, n) { if (this.fallaBorrar) throw new Error('corte simulado al borrar'); this.d.splice(r - 1, n); } insertColumnsAfter() {} setFrozenRows() {}
   createTextFinder(t) { const h = this; return { findNext: () => { for (let i = 0; i < h.d.length; i++) for (let j = 0; j < (h.d[i] || []).length; j++) if (String(h.d[i][j]).includes(t)) return h.getRange(i + 1, j + 1); return null; }, matchEntireCell() { return this; } }; }
 }
 function crear(raiz, archivos, libros, extra = {}) {

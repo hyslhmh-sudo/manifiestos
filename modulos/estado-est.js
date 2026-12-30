@@ -24,7 +24,7 @@ function remObsTxt(o, rec) {
   return (quien && quien !== 's/d' ? 'Lo indicó ' + quien + ' el ' + fechaTxt(o.fecha).slice(0, 5) + '. ' : '') + (/caps|centro/i.test(o.sitio) ? r : r.replace('al CAPS', 'al sitio')) + (o.veces > 1 ? ' ' + o.veces + '.ª vez en el último mes.' : '');
 }
 function eeItems(cod, f) {
-  const T = TB || {}, hoy = new Date().toISOString().slice(0, 10), sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const T = TB || {}, hoy = hoyISO(), sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   const L = [], add = (tema, urg, grave, texto, detalle, ir) => L.push({ tema: tema, cuad: eeCuad(urg, grave), texto: texto, detalle: detalle || '', ir: ir || '' });
   const de = l => (l || []).filter(x => x.cod === cod), fc = '#ficha/' + encodeURIComponent(cod);
   // Residuos
@@ -164,7 +164,7 @@ function eeDibujar(cod) {
       'Documentos': ['', btn('#docest/' + ce, 'Documentos propios') + btn('#notas', 'Notas enviadas y recibidas')],
       'Personal y RAR': ['<dl class="datos">' + (sinE ? dato('Siniestros abiertos', String(sinE.filter(x => x.abierto).length)) + dato('En ILT hoy', String(sinE.filter(x => x.estado === 'En ILT').length)) + dato('Investigación pendiente', String(sinE.filter(x => x.estadoHys === 'Pendiente de análisis').length)) : dato('Siniestros', EE.leyendo ? 'leyendo…' : 's/d')) + dato('Personal en la base', f.trabajadores == null ? 's/d' : String(f.trabajadores)) + dato('Capacitados / activos', f.activos ? (f.capacitados || 0) + ' de ' + f.activos : 's/d') + '</dl>',
         btn('#trab/' + ce, 'Personas') + btn('#sin', 'Siniestros') + btn('#nte', 'NTE · nómina de expuestos')],
-      'Infraestructura': [m8E ? '<dl class="datos">' + dato('Hallazgos abiertos', String(m8E.length)) + dato('Vencidos', String(m8E.filter(h => h.limite && h.limite < new Date().toISOString().slice(0, 10)).length)) + '</dl>' : '<p class="mu peq">' + (EE.leyendo ? 'Leyendo el módulo 6…' : 'Sin datos del módulo 6.') + '</p>', btn('#m8', 'Servicios e infraestructura') + btn('#m8plan', 'Hallazgos y plan')]
+      'Infraestructura': [m8E ? '<dl class="datos">' + dato('Hallazgos abiertos', String(m8E.length)) + dato('Vencidos', String(m8E.filter(h => h.limite && h.limite < hoyISO()).length)) + '</dl>' : '<p class="mu peq">' + (EE.leyendo ? 'Leyendo el módulo 6…' : 'Sin datos del módulo 6.') + '</p>', btn('#m8', 'Servicios e infraestructura') + btn('#m8plan', 'Hallazgos y plan')]
     }[V] || ['', ''];
     const sinReglas = EE.leyendo && (V === 'Personal y RAR' || V === 'Infraestructura') ? '<p class="mu peq">Leyendo siniestros y hallazgos del módulo 6…</p>' : '';
     cuerpo = '<div class="ee-v"><div>' + matriz(lt) + sinReglas + '</div>' +

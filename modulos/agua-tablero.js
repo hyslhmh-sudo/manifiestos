@@ -29,7 +29,7 @@ function agPasoTxt(x) {
     tanques: ['Cargar sus tanques, limpiarlos y después pedir el análisis', ''],
     obra: ['Pedir la obra: no hay acceso a los tanques y no se pueden limpiar', ''],
     mant: ['Pedirle a Mantenimiento la limpieza del tanque y después pedir el análisis', ''],
-    pedir: ['Pedir el análisis', agIso(x.limite) ? (x.limite < new Date().toISOString().slice(0, 10) ? 'Venció el ' : 'Hasta el ') + fechaTxt(x.limite) : ''],
+    pedir: ['Pedir el análisis', agIso(x.limite) ? (x.limite < hoyISO() ? 'Venció el ' : 'Hasta el ') + fechaTxt(x.limite) : ''],
     espera: ['Esperar el resultado', agIso(x.solicitado) ? 'Pedido el ' + fechaTxt(x.solicitado) : ''],
     nada: ['Nada por ahora', agIso(x.desde) ? 'Próximo análisis: desde el ' + fechaTxt(x.desde) : ''] }[p.k];
 }
@@ -59,7 +59,7 @@ function agPasos(x) {
     if (q === 'ok') li(true, 'Limpiar los tanques (última limpieza: ' + agF(t.ultima) + ').'); else li(false, 'Limpiar y desinfectar ' + (q === 'sd' ? 'los tanques' : hoyPl(p.n, 'tanque', 'tanques') + (t.n > p.n ? ' de ' + t.n : '')) + '. ' + (q === 'na' ? 'La última limpieza (' + agF(t.ultima) + ') fue antes del análisis que dio no apta. ' : q === 'sd' ? '' : agIso(t.ultima) && !t.limpios ? 'Última limpieza: ' + agF(t.ultima) + '. ' : 'Sin limpieza registrada. ') + quien); }
   if (p.k === 'na') li(false, 'Limpiar y desinfectar ' + (mal.length ? (mal.length > 1 ? 'las canillas' : 'la canilla') + ' que dio mal: ' + esc(mal.join(', ')) : 'las canillas que dieron mal') + '.');
   if (p.k === 'espera') { li(true, 'Pedir el análisis al DPSB' + (agIso(x.solicitado) ? ' (' + fechaTxt(x.solicitado) + ')' : '') + '.'); li(false, 'Esperar a que el DPSB tome la muestra y mande el informe.'); }
-  else if (p.pide || p.k === 'na') { li(false, 'Pedir al DPSB el análisis ' + (p.comp ? 'completo (bacteriológico y físico-químico)' : 'de los 6 meses (solo bacteriológico)') + (agIso(x.limite) && x.limite >= new Date().toISOString().slice(0, 10) ? ', antes del ' + fechaTxt(x.limite) : '') + '.' + (p.comp ? ' Sin la limpieza no toman la muestra.' : '')); }
+  else if (p.pide || p.k === 'na') { li(false, 'Pedir al DPSB el análisis ' + (p.comp ? 'completo (bacteriológico y físico-químico)' : 'de los 6 meses (solo bacteriológico)') + (agIso(x.limite) && x.limite >= hoyISO() ? ', antes del ' + fechaTxt(x.limite) : '') + '.' + (p.comp ? ' Sin la limpieza no toman la muestra.' : '')); }
   if (p.pide || p.k === 'na' || p.k === 'espera') li(false, 'Cuando llegue el informe, <a href="' + AGUA_INF.subir + '" target="_blank" rel="noopener">subirlo ↗</a>.');
   return '<ol>' + L.join('') + '</ol>';
 }

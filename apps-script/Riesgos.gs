@@ -88,11 +88,11 @@ function nteMatrizSinLock_(cod) {
     [[s, f], [NTE_TODOS, f]].forEach(([ss, ff]) => { const k = nteClave_(d, ss, ff); (cuenta[k] = cuenta[k] || { s: ss, f: ff, n: 0 }).n++; }); });
   const nuevas = [], hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
   Object.keys(cuenta).forEach(k => { const c = cuenta[k];
-    if (idx[k]) { sh.getRange(idx[k].fila, 4).setValue(c.n);
+    if (idx[k]) { if (Number(idx[k].v[3]) !== c.n) sh.getRange(idx[k].fila, 4).setValue(c.n);
       // mientras Higiene y Seguridad no cargó códigos, la sugerencia de las filas generales se recalcula
-      if (c.s === NTE_TODOS && !String(idx[k].v[4] || '').trim()) sh.getRange(idx[k].fila, 7).setValue(nteSugerir_('', c.f)); }
+      if (c.s === NTE_TODOS && !String(idx[k].v[4] || '').trim()) { const g = nteSugerir_('', c.f); if (String(idx[k].v[6]) !== String(g)) sh.getRange(idx[k].fila, 7).setValue(g); } }
     else nuevas.push([d, c.s, c.f, c.n, '', '', c.s === NTE_TODOS ? nteSugerir_('', c.f) : '', hoy]); });
-  ex.filter(r => r.v[0] === d && (dup[r.fila] || !cuenta[nteClave_(r.v[0], r.v[1], r.v[2])])).forEach(r => sh.getRange(r.fila, 4).setValue(0));
+  ex.filter(r => r.v[0] === d && (dup[r.fila] || !cuenta[nteClave_(r.v[0], r.v[1], r.v[2])]) && Number(r.v[3]) !== 0).forEach(r => sh.getRange(r.fila, 4).setValue(0));
   if (nuevas.length) sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, nuevas.length, NTE_MAT_H.length).setValues(nuevas);
   return pTabla_(sh, NTE_MAT_H.length).filter(r => r.v[0] === d && !dup[r.fila]).map(r => ({ fila: r.fila, servicio: bjVal_(r.v[1]), funcion: bjVal_(r.v[2]), personas: Number(r.v[3]) || 0, agentes: bjVal_(r.v[4]), criterio: bjVal_(r.v[5]), sugerencia: bjVal_(r.v[6]) }));
 }
@@ -100,7 +100,7 @@ function nteGuardarMatriz_(x) {
   const cat = nteCatalogo_(), sh = nteHojaMatriz_(), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), errores = [], d = nteGrupo_(x.cod).duenio;
   return conLock_(() => { (x.filas || []).forEach(f => {
     const ag = nteNormalizar_(f.agentes); if (ag.invalidos.length) { errores.push(f.servicio + ' · ' + f.funcion + ': código(s) que no están en el listado ESOP: ' + ag.invalidos.join(', ')); return; }
-    const r = sh.getRange(f.fila, 1, 1, 3).getValues()[0]; if (String(r[0]) !== String(d)) return;
+    const r = sh.getRange(f.fila, 1, 1, 3).getValues()[0]; if (String(r[0]) !== String(d)) return; if (f.funcion && String(bjVal_(r[2])) !== String(f.funcion)) { errores.push(f.servicio + ' · ' + f.funcion + ': la planilla cambió mientras tanto; actualizá la pantalla y volvé a cargarlo.'); return; }
     sh.getRange(f.fila, 5, 1, 2).setValues([[ag.texto, String(f.criterio || '').trim()]]); sh.getRange(f.fila, 8).setValue(hoy); });
     return errores.length ? { ok: false, mensaje: errores.join(' ') } : { ok: true }; });
   function nteNormalizar_(t) { t = String(t || '').trim(); if (/^no expuest/i.test(t)) return { texto: 'NO EXPUESTO', invalidos: [] };

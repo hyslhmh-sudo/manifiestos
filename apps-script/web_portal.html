@@ -628,7 +628,7 @@ function abrirAyuda(ruta, enfocarBusqueda) {
   $('ov').hidden = false; $('ayCer').onclick = cerrar;
   $('ayF').onsubmit = e => e.preventDefault();
   $('ayQ').oninput = () => { const q = $('ayQ').value; ayResultados(q, $('ayRes')); $('ayEsta').hidden = !!q.trim(); };
-  $('ov').addEventListener('click', e => { if (e.target.closest('a')) cerrar(); });
+  $('ov').firstElementChild.addEventListener('click', e => { if (e.target.closest('a')) cerrar(); });   // en el panel: así no queda escuchando en las ventanas que se abran después
   if (enfocarBusqueda) $('ayQ').focus();
 }
 function ayuda() {
@@ -746,7 +746,7 @@ function bibForm(v, version) {
     '<label class="f">Tipo<select class="c" id="bfTipo">' + Object.keys(tipos).map(k => '<option value="' + k + '"' + ((v.CODIGO || '').indexOf(k + '-') === 0 ? ' selected' : '') + '>' + k + ' · ' + esc(tipos[k]) + '</option>').join('') + '</select></label>' +
     '<label class="f">Código<input class="c" id="bfCod" value="' + esc(v.CODIGO || '') + '" placeholder="Ej.: PTS-ELE-001"' + (version ? ' readonly' : '') + '></label><span class="mu peq" id="bfSug" style="margin-top:-6px"></span>' +
     '<label class="f">Título<input class="c" id="bfTit" value="' + esc(v.TITULO || '') + '"></label><label class="f">Tema<input class="c" id="bfTema" value="' + esc(v.TEMA || '') + '" placeholder="Residuos, Agua, Bioseguridad, Seguridad…"></label>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Versión<input class="c" id="bfVer" value="' + esc(v.VERSION || '1') + '"></label><label class="f">Vigente desde<input class="c" type="date" id="bfDesde" value="' + new Date().toISOString().slice(0, 10) + '"></label></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Versión<input class="c" id="bfVer" value="' + esc(v.VERSION || '1') + '"></label><label class="f">Vigente desde<input class="c" type="date" id="bfDesde" value="' + hoyISO() + '"></label></div>' +
     '<label class="f">Revisar cada<select class="c" id="bfRev">' + [6, 12, 24, 36].map(m => '<option value="' + m + '"' + (String(v.REVISION_MESES || 12) === String(m) ? ' selected' : '') + '>' + m + ' meses</option>').join('') + '</select></label>' +
     '<label class="f">Alcance<input class="c" id="bfAlc" value="' + esc(v.ALCANCE || 'Toda la red') + '" list="bfAreas"><datalist id="bfAreas"><option>Toda la red</option>' + BIB.areas.map(a => '<option>' + esc(a) + '</option>').join('') + '</datalist></label><span class="mu peq" style="margin-top:-6px">«Toda la red», un área o códigos de establecimiento separados por coma (ej.: HZT, HMH).</span>' +
     '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="bfVis"' + (v.VISIBLE === 'No' ? '' : ' checked') + '> Visible en «Mi establecimiento»</label>' +
@@ -1086,15 +1086,15 @@ function planPintar() {
   $('plArriba').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   document.querySelectorAll('.pl-resp,.pl-fecha,.pl-est,.pl-obs').forEach(el => el.addEventListener('change', () => { $('plSucio').textContent = 'Hay cambios sin guardar.'; }));
   $('plCorreo').onclick = async () => { try { const r = await api('p_informe_correo', { cod: R.cod, id: R.id }); if (!r.ok) return toast(r.mensaje); copiarCorreo(r.correo); } catch (e) {} };
-  $('plEnviar').onclick = async () => { const f = $('plEnvio').value; if (!f) return toast('Elegí la fecha de envío.'); try { const r = await api('p_plan_enviado', { codigo: R.codigo, fecha: f }); if (!r.ok) return toast(r.mensaje); toast('Fecha de envío guardada.'); planDetalle(R.codigo); } catch (e) {} };
+  $('plEnviar').onclick = async () => { const f = $('plEnvio').value; if (!f) return toast('Elegí la fecha de envío.'); if ($('plSucio').textContent) return toast('Primero tocá «Guardar cambios»: hay datos sin guardar.'); try { const r = await api('p_plan_enviado', { codigo: R.codigo, fecha: f }); if (!r.ok) return toast(r.mensaje); toast('Fecha de envío guardada.'); planDetalle(R.codigo); } catch (e) {} };
   const filaEv = i => document.querySelectorAll('#main .plr[data-n]')[i].querySelector('.pl-ev');
-  document.querySelectorAll('.pl-link').forEach(b => b.onclick = () => { const u = prompt('Pegá el enlace de la evidencia (Drive, correo, etc.):'); if (!u) return; const h = filaEv(+b.dataset.i); h.value = h.value ? h.value + ' | ' + u.trim() : u.trim(); toast('Enlace agregado: guardá los cambios.'); });
+  document.querySelectorAll('.pl-link').forEach(b => b.onclick = () => { const u = prompt('Pegá el enlace de la evidencia (Drive, correo, etc.):'); if (!u) return; const h = filaEv(+b.dataset.i); h.value = h.value ? h.value + ' | ' + u.trim() : u.trim(); $('plSucio').textContent = 'Hay cambios sin guardar.'; toast('Enlace agregado: guardá los cambios.'); });
   document.querySelectorAll('.pl-sub').forEach(inp => inp.onchange = async () => {
     const file = inp.files[0]; if (!file) return; const i = +inp.dataset.i, n = F[i].N_REC;
     toast('Subiendo evidencia…');
     try { const data = /pdf/.test(file.type) ? await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(file); }) : await achicar(file);
       const r = await api('p_plan_evidencia', { cod: R.cod, codigo: R.codigo, n: n, dataUrl: data }, 120000); if (!r.ok) return toast(r.mensaje);
-      const h = filaEv(i); h.value = h.value ? h.value + ' | ' + r.url : r.url; toast('Evidencia subida: guardá los cambios.'); } catch (e) { toast('No se pudo subir el archivo.'); }
+      const h = filaEv(i); h.value = h.value ? h.value + ' | ' + r.url : r.url; $('plSucio').textContent = 'Hay cambios sin guardar.'; toast('Evidencia subida: guardá los cambios.'); } catch (e) { toast('No se pudo subir el archivo.'); }
   });
   $('plGuardar').onclick = async () => {
     const filas = [...document.querySelectorAll('#main .plr[data-n]')].map(tr => ({ n: tr.dataset.n, responsable: tr.querySelector('.pl-resp').value, fechaPrevista: tr.querySelector('.pl-fecha').value, estado: tr.querySelector('.pl-est').value, evidencia: tr.querySelector('.pl-ev').value, obs: tr.querySelector('.pl-obs').value }));
@@ -1295,7 +1295,7 @@ async function bandeja(propuesta) {
     const todos = sec.querySelector('[data-todos]'); if (todos) todos.onchange = e => sec.querySelectorAll('[data-j]').forEach(c => c.checked = e.target.checked);
     sec.querySelector('[data-rech]').onclick = async () => { if (!confirm('¿Rechazar esta propuesta? No se aplica ningún cambio.')) return; try { await api('p_bj_aplicar', { id: id, rechazar: true }); toast('Propuesta rechazada.'); bandeja(); } catch (e) {} };
     sec.querySelector('[data-apl]').onclick = async () => { const grande = !!sec.querySelector('[data-todo-grande]'), idx = grande ? undefined : [...sec.querySelectorAll('[data-j]')].filter(c => c.checked).map(c => Number(c.dataset.j)); if (!grande && !idx.length) return toast('Marcá al menos un cambio.');
-      try { const r = await api('p_bj_aplicar', { id: id, indices: idx }, 120000); if (!r.ok) return toast(r.mensaje); toast(r.aplicados + ' cambio(s) aplicado(s).'); bandeja(); } catch (e) {} };
+      try { const r = await api('p_bj_aplicar', { id: id, indices: idx }, 120000); if (!r.ok) return toast(r.mensaje); toast(r.aplicados + ' cambio(s) aplicado(s).' + (r.saltos && r.saltos.length ? ' Sin aplicar porque la planilla cambió mientras tanto: ' + r.saltos.slice(0, 3).join(', ') + (r.saltos.length > 3 ? ' y ' + (r.saltos.length - 3) + ' más' : '') + '.' : '')); bandeja(); } catch (e) {} };
   });
 }
 
@@ -2416,7 +2416,7 @@ async function mpSinProd() {
     const ids = [...document.querySelectorAll('.pspV:checked')].map(i => i.value); if (!ids.length) return toast('Marcá al menos una visita.');
     b.disabled = true; b.textContent = 'Armando la nota…';
     try { const g = await api('p_psp_nota', { ids: ids, epp: $('pspEpp').checked, nro: $('pspNro').value.trim() }, 120000); if (!g.ok) throw new Error(g.mensaje);
-      $('pspRes').innerHTML = '✅ Borrador listo: <a href="' + esc(g.url) + '" target="_blank" rel="noopener">abrir la nota ↗</a>' + (g.aviso ? ' · ' + esc(g.aviso) : ''); b.textContent = 'Nota generada'; setTimeout(mpSinProd, 4000); }
+      $('pspRes').innerHTML = '✅ Borrador listo: <a href="' + esc(g.url) + '" target="_blank" rel="noopener">abrir la nota ↗</a>' + (g.aviso ? ' · ' + esc(g.aviso) : ''); b.textContent = 'Nota generada'; const aviso = $('pspRes').innerHTML; setTimeout(async () => { await mpSinProd(); if ($('mpSinProd')) $('mpSinProd').insertAdjacentHTML('beforeend', '<div class="peq" style="margin-top:8px">' + aviso + '</div>'); }, 4000); }
     catch (e) { b.disabled = false; b.textContent = '📝 Generar nota interna (borrador)'; toast(e.message || 'No se pudo generar la nota.'); } };
 }
 function mipyvVer(v) {
@@ -2652,7 +2652,7 @@ function agPasoTxt(x) {
     tanques: ['Cargar sus tanques, limpiarlos y después pedir el análisis', ''],
     obra: ['Pedir la obra: no hay acceso a los tanques y no se pueden limpiar', ''],
     mant: ['Pedirle a Mantenimiento la limpieza del tanque y después pedir el análisis', ''],
-    pedir: ['Pedir el análisis', agIso(x.limite) ? (x.limite < new Date().toISOString().slice(0, 10) ? 'Venció el ' : 'Hasta el ') + fechaTxt(x.limite) : ''],
+    pedir: ['Pedir el análisis', agIso(x.limite) ? (x.limite < hoyISO() ? 'Venció el ' : 'Hasta el ') + fechaTxt(x.limite) : ''],
     espera: ['Esperar el resultado', agIso(x.solicitado) ? 'Pedido el ' + fechaTxt(x.solicitado) : ''],
     nada: ['Nada por ahora', agIso(x.desde) ? 'Próximo análisis: desde el ' + fechaTxt(x.desde) : ''] }[p.k];
 }
@@ -2682,7 +2682,7 @@ function agPasos(x) {
     if (q === 'ok') li(true, 'Limpiar los tanques (última limpieza: ' + agF(t.ultima) + ').'); else li(false, 'Limpiar y desinfectar ' + (q === 'sd' ? 'los tanques' : hoyPl(p.n, 'tanque', 'tanques') + (t.n > p.n ? ' de ' + t.n : '')) + '. ' + (q === 'na' ? 'La última limpieza (' + agF(t.ultima) + ') fue antes del análisis que dio no apta. ' : q === 'sd' ? '' : agIso(t.ultima) && !t.limpios ? 'Última limpieza: ' + agF(t.ultima) + '. ' : 'Sin limpieza registrada. ') + quien); }
   if (p.k === 'na') li(false, 'Limpiar y desinfectar ' + (mal.length ? (mal.length > 1 ? 'las canillas' : 'la canilla') + ' que dio mal: ' + esc(mal.join(', ')) : 'las canillas que dieron mal') + '.');
   if (p.k === 'espera') { li(true, 'Pedir el análisis al DPSB' + (agIso(x.solicitado) ? ' (' + fechaTxt(x.solicitado) + ')' : '') + '.'); li(false, 'Esperar a que el DPSB tome la muestra y mande el informe.'); }
-  else if (p.pide || p.k === 'na') { li(false, 'Pedir al DPSB el análisis ' + (p.comp ? 'completo (bacteriológico y físico-químico)' : 'de los 6 meses (solo bacteriológico)') + (agIso(x.limite) && x.limite >= new Date().toISOString().slice(0, 10) ? ', antes del ' + fechaTxt(x.limite) : '') + '.' + (p.comp ? ' Sin la limpieza no toman la muestra.' : '')); }
+  else if (p.pide || p.k === 'na') { li(false, 'Pedir al DPSB el análisis ' + (p.comp ? 'completo (bacteriológico y físico-químico)' : 'de los 6 meses (solo bacteriológico)') + (agIso(x.limite) && x.limite >= hoyISO() ? ', antes del ' + fechaTxt(x.limite) : '') + '.' + (p.comp ? ' Sin la limpieza no toman la muestra.' : '')); }
   if (p.pide || p.k === 'na' || p.k === 'espera') li(false, 'Cuando llegue el informe, <a href="' + AGUA_INF.subir + '" target="_blank" rel="noopener">subirlo ↗</a>.');
   return '<ol>' + L.join('') + '</ol>';
 }
@@ -2804,7 +2804,8 @@ async function capApi(accion, datos, ms) {
     let txt = '';
     // Si Google responde una página de error (p. ej. «No se puede abrir el archivo en estos momentos», libro ocupado un instante),
     // se reintenta: las consultas hasta 4 veces; las que guardan, una sola vez (para no duplicar nada). 15/10/2026.
-    const veces = /guardar|nuev|alta|anular|emitir|enviar|cerrar|subir|borrar|agregar|aplicar|rehacer|suspend|confirmar|marcar|descartar/i.test(accion) ? 2 : 4;
+    // Las que mandan correos, emiten o cambian estados no se repiten nunca solas (29/12/2026).
+    const veces = /^c_(ag_(abrir|clase|estado|franjas|recordatorios)|cap_estado|dictado_estado|lote_pdf|cert_regenerar|invitar_enviar)/.test(accion) ? 1 : /guardar|nuev|alta|anular|emitir|enviar|cerrar|subir|borrar|agregar|aplicar|rehacer|suspend|confirmar|marcar|descartar/i.test(accion) ? 2 : 4;
     for (let intento = 0; intento < veces; intento++) {
       const r = await fetch(CAP_API, { method: 'POST', body: JSON.stringify({ accion: accion, clave: CLAVE, datos: datos || {} }), signal: ctl.signal });
       txt = await r.text();
@@ -3965,7 +3966,7 @@ async function capCorreos(fresco) {
 // en tandas de 90) y anota la invitación en el libro (_INVITACIONES) para cruzarla después con quienes se registraron.
 // Respaldo sin GitHub: hoja CORREOS del libro (menú Capacitaciones HyS › Correos: actualizar la hoja CORREOS).
 let CAPINV = { datos: null, area: [], est: [], sg: [], fg: [], pub: [], q: '', cod: '', cond: 'todas', solo: true, ver: {} };
-const capInvHoy = () => new Date().toISOString().slice(0, 10);
+const capInvHoy = () => hoyISO();
 const CAPINV_FAC = [['area', 'Área programática', p => p.area || 's/d'], ['est', 'Establecimiento', p => p.estN], ['sg', 'Servicio', p => p.sg || p.serv], ['fg', 'Función', p => p.fg || p.func], ['pub', 'Público', p => p.pub]];
 function capInvPasa(p, salvo) {
   const hoy = capInvHoy(), en60 = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), q = capNorm(CAPINV.q);
@@ -4160,7 +4161,7 @@ function capTbServicios() {
     (ch.length ? '<span class="mu peq">Hay otros ' + ch.length + ' nombres de servicio con 1 o 2 personas. Muchos son el mismo servicio escrito distinto. <a href="#capcump">Verlos en Cumplimiento</a></span>' : '') + '</div></section>';
 }
 function capTbClases(T) {
-  const D = {}, hoy = new Date().toISOString().slice(0, 10); T.dictados.filter(d => d.fecha >= hoy).forEach(d => { const k = d.codigo; (D[k] = D[k] || { n: String(d.nombre).replace(/^CAP-HYS-\d+ · /, ''), L: [], x: d }).L.push(d); });
+  const D = {}, hoy = hoyISO(); T.dictados.filter(d => d.fecha >= hoy).forEach(d => { const k = d.codigo; (D[k] = D[k] || { n: String(d.nombre).replace(/^CAP-HYS-\d+ · /, ''), L: [], x: d }).L.push(d); });
   const f = d => d.fecha.slice(8, 10) + '/' + d.fecha.slice(5, 7), G = Object.values(D);
   return '<section class="card tabla" style="padding:0"><div class="ctH"><h2>Próximas clases</h2><a class="btn sec" href="#capdicnuevo">Nueva clase</a></div>' +
     (G.length ? G.map(g => '<a class="ctR" href="#capdic"><span><b>' + esc(g.n) + '</b><small>' + g.L.map(f).join(', ') + ' · ' + esc(g.x.hora || 's/d') + ' · ' + esc(g.x.modalidad || 's/d') + (g.L.some(d => d.abierta === false) ? ' · falta abrirla' : '') + '</small></span></a>').join('') : '<p class="mu" style="margin:0;padding:4px 18px 16px">No hay clases con fecha.</p>') +
@@ -4286,7 +4287,7 @@ async function audNueva() {
   cargando('#aud', 'Preparando el plan…');
   let O; try { O = await api('p_aud_opciones', { cod: AU.cod }); } catch (e) { return; }
   if (!O.ok) return toast(O.mensaje);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyISO();
   marco('#aud', '<div class="cab"><div><a class="link peq" href="#aud">‹ Auditorías</a><h1>Planificar una auditoría</h1><span class="mu">' + esc(AU.cod) + ' · El plan fija alcance, criterios y fecha antes de ir al terreno.</span></div></div>' +
     (O.categoriaTxt ? '<div class="aviso">Categoría <b>' + esc(O.categoria + ' · ' + O.categoriaTxt) + '</b> · módulos: ' + esc((O.modulos || []).join(', ') || 'ninguno') +
       '. Los puntos se eligen solos según la categoría y los módulos de cada lugar; se corrigen en la BASE COMÚN (CATEGORIA_AUDITORIA y MODULOS).</div>' : '') +
@@ -4351,12 +4352,15 @@ function audPintar() {
       if (!r.ok) return toast(r.mensaje); const y = window.scrollY; fija(i, { foto: r.url }); audPintar(); window.scrollTo(0, y); toast('Foto agregada: guardá las respuestas.'); } catch (e) { toast('No se pudo subir la foto.'); }
   });
   const guardar = async () => {
+    const sinR = Object.entries(AU.cambios).filter(([, c]) => !c.respuesta && (c.nota || c.foto));   // nota o foto sin respuesta elegida: se avisa, no se descarta
+    const faltaR = () => { if (!sinR.length) return true; toast('Elegí la respuesta en: ' + sinR.map(([, c]) => c.codigo).join(', ') + '. La nota o la foto todavía no se guardó.'); return false; };
     const L = Object.values(AU.cambios).filter(c => c.respuesta).map(c => ({ codigo: c.codigo, lugar: c.lugar, respuesta: c.respuesta, nota: c.nota || '', foto: c.foto || '' }));
-    if (!L.length) return true;
+    if (!L.length) return faltaR();
     const r = await api('p_aud_responder', { id: AU.A.auditoria.ID_AUD, respuestas: L }, 120000);
     if (!r.ok) { toast(r.mensaje); return false; }
     if (r.faltaEvidencia && r.faltaEvidencia.length) { toast('Faltan nota o foto en: ' + r.faltaEvidencia.join(', ')); return false; }
-    AU.cambios = {}; return true;
+    P.forEach(p => { const c = AU.cambios[p.codigo + '|' + p.lugar]; if (c && c.respuesta) p.r = Object.assign({}, p.r || {}, c); });
+    AU.cambios = Object.fromEntries(sinR); if (sinR.length) { const y = window.scrollY; audPintar(); window.scrollTo(0, y); } return faltaR();
   };
   $('auGuardar').onclick = async () => { $('auGuardar').disabled = true; try { if (await guardar()) { toast('Respuestas guardadas.'); audEjecutar(AU.A.auditoria.ID_AUD); } } catch (e) {} $('auGuardar').disabled = false; };
   $('auCerrar').onclick = async () => {
@@ -4364,8 +4368,8 @@ function audPintar() {
     if (falt && !confirm('Quedan ' + falt + ' puntos sin responder. ¿Terminar igual? Los que falten no cuentan en el resultado.')) return;
     $('auCerrar').disabled = true; $('auCerrar').textContent = 'Calculando…';
     try { if (!(await guardar())) { $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; return; }
-      const r = await api('p_aud_cerrar', { id: AU.A.auditoria.ID_AUD }, 120000); if (!r.ok) { toast(r.mensaje); $('auCerrar').disabled = false; return; }
-      location.hash = '#audr/' + encodeURIComponent(AU.A.auditoria.ID_AUD); } catch (e) { $('auCerrar').disabled = false; }
+      const r = await api('p_aud_cerrar', { id: AU.A.auditoria.ID_AUD }, 120000); if (!r.ok) { toast(r.mensaje); $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; return; }
+      location.hash = '#audr/' + encodeURIComponent(AU.A.auditoria.ID_AUD); } catch (e) { $('auCerrar').disabled = false; $('auCerrar').textContent = 'Terminar y ver resultado'; }
   };
 }
 async function audResultado(id) {
@@ -4580,8 +4584,8 @@ function diagPintar() {
   if ($('dgNuevo')) $('dgNuevo').onclick = () => { DG.D.previo = DG.D.actual || DG.D.previo; DG.D.respuestasPrevio = (DG.D.respuestas || []).length ? DG.D.respuestas : DG.D.respuestasPrevio; DG.D.actual = null; DG.D.respuestas = [];
     DG.id = ''; DG.estado = 'Nuevo'; DG.R = {}; DG.cab.FECHA = hoyISO(); DG.sucio = true; diagPintar(); };
 }
-function diagPayload(estado) {
-  q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
+function diagPayload(estado, sinPantalla) {
+  if (!sinPantalla) q2('[data-cab]').forEach(el => DG.cab[el.dataset.cab] = el.value);
   const respuestas = Object.keys(DG.R).map(k => { const i = k.indexOf('|'), r = DG.R[k]; return { sitio: k.slice(0, i), item: k.slice(i + 1), resp: r.resp || '', valor: r.valor || '', obs: r.obs || '', fotos: r.fotos || [] }; })
     .filter(r => r.resp || r.valor || r.obs || r.fotos.length);
   return { cod: DG.cod, id: DG.id, cabecera: DG.cab, respuestas: respuestas, estado: estado };
@@ -4611,16 +4615,19 @@ function achicar(file) {
 }
 async function diagSubirFotos(k, files) {
   if (!files.length) return;
-  if (!DG.id) { const ok = await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); if (!ok) return; }
-  const i = k.indexOf('|'), r = DG.R[k] = DG.R[k] || {}; r.fotos = r.fotos || [];
-  DG.subiendo += files.length; diagPintar();
+  const g = DG, pintar = () => { if (DG === g) diagPintar(); };   // si abrís otro mientras suben, las fotos quedan en el suyo
+  if (!g.id) { const ok = await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); if (!ok || DG !== g) return; }
+  const i = k.indexOf('|'), r = g.R[k] = g.R[k] || {}; r.fotos = r.fotos || [];
+  g.subiendo += files.length; pintar();
   for (const f of files) {
-    try { const data = await achicar(f), res = await DCFG.foto({ cod: DG.cod, id: DG.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
-      if (res && res.ok) { r.fotos.push(res.url); DG.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
+    try { const data = await achicar(f), res = await DCFG.foto({ cod: g.cod, id: g.id, sitio: k.slice(0, i), item: k.slice(i + 1), dataUrl: data });
+      if (res && res.ok) { r.fotos.push(res.url); g.sucio = true; } else toast((res && res.mensaje) || 'No se pudo subir la foto.'); }
     catch (e) { toast(e.message || 'No se pudo subir la foto.'); }
-    DG.subiendo--; diagPintar();
+    g.subiendo--; pintar();
   }
-  await diagGuardar(DG.estado === 'Nuevo' ? 'Borrador' : DG.estado, true); diagPintar();
+  if (g.subiendo) return;
+  if (DG === g) { await diagGuardar(g.estado === 'Nuevo' ? 'Borrador' : g.estado, true); pintar(); }
+  else if (g.sucio) { const otro = DG; DG = g; const datos = diagPayload(g.estado, true); DG = otro; try { await DCFG.guardar(datos); } catch (e) {} }
 }
 window.addEventListener('beforeunload', e => { if (DG && (DG.sucio || DG.subiendo)) { e.preventDefault(); e.returnValue = ''; } });
 </script>
@@ -4815,7 +4822,7 @@ async function acciones(fresco) {
   if (!RES) { try { RES = await api('p_resumen', {}, 240000); LS.set('res', RES); } catch (e) {} }
   let m8 = [];
   if (m8url()) { try { if (!M8 || fresco) { const d = await m8api('m8_datos'); if (d.ok) M8 = d; }
-    if (M8 && M8.ok) { const estDe = {}; M8.relevamientos.forEach(x => estDe[x.id] = x.est || (M8.servicios.find(v => v.id === x.servicio) || {}).est); const hoy = new Date().toISOString().slice(0, 10);
+    if (M8 && M8.ok) { const estDe = {}; M8.relevamientos.forEach(x => estDe[x.id] = x.est || (M8.servicios.find(v => v.id === x.servicio) || {}).est); const hoy = hoyISO();
       m8 = M8.hallazgos.filter(h => !/cerr|cumpl|descart|resuelto/i.test(h.estado || '')).map(h => ({ cod: estDe[h.rel] || 's/d', origen: 'Servicios e infraestructura', vencida: !!h.limite && h.limite < hoy,
         estado: h.limite && h.limite < hoy ? 'Vencida' : (h.estado || 'Abierto'), que: (h.item || h.cod) + (h.propuesta ? ' · ' + h.propuesta : ''), donde: h.servicio, prioridad: h.prioridad || '', aCargo: h.responsable || '', limite: h.limite || '', ref: h.id, ir: '#m8plan' })); } } catch (e) {} }
   const nom = c => ((RES && RES.filas.find(f => f.cod === c)) || {}).nombre || c;
@@ -4824,7 +4831,7 @@ async function acciones(fresco) {
   const F = ACCF, q = F.q.toLowerCase();
   const vis = L.filter(a => (!F.cod || a.cod === F.cod) && (!F.origen || a.origen === F.origen) && (F.estado !== 'vencidas' || a.vencida) && (!q || (a.que + ' ' + a.donde + ' ' + a.ref).toLowerCase().indexOf(q) >= 0))
     .sort((a, b) => (b.vencida - a.vencida) || String(a.limite || '9999').localeCompare(String(b.limite || '9999')));
-  const venc = L.filter(a => a.vencida).length, sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), hoy = new Date().toISOString().slice(0, 10);
+  const venc = L.filter(a => a.vencida).length, sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), hoy = hoyISO();
   const prox = L.filter(a => !a.vencida && a.limite && a.limite >= hoy && a.limite <= sem).length;
   const cods = Array.from(new Set(L.map(a => a.cod))).sort(), origenes = Array.from(new Set(L.map(a => a.origen)));
   const ch = a => a.vencida ? '<span class="tag er">Vencida</span>' : a.limite && a.limite <= sem ? '<span class="tag wa">Vence pronto</span>' : '<span class="tag ok">En plazo</span>';
@@ -4897,7 +4904,7 @@ const m8act = fn => { const b = $('m8act'); if (b) b.onclick = async () => { if 
 async function m8Tablero() {
   if (!(await m8cargar('#m8'))) return;
   const R = M8.relevamientos, Hh = M8.hallazgos, S = M8.servicios;
-  const abiertos = Hh.filter(h => !/resuelto|descartado/i.test(h.estado)), hoy = new Date().toISOString().slice(0, 10);
+  const abiertos = Hh.filter(h => !/resuelto|descartado/i.test(h.estado)), hoy = hoyISO();
   const vencidos = abiertos.filter(h => h.limite && h.limite < hoy), urgentes = abiertos.filter(h => h.prioridad === 'Actuar ya');
   const ultimo = {}; R.forEach(r => { if (!ultimo[r.servicio] || r.fecha > ultimo[r.servicio].fecha) ultimo[r.servicio] = r; });
   const kpi = (n, t, s) => '<div class="kpi2"><span>' + t + '</span><b>' + n + '</b><small>' + s + '</small></div>';
@@ -4921,36 +4928,38 @@ async function m8Relev(arg) {
   const [idArg, pre] = String(arg || 'nuevo').split('?');
   const nuevo = idArg === 'nuevo', cab0 = nuevo ? null : M8.relevamientos.find(r => r.id === idArg);
   if (!nuevo && !cab0) return marco('#m8rel', '<div class="aviso error">No existe el relevamiento ' + esc(idArg) + '.</div>');
-  const S = M8.servicios, hoy = new Date().toISOString().slice(0, 10);
+  const S = M8.servicios, hoy = hoyISO();
   let sid = cab0 ? cab0.servicio : decodeURIComponent(pre || ''), items = [];
+  const cb = cab0 ? Object.assign({}, cab0) : { id: sid ? sid + '-' + hoy.replace(/-/g, '') : '', fecha: hoy, tipo: 'Diagnóstico', relevo: 'Belén Pellegrini', acompano: '', obs: '' }; let sucio = false;   // encabezado escrito: se conserva al tocar una respuesta
   const pintar = () => {
     const sv = S.find(s => s.id === sid);
     const cont = { C: 0, P: 0, NC: 0, NA: 0, '': 0 }; items.forEach(i => cont[i.resp || '']++);
     marco('#m8rel', m8cab(nuevo ? 'Nuevo relevamiento' : 'Relevamiento ' + esc(idArg), sv ? esc(sv.servicio) + ' · ' + esc(sv.est) + ' · ' + esc(sv.edificio) : 'Elegí el edificio o servicio') +
       '<section class="card"><div class="campos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' +
       '<label class="f">Edificio o servicio<select class="c" id="m8s"' + (nuevo ? '' : ' disabled') + '><option value=""></option>' + S.map(s => '<option value="' + esc(s.id) + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(s.id + ' · ' + s.servicio) + '</option>').join('') + '</select></label>' +
-      '<label class="f">ID del relevamiento<input class="c" id="m8id" value="' + esc(cab0 ? cab0.id : (sid ? sid + '-' + hoy.replace(/-/g, '') : '')) + '"' + (nuevo ? '' : ' disabled') + '></label>' +
-      '<label class="f">Fecha<input class="c" type="date" id="m8f" value="' + esc(cab0 ? cab0.fecha : hoy) + '"></label>' +
-      '<label class="f">Tipo<select class="c" id="m8t"><option' + (!cab0 || cab0.tipo === 'Diagnóstico' ? ' selected' : '') + '>Diagnóstico</option><option' + (cab0 && cab0.tipo === 'Auditoría' ? ' selected' : '') + '>Auditoría</option></select></label>' +
-      '<label class="f">Relevó<input class="c" id="m8r" value="' + esc(cab0 ? cab0.relevo : 'Belén Pellegrini') + '"></label>' +
-      '<label class="f">Acompañó (nombre y función)<input class="c" id="m8a" value="' + esc(cab0 ? cab0.acompano : '') + '"></label>' +
-      '<label class="f" style="grid-column:1/-1">Observaciones generales<input class="c" id="m8o" value="' + esc(cab0 ? cab0.obs : '') + '"></label></div></section>' +
+      '<label class="f">ID del relevamiento<input class="c" id="m8id" value="' + esc(cb.id) + '"' + (nuevo ? '' : ' disabled') + '></label>' +
+      '<label class="f">Fecha<input class="c" type="date" id="m8f" value="' + esc(cb.fecha) + '"></label>' +
+      '<label class="f">Tipo<select class="c" id="m8t"><option' + (cb.tipo !== 'Auditoría' ? ' selected' : '') + '>Diagnóstico</option><option' + (cb.tipo === 'Auditoría' ? ' selected' : '') + '>Auditoría</option></select></label>' +
+      '<label class="f">Relevó<input class="c" id="m8r" value="' + esc(cb.relevo) + '"></label>' +
+      '<label class="f">Acompañó (nombre y función)<input class="c" id="m8a" value="' + esc(cb.acompano) + '"></label>' +
+      '<label class="f" style="grid-column:1/-1">Observaciones generales<input class="c" id="m8o" value="' + esc(cb.obs) + '"></label></div></section>' +
       (items.length ? '<section class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0;font-size:16px">' + items.length + ' puntos a verificar</h2><span class="peq">C ' + cont.C + ' · P ' + cont.P + ' · NC ' + cont.NC + ' · NA ' + cont.NA + ' · sin responder ' + cont[''] + '</span></div>' +
         '<div class="mu peq" style="margin:4px 0 10px">★ = punto crítico: si no cumple, sacá foto y pegá el enlace. Las respuestas se guardan al tocar «Guardar».</div>' +
         items.map((i, n) => '<div style="border-top:1px solid #EEF2F4;padding:10px 0;display:flex;flex-direction:column;gap:6px"><div><b>' + (i.critico ? '★ ' : '') + esc(i.cod.replace('M8-', '')) + '</b> · ' + esc(i.item) + '<div class="mu peq">' + esc(i.verificar) + ' · ' + esc(i.fund) + '</div></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ['C', 'P', 'NC', 'NA'].map(o => '<button class="btn ' + (i.resp === o ? 'pri' : 'sec') + '" style="min-width:52px" data-r="' + n + '" data-o="' + o + '">' + o + '</button>').join('') + '</div>' +
           '<div style="display:grid;grid-template-columns:2fr 1fr;gap:6px"><input class="c" data-obs="' + n + '" placeholder="Observación: qué, dónde, cuándo" value="' + esc(i.obs) + '"><input class="c" data-foto="' + n + '" placeholder="Enlace de la foto" value="' + esc(i.foto) + '"></div></div>').join('') + '</section>' : '') +
       '<section class="card" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' + (nuevo ? '' : '<button class="btn sec" id="m8h">Generar hallazgos (P y NC)</button>' + (cab0 && cab0.informe ? '<a class="btn sec" href="' + esc(cab0.informe) + '" target="_blank" rel="noopener">Abrir informe ↗</a>' : '') + '<button class="btn sec" id="m8inf">' + (cab0 && cab0.informe ? 'Generar otro borrador' : 'Generar informe a la Dirección') + '</button>') + '<a class="btn sec" href="' + M8_LINKS.modelo + '" target="_blank" rel="noopener">Modelo de informe ↗</a><button class="btn pri" id="m8save"' + (items.length ? '' : ' disabled') + '>Guardar</button></section>');
-    const sel = $('m8s'); if (sel && nuevo) sel.onchange = async e => { sid = e.target.value; $('m8id').value = sid ? sid + '-' + hoy.replace(/-/g, '') : ''; await traer(); };
-    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { leer(); const i = items[Number(b.dataset.r)]; i.resp = i.resp === b.dataset.o ? '' : b.dataset.o; const y = window.scrollY; pintar(); window.scrollTo(0, y); });
+    const sel = $('m8s'); if (sel && nuevo) sel.onchange = async e => { if (items.some(i => i.resp) && !confirm('Se pierden las respuestas marcadas en este relevamiento. ¿Cambiar de servicio?')) { sel.value = sid; return; } leer(); sid = e.target.value; cb.id = sid ? sid + '-' + hoy.replace(/-/g, '') : ''; await traer(); };
+    ['m8id', 'm8f', 'm8t', 'm8r', 'm8a', 'm8o'].forEach(k => { if ($(k)) $(k).addEventListener('input', () => { sucio = true; }); }); document.querySelectorAll('[data-obs],[data-foto]').forEach(x => x.addEventListener('input', () => { sucio = true; }));
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { leer(); const i = items[Number(b.dataset.r)]; i.resp = i.resp === b.dataset.o ? '' : b.dataset.o; sucio = true; const y = window.scrollY; pintar(); window.scrollTo(0, y); });
     $('m8save').onclick = guardar;
-    const bi = $('m8inf'); if (bi) bi.onclick = async () => { bi.disabled = true; bi.textContent = 'Armando el informe…';
+    const bi = $('m8inf'); if (bi) bi.onclick = async () => { if (sucio) return toast('Primero tocá «Guardar»: hay respuestas sin guardar.'); bi.disabled = true; bi.textContent = 'Armando el informe…';
       try { const r = await m8api('m8_informe', { id: idArg }, 300000); if (r.ok) { toast('Informe ' + r.nro + ' listo: tocá «Abrir informe».'); M8 = null; return m8Relev(arg); } else toast(r.mensaje); } catch (e) {}
       bi.disabled = false; bi.textContent = 'Generar informe a la Dirección'; };
-    const bh = $('m8h'); if (bh) bh.onclick = async () => { bh.disabled = true; try { const r = await m8api('m8_hallazgos_generar', { id: idArg }); toast(r.ok ? r.nuevos + ' hallazgo(s) nuevo(s) en el plan de acción.' : r.mensaje); if (r.ok) { M8 = null; } } catch (e) {} bh.disabled = false; };
+    const bh = $('m8h'); if (bh) bh.onclick = async () => { if (sucio) return toast('Primero tocá «Guardar»: hay respuestas sin guardar.'); bh.disabled = true; try { const r = await m8api('m8_hallazgos_generar', { id: idArg }); toast(r.ok ? r.nuevos + ' hallazgo(s) nuevo(s) en el plan de acción.' : r.mensaje); if (r.ok) { M8 = null; } } catch (e) {} bh.disabled = false; };
     m8act(() => m8Relev(arg));
   };
-  const leer = () => { document.querySelectorAll('[data-obs]').forEach(x => items[Number(x.dataset.obs)].obs = x.value); document.querySelectorAll('[data-foto]').forEach(x => items[Number(x.dataset.foto)].foto = x.value); };
+  const leer = () => { [['m8id', 'id'], ['m8f', 'fecha'], ['m8t', 'tipo'], ['m8r', 'relevo'], ['m8a', 'acompano'], ['m8o', 'obs']].forEach(x => { if ($(x[0])) cb[x[1]] = $(x[0]).value; }); document.querySelectorAll('[data-obs]').forEach(x => items[Number(x.dataset.obs)].obs = x.value); document.querySelectorAll('[data-foto]').forEach(x => items[Number(x.dataset.foto)].foto = x.value); };
   const traer = async () => {
     if (!sid) { items = []; return pintar(); }
     cargando('#m8rel', 'Armando la lista de verificación…');
@@ -4977,7 +4986,7 @@ async function m8Relev(arg) {
 // Hallazgos del relevamiento (antes «Plan de acción del módulo»; el plan es uno solo: 11 · Gestión)
 async function m8Plan() {
   if (!(await m8cargar('#m8plan'))) return;
-  const Hh = M8.hallazgos, hoy = new Date().toISOString().slice(0, 10);
+  const Hh = M8.hallazgos, hoy = hoyISO();
   const servs = Array.from(new Set(Hh.map(h => h.servicio).filter(Boolean))).sort();
   const vis = Hh.filter(h => (M8F.estado === 'todos' || (M8F.estado === 'abiertos' ? !/resuelto|descartado/i.test(h.estado) : h.estado === M8F.estado)) && (!M8F.prio || h.prioridad === M8F.prio) && (!M8F.serv || h.servicio === M8F.serv))
     .sort((a, b) => (['Actuar ya', 'Resolver rápido', 'Planificar'].indexOf(a.prioridad) - ['Actuar ya', 'Resolver rápido', 'Planificar'].indexOf(b.prioridad)) || String(a.limite).localeCompare(String(b.limite)));
@@ -5350,6 +5359,8 @@ const ergChipR = (r, n) => { const t = r === 'Tolerable' ? 'Nivel 1 · tolerable
   return '<span class="chip ' + ({ Tolerable: 'ok', Moderado: 'wa', 'No tolerable': 'er', 'A evaluar': 'wa' }[r] || 'gr') + '">' + esc(t) + '</span>'; };
 
 // ------------------------------------------------------------------ Datos
+// Después de guardar: si no se puede volver a leer, el guardado igual quedó (no se muestra como error para que no lo repitan)
+const ergReleer = () => ergCargar(true).catch(() => toast('Guardado. No se pudo actualizar la pantalla: volvé a entrar.'));
 async function ergCargar(fresco) {
   if (ERG && !fresco) return ERG;
   const r = await api('p_ergo', {}, 120000);
@@ -5448,7 +5459,7 @@ function ergFormPuesto(p) {
     ['ESTADO', 'Estado', L.ESTADO_PUESTO || ['Confirmado', 'Precargado (revisar)', 'Sin relevar', 'Baja']], ['TAREAS_SUGERIDAS', 'Tareas habituales (separadas por «;»)', null, 1], ['OBSERVACIONES', 'Observaciones', null, 1]],
     p ? Object.assign({}, p, { ESTADO: /precargado/i.test(p.ESTADO) ? 'Confirmado' : p.ESTADO }) : { ESTABLECIMIENTO: ERG_FILTRO.est || 'HZT', ESTADO: 'Confirmado' },
     async v => { if (!v.ESTABLECIMIENTO || !v.FUNCION) return 'Completá el establecimiento y el puesto.';
-      if (p) v.ID_PUESTO = p.ID_PUESTO; const r = await api('p_ergo_puesto', v); if (!r.ok) return r.mensaje; toast('Puesto ' + r.id + ' guardado.'); await ergCargar(true);
+      if (p) v.ID_PUESTO = p.ID_PUESTO; const r = await api('p_ergo_puesto', v); if (!r.ok) return r.mensaje; toast('Puesto ' + r.id + ' guardado.'); await ergReleer();
       if (p) pantallaErgoPuesto(p.ID_PUESTO); else location.hash = '#ergop/' + encodeURIComponent(r.id); });
 }
 async function pantallaErgoPuesto(id) {
@@ -5541,7 +5552,7 @@ function ergFormIdent(p, i, irGen) {
     x.UBICACION_SINTOMA = [...document.querySelectorAll('[data-sint]:checked')].map(c => c.value).join(', ');
     x.fotos = ERG.fotos.p1;
     const b = $('eiOk'); b.disabled = true; b.textContent = 'Guardando…';
-    try { const r = await api('p_ergo_ident', x, 180000); if (!r.ok) throw new Error(r.mensaje); toast('Planilla 1 guardada (' + r.id + ').'); await ergCargar(true); volver(); }
+    try { const r = await api('p_ergo_ident', x, 180000); if (!r.ok) throw new Error(r.mensaje); toast('Planilla 1 guardada (' + r.id + ').'); await ergReleer(); volver(); }
     catch (e) { toast(e.message || 'No se pudo guardar.'); b.disabled = false; b.textContent = 'Guardar Planilla 1'; }
   };
 }
@@ -5585,7 +5596,7 @@ function ergFormEval(p, i, f) {
     if (res.r === 'Pendiente' && !confirm(res.e + '. ¿Guardar igual y completar después?')) return;
     const b = $('epOk'); b.disabled = true; b.textContent = 'Guardando…';
     try { const r = await api('p_ergo_eval', { ID_EVAL: ev ? ev.ID_EVAL : '', ID_IDENT: i.ID_IDENT, FACTOR: f, p1: R.p1, p2: R.p2, datos: R.datos, FECHA: $('epFecha').value, RESPONSABLE: $('epResp').value.trim(), OBSERVACIONES: $('epObs').value.trim(), fotos: ERG.fotos.p2 }, 180000);
-      if (!r.ok) throw new Error(r.mensaje); toast('Planilla 2.' + f + ' guardada: ' + r.resultado + '.'); await ergCargar(true);
+      if (!r.ok) throw new Error(r.mensaje); toast('Planilla 2.' + f + ' guardada: ' + r.resultado + '.'); await ergReleer();
       if (r.resultado === 'A evaluar' && !(ev && ev.METODO)) { pantallaErgoPuesto(p.ID_PUESTO); ergFormRiesgo(p, ERG.evals.find(e => e.ID_EVAL === r.id)); } else volver(); }
     catch (e) { toast(e.message || 'No se pudo guardar.'); b.disabled = false; b.textContent = 'Guardar Planilla 2.' + f; }
   };
@@ -5597,7 +5608,7 @@ function ergFormRiesgo(p, ev) {
   const m = modal('Evaluación de riesgos · 2.' + ev.FACTOR + ' · ' + ev.TAREA, [['FECHA_EVAL_RIESGO', 'Fecha', 'date'], ['METODO', 'Método usado', { lista: g.metodos.concat(['Otro método reconocido']) }],
     ['NIVEL_RIESGO', 'Nivel de riesgo', ['1', '2', '3']], ['EVALUADOR', 'Profesional que evalúa (con formación en ergonomía)'], ['METODO_DETALLE', 'Desarrollo y resultado del método (valores, puntaje, condiciones de la tarea)', null, 1]],
     { FECHA_EVAL_RIESGO: ergIso(ev.FECHA_EVAL_RIESGO) || ergHoy(), METODO: ev.METODO || g.metodos[0], NIVEL_RIESGO: ev.NIVEL_RIESGO || '', EVALUADOR: ev.EVALUADOR || 'Belén Pellegrini (HyS)', METODO_DETALLE: ev.METODO_DETALLE || '' },
-    async v => { v.ID_EVAL = ev.ID_EVAL; v.fotos = ERG.fotos.er; const r = await api('p_ergo_riesgo', v, 180000); if (!r.ok) return r.mensaje; toast('Evaluación de riesgos guardada: nivel ' + r.nivel + '.'); await ergCargar(true); pantallaErgoPuesto(p.ID_PUESTO);
+    async v => { v.ID_EVAL = ev.ID_EVAL; v.fotos = ERG.fotos.er; const r = await api('p_ergo_riesgo', v, 180000); if (!r.ok) return r.mensaje; toast('Evaluación de riesgos guardada: nivel ' + r.nivel + '.'); await ergReleer(); pantallaErgoPuesto(p.ID_PUESTO);
       if (r.nivel !== '1') setTimeout(() => ergFormMedida(p, ERG.evals.find(e => e.ID_EVAL === ev.ID_EVAL), null), 300); },
     '<div class="aviso peq"><b>Niveles (Anexo III):</b> 1 tolerable (sin medidas; se repite al año) · 2 moderado (medidas correctivas o preventivas) · 3 no tolerable (medidas inmediatas). Métodos de la norma argentina para este factor: ' + esc(g.metodos[0]) + '. Registrá el método, su desarrollo y el resultado.</div><div class="f">Fotos o planilla del método (hasta 5)' + ergFotosHtml('er', ev.FOTOS_RIESGO) + '</div>');
   ergFotosActivar('er', ev.FOTOS_RIESGO); return m;
@@ -5612,7 +5623,7 @@ function ergFormMedida(p, ev, med) {
     ['RESPONSABLE', 'Responsable de implementarla'], ['FECHA_ALTA', 'Fecha', 'date'], ['ESTADO', 'Estado', L.ESTADO_MEDIDA || ['Abierta', 'En curso', 'Cumplida']], ['OBSERVACIONES', 'Observaciones (acuerdo, acta)', null, 1]],
     med ? Object.assign({}, med, { FECHA_ALTA: ergIso(med.FECHA_ALTA) }) : { TIPO: 'Ingeniería', DEPENDE_DE: 'Institución', PLAZO: nivel === '3' ? 'Actuar ya (30 días)' : 'Resolver rápido (90 días)', FECHA_ALTA: ergHoy(), ESTADO: 'Abierta' },
     async v => { if (!v.DESCRIPCION) return 'Describí la medida.'; Object.assign(v, { ID_MEDIDA: med ? med.ID_MEDIDA : '', ID_EVAL: ev ? ev.ID_EVAL : '', ID_PUESTO: p.ID_PUESTO, FACTOR: f, fotos: ERG.fotos.me });
-      const r = await api('p_ergo_medida', v, 180000); if (!r.ok) return r.mensaje; toast('Medida ' + r.id + ' guardada.'); await ergCargar(true); pantallaErgoPuesto(p.ID_PUESTO); },
+      const r = await api('p_ergo_medida', v, 180000); if (!r.ok) return r.mensaje; toast('Medida ' + r.id + ' guardada.'); await ergReleer(); pantallaErgoPuesto(p.ID_PUESTO); },
     '<div class="aviso peq">Nivel 3: medidas inmediatas (Actuar ya, 30 días). Nivel 2: correctivas o preventivas (90 o 180 días). Los plazos son del Portal; la 886 no fija días. Las específicas se definen con el trabajador del puesto y sus representantes, con acuerdo del responsable del establecimiento (constancia en acta). Ingeniería y ayudas mecánicas suelen depender de la institución; información, capacitación y verificación, de HyS.</div><div class="f">Fotos (hasta 5)' + ergFotosHtml('me', med && med.FOTOS) + '</div>');
   ergFotosActivar('me', med && med.FOTOS);
   const tipo = document.querySelector('#ov [data-k="TIPO"]'), dep = document.querySelector('#ov [data-k="DEPENDE_DE"]');
@@ -5626,7 +5637,7 @@ function ergFormSeg(m, despues) {
   modal('Seguimiento · ' + m.ID_MEDIDA, [['FECHA', 'Fecha de la verificación', 'date'], ['ESTADO_MEDIDA', '¿Está implementada?', ['Implementada', 'Parcial', 'No implementada']], ['EFICACIA', '¿Fue eficaz?', ['Eficaz', 'No eficaz', 's/d']],
     ['REEVALUAR', '¿Hay que reevaluar el puesto?', ['Sí', 'No', 's/d']], ['RESPONSABLE', 'Quién verifica'], ['OBSERVACIONES', 'Observaciones', null, 1]],
     { FECHA: ergHoy(), EFICACIA: 's/d', REEVALUAR: 's/d', RESPONSABLE: 'Belén Pellegrini (HyS)' },
-    async v => { if (!v.ESTADO_MEDIDA) return 'Indicá si está implementada.'; v.ID_MEDIDA = m.ID_MEDIDA; v.fotos = ERG.fotos.se; const r = await api('p_ergo_seg', v, 180000); if (!r.ok) return r.mensaje; toast('Seguimiento guardado.'); await ergCargar(true); (despues || pantallaErgoMedidas)(); },
+    async v => { if (!v.ESTADO_MEDIDA) return 'Indicá si está implementada.'; v.ID_MEDIDA = m.ID_MEDIDA; v.fotos = ERG.fotos.se; const r = await api('p_ergo_seg', v, 180000); if (!r.ok) return r.mensaje; toast('Seguimiento guardado.'); await ergReleer(); (despues || pantallaErgoMedidas)(); },
     '<div class="peq"><b>' + esc(m.DESCRIPCION) + '</b> · ' + esc(m.TIPO) + ' · depende de ' + esc(ergSd(m.DEPENDE_DE)) + (m.FECHA_LIMITE ? ' · límite ' + fechaTxt(ergIso(m.FECHA_LIMITE)) : '') + '</div>' +
     '<div class="aviso peq">Después de implementar las medidas administrativas y de ingeniería, se reevalúa dentro de los 30 días para confirmar que el nivel bajó a tolerable (nueva Planilla 2 de ese factor). Implementada + eficaz + sin reevaluar = medida cerrada.</div>' +
     (S.length ? '<div class="peq"><b>Anteriores:</b> ' + S.map(s => fechaTxt(ergIso(s.FECHA)) + ' · ' + esc(s.ESTADO_MEDIDA) + ' · ' + esc(s.EFICACIA) + (s.OBSERVACIONES ? ' (' + esc(s.OBSERVACIONES) + ')' : '')).join(' | ') + '</div>' : '') +
@@ -5714,7 +5725,7 @@ function remObsTxt(o, rec) {
   return (quien && quien !== 's/d' ? 'Lo indicó ' + quien + ' el ' + fechaTxt(o.fecha).slice(0, 5) + '. ' : '') + (/caps|centro/i.test(o.sitio) ? r : r.replace('al CAPS', 'al sitio')) + (o.veces > 1 ? ' ' + o.veces + '.ª vez en el último mes.' : '');
 }
 function eeItems(cod, f) {
-  const T = TB || {}, hoy = new Date().toISOString().slice(0, 10), sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const T = TB || {}, hoy = hoyISO(), sem = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   const L = [], add = (tema, urg, grave, texto, detalle, ir) => L.push({ tema: tema, cuad: eeCuad(urg, grave), texto: texto, detalle: detalle || '', ir: ir || '' });
   const de = l => (l || []).filter(x => x.cod === cod), fc = '#ficha/' + encodeURIComponent(cod);
   // Residuos
@@ -5854,7 +5865,7 @@ function eeDibujar(cod) {
       'Documentos': ['', btn('#docest/' + ce, 'Documentos propios') + btn('#notas', 'Notas enviadas y recibidas')],
       'Personal y RAR': ['<dl class="datos">' + (sinE ? dato('Siniestros abiertos', String(sinE.filter(x => x.abierto).length)) + dato('En ILT hoy', String(sinE.filter(x => x.estado === 'En ILT').length)) + dato('Investigación pendiente', String(sinE.filter(x => x.estadoHys === 'Pendiente de análisis').length)) : dato('Siniestros', EE.leyendo ? 'leyendo…' : 's/d')) + dato('Personal en la base', f.trabajadores == null ? 's/d' : String(f.trabajadores)) + dato('Capacitados / activos', f.activos ? (f.capacitados || 0) + ' de ' + f.activos : 's/d') + '</dl>',
         btn('#trab/' + ce, 'Personas') + btn('#sin', 'Siniestros') + btn('#nte', 'NTE · nómina de expuestos')],
-      'Infraestructura': [m8E ? '<dl class="datos">' + dato('Hallazgos abiertos', String(m8E.length)) + dato('Vencidos', String(m8E.filter(h => h.limite && h.limite < new Date().toISOString().slice(0, 10)).length)) + '</dl>' : '<p class="mu peq">' + (EE.leyendo ? 'Leyendo el módulo 6…' : 'Sin datos del módulo 6.') + '</p>', btn('#m8', 'Servicios e infraestructura') + btn('#m8plan', 'Hallazgos y plan')]
+      'Infraestructura': [m8E ? '<dl class="datos">' + dato('Hallazgos abiertos', String(m8E.length)) + dato('Vencidos', String(m8E.filter(h => h.limite && h.limite < hoyISO()).length)) + '</dl>' : '<p class="mu peq">' + (EE.leyendo ? 'Leyendo el módulo 6…' : 'Sin datos del módulo 6.') + '</p>', btn('#m8', 'Servicios e infraestructura') + btn('#m8plan', 'Hallazgos y plan')]
     }[V] || ['', ''];
     const sinReglas = EE.leyendo && (V === 'Personal y RAR' || V === 'Infraestructura') ? '<p class="mu peq">Leyendo siniestros y hallazgos del módulo 6…</p>' : '';
     cuerpo = '<div class="ee-v"><div>' + matriz(lt) + sinReglas + '</div>' +
@@ -6081,7 +6092,7 @@ function radBajaForm(D, p) {
   const arch = {};
   const m0 = modal('Baja del dosímetro · ' + p.APELLIDO_Y_NOMBRE, [['TIPO', 'Tipo de baja', ['Baja a pedido del trabajador', 'Baja por fin de exposición']], ['MOTIVO_TIPO', 'Motivo', RAD_MOTIVOS_BAJA], ['BAJA_DOSIMETRO', 'Fecha de baja', 'date'],
     ['ENTREGA', '¿Entrega el dosímetro?', ['Sí', 'No']], ['MOTIVO_BAJA', 'Detalle del motivo', null, 1]],
-    { TIPO: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: new Date().toISOString().slice(0, 10) },
+    { TIPO: 'Baja a pedido del trabajador', BAJA_DOSIMETRO: hoyISO() },
     async out => {
       if (!out.TIPO || !out.BAJA_DOSIMETRO) return 'Elegí el tipo y la fecha.';
       const mot = [out.MOTIVO_TIPO, out.MOTIVO_BAJA].filter(Boolean).join(': ');
@@ -6095,7 +6106,7 @@ function radBajaForm(D, p) {
 function radReactivarForm(D, p) {
   const arch = {};
   const m0 = modal('Reactivar dosímetro · ' + p.APELLIDO_Y_NOMBRE, [['ALTA_DOSIMETRO', 'Fecha de la nueva alta', 'date'], ['DOSIMETRO_NRO', 'Número de dosímetro'], radSitF(D), ['SECTOR_EXPOSICION', 'Sector donde se expone', D.listas.sectores], ['DETALLE', 'Detalle', null, 1]],
-    { ALTA_DOSIMETRO: new Date().toISOString().slice(0, 10), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION, SITIO: p.SITIO },
+    { ALTA_DOSIMETRO: hoyISO(), DOSIMETRO_NRO: p.DOSIMETRO_NRO, SECTOR_EXPOSICION: p.SECTOR_EXPOSICION, SITIO: p.SITIO },
     async out => {
       const datos = { ID: p.ID, ESTABLECIMIENTO: D.cod, APELLIDO_Y_NOMBRE: p.APELLIDO_Y_NOMBRE, DNI: p.DNI, ESTADO_DOSIMETRO: 'Activo', ALTA_DOSIMETRO: out.ALTA_DOSIMETRO, DOSIMETRO_NRO: out.DOSIMETRO_NRO, SECTOR_EXPOSICION: out.SECTOR_EXPOSICION, SITIO: out.SITIO,
         BAJA_DOSIMETRO: '', MOTIVO_BAJA: '', movimiento: { tipo: 'Reactivación', detalle: (out.DETALLE || '') + (p.BAJA_DOSIMETRO ? ' (baja anterior ' + fechaTxt(p.BAJA_DOSIMETRO) + ')' : '') } };
@@ -6114,7 +6125,7 @@ function radFormBtn(D, m, tipo, p, per) {
   const cod = { alta: 'F-RAD-01', baja: 'F-RAD-02', novedad: 'F-RAD-03' }[tipo], b = document.createElement('button');
   b.className = 'btn sec'; b.type = 'button'; b.textContent = 'Imprimir ' + cod; m.extra.appendChild(b);
   b.onclick = () => { const o = {}; document.querySelectorAll('#ov [data-k]').forEach(el => { if (el.value) o[el.dataset.k] = el.value; });
-    let id = p ? p.ID : ''; if (tipo === 'novedad') { const i = (per || []).indexOf(o.PERSONA); id = i >= 0 ? D.personal[i].ID : ''; delete o.PERSONA; delete o.SITIO; o.FECHA_FORM = new Date().toISOString().slice(0, 10); }
+    let id = p ? p.ID : ''; if (tipo === 'novedad') { const i = (per || []).indexOf(o.PERSONA); id = i >= 0 ? D.personal[i].ID : ''; delete o.PERSONA; delete o.SITIO; o.FECHA_FORM = hoyISO(); }
     if (tipo === 'baja') o.TIPO_BAJA = o.TIPO; delete o.TIPO;
     impPAbrir({ cod: D.cod, tema: 'rad_form', blanco: { form: tipo, persona: id || '*' }, datos: o }, cod + ' · ' + (o.APELLIDO_Y_NOMBRE || (p && p.APELLIDO_Y_NOMBRE) || 'en blanco')); };
 }
@@ -6157,23 +6168,24 @@ function radForm(D) {
 }
 function radFormEv(D) {
   const leer = () => document.querySelectorAll('[data-rf]').forEach(el => { RADFF.v[el.dataset.rf] = el.value; });
-  document.querySelectorAll('[data-rft]').forEach(b => b.onclick = () => { leer(); RADFF.mksRes = ''; RADFF.tipo = b.dataset.rft; if (RADFF.tipo === 'baja' && RADFF.id && !RADFF.v.BAJA_DOSIMETRO) RADFF.v.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); radEst(encodeURIComponent(D.cod) + '/form'); });
+  document.querySelectorAll('[data-rft]').forEach(b => b.onclick = () => { leer(); RADFF.mksRes = ''; RADFF.tipo = b.dataset.rft; if (RADFF.tipo === 'baja' && RADFF.id && !RADFF.v.BAJA_DOSIMETRO) RADFF.v.BAJA_DOSIMETRO = hoyISO(); radEst(encodeURIComponent(D.cod) + '/form'); });
   const per = $('rfPer'); if (per) per.onchange = async () => { const p = radFormLista(D).find(x => radFormPer(x) === per.value); leer(); RADFF.mksRes = '';
     if (p) { RADFF.id = p.ID; const v = {}; RADF_CAMPOS.forEach(c => { v[c[0]] = radSd(p[c[0]]); }); if (!v.SERVICIOS) v.SERVICIOS = radSd(p.SERVICIO);
-      Object.keys(RADFF.v).forEach(k => { if (!(k in v)) v[k] = RADFF.v[k]; }); if (RADFF.tipo === 'baja' && !v.BAJA_DOSIMETRO) v.BAJA_DOSIMETRO = new Date().toISOString().slice(0, 10); RADFF.v = v; }
+      Object.keys(RADFF.v).forEach(k => { if (!(k in v)) v[k] = RADFF.v[k]; }); if (RADFF.tipo === 'baja' && !v.BAJA_DOSIMETRO) v.BAJA_DOSIMETRO = hoyISO(); RADFF.v = v; }
     else RADFF.id = ''; radEst(encodeURIComponent(D.cod) + '/form');
     // Lo que falta (CUIL, correo, teléfono, función, servicio) se completa con la BASE DE TRABAJADORES por DNI
     const dni = p && String(p.DNI || '').replace(/\D/g, ''); if (!dni || dni.length < 7) return;
     try { const r = await api('p_rad_dni', { dni: dni }); const b = r && r.ok && r.persona; if (!b || RADFF.id !== p.ID) return; const V = RADFF.v;
+      if (RADF.tab === 'form' && $('rfPer')) leer();   // lo que se escribió mientras llegaba la respuesta
       [['APELLIDO_Y_NOMBRE', b.nombre], ['CUIL', b.cuil], ['EMAIL', b.email], ['TELEFONO', b.telefono], ['FUNCION', b.funcion], ['SERVICIOS', b.servicios || b.servicio], ['TITULO', b.titulo], ['MATRICULA', b.matricula]].forEach(x => { if (radSd(x[1])) V[x[0]] = x[1]; });   // la base manda
       if (RADF.tab === 'form' && $('rfPer')) radEst(encodeURIComponent(D.cod) + '/form'); } catch (e) {} };
   const lim = $('rfLimpiar'); if (lim) lim.onclick = () => { RADFF.id = ''; RADFF.v = {}; radEst(encodeURIComponent(D.cod) + '/form'); };
   const nom = () => RADF_NOM[RADFF.tipo][0];
-  $('rfImp').onclick = () => { leer(); const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'novedad') o.FECHA_FORM = new Date().toISOString().slice(0, 10);
+  $('rfImp').onclick = () => { leer(); const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'novedad') o.FECHA_FORM = hoyISO();
     impPAbrir({ cod: D.cod, tema: 'rad_form', blanco: { form: RADFF.tipo, persona: RADFF.id || '*' }, datos: o }, nom() + ' · ' + (o.APELLIDO_Y_NOMBRE || 'sin nombre')); };
   $('rfMks').onclick = async () => { leer(); const b = $('rfMks'); RADFF.mks = $('rfMksPara').value.trim(); RADFF.mksCc = $('rfMksCc').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(RADFF.mks)) return toast('Escribí el correo de MKS.');
-    const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'alta') delete o.DOSIMETRO_NRO; if (RADFF.tipo === 'novedad') o.FECHA_FORM = new Date().toISOString().slice(0, 10);
+    const o = {}; Object.keys(RADFF.v).forEach(k => { if (RADFF.v[k]) o[k] = RADFF.v[k]; }); if (RADFF.tipo === 'alta') delete o.DOSIMETRO_NRO; if (RADFF.tipo === 'novedad') o.FECHA_FORM = hoyISO();
     if (!o.APELLIDO_Y_NOMBRE || !o.DNI) return toast('Faltan el apellido y nombre o el DNI.');
     b.disabled = true; b.textContent = 'Armando el borrador…';
     try { const r = await api('p_rad_mail_mks', { cod: D.cod, form: RADFF.tipo, persona: RADFF.id || '', datos: o, para: RADFF.mks, cc: RADFF.mksCc }, 180000);
@@ -6209,7 +6221,7 @@ function radConEv(D) {
   document.querySelectorAll('[data-con]').forEach(b => b.onclick = () => radConForm(D, D.controles.find(c => c.ID === b.dataset.con)));
 }
 function radConForm(D, c, base) {
-  const arch = {}, v = Object.assign({ CON_ANORMALES: 'No', SITIO: RADF.sitio, FECHA_RECEPCION: new Date().toISOString().slice(0, 10) }, base || c || {});
+  const arch = {}, v = Object.assign({ CON_ANORMALES: 'No', SITIO: RADF.sitio, FECHA_RECEPCION: hoyISO() }, base || c || {});
   modal(c ? 'Informe de dosimetría · ' + radBim(c.PERIODO) : 'Subir informe de dosimetría', [['PERIODO', 'Bimestre del informe', D.meses.concat(c && !D.meses.includes(c.PERIODO) ? [c.PERIODO] : []).map(radBimOp)], ['SITIO', 'Sitio (vacío = todo el establecimiento)', D.sitios.map(s => s.SITIO)], ['PROVEEDOR', 'Servicio de dosimetría'], ['FECHA_RECEPCION', 'Fecha en que llegó', 'date'],
     ['CON_ANORMALES', '¿Trae valores anormales?', ['Sí', 'No', 's/d']], ['ESTADO', 'Estado', ['Vigente', 'Anulado']], ['OBSERVACIONES', 'Observaciones', null, 1]], Object.assign({ ESTADO: 'Vigente' }, v),
     async out => {
@@ -6340,7 +6352,7 @@ function radInv(D) {
 }
 function radInvEv(D) {
   $('riNuevo').onclick = () => radInvForm(D, null);
-  $('riRev').onclick = async () => { const r = await api('p_rad_inv_revisar', {}, 180000); if (!r.ok) return toast(r.mensaje || 'No se pudo revisar.'); radRecargar(D, r.nuevas ? r.nuevas + ' caso(s) nuevo(s).' : 'No había dosis nuevas para investigar.'); };
+  $('riRev').onclick = async () => { $('riRev').disabled = true; const r = await api('p_rad_inv_revisar', {}, 180000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); if ($('riRev')) $('riRev').disabled = false; if (!r.ok) return toast(r.mensaje || 'No se pudo revisar.'); radRecargar(D, r.nuevas ? r.nuevas + ' caso(s) nuevo(s).' : 'No había dosis nuevas para investigar.'); };
   document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => radInvForm(D, (D.investigaciones || []).find(c => c.ID === b.dataset.inv)));
 }
 function radInvForm(D, c) {
@@ -6379,7 +6391,7 @@ function radEveEv(D) {
 }
 function radEveForm(D, e) {
   const arch = {}, per = D.personal.map(p => p.APELLIDO_Y_NOMBRE + ' · DNI ' + (p.DNI || 's/d'));
-  const v = Object.assign({ FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Abierto', SITIO: RADF.sitio }, e || {});
+  const v = Object.assign({ FECHA: hoyISO(), ESTADO: 'Abierto', SITIO: RADF.sitio }, e || {});
   const pe = e && D.personal.find(p => p.ID === e.ID_PERSONA); if (pe) v.PERSONA = pe.APELLIDO_Y_NOMBRE + ' · DNI ' + (pe.DNI || 's/d');
   const m0 = modal(e ? 'Evento · ' + e.TIPO : 'Cargar evento', [['TIPO', 'Tipo', D.listas.tiposEve], ['FECHA', 'Fecha', 'date'], radSitF(D), ['PERSONA', 'Persona (si corresponde)', per],
     ['NOVEDAD', 'Novedad del dosímetro (F-RAD-03)', RAD_NOVEDADES], ['FECHA_HECHO', 'Fecha en que cree que ocurrió (F-RAD-03)', 'date'], ['PERIODO', 'Mes del control (aaaa-mm, si corresponde)', D.meses],
@@ -6446,7 +6458,7 @@ function radDocEv(D) {
   document.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => radDocForm(D, D.documentos.find(d => d.ID === b.dataset.doc)));
 }
 function radDocForm(D, d, base) {
-  const arch = {}, salas = D.salas.map(s => (s.SALA || 's/d') + ' · ' + (s.TIPO_EQUIPO || '') + ' · ' + s.ID), v = Object.assign({ FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Vigente', SITIO: RADF.sitio }, base || d || {});
+  const arch = {}, salas = D.salas.map(s => (s.SALA || 's/d') + ' · ' + (s.TIPO_EQUIPO || '') + ' · ' + s.ID), v = Object.assign({ FECHA: hoyISO(), ESTADO: 'Vigente', SITIO: RADF.sitio }, base || d || {});
   const s0 = d && D.salas.find(s => s.ID === d.ID_SALA); if (s0) v.SALA = salas[D.salas.indexOf(s0)];
   modal(d ? 'Documento · ' + d.TIPO : 'Cargar documento', [['TIPO', 'Tipo de documento', D.listas.tiposDoc], ['TITULO', 'Título o número'], radSitF(D), ['SALA', 'Equipo al que corresponde (si corresponde)', salas], ['FECHA', 'Fecha', 'date'], ['VENCE', 'Vence (si corresponde)', 'date'],
     ['ARCHIVO', 'O pegá el enlace (Drive)'], ['ESTADO', 'Estado', ['Vigente', 'Reemplazado', 'Anulado']], ['OBSERVACIONES', 'Observaciones', null, 1]], v,
@@ -6660,7 +6672,7 @@ async function rgrlLista(a) {
   $('rgE').onchange = e => { RGL.est = e.target.value; if (RGL.est) lugares(RGL.est); };
   if (RGL.est) lugares(RGL.est);
   $('rgN').onclick = () => { const cod = $('rgE').value, lug = $('rgL').value; if (!cod) return toast('Elegí el establecimiento.');
-    RGF = { nuevo: true, d: { ESTABLECIMIENTO: cod, LUGAR: lug || cod, FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Borrador', PROVINCIA: 'Chubut', EMPRESA: rgNom(cod) }, r: {}, p: { A: [], B: [], C: [] } }; location.hash = '#rgrl/nuevo'; };
+    RGF = { nuevo: true, d: { ESTABLECIMIENTO: cod, LUGAR: lug || cod, FECHA: hoyISO(), ESTADO: 'Borrador', PROVINCIA: 'Chubut', EMPRESA: rgNom(cod) }, r: {}, p: { A: [], B: [], C: [] } }; location.hash = '#rgrl/nuevo'; };
   document.querySelectorAll('tr.cl[data-id]').forEach(tr => tr.onclick = () => location.hash = '#rgrl/' + encodeURIComponent(tr.dataset.id));
 }
 
@@ -6696,7 +6708,7 @@ async function rgrlForm(id) {
   document.querySelectorAll('details[data-sec]').forEach(dt => dt.ontoggle = () => { if (dt.open) F.abierta = +dt.dataset.sec; });
   document.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => { leer(); const k = b.dataset.rn, v = b.dataset.rv; F.r[k] = F.r[k] || {}; F.r[k].r = F.r[k].r === v ? '' : v; const y = window.scrollY; rgrlForm(id); window.scrollTo(0, y); });
   $('rgVolver').onclick = () => { location.hash = '#rgrl'; };
-  if ($('rgCopia')) $('rgCopia').onclick = () => { leer(); RGF = { nuevo: true, d: Object.assign({}, d, { ID: '', FECHA: new Date().toISOString().slice(0, 10), ESTADO: 'Borrador' }), r: JSON.parse(JSON.stringify(F.r)), p: JSON.parse(JSON.stringify(F.p)) }; location.hash = '#rgrl/nuevo'; toast('Copia lista: revisá las respuestas y guardá.'); };
+  if ($('rgCopia')) $('rgCopia').onclick = () => { leer(); RGF = { nuevo: true, d: Object.assign({}, d, { ID: '', FECHA: hoyISO(), ESTADO: 'Borrador' }), r: JSON.parse(JSON.stringify(F.r)), p: JSON.parse(JSON.stringify(F.p)) }; location.hash = '#rgrl/nuevo'; toast('Copia lista: revisá las respuestas y guardá.'); };
   const guardar = async estado => { leer(); if (estado) d.ESTADO = estado;
     const sinFecha = Object.keys(F.r).filter(k => F.r[k].r === 'No' && !F.r[k].f); if (estado === 'Completo' && sinFecha.length) return toast('Falta la fecha de regularización en ' + sinFecha.length + ' condición(es) en «No»: ' + sinFecha.slice(0, 8).join(', ') + (sinFecha.length > 8 ? '…' : '') + '.');
     const msg = $('rgMsg'); msg.textContent = 'Guardando…'; document.querySelectorAll('#rgGuardar,#rgCompleto').forEach(b => b.disabled = true);
@@ -7103,7 +7115,7 @@ async function gesElevar(cod) {
   const cods = Array.from(new Set(cand.map(a => a.ESTABLECIMIENTO))).sort();
   if (!cods.length) return toast('No hay acciones abiertas sin elevar.');
   cod = cod && cods.indexOf(cod) >= 0 ? cod : (GESF.cod && cods.indexOf(GESF.cod) >= 0 ? GESF.cod : cods[0]);
-  const L = cand.filter(a => a.ESTABLECIMIENTO === cod), hoy = new Date().toISOString().slice(0, 10);
+  const L = cand.filter(a => a.ESTABLECIMIENTO === cod), hoy = hoyISO();
   $('ov').innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Elevar a la Dirección"><h2>Elevar a la Dirección</h2><div class="aviso error" id="mErr" hidden></div>' +
     '<p class="mu peq" style="margin:0 0 10px">Marcá las acciones que necesitan una decisión o recursos de la Dirección. Quedan «Elevada» con la fecha, se registra el envío en su informe de origen y se copia el correo para que lo pegues y lo mandes vos.</p>' +
     '<div class="campos"><label class="f">Establecimiento<select class="c" id="evE">' + cods.map(c => gesOpt(c, gesNom(c) + ' · ' + cand.filter(a => a.ESTABLECIMIENTO === c).length, cod)).join('') + '</select></label>' +
@@ -7796,7 +7808,7 @@ function incuMarcar(id, decision) {
   e._antes = e._antes === undefined ? e.rev : e._antes;   // para volver atrás si no se puede guardar
   INCUCOLA.queda.delete(id); INCUCOLA.borrar.delete(id);
   INCUCOLA[decision].add(id);
-  e.rev = decision === 'queda' ? { ESTADO: 'Queda', A_NRO: '', A_PLANTA: '', A_SECTOR: '', A_UBICACION: '', NOTA: (e.rev && e.rev.NOTA) || '', DECIDIDO: new Date().toISOString().slice(0, 10), MOVIDO: '' } : null;
+  e.rev = decision === 'queda' ? { ESTADO: 'Queda', A_NRO: '', A_PLANTA: '', A_SECTOR: '', A_UBICACION: '', NOTA: (e.rev && e.rev.NOTA) || '', DECIDIDO: hoyISO(), MOVIDO: '' } : null;
   clearTimeout(INCUENVIO); INCUENVIO = setTimeout(incuEnviar, 1200);
 }
 async function incuEnviar() {
@@ -8008,11 +8020,11 @@ async function desvAcc(fresco) {
   const re = () => { const y = window.scrollY; desvAcc(); window.scrollTo(0, y); };
   $('dvAct').onclick = () => { DAC = null; desvAcc(true); };
   $('dvRep').onclick = async () => { const b = $('dvRep'); b.disabled = true; b.textContent = 'Armando…';
-    const r = await api('p_desv_reporte', {}, 120000); b.disabled = false; b.textContent = 'Reporte semanal a Star Union'; if (!r.ok) return toast(r.mensaje || 'No se pudo armar.');
+    const r = await api('p_desv_reporte', {}, 120000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false; b.textContent = 'Reporte semanal a Star Union'; if (!r.ok) return toast(r.mensaje || 'No se pudo armar.');
     const c = r.config || {};
     const m = modal('Reporte semanal · vista previa', [], {}, async () => '', '<p class="mu peq" style="margin:0 0 8px">Para: <b>' + esc(c.correo || 's/d') + '</b> · Envío automático: <b>' + (c.activo ? 'activado (lunes 8 h)' : 'desactivado') + '</b>. Se configura en la planilla de desvíos › CONFIG (CORREO_SUPERVISOR y REPORTE_SEMANAL).</p>' +
       '<div style="border:1px solid var(--ln);border-radius:10px;padding:12px;max-height:55vh;overflow:auto">' + r.html + '</div>');
-    $('mOk').textContent = 'Enviar ahora'; $('mOk').onclick = async () => { $('mOk').disabled = true; const e = await api('p_desv_reporte_enviar', {}, 120000); $('mOk').disabled = false;
+    $('mOk').textContent = 'Enviar ahora'; $('mOk').onclick = async () => { $('mOk').disabled = true; const e = await api('p_desv_reporte_enviar', {}, 120000).catch(() => ({ ok: false, mensaje: 'No hubo respuesta. Antes de volver a enviarlo, mirá en Enviados de Gmail si salió.' })); $('mOk').disabled = false;
       if (!e.ok) { $('mErr').textContent = e.mensaje || 'No se pudo enviar.'; $('mErr').hidden = false; return; } m.cerrar(); toast('Reporte enviado a ' + e.enviado + '.'); }; };
   document.querySelectorAll('[data-dv]').forEach(a => a.onclick = e => { e.preventDefault(); F.vista = a.dataset.dv; F.sel = {}; desvAcc(); });
   $('dvQ').onchange = () => { F.q = $('dvQ').value.trim(); re(); };
@@ -8024,7 +8036,7 @@ async function desvAcc(fresco) {
   document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => desvVerModal([b.dataset.ver]));
   document.querySelectorAll('[data-conf],[data-noconf]').forEach(b => b.onclick = async () => {
     const si = !!b.dataset.conf, id = b.dataset.conf || b.dataset.noconf; b.disabled = true;
-    const r = await api('p_desv_confirmar', { id: id, confirmar: si }, 120000);
+    const r = await api('p_desv_confirmar', { id: id, confirmar: si }, 120000).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' }));
     if (!r.ok) { b.disabled = false; return toast(r.mensaje || 'No se pudo guardar.'); }
     toast(si ? 'Confirmado: desvío cerrado.' : 'Vuelve a seguimiento.'); DAC = null; TB = null; desvAcc(true); });
   document.querySelectorAll('[data-cla]').forEach(b => b.onclick = () => { const d = L.find(x => x.ID === b.dataset.cla);
@@ -8519,7 +8531,7 @@ function resEvolEnlazar() {
 // (Nombre en REDCap, Código SISA, campos latitud y longitud); los puntajes, de la última fila del sitio en MATRIZ_NACION_SIN, MATRIZ_NACION_CON o MATRIZ_HYS.
 function mnLink(s, t) {
   const base = t === 'hys' ? RES_EV.formHys : t === 'con' ? RES_MN.form.con : RES_MN.form.sin, rc = s.rc || {}, E = RES_EV.datos || LS.get('resEvol1', null);
-  const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || new Date().toISOString().slice(0, 10);
+  const ult = s.m && s.m.length ? s.m[s.m.length - 1] : null, hoy = (REST && REST.hoy) || hoyISO();
   const p = { jurisdiccion: '4', establecimiento: rc.nom || String(s.sitio || '').toUpperCase(), sisaroto: rc.sisa || (ult && ult.sisa) || '', responsable_ca: 'PELLEGRINI BELÉN',
     mail_de_contacto: 'belenpellegrini.hys@gmail.com', fecha_evaluacion: hoy, latitud: rc.lat || '', longitud: rc.lon || '' };
   if (E && (!s.est || evEsDueno(s))) { const d = (E.det[t] || []).filter(x => mnNorm(x.sitio) === mnNorm(s.sitio)).pop(), P = E.preg[evModelo[t]] || [];
@@ -8949,7 +8961,7 @@ function tcCapsSet() {
   return TC_CAPSSET;
 }
 const tcCol = (cod, lugar, tipo) => TC_CAPS[cod] && (tcEsCaps(lugar) || /^caps$/i.test(String(tipo || '')) || tcCapsSet().has(cod + '|' + tcNorm(String(lugar || '').split(' · ')[0]))) ? cod + '·CAPS' : cod;
-const tcDias = f => { if (!f) return null; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : Math.round((d - new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00')) / 864e5); };
+const tcDias = f => { if (!f) return null; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : Math.round((d - new Date(hoyISO() + 'T12:00:00')) / 864e5); };
 const tcEsPlagas = a => a.origen === 'Plagas' || a.origen === 'Plagas (MIPyV)';
 const tcEsPlan = a => !tcEsPlagas(a) && a.origen !== 'Agua';   // agua NO APTA y muestreos van en 2 · Agua
 // 11 · Plan de acción (09/11/2026): las acciones del Plan de acción (BASE COMÚN › GES_ACCIONES, las mismas de #ges; GESD de modulos/gestion.js)
@@ -8991,7 +9003,7 @@ function tcPedirExtras() {
   // 29/12/2026: al llegar un dato nuevo, INCT se vacía y «Lugares» quedaba en «Leyendo…» hasta 5 minutos: se vuelve a pedir si no hay ninguno en camino
   if (vence('inc') || (!INCT && !TC.incP && !TC.incF)) { TC.inc = Date.now(); TC.incP = true; api('p_inc_tablero', {}, 180000).finally(() => { TC.incP = false; }).then(r => { TC.incF = !(r && r.ok !== false && r.lugares); if (!TC.incF) { INCT = r; otra(); } lugRedibujar(); }).catch(() => { TC.incF = true; lugRedibujar(); }); }
   if (vence('sinPidio')) { TC.sinPidio = Date.now(); const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5);
-    api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
+    api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: hoyISO(), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
   if (!TC.ges && typeof GESD !== 'undefined' && (!GESD || typeof GES_T === 'undefined' || Date.now() - GES_T > 300000)) { TC.ges = true;   // 11 · Plan de acción (09/11/2026)
     api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; if (typeof GES_T !== 'undefined') GES_T = Date.now(); otra(); } }).catch(() => {}); }
   if (false && !TC.ergo && typeof ergCargar === 'function') {   // 30/11/2026: Ergonomía en pausa, no se pide
@@ -9009,7 +9021,7 @@ function tcHallazgos(ctx) {
   const add = (eje, col, n, t, h, dep, fecha, g, x) => H.push(Object.assign({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '', g: g || '' }, x));   // g y x: a qué tarea de «Hoy» va y sus datos (modulos/hoy.js)
   const hay = (eje, col, txt) => { (has[eje] = has[eje] || {})[col] = true; if (txt != null) (okT[eje] = okT[eje] || {})[col] = txt; };
   const ficha = (cod, t) => '#ficha/' + encodeURIComponent(cod) + (t ? '/' + t : '');
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyISO();
 
   // 1 · Residuos: sitios con retiros atrasados (tablero de residuos), certificados, remisión semanal, novedades y desvíos
   const minD = {};
@@ -9163,7 +9175,7 @@ function tcCelda(eje, c, X) {
 
 // Historial (TableroHistorial.gs › TC_HISTORIAL): una foto por día de toda la red, cuando ya llegaron todos los datos
 function tcGuardarDia(TB, conNivel) {
-  const hoy = new Date().toISOString().slice(0, 10); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
+  const hoy = hoyISO(); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
   const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
   TC.guardado = hoy; const ejes = {}; TC_EJES.forEach(e => ejes[e[0]] = conNivel.filter(x => x.eje === e[0] && (x.n === 'er' || x.n === 'wa')).length);
   const foto = { fecha: hoy, er: conNivel.filter(x => x.n === 'er').length, wa: conNivel.filter(x => x.n === 'wa').length, av: conNivel.filter(x => x.n === 'av').length, ejes: ejes };
@@ -9214,7 +9226,7 @@ function tcPintar(ctx) {
     '</tbody></table></div><div class="tcLey"><span><span class="ms" aria-hidden="true" style="color:#B4361F">error</span>Urgente: vencido o con riesgo</span><span><span class="ms" aria-hidden="true" style="color:#8A5200">schedule</span>Pronto: vence en 30 días o a verificar</span><span><span class="ms" aria-hidden="true" style="color:#2E5E70">info</span>Aviso</span><span><span class="ms" aria-hidden="true" style="color:#1E6B42">check_circle</span>Al día</span><span><span class="ms" aria-hidden="true" style="color:#5B6B73">remove</span>s/d, no corresponde o se ve en el hospital</span></div></section>';
   const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };   // 24/12/2026: la lista «Hoy, primero esto» pasó a #inicio (modulos/hoy.js)
   // 5) Próximos 30 días
-  const hoyS = new Date().toISOString().slice(0, 10), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const hoyS = hoyISO(), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   const ag = X.H.filter(x => x.fecha && /^\d{4}-\d{2}-\d{2}/.test(x.fecha) && x.fecha.slice(0, 10) >= hoyS && x.fecha.slice(0, 10) <= lim && enVer(x)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const vistos = {}, ag2 = ag.filter(x => { const k = x.eje + x.col + x.t + x.fecha; if (vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 8);
   const mesC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -9341,7 +9353,7 @@ async function cartelesPantalla(fresco) {
     '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="flex:none"><img src="' + cartMini(c.id) + '" alt="Cartel: ' + esc(c.titulo) + '" loading="lazy" style="width:120px;height:170px;object-fit:cover;border-radius:8px;border:1px solid #DCE3E7;background:#F3F6F8" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'ms\',textContent:\'image\',style:\'font-size:64px;color:#9AA9B2;width:120px;text-align:center\'}))"></a>' +
     '<div style="flex:1 1 240px;min-width:220px;display:flex;flex-direction:column;gap:6px">' +
       '<label class="peq mu">Título (va en el asunto)<input class="c" data-k="TITULO" value="' + esc(c.titulo) + '"></label>' +
-      '<div class="peq mu">' + esc(c.tema) + ' · <span class="chip ' + (CART_EST[c.estado] || 'nd') + '">' + esc(c.estado) + '</span>' + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
+      '<div class="peq mu">' + esc(c.tema) + ' · ' + cartChip(c.estado) + (c.enviado ? ' · enviado el ' + cartFecha(c.enviado) : '') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<label class="peq mu" style="flex:1 1 140px">Fecha de envío<input class="c" type="date" data-k="FECHA_ENVIO" value="' + esc(c.fecha) + '"></label>' +
         '<label class="peq mu" style="flex:1 1 140px">Estado<select class="c" data-k="ESTADO">' + optsEst(c.estado) + '</select></label></div>' +
@@ -9375,20 +9387,20 @@ async function cartelesPantalla(fresco) {
   // Antes de armar el borrador se guarda lo que está en la tarjeta (destinatarios, fecha, título), para no usar lo anterior
   document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-cid]'), d = { id: b.dataset.cb }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
-    const r = await api('p_cart_guardar', d); if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo guardar.');
+    b.disabled = true; const r = await api('p_cart_guardar', d).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false; if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo guardar.');
     cartBorrador(b.dataset.cb); });
-  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
+  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await api('p_cart_enviado', { id: b.dataset.ce }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); if (r && r.ok) { toast('Marcado como enviado.'); cartelesPantalla(true); } else { b.disabled = false; toast((r && r.mensaje) || 'No se pudo guardar.'); } });
   document.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => cartDestPanel(b.closest('[data-cid]')));
   document.querySelectorAll('[data-cg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-cid]'), d = { id: b.dataset.cg }; card.querySelectorAll('[data-k]').forEach(i => d[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_cart_guardar', d); b.disabled = false;
+    b.disabled = true; const r = await api('p_cart_guardar', d).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); cartelesPantalla(true); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
 async function cartBorrador(id) {
   if (!confirm(id ? '¿Armo el borrador en Gmail con este cartel? No se envía: lo revisás y lo enviás vos.' : '¿Armo el borrador del lunes en Gmail? No se envía: lo revisás y lo enviás vos.')) return;
   toast('Armando el borrador…');
-  const r = await api('p_cart_lunes', { id: id }, 90000);
+  const r = await api('p_cart_lunes', { id: id }, 90000).catch(() => ({ ok: false, mensaje: 'No hubo respuesta. Antes de repetir, mirá en Borradores de Gmail si ya se armó.' }));
   if (!r || !r.ok) return toast((r && r.mensaje) || 'No se pudo armar el borrador.');
   alert((r.partes > 1 ? r.partes + ' borradores listos' : 'Borrador listo') + ' en Gmail: «Mensaje de seguridad · ' + r.titulo + '», para ' + r.lista + ' (' + r.cuantos + ' correos en CCO), lunes ' + cartFecha(r.fecha) + '.' + (r.aviso ? '\n\n' + r.aviso : '') + '\n\nAbrilo en Gmail › Borradores, revisalo y envialo. Después tocá «Ya lo envié».');
   cartelesPantalla(true);
@@ -9519,7 +9531,7 @@ function eqBindForm(volver) {
   $('eqTG').onclick = async () => {
     const per = [...document.querySelectorAll('.eqPer:checked')].map(i => i.value), c = { PERSONA: per.join(', '), TRABAJO: $('eqTT').value.trim(), LUGAR: $('eqTL').value.trim(), PLAZO: $('eqTP').value, PRIORIDAD: $('eqTR').value };
     if (!per.length || !c.TRABAJO) return toast('Elegí para quién y escribí qué hay que hacer.');
-    $('eqTG').disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', campos: c }); $('eqTG').disabled = false;
+    $('eqTG').disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); $('eqTG').disabled = false;
     if (r && r.ok) { toast('Trabajo asignado (' + r.id + ').'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   };
 }
@@ -9538,7 +9550,7 @@ function eqFilaTrabajo(t) {
 function eqBindTrabajos(volver) {
   document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-tid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }); b.disabled = false;
+    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
@@ -9606,13 +9618,13 @@ function eqPersona(id) {
   document.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => { EQP.mes = b.dataset.mes; volver(); });
   document.querySelectorAll('[data-fg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-fid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
   document.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
     const box = b.closest('[data-nf]'), c = { PERSONA: p.NOMBRE, TIPO: box.dataset.nf }; box.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value.trim());
     if (!c.DESCRIPCION) return toast('Escribí la descripción.');
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', campos: c }); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado (' + x.id + ').'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
 }
@@ -9785,7 +9797,7 @@ function hoyReglas(H) {
 }
 // Lo que espera una decisión y no estaba en el tablero: trabajos vencidos del equipo, avisos de las reglas y altas para validar
 function hoyExtras(H, listo) {
-  const E = [], hoy = new Date().toISOString().slice(0, 10), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
+  const E = [], hoy = hoyISO(), x = (g, t, h, o) => E.push(Object.assign({ g: g, n: 'wa', dep: 'hys', col: '', t: t, h: h, fecha: '' }, o));
   const Q = typeof EQD !== 'undefined' && EQD && EQD.trabajos && EQD.trabajos.length ? EQD : TC.eq;
   if (Q) Q.trabajos.filter(t => eqAbierto(t) && t.PLAZO && t.PLAZO < hoy).forEach(t => x('eq', t.TRABAJO + ' · ' + t.PERSONA, '#equipo', { s: t.PERSONA, fecha: t.PLAZO }));
   try { mnAvisos(hoy).forEach(a => x('mat', a[1] + ', ' + a[2], a[3], { n: a[0], eje: '1' })); } catch (e) {}
@@ -10246,7 +10258,7 @@ function legPlanos(cod, L, p, vacios) { const re = { 1: /mapa de riesgo/i, 5: /^
     .sort((a, b) => (b.si - a.si) || a.t.split(' · ')[0].localeCompare(b.t.split(' · ')[0], 'es') || LEG_PISO.indexOf(a.piso) - LEG_PISO.indexOf(b.piso)); }
 const LEG_EST = { ok: 'Al día', wa: 'Ver', er: 'Pendiente', gr: 'Sin cargar' };
 const LEG_NOAP = { 11: true };   // en los CAPS (una sola planta) no se pide, salvo que se marque «Sí corresponde»
-const legHoy = () => (DE.L && DE.L.hoy) || new Date().toISOString().slice(0, 10);
+const legHoy = () => (DE.L && DE.L.hoy) || hoyISO();
 const legIso = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? String(v).slice(0, 10) : '';
 const legDias = f => Math.round((Date.parse(legHoy() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5);
 function legMas(f, m) { if (!legIso(f)) return ''; const [y, mo, d] = f.slice(0, 10).split('-').map(Number), u = new Date(Date.UTC(y, mo - 1 + m + 1, 0)).getUTCDate(), x = new Date(Date.UTC(y, mo - 1 + m, Math.min(d, u))); return x.toISOString().slice(0, 10); }

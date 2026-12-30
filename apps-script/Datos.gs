@@ -186,6 +186,7 @@ function datHistorial_(x) {
 function datProps_() { const p = PropertiesService.getScriptProperties().getProperties(); return { ok: true, props: Object.keys(p).sort().map(k => ({ k: k, v: /CLAVE|TOKEN|SECRET/i.test(k) ? '' : p[k], oculta: /CLAVE|TOKEN|SECRET/i.test(k) })) }; }
 function datProp_(x) {
   const k = String(x.k || '').trim(); if (!/^[A-Z0-9_]{2,60}$/.test(k)) return { ok: false, mensaje: 'El nombre va en mayúsculas, sin espacios (ej.: PRECALENTAR_EST).' };
+  if (!x.borrar && !String(x.v == null ? '' : x.v).trim()) return { ok: false, mensaje: 'El valor está vacío: escribilo de nuevo o usá «Borrar».' };   // guardar vacío borraba la clave sin avisar
   const P = PropertiesService.getScriptProperties(), antes = P.getProperty(k) || '';
   if (x.borrar) P.deleteProperty(k); else P.setProperty(k, String(x.v == null ? '' : x.v).trim());
   pHistorial_(pBC_(), [[new Date(), 'Configuración del sistema (propiedades del script)', k, k, /CLAVE|TOKEN|SECRET/i.test(k) ? '(oculto)' : datH_(antes), x.borrar ? '(borrada)' : (/CLAVE|TOKEN|SECRET/i.test(k) ? '(oculto)' : datH_(x.v)), 'Portal · Datos']]);

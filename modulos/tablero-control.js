@@ -61,7 +61,7 @@ function tcCapsSet() {
   return TC_CAPSSET;
 }
 const tcCol = (cod, lugar, tipo) => TC_CAPS[cod] && (tcEsCaps(lugar) || /^caps$/i.test(String(tipo || '')) || tcCapsSet().has(cod + '|' + tcNorm(String(lugar || '').split(' · ')[0]))) ? cod + '·CAPS' : cod;
-const tcDias = f => { if (!f) return null; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : Math.round((d - new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00')) / 864e5); };
+const tcDias = f => { if (!f) return null; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : Math.round((d - new Date(hoyISO() + 'T12:00:00')) / 864e5); };
 const tcEsPlagas = a => a.origen === 'Plagas' || a.origen === 'Plagas (MIPyV)';
 const tcEsPlan = a => !tcEsPlagas(a) && a.origen !== 'Agua';   // agua NO APTA y muestreos van en 2 · Agua
 // 11 · Plan de acción (09/11/2026): las acciones del Plan de acción (BASE COMÚN › GES_ACCIONES, las mismas de #ges; GESD de modulos/gestion.js)
@@ -103,7 +103,7 @@ function tcPedirExtras() {
   // 29/12/2026: al llegar un dato nuevo, INCT se vacía y «Lugares» quedaba en «Leyendo…» hasta 5 minutos: se vuelve a pedir si no hay ninguno en camino
   if (vence('inc') || (!INCT && !TC.incP && !TC.incF)) { TC.inc = Date.now(); TC.incP = true; api('p_inc_tablero', {}, 180000).finally(() => { TC.incP = false; }).then(r => { TC.incF = !(r && r.ok !== false && r.lugares); if (!TC.incF) { INCT = r; otra(); } lugRedibujar(); }).catch(() => { TC.incF = true; lugRedibujar(); }); }
   if (vence('sinPidio')) { TC.sinPidio = Date.now(); const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5);
-    api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
+    api('p_sin_est', { desde: d.toISOString().slice(0, 10), hasta: hoyISO(), est: '' }, 180000).then(r => { if (r && r.ok) { TC.sin = r; otra(); } }).catch(() => {}); }
   if (!TC.ges && typeof GESD !== 'undefined' && (!GESD || typeof GES_T === 'undefined' || Date.now() - GES_T > 300000)) { TC.ges = true;   // 11 · Plan de acción (09/11/2026)
     api('p_ges_datos', {}, 180000).then(r => { if (r && r.ok) { GESD = r; if (typeof GES_T !== 'undefined') GES_T = Date.now(); otra(); } }).catch(() => {}); }
   if (false && !TC.ergo && typeof ergCargar === 'function') {   // 30/11/2026: Ergonomía en pausa, no se pide
@@ -121,7 +121,7 @@ function tcHallazgos(ctx) {
   const add = (eje, col, n, t, h, dep, fecha, g, x) => H.push(Object.assign({ eje: eje, col: col, n: n, t: t, h: h || TC_EJES.find(e => e[0] === eje)[3], dep: dep, fecha: fecha || '', g: g || '' }, x));   // g y x: a qué tarea de «Hoy» va y sus datos (modulos/hoy.js)
   const hay = (eje, col, txt) => { (has[eje] = has[eje] || {})[col] = true; if (txt != null) (okT[eje] = okT[eje] || {})[col] = txt; };
   const ficha = (cod, t) => '#ficha/' + encodeURIComponent(cod) + (t ? '/' + t : '');
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyISO();
 
   // 1 · Residuos: sitios con retiros atrasados (tablero de residuos), certificados, remisión semanal, novedades y desvíos
   const minD = {};
@@ -275,7 +275,7 @@ function tcCelda(eje, c, X) {
 
 // Historial (TableroHistorial.gs › TC_HISTORIAL): una foto por día de toda la red, cuando ya llegaron todos los datos
 function tcGuardarDia(TB, conNivel) {
-  const hoy = new Date().toISOString().slice(0, 10); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
+  const hoy = hoyISO(); if (TB.vacio || TC.guardado === hoy || TC.histFalta) return;   // sin la versión nueva del Apps Script (p_tc_hist) no se intenta guardar
   const listo = RADT && INCT && TC.sin && CAPT && REST && (typeof GESD === 'undefined' || tcGesListo()); if (!listo && Date.now() - TC.t0 < 90000) { if (!TC.espera) TC.espera = setTimeout(() => { TC.espera = null; if (/^#?(inicio|mapa)?$/.test(location.hash) && $('ov').hidden) inicio(); }, 95000); return; }
   TC.guardado = hoy; const ejes = {}; TC_EJES.forEach(e => ejes[e[0]] = conNivel.filter(x => x.eje === e[0] && (x.n === 'er' || x.n === 'wa')).length);
   const foto = { fecha: hoy, er: conNivel.filter(x => x.n === 'er').length, wa: conNivel.filter(x => x.n === 'wa').length, av: conNivel.filter(x => x.n === 'av').length, ejes: ejes };
@@ -326,7 +326,7 @@ function tcPintar(ctx) {
     '</tbody></table></div><div class="tcLey"><span><span class="ms" aria-hidden="true" style="color:#B4361F">error</span>Urgente: vencido o con riesgo</span><span><span class="ms" aria-hidden="true" style="color:#8A5200">schedule</span>Pronto: vence en 30 días o a verificar</span><span><span class="ms" aria-hidden="true" style="color:#2E5E70">info</span>Aviso</span><span><span class="ms" aria-hidden="true" style="color:#1E6B42">check_circle</span>Al día</span><span><span class="ms" aria-hidden="true" style="color:#5B6B73">remove</span>s/d, no corresponde o se ve en el hospital</span></div></section>';
   const ejeN = k => (TC_EJES.find(e => e[0] === k) || [k, ''])[1], colN = k => { const c = cols.find(z => z.k === k); return c ? (c.caps ? c.t : c.cod) : 'Red'; };   // 24/12/2026: la lista «Hoy, primero esto» pasó a #inicio (modulos/hoy.js)
   // 5) Próximos 30 días
-  const hoyS = new Date().toISOString().slice(0, 10), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const hoyS = hoyISO(), lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   const ag = X.H.filter(x => x.fecha && /^\d{4}-\d{2}-\d{2}/.test(x.fecha) && x.fecha.slice(0, 10) >= hoyS && x.fecha.slice(0, 10) <= lim && enVer(x)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const vistos = {}, ag2 = ag.filter(x => { const k = x.eje + x.col + x.t + x.fecha; if (vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 8);
   const mesC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

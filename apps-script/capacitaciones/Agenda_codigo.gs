@@ -315,8 +315,8 @@ function escribirCumplimiento_(t) {
     const T = x[0], sh = T.sh, n = Math.max(sh.getLastRow() - 5, 0), ig = T.i('GRUPO');
     x[1] = x[1].concat(T.filas.filter(r => String(r[0]).trim() && ig >= 0 && r[ig] && r[ig] !== t.grupo).map(r => r.slice(0, T.H.length)));   // filas de otros grupos: se conservan
     if (sh.getMaxRows() < 5 + x[1].length + 10) sh.insertRowsAfter(sh.getMaxRows(), 5 + x[1].length + 10 - sh.getMaxRows());   // las hojas nuevas traen 1000 filas
-    if (n) sh.getRange(6, 1, n, T.H.length).clearContent();
     if (x[1].length) sh.getRange(6, 1, x[1].length, T.H.length).setValues(x[1]);
+    if (n > x[1].length) sh.getRange(6 + x[1].length, 1, n - x[1].length, T.H.length).clearContent();
   });
   lib.getSheetByName('CUMPLIMIENTO').getRange(3, 1).setValue(t.grupo + ' · obligatorias cumplidas: ' + t.kpi.pct + ' % (' + t.kpi.porEst.map(e => e.codigo + ' ' + e.pct + ' %').join(' · ') + ') · personal ' + t.kpi.personal + ' · meta ' + dma_(t.kpi.meta) + ' · calculado ' + cuando);
 }
@@ -637,6 +637,7 @@ function agRecordatorios() {
     const ahora = new Date(), hoy = iso_(ahora), hora = Number(Utilities.formatDate(ahora, ZONA, 'H'));
     cerrarPasados_(ahora);
     if (hora < HORA_RECORDATORIO) return;
+    if (typeof PAUSA_CORREOS !== 'undefined' && PAUSA_CORREOS) return;   // con los correos en pausa no hay nada que recordar (antes sumaba una fila por hora en _MENSAJES)
     const A = tabla_('AGENDA'), I = tabla_('INSCRIPCIONES'), P = tabla_('PERSONAS'), correoDe = {};
     P.filas.forEach(r => { correoDe[r[P.i('DNI')]] = r[P.i('CORREO')]; });
     turnos_().filter(t => (t.ESTADO === 'Reservado' || t.ESTADO === 'Clase abierta') && t.inicio > ahora).forEach(t => {
@@ -645,7 +646,8 @@ function agRecordatorios() {
       const marca = dias + 'd', cap = capDe_(t.CODIGO) || { NOMBRE: t.CODIGO, CODIGO: t.CODIGO };
       if (t.ESTADO === 'Reservado') {
         if (String(t.RECORDATORIOS || '').split(/\s*·\s*/).some(x => x.indexOf(marca + ' ') === 0)) return;
-        enviar_(t.CORREO_AVISOS, 'Recordatorio: ' + cap.NOMBRE + ' · ' + t.JEFATURA + ' · ' + diaCorto_(isoDe_(t.FECHA)), mailReserva_(cap, t, 'recordatorio', dias), 'Recordatorio ' + dias + ' día(s)', t.ID_TURNO, t.ID_DICTADO, t.CODIGO);
+        const salio = enviar_(t.CORREO_AVISOS, 'Recordatorio: ' + cap.NOMBRE + ' · ' + t.JEFATURA + ' · ' + diaCorto_(isoDe_(t.FECHA)), mailReserva_(cap, t, 'recordatorio', dias), 'Recordatorio ' + dias + ' día(s)', t.ID_TURNO, t.ID_DICTADO, t.CODIGO);
+        if (!salio && String(t.CORREO_AVISOS || '').split(/[,;]\s*/).some(x => correoOk_(x.trim()))) return;   // no salió: se reintenta a la hora siguiente
         setCampos_(A, t._k, { RECORDATORIOS: [t.RECORDATORIOS, marca + ' ' + Utilities.formatDate(ahora, ZONA, 'dd/MM HH:mm')].filter(x => !vacio_(x)).join(' · ') });
       } else {
         // 04/11/2026: un correo por clase y modalidad, con los inscriptos en copia oculta (no uno por persona)
@@ -1040,8 +1042,8 @@ function publicarClases_() {
     return H.map(h => o[h] === undefined ? '' : o[h]);
   });
   const filas = clases.concat(progs, manuales);
-  if (ult > 1) sh.getRange(2, 1, ult - 1, H.length).clearContent();
-  if (filas.length) sh.getRange(2, 1, filas.length, H.length).setValues(filas);
+  if (filas.length) sh.getRange(2, 1, filas.length, H.length).setValues(filas);   // primero lo nuevo y después se limpia solo lo que sobra: la página pública nunca queda vacía
+  if (ult - 1 > filas.length) sh.getRange(2 + filas.length, 1, ult - 1 - filas.length, H.length).clearContent();
   const A = tabla_('AGENDA'); turnos_().filter(t => t.ESTADO === 'Clase abierta').forEach(t => { const pub = t.inicio > ahora && !/^no/i.test(t.PUBLICADO) ? 'Sí' : t.PUBLICADO; if (pub !== t.PUBLICADO) setCampos_(A, t._k, { PUBLICADO: pub }); });
   return clases.length + ' clase(s) abierta(s)' + (progs.length ? ' y ' + progs.length + ' programa(s)' : '') + ' publicada(s) en el portal público.';
 }

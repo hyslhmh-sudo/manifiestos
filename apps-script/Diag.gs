@@ -278,6 +278,14 @@ function pDiagCalcular_(items, respuestas) {
   const porSeccion = {}; Object.keys(secciones).forEach(k => porSeccion[k] = Math.round(1000 * secciones[k].suma / secciones[k].pesos) / 10);
   return { pct: pct, criticos: criticos, n: n, porSeccion: porSeccion, msn: nmsn ? Math.round(10 * msn / nmsn) / 10 : '' };
 }
+// Reemplaza las respuestas de un diagnóstico (residuos, cocina, agua y plagas): primero escribe las nuevas y recién después saca las anteriores (29/12/2026).
+// Antes era al revés: si se cortaba en el medio, el relevamiento quedaba vacío.
+function diagRespuestas_(rp, id, filas) {
+  const viejas = pTabla_(rp, 1).filter(r => r.v[0] === id).map(r => r.fila).sort((a, b) => a - b);
+  if (filas.length) { rp.getRange(Math.max(rp.getLastRow(), 5) + 1, 1, filas.length, DIAG_H_RESP.length).setValues(filas); SpreadsheetApp.flush(); }
+  if (viejas.length && viejas[viejas.length - 1] - viejas[0] + 1 === viejas.length) rp.deleteRows(viejas[0], viejas.length);   // bloque continuo: de una vez
+  else viejas.reverse().forEach(f => rp.deleteRow(f));
+}
 function pDiagGuardar_(x, red) {
   const dg = pDG_(), sh = dg.getSheetByName('DIAGNOSTICOS'), rp = dg.getSheetByName('RESPUESTAS'), hoy = new Date(), c = x.cabecera || {}, cod = limpio_(x.cod);
   const resp = (x.respuestas || []).filter(r => r.item && (r.resp || r.valor || r.obs)), usados = {}; resp.forEach(r => usados[r.item] = true);
@@ -298,10 +306,7 @@ function pDiagGuardar_(x, red) {
   if (fila) sh.getRange(fila, 1, 1, cab.length).setValues([cab]);
   else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, cab.length).setValues([cab]);
   // Respuestas: se reemplazan las del diagnóstico (quedan en un bloque al final)
-  const todas = pTabla_(rp, 1).filter(r => r.v[0] === id).map(r => r.fila).sort((a, b) => a - b);
-  if (todas.length && todas[todas.length - 1] - todas[0] + 1 === todas.length) rp.deleteRows(todas[0], todas.length);   // bloque continuo: de una vez
-  else todas.reverse().forEach(f => rp.deleteRow(f));
-  if (resp.length) rp.getRange(Math.max(rp.getLastRow(), 5) + 1, 1, resp.length, DIAG_H_RESP.length).setValues(resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
+  diagRespuestas_(rp, id, resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
   CacheService.getScriptCache().removeAll(['p_resumen', 'diag_tablero']);
   // Al cerrar: el perfil completa la categoría y los módulos del establecimiento en la BASE COMÚN
   let perfil = null; if (estado === 'Cerrado') { try { perfil = diagPerfilABase_(cod, resp); } catch (e) { perfil = { error: String(e.message || e) }; } }

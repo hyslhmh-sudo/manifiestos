@@ -72,7 +72,7 @@ function eqBindForm(volver) {
   $('eqTG').onclick = async () => {
     const per = [...document.querySelectorAll('.eqPer:checked')].map(i => i.value), c = { PERSONA: per.join(', '), TRABAJO: $('eqTT').value.trim(), LUGAR: $('eqTL').value.trim(), PLAZO: $('eqTP').value, PRIORIDAD: $('eqTR').value };
     if (!per.length || !c.TRABAJO) return toast('Elegí para quién y escribí qué hay que hacer.');
-    $('eqTG').disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', campos: c }); $('eqTG').disabled = false;
+    $('eqTG').disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); $('eqTG').disabled = false;
     if (r && r.ok) { toast('Trabajo asignado (' + r.id + ').'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   };
 }
@@ -91,7 +91,7 @@ function eqFilaTrabajo(t) {
 function eqBindTrabajos(volver) {
   document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-tid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }); b.disabled = false;
+    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
@@ -159,13 +159,13 @@ function eqPersona(id) {
   document.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => { EQP.mes = b.dataset.mes; volver(); });
   document.querySelectorAll('[data-fg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-fid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
   document.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
     const box = b.closest('[data-nf]'), c = { PERSONA: p.NOMBRE, TIPO: box.dataset.nf }; box.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value.trim());
     if (!c.DESCRIPCION) return toast('Escribí la descripción.');
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', campos: c }); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado (' + x.id + ').'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
 }

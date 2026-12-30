@@ -112,6 +112,8 @@ const ergChipR = (r, n) => { const t = r === 'Tolerable' ? 'Nivel 1 · tolerable
   return '<span class="chip ' + ({ Tolerable: 'ok', Moderado: 'wa', 'No tolerable': 'er', 'A evaluar': 'wa' }[r] || 'gr') + '">' + esc(t) + '</span>'; };
 
 // ------------------------------------------------------------------ Datos
+// Después de guardar: si no se puede volver a leer, el guardado igual quedó (no se muestra como error para que no lo repitan)
+const ergReleer = () => ergCargar(true).catch(() => toast('Guardado. No se pudo actualizar la pantalla: volvé a entrar.'));
 async function ergCargar(fresco) {
   if (ERG && !fresco) return ERG;
   const r = await api('p_ergo', {}, 120000);
@@ -210,7 +212,7 @@ function ergFormPuesto(p) {
     ['ESTADO', 'Estado', L.ESTADO_PUESTO || ['Confirmado', 'Precargado (revisar)', 'Sin relevar', 'Baja']], ['TAREAS_SUGERIDAS', 'Tareas habituales (separadas por «;»)', null, 1], ['OBSERVACIONES', 'Observaciones', null, 1]],
     p ? Object.assign({}, p, { ESTADO: /precargado/i.test(p.ESTADO) ? 'Confirmado' : p.ESTADO }) : { ESTABLECIMIENTO: ERG_FILTRO.est || 'HZT', ESTADO: 'Confirmado' },
     async v => { if (!v.ESTABLECIMIENTO || !v.FUNCION) return 'Completá el establecimiento y el puesto.';
-      if (p) v.ID_PUESTO = p.ID_PUESTO; const r = await api('p_ergo_puesto', v); if (!r.ok) return r.mensaje; toast('Puesto ' + r.id + ' guardado.'); await ergCargar(true);
+      if (p) v.ID_PUESTO = p.ID_PUESTO; const r = await api('p_ergo_puesto', v); if (!r.ok) return r.mensaje; toast('Puesto ' + r.id + ' guardado.'); await ergReleer();
       if (p) pantallaErgoPuesto(p.ID_PUESTO); else location.hash = '#ergop/' + encodeURIComponent(r.id); });
 }
 async function pantallaErgoPuesto(id) {
@@ -303,7 +305,7 @@ function ergFormIdent(p, i, irGen) {
     x.UBICACION_SINTOMA = [...document.querySelectorAll('[data-sint]:checked')].map(c => c.value).join(', ');
     x.fotos = ERG.fotos.p1;
     const b = $('eiOk'); b.disabled = true; b.textContent = 'Guardando…';
-    try { const r = await api('p_ergo_ident', x, 180000); if (!r.ok) throw new Error(r.mensaje); toast('Planilla 1 guardada (' + r.id + ').'); await ergCargar(true); volver(); }
+    try { const r = await api('p_ergo_ident', x, 180000); if (!r.ok) throw new Error(r.mensaje); toast('Planilla 1 guardada (' + r.id + ').'); await ergReleer(); volver(); }
     catch (e) { toast(e.message || 'No se pudo guardar.'); b.disabled = false; b.textContent = 'Guardar Planilla 1'; }
   };
 }
@@ -347,7 +349,7 @@ function ergFormEval(p, i, f) {
     if (res.r === 'Pendiente' && !confirm(res.e + '. ¿Guardar igual y completar después?')) return;
     const b = $('epOk'); b.disabled = true; b.textContent = 'Guardando…';
     try { const r = await api('p_ergo_eval', { ID_EVAL: ev ? ev.ID_EVAL : '', ID_IDENT: i.ID_IDENT, FACTOR: f, p1: R.p1, p2: R.p2, datos: R.datos, FECHA: $('epFecha').value, RESPONSABLE: $('epResp').value.trim(), OBSERVACIONES: $('epObs').value.trim(), fotos: ERG.fotos.p2 }, 180000);
-      if (!r.ok) throw new Error(r.mensaje); toast('Planilla 2.' + f + ' guardada: ' + r.resultado + '.'); await ergCargar(true);
+      if (!r.ok) throw new Error(r.mensaje); toast('Planilla 2.' + f + ' guardada: ' + r.resultado + '.'); await ergReleer();
       if (r.resultado === 'A evaluar' && !(ev && ev.METODO)) { pantallaErgoPuesto(p.ID_PUESTO); ergFormRiesgo(p, ERG.evals.find(e => e.ID_EVAL === r.id)); } else volver(); }
     catch (e) { toast(e.message || 'No se pudo guardar.'); b.disabled = false; b.textContent = 'Guardar Planilla 2.' + f; }
   };
@@ -359,7 +361,7 @@ function ergFormRiesgo(p, ev) {
   const m = modal('Evaluación de riesgos · 2.' + ev.FACTOR + ' · ' + ev.TAREA, [['FECHA_EVAL_RIESGO', 'Fecha', 'date'], ['METODO', 'Método usado', { lista: g.metodos.concat(['Otro método reconocido']) }],
     ['NIVEL_RIESGO', 'Nivel de riesgo', ['1', '2', '3']], ['EVALUADOR', 'Profesional que evalúa (con formación en ergonomía)'], ['METODO_DETALLE', 'Desarrollo y resultado del método (valores, puntaje, condiciones de la tarea)', null, 1]],
     { FECHA_EVAL_RIESGO: ergIso(ev.FECHA_EVAL_RIESGO) || ergHoy(), METODO: ev.METODO || g.metodos[0], NIVEL_RIESGO: ev.NIVEL_RIESGO || '', EVALUADOR: ev.EVALUADOR || 'Belén Pellegrini (HyS)', METODO_DETALLE: ev.METODO_DETALLE || '' },
-    async v => { v.ID_EVAL = ev.ID_EVAL; v.fotos = ERG.fotos.er; const r = await api('p_ergo_riesgo', v, 180000); if (!r.ok) return r.mensaje; toast('Evaluación de riesgos guardada: nivel ' + r.nivel + '.'); await ergCargar(true); pantallaErgoPuesto(p.ID_PUESTO);
+    async v => { v.ID_EVAL = ev.ID_EVAL; v.fotos = ERG.fotos.er; const r = await api('p_ergo_riesgo', v, 180000); if (!r.ok) return r.mensaje; toast('Evaluación de riesgos guardada: nivel ' + r.nivel + '.'); await ergReleer(); pantallaErgoPuesto(p.ID_PUESTO);
       if (r.nivel !== '1') setTimeout(() => ergFormMedida(p, ERG.evals.find(e => e.ID_EVAL === ev.ID_EVAL), null), 300); },
     '<div class="aviso peq"><b>Niveles (Anexo III):</b> 1 tolerable (sin medidas; se repite al año) · 2 moderado (medidas correctivas o preventivas) · 3 no tolerable (medidas inmediatas). Métodos de la norma argentina para este factor: ' + esc(g.metodos[0]) + '. Registrá el método, su desarrollo y el resultado.</div><div class="f">Fotos o planilla del método (hasta 5)' + ergFotosHtml('er', ev.FOTOS_RIESGO) + '</div>');
   ergFotosActivar('er', ev.FOTOS_RIESGO); return m;
@@ -374,7 +376,7 @@ function ergFormMedida(p, ev, med) {
     ['RESPONSABLE', 'Responsable de implementarla'], ['FECHA_ALTA', 'Fecha', 'date'], ['ESTADO', 'Estado', L.ESTADO_MEDIDA || ['Abierta', 'En curso', 'Cumplida']], ['OBSERVACIONES', 'Observaciones (acuerdo, acta)', null, 1]],
     med ? Object.assign({}, med, { FECHA_ALTA: ergIso(med.FECHA_ALTA) }) : { TIPO: 'Ingeniería', DEPENDE_DE: 'Institución', PLAZO: nivel === '3' ? 'Actuar ya (30 días)' : 'Resolver rápido (90 días)', FECHA_ALTA: ergHoy(), ESTADO: 'Abierta' },
     async v => { if (!v.DESCRIPCION) return 'Describí la medida.'; Object.assign(v, { ID_MEDIDA: med ? med.ID_MEDIDA : '', ID_EVAL: ev ? ev.ID_EVAL : '', ID_PUESTO: p.ID_PUESTO, FACTOR: f, fotos: ERG.fotos.me });
-      const r = await api('p_ergo_medida', v, 180000); if (!r.ok) return r.mensaje; toast('Medida ' + r.id + ' guardada.'); await ergCargar(true); pantallaErgoPuesto(p.ID_PUESTO); },
+      const r = await api('p_ergo_medida', v, 180000); if (!r.ok) return r.mensaje; toast('Medida ' + r.id + ' guardada.'); await ergReleer(); pantallaErgoPuesto(p.ID_PUESTO); },
     '<div class="aviso peq">Nivel 3: medidas inmediatas (Actuar ya, 30 días). Nivel 2: correctivas o preventivas (90 o 180 días). Los plazos son del Portal; la 886 no fija días. Las específicas se definen con el trabajador del puesto y sus representantes, con acuerdo del responsable del establecimiento (constancia en acta). Ingeniería y ayudas mecánicas suelen depender de la institución; información, capacitación y verificación, de HyS.</div><div class="f">Fotos (hasta 5)' + ergFotosHtml('me', med && med.FOTOS) + '</div>');
   ergFotosActivar('me', med && med.FOTOS);
   const tipo = document.querySelector('#ov [data-k="TIPO"]'), dep = document.querySelector('#ov [data-k="DEPENDE_DE"]');
@@ -388,7 +390,7 @@ function ergFormSeg(m, despues) {
   modal('Seguimiento · ' + m.ID_MEDIDA, [['FECHA', 'Fecha de la verificación', 'date'], ['ESTADO_MEDIDA', '¿Está implementada?', ['Implementada', 'Parcial', 'No implementada']], ['EFICACIA', '¿Fue eficaz?', ['Eficaz', 'No eficaz', 's/d']],
     ['REEVALUAR', '¿Hay que reevaluar el puesto?', ['Sí', 'No', 's/d']], ['RESPONSABLE', 'Quién verifica'], ['OBSERVACIONES', 'Observaciones', null, 1]],
     { FECHA: ergHoy(), EFICACIA: 's/d', REEVALUAR: 's/d', RESPONSABLE: 'Belén Pellegrini (HyS)' },
-    async v => { if (!v.ESTADO_MEDIDA) return 'Indicá si está implementada.'; v.ID_MEDIDA = m.ID_MEDIDA; v.fotos = ERG.fotos.se; const r = await api('p_ergo_seg', v, 180000); if (!r.ok) return r.mensaje; toast('Seguimiento guardado.'); await ergCargar(true); (despues || pantallaErgoMedidas)(); },
+    async v => { if (!v.ESTADO_MEDIDA) return 'Indicá si está implementada.'; v.ID_MEDIDA = m.ID_MEDIDA; v.fotos = ERG.fotos.se; const r = await api('p_ergo_seg', v, 180000); if (!r.ok) return r.mensaje; toast('Seguimiento guardado.'); await ergReleer(); (despues || pantallaErgoMedidas)(); },
     '<div class="peq"><b>' + esc(m.DESCRIPCION) + '</b> · ' + esc(m.TIPO) + ' · depende de ' + esc(ergSd(m.DEPENDE_DE)) + (m.FECHA_LIMITE ? ' · límite ' + fechaTxt(ergIso(m.FECHA_LIMITE)) : '') + '</div>' +
     '<div class="aviso peq">Después de implementar las medidas administrativas y de ingeniería, se reevalúa dentro de los 30 días para confirmar que el nivel bajó a tolerable (nueva Planilla 2 de ese factor). Implementada + eficaz + sin reevaluar = medida cerrada.</div>' +
     (S.length ? '<div class="peq"><b>Anteriores:</b> ' + S.map(s => fechaTxt(ergIso(s.FECHA)) + ' · ' + esc(s.ESTADO_MEDIDA) + ' · ' + esc(s.EFICACIA) + (s.OBSERVACIONES ? ' (' + esc(s.OBSERVACIONES) + ')' : '')).join(' | ') + '</div>' : '') +
