@@ -1,23 +1,20 @@
-// Mide cuánto tarda cada parte del portal. Solo lee. Pegar al final de Ergonomia.gs en el editor, ejecutar y sacar (no publicar).
+
 function medirVelTemporal() {
-  const L = []; const T = (n, f) => { const t = Date.now(); let r = ''; try { r = f(); } catch (e) { r = 'ERR ' + e.message; } L.push(n + ': ' + (Date.now() - t) + ' ms' + (typeof r === 'number' || typeof r === 'string' ? ' [' + String(r).slice(0, 90) + ']' : '')); return r; };
-  const d = new Date(); T('formatDate x2000', () => { for (let i = 0; i < 2000; i++) Utilities.formatDate(new Date(d.getTime() - i * 864e5), TZ, 'yyyy-MM-dd'); return 0; });
-  T('getters x2000', () => { let s; for (let i = 0; i < 2000; i++) { const x = new Date(d.getTime() - i * 864e5); s = x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate() + x.getHours(); } return s; });
-  T('zona', () => Session.getScriptTimeZone());
-  const ss = T('mip abrir', () => plagMipyvLibro_());
-  ['establecimientos', 'visitas', 'intervenciones_mipyv', 'trabajos_saneamiento', 'seguimientos_vencidos', 'solicitudes', 'cierres_casos', 'avances_saneamiento', 'tareas_hys', 'TODO LO CARGADO', 'JORNADAS'].forEach(h => {
-    T('mip crudo ' + h, () => { const s = ss.getSheetByName(h); if (!s) return 'no'; const v = s.getRange(1, 1, Math.max(1, s.getLastRow()), s.getLastColumn()).getValues(); let f = 0; v.forEach(r => r.forEach(c => { if (c instanceof Date) f++; })); return v.length + 'x' + v[0].length + ' fechas ' + f; });
-    T('mip tabla ' + h, () => plagTabla_(ss, h).length); });
-  T('mip api', () => { const a = plagMipyvApi_(); return JSON.stringify(a).length; });
-  const E = T('est_', () => est_('HMH')); const lb = T('libro HMH', () => SpreadsheetApp.openById(E.libro));
-  T('leerManifiestos', () => leerManifiestos_(lb).length); T('leerCertificados', () => leerCertificados_(lb).length); T('fotosPend', () => fotosPendientes_('HMH', lb).length); T('fotosBloqueo', () => fotosBloqueo_('HMH', lb)); T('remEst', () => { remEst_('HMH'); return 0; });
-  T('config total', () => { config_('HMH'); return 0; });
-  MI_MEMO = {}; ['RESERVORIOS', 'PUNTOS_MUESTREO', 'AGUA_INSPECCIONES', 'PLAGAS_CASOS', 'DOCUMENTOS_EST'].forEach(h => T('mi ' + h, () => miLeer_(h).length)); MI_MEMO = null;
-  T('mi grupo', () => { miGrupo_('HMH'); return 0; }); T('agua lugares', () => aguaLabLugares_().length); T('mi aud', () => { audInternaToca_('HMH'); audInternaMes_('HMH', '2026-12'); return 0; }); T('mi formularios', () => { miFormularios_(); return 0; }); T('mi contratos', () => { miContratos_(); return 0; }); T('mi bib', () => { bibPara_('HMH'); return 0; }); T('mi accidentes', () => { accActivo_('HMH'); return 0; }); T('mi sitios', () => { miSitios_('HMH'); return 0; });
-  T('m_tablero total', () => { miTablero_('HMH'); return 0; });
-  const bt = T('bt abrir', () => pBT_()); T('bt hojas', () => bt.getSheets().length); T('bt caps_res', () => Object.keys(pDiagCapResiduos_()).length); T('bt una hoja', () => { pDiagCapacitacion_('HMH', bt); return 0; }); T('bt TODOS', () => { const s = bt.getSheetByName('TODOS'); return s.getRange(6, 1, s.getLastRow() - 5, 22).getValues().length; });
-  const D = T('rad datos', () => radDatos_()); T('rad sello', () => DriveApp.getFileById(bt.getId()).getLastUpdated().getTime()); T('rad sug', () => { radSugeridas_('HMH'); return 0; }); T('rad cruce', () => { radCruce_('HMH', D.per.filter(p => p.ESTABLECIMIENTO === 'HMH')); return 0; }); T('rad conbase', () => { radConBase_(D.per.filter(p => p.ESTABLECIMIENTO === 'HMH')); return 0; }); T('rad carpetas', () => { radCarpetaEst_('HMH').getUrl(); radCarpetaEst_('HMH', ['Dosimetría']).getUrl(); return 0; });
-  T('tb tablero', () => { tbTablero_(false); return 0; }); T('tb rem', () => { remRed_(false); return 0; }); T('tb inc', () => { incTablero_(false); return 0; }); T('tb resnov', () => { rnovAvisos_(); return 0; }); T('tb desv', () => { dacAvisos_(); return 0; });
-  T('sin est', () => { portalAccion_({ accion: 'p_sin_est', datos: { cod: 'HMH' } }); return 0; }); T('ind tabla', () => { portalAccion_({ accion: 'p_ind_tabla', datos: {} }); return 0; }); T('cv comparar', () => { portalAccion_({ accion: 'p_cv_comparar', datos: {} }); return 0; });
+  const L = []; const T = (n, f) => { const t = Date.now(); let r = ''; try { r = f(); } catch (e) { r = 'ERR ' + e.message; } L.push(n + ': ' + (Date.now() - t) + ' ms' + (typeof r === 'number' || typeof r === 'string' ? ' [' + String(r).slice(0, 700) + ']' : '')); return r; };
+  const bt = pBT_(), T0 = bt.getSheetByName('TODOS'), filas = T('TODOS', () => T0.getRange(6, 1, T0.getLastRow() - 5, 22).getValues());
+  const P = T('persIndice', () => persIndice_());
+  T('conteo', () => 'todos ' + filas.length + ' hojas ' + P.length);
+  // comparación por hoja: DNI, estado, función y servicio, en el mismo orden
+  const a = {}, b = {}; const sel = [0, 1, 2, 3, 5, 6, 7, 19]; const k = v => sel.map(j => String(v[j] == null ? '' : v[j])).join('¦');
+  P.forEach(x => (a[x.hoja] = a[x.hoja] || []).push(k(x.v))); filas.forEach(r => (b[String(r[21]).trim()] = b[String(r[21]).trim()] || []).push(k(r)));
+  T('hojas distintas', () => { let n = 0, d = 0; const mal = []; Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).forEach(h => { const x = a[h] || [], y = b[h] || []; if (x.length !== y.length) mal.push(h + ' ' + x.length + '/' + y.length); let c = 0; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) c++; if (c) mal.push(h + ' dif ' + c); }); return mal.length + ': ' + mal.join(' | '); });
+  T('ejemplo dif', () => { for (const h in a) for (let i = 0; i < a[h].length; i++) if (b[h] && b[h][i] !== a[h][i]) { const x = a[h][i].split('¦'), y = b[h][i].split('¦'); return h + ' col ' + x.map((v, j) => v !== y[j] ? sel[j] + ':' + (v ? 'con' : 'sin') + '/' + (y[j] ? 'con' : 'sin') : '').filter(Boolean).join(','); } return 'ninguna'; });
+  T('orden columnas', () => { const hs = {}; P.forEach(x => hs[x.hoja] = x.H.slice(0, 22).join(',')); return Array.from(new Set(Object.keys(hs).map(h => hs[h]))).length + ' ' + hs.HMH + ' // ' + P.find(x => x.hoja === 'HMH').H.slice(22).join(','); });
+  const per = radLeer_('PERSONAL_EXPUESTO', RAD.H_PER); const enT = {}; filas.forEach(r => { const d = String(r[1]).replace(/\D/g, ''); if (d) (enT[d] = enT[d] || []).push(String(r[21])); });
+  T('expuestos', () => { const c = {}; let no = 0, sin = 0; per.forEach(p => { const d = String(p.DNI || '').replace(/\D/g, ''); if (!d) { sin++; return; } if (!enT[d]) no++; else c[enT[d].join('+')] = (c[enT[d].join('+')] || 0) + 1; }); return per.length + ' sin dni ' + sin + ' fuera ' + no + ' ' + JSON.stringify(c); });
+  T('formula', () => T0.getRange('A6').getFormula().slice(0, 60));
+  T('rem', () => { remRed_(true); return 0; }); T('dac', () => { CacheService.getScriptCache().remove('dac_avisos'); dacAvisos_(); return 0; }); T('inc', () => { incTablero_(true); return 0; }); T('rnov', () => { CacheService.getScriptCache().remove('rnov_avisos'); rnovAvisos_(); return 0; });
+  T('eq actividad', () => { portalAccion_({ accion: 'p_eq_actividad', datos: {} }); return 0; });
+  T('res tablero', () => { resTablero_(true); return 0; });
   Logger.log(L.join('\n'));
 }
