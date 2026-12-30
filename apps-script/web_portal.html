@@ -510,7 +510,7 @@ let TB = null, BIB = null, BIBF = { tipo: '', revisar: false, q: '' };
 const MANUAL_URL = 'https://docs.google.com/document/d/1IWO_DYeOJTqGnFcPQdOlSd9SeRp5aETA7psYlhjHBig/edit';   // Manual del Portal HyS v1 (14.61)
 const MANUAL_RESP_URL = 'https://docs.google.com/document/d/1erpAA8aofpX73ZBOg0BDPMwYUz-y-TXA4Ov4wMDIc60/edit';   // Manual de respaldo (sin GitHub)
 const AYUDA = {
-  '#equipo': ['Equipo HyS', ['Lo ves solo vos: nadie del equipo entra a esta pantalla ni recibe avisos. Arriba, «Necesita tu atención»: trabajos vencidos o que vencen en 7 días, metas vencidas o que vencen en 15 días, y quién no cargó nada hace 3 días hábiles o más.', 'Si alguien está de licencia, elegí «De licencia» en la columna ESTADO de BASE COMÚN › EQUIPO y tocá «↻ Actualizar»: su tarjeta lo dice y no se cuentan los días sin cargar. Cuando vuelve, poné «Activo».', 'Una tarjeta por persona (Macarena, Melani, Javier y Paulo) con sus cargas de los últimos 7 días y del mes, los trabajos abiertos y las metas en curso. Tocala para ver su ficha.', 'En la ficha: funciones y responsabilidades (lo fijo de cada uno), metas (algo medible con plazo y avance), trabajos asignados y el «Día a día»: lo que cargó cada día, por mes desde julio de 2026. Tocando un día ves el detalle.', 'Lo cargado sale solo, sin pedirles nada: «Mi establecimiento» del HZT y del HMH (según quién cargó) y la app MIP de Javier y Paulo (titular y acompañante). La app MIP no se toca. Lo viejo que no dice quién lo cargó no aparece. Se recalcula una vez por día o con «↻ Actualizar».', '«+ Asignar un trabajo»: para quién (uno o varios), qué, dónde, plazo y prioridad. Después cambiás el estado (Pendiente, En curso, Hecho o No se pudo) y anotás el resultado o el motivo.', 'Sin GitHub: todo está en la BASE COMÚN, hojas EQUIPO (personas y con qué nombre aparecen en los registros), EQUIPO_FUNCIONES y EQUIPO_TRABAJOS. Cada cambio queda en HISTORIAL.']],
+  '#equipo': ['Equipo HyS', ['Lo ves solo vos: nadie del equipo entra a esta pantalla ni recibe avisos. Arriba, «Necesita tu atención»: trabajos vencidos o que vencen en 7 días, metas vencidas o que vencen en 15 días, y quién no cargó nada hace 3 días hábiles o más.', 'Si alguien está de licencia, elegí «De licencia» en la columna ESTADO de BASE COMÚN › EQUIPO y tocá «↻ Actualizar»: su tarjeta lo dice y no se cuentan los días sin cargar. Cuando vuelve, poné «Activo».', 'Una tarjeta por persona (Macarena, Melani, Javier y Paulo) con sus cargas de los últimos 7 días y del mes, los trabajos abiertos y las metas en curso. Tocala para ver su ficha.', 'Los trabajos abiertos van juntos y ordenados por plazo: corto (hasta un mes, y lo vencido), mediano (hasta tres meses), largo (más de tres meses) y sin fecha. Incluyen las tareas de «Mi establecimiento», que ahí solo se ven: se corrigen en BASE COMÚN › TAREAS_HYS. Lo cerrado o reemplazado queda abajo, plegado.', 'Cada uno tiene los botones «Profesiograma» y «Ficha del puesto», y arriba está «Funciones y misiones del Servicio». Los enlaces se cambian en BASE COMÚN › EQUIPO, columnas PROFESIOGRAMA, PUESTO_PROFESIOGRAMA, FICHA_FUNCIONES y FUNCIONES_Y_MISIONES (esta va una sola vez).', 'En la ficha: funciones y responsabilidades (lo fijo de cada uno), metas (algo medible con plazo y avance), trabajos asignados y el «Día a día»: lo que cargó cada día, por mes desde julio de 2026. Tocando un día ves el detalle.', 'Lo cargado sale solo, sin pedirles nada: «Mi establecimiento» del HZT y del HMH (según quién cargó) y la app MIP de Javier y Paulo (titular y acompañante). La app MIP no se toca. Lo viejo que no dice quién lo cargó no aparece. Se recalcula una vez por día o con «↻ Actualizar».', '«+ Asignar un trabajo»: para quién (uno o varios), qué, dónde, plazo y prioridad. Después cambiás el estado (Pendiente, En curso, Hecho o No se pudo) y anotás el resultado o el motivo. Si otro trabajo lo reemplaza, en la planilla poné «Ya no corresponde».', 'Sin GitHub: todo está en la BASE COMÚN, hojas EQUIPO (personas y con qué nombre aparecen en los registros), EQUIPO_FUNCIONES y EQUIPO_TRABAJOS. Cada cambio queda en HISTORIAL.']],
   '#carteles': ['Carteles de los lunes', ['Cada lunes sale un cartel de HyS como mensaje de seguridad. Los carteles están en Drive › CARTELES HyS · Mensajes de seguridad, en una subcarpeta por tema; los que subís aparecen solos acá (la subcarpeta «00 · Paquetes» no se lista).', 'En cada cartel completás el título (va en el asunto), la fecha de envío, la lista y el estado. «Guardar» lo deja en la planilla de listas › hoja CARTELES.', '«Preparar el envío del lunes» arma un BORRADOR en Gmail con el cartel de ese lunes (o el próximo pendiente): sale de belenpellegrini.hys, va para vos con la lista en CCO y el cartel dentro del correo. Nada se envía solo: lo abrís en Gmail › Borradores, lo revisás y lo enviás. Después tocás «Ya lo envié».', 'Destinatarios: en cada cartel tocás «Elegir destinatarios». Podés usar una lista guardada o armarla: establecimientos (Todos, HMH, HZT, HSST) y grupos (Todos, Mucamas y limpieza, Cocina, Enfermería, Médicos, Técnicos, Administrativos, Mantenimiento y servicios generales… y Jefaturas). Ves cuántos correos son y la lista completa antes de usarla; después tocás «Guardar».', 'Los correos salen solos de la BASE DE TRABAJADORES (hojas HMH, HZT y HSST): solo personal activo con correo cargado. El grupo sale de la FUNCION de cada persona. Quien no tiene correo cargado no recibe el cartel: para sumarlo, cargá su correo en la base.', 'Si pasa de 400 correos, se arman varios borradores («parte 1 de 2»…): Gmail admite unos 500 destinatarios por día, así que enviá una parte por día.', 'Si un cartel no tiene destinatarios elegidos, se usa la lista del tema: incendio → Extintores, residuos → Residuos, evacuación → Evacuación. Las listas guardadas están en la hoja LISTAS: establecimientos, grupos, si suma jefaturas y correos extra (a mano). CUÁNTOS y los correos para copiar los escribe el sistema cada vez que abrís la pantalla.', 'Sin GitHub: todo se ve y se corrige en la planilla (hojas CARTELES y LISTAS).']],
   '#libros': ['Libros y carpetas', ['Las planillas (Sheets) y las carpetas de Drive de cada módulo. También se llega desde cada módulo del menú: «Libros y carpetas», al final.', 'Arriba hay un botón por módulo (también «Núcleo del sistema» y «Mensajes de seguridad», con los carteles y las listas de distribución) y «↻ Actualizar la lista» para ver enseguida lo que se sumó en BASE COMÚN › LIBROS. Cada libro tiene como primera hoja «EMPEZÁ ACÁ».', '«Abrir planilla» abre el libro del módulo. Lo amarillo es lo que falta completar (celdas vacías de una fila ya empezada); cuando lo completás, el color se va solo. Lo que escribe el sistema (título, encabezados, columnas que se calculan y hojas de resumen) está protegido: solo vos lo podés editar.', '«Abrir carpeta para subir» abre la carpeta de Drive del módulo: ahí se suben contratos, notas, protocolos, certificados y otros documentos.', 'La lista está en BASE COMÚN › LIBROS y se corrige a mano (módulo, nombre, para qué sirve). Cómo se marca cada hoja está en BASE COMÚN › LIBROS_HOJAS: «Carga», «Sistema» o «Sin marcar», y las columnas a completar. Después de cambiar algo, en el editor de Apps Script se corre marcarLibros (Libros.gs).', 'Las planillas de la app MIP, de Desvíos y de Capacitaciones solo se pintan (no se bloquean), porque esas aplicaciones tienen su propio código.', 'En 1 · Residuos, arriba quedan los libros generales y los de HZT, HMH y HSST; los de los demás hospitales y puestos sanitarios de la red están juntos en «Otros establecimientos de la red»: tocalo para verlos.', '<b>Copia semanal de las planillas:</b> todos los domingos a la noche se guarda una copia en Excel de cada planilla en Drive › SISTEMA HyS › COPIAS DE LAS PLANILLAS, en una carpeta con la fecha. Quedan las últimas 8 semanas y la primera de cada mes durante un año. No incluye fotos ni PDF.', '<b>Si perdiste un dato:</b> abrí la carpeta de una fecha anterior, abrí el archivo con Hojas de cálculo, copiá las filas que faltan y pegalas en la planilla original. No reemplaces la planilla original por la copia: las aplicaciones usan la original.', 'Si una copia sale incompleta o se atrasa, aparece una tarea en «Hoy». El detalle está en BASE COMÚN › RESPALDOS.']],
   '#imprimir': ['Hojas para imprimir', ['Elegí el establecimiento: aparecen todos los temas (residuos, agua, plagas, cocinas, infraestructura, RGRL, extintores y recorridas).', '«Imprimir en blanco»: elegí el tipo, el lugar o el servicio; la hoja se arma con los puntos que corresponden a ese establecimiento (categoría, módulos, lugares, servicios o extintores), con la ayuda y la referencia normativa de cada punto y los recuadros de firma.', '«Imprimir» en una completada: la misma hoja con las respuestas, el resultado y los hallazgos. Se ve en pantalla; desde ahí se imprime o se guarda como PDF (no crea archivos en Drive).', 'Lo completado en papel se carga en la pantalla de cada módulo y después, acá, «Adjuntar» la hoja firmada (hasta 5 fotos o un PDF). Queda en BASE COMÚN › HOJAS_FIRMADAS y en la carpeta del establecimiento › Hojas firmadas; si se adjunta otra, la anterior queda reemplazada.', 'Lo mismo está en «Mi establecimiento» › Hojas para imprimir: cada persona ve los temas de sus módulos en Accesos; infraestructura y RGRL, solo Higiene y Seguridad.']],
@@ -536,7 +536,7 @@ const AYUDA = {
   '#rgrl': ['RGRL · Relevamiento General de Riesgos Laborales', ['Es el formulario del Anexo I de la Res. SRT 463/09 (formulario A general, Dto. 351/79), con el mismo texto y numeración: datos generales, 161 condiciones a cumplir, planillas A (cancerígenos), B (PCB) y C (sustancias a declarar), gremios, contratistas y responsable.', 'Uno por establecimiento o sitio (red Trelew y HSST). Elegí el establecimiento y el lugar y tocá «Empezar». Se actualiza una vez al año: abrí el anterior y «Copiar para este año».', 'Cada condición: Sí, No o No aplica (tocá de nuevo para borrar). Con «No», la fecha de regularización es obligatoria para guardarlo como completo.', 'Vencido (más de 12 meses) = aviso en el tablero. Todo queda en la planilla «M8 · RGRL y mediciones» (hojas RGRL, RGRL_RESPUESTAS y RGRL_PLANILLAS) y se puede completar a mano.']],
   '#medic': ['Mediciones con vencimiento', ['Puesta a tierra y continuidad de masas (Res. SRT 900/15), iluminación (Res. SRT 84/12), ruido (Res. SRT 85/12), pararrayos y otras.', '«Cargar medición»: establecimiento, lugar, tipo, fecha y protocolo (PDF o foto). Si no cargás el vencimiento, es la fecha + 12 meses. La nueva reemplaza a la anterior del mismo tipo y lugar.', 'Vencidas o que vencen en 30 días: urgentes en el tablero de control y en esta pantalla.', 'Recordatorio por correo los jueves a las 7 h a los correos de «Recordatorio a», mientras siga vencida o por vencer. «Ver el recordatorio» muestra el texto sin enviarlo.', 'Si cargás una medición más vieja que la vigente, queda como «Reemplazada» (historial) y no saca a la vigente.']],
   '#m8libros': ['Libros para la red', ['Generar: elegí el establecimiento y sus servicios; el libro queda en la carpeta del módulo › LIBROS DE LA RED. Compartilo vos con el referente como editor.', 'El referente completa solo las columnas amarillas (respuesta, observación y foto) y te avisa.', 'Importar: pegá el enlace del libro completo. Se crea un relevamiento por servicio y, si lo marcás, sus hallazgos.']],
-  '#rec': ['Recordatorios', ['Lo primero que ves al entrar: lo que te queda por hacer y lo que se fue trabajando.', '«Notas para enviar» sale sola del registro de notas: son las que están en Borrador. «Ya la envié» la pasa a Enviada; «Ya no va», a Anulada. No se borra nada.', '«Espero respuesta» junta lo que ya pediste. Si todavía no te contestaron, no toques nada. «Ya me contestaron»: ponés la fecha y escribís qué te dijeron; pasa a «Ya te contestaron», al final, donde queda 30 días para volver a leerlo.', '«Ver el correo», «Ver el documento» o «Ir a la pantalla» solo abren; no cambian nada.', '«Cambiar texto o fecha» corrige el recordatorio y lo deja en la lista.', 'En las otras listas, el botón dice qué pasó: «Ya está terminado», «Ya lo averigüé» o «Ya lo decidí». Sale de la lista y no se borra.', 'Con «Agregar recordatorio» sumás uno.', 'También se puede cargar y corregir en la planilla: BASE COMÚN, hoja RECORDATORIOS.', 'Al abrir, si dice «Buscando lo último…», lo que se ve atenuado es de antes: esperá a que se actualice (puede tardar un minuto).', 'Los avisos de los módulos (agua, extintores, residuos) están al lado, en la pestaña «Tareas».', 'Si aparece «Autocontrol del sistema», el control de cada madrugada encontró algo para mirar (un manifiesto que falta en el libro general, un repetido o una carga que no entró). El detalle está en BASE COMÚN › AUTOCONTROL. Se marca «Hecho» solo cuando se resuelve. No corrige nada ni manda correos.']],
+  '#rec': ['Recordatorios', ['Lo primero que ves al entrar: lo que te queda por hacer y lo que se fue trabajando.', '«Notas para enviar» sale sola del registro de notas: son las que están en Borrador. «Ya la envié» la pasa a Enviada; «Ya no va», a Anulada. No se borra nada.', '«Espero respuesta» junta lo que ya pediste. Si todavía no te contestaron, no toques nada. «Ya me contestaron»: ponés la fecha y escribís qué te dijeron; pasa a «Ya te contestaron», al final, donde queda 30 días para volver a leerlo.', '«Ver el correo», «Ver el documento» o «Ir a la pantalla» solo abren; no cambian nada.', '«Cambiar texto o fecha» corrige el recordatorio y lo deja en la lista.', 'En las otras listas, el botón dice qué pasó: «Ya está terminado», «Ya lo averigüé» o «Ya lo decidí». Sale de la lista y no se borra.', 'Con «Agregar recordatorio» sumás uno.', 'Se ve en cuatro cuadrantes, como en Tareas. «Hacer ya»: atrasado o vence en 7 días. «Planificar»: con fecha más adelante. «Reclamar o delegar»: ya lo pediste y falta que te contesten. «Puede esperar»: sin fecha. Abrí uno para ver el detalle, cerrarlo o cambiarlo con «Mover a». «Ver en lista» muestra las listas de siempre.', 'También se puede cargar y corregir en la planilla: BASE COMÚN, hoja RECORDATORIOS.', 'Al abrir, si dice «Buscando lo último…», lo que se ve atenuado es de antes: esperá a que se actualice (puede tardar un minuto).', 'Los avisos de los módulos (agua, extintores, residuos) están al lado, en la pestaña «Tareas».', 'Si aparece «Autocontrol del sistema», el control de cada madrugada encontró algo para mirar (un manifiesto que falta en el libro general, un repetido o una carga que no entró). El detalle está en BASE COMÚN › AUTOCONTROL. Se marca «Hecho» solo cuando se resuelve. No corrige nada ni manda correos.']],
   '#inicio': ['Tareas', ['La lista de lo que hay que hacer. Los avisos de todos los módulos se juntan por tarea: por ejemplo, todos los certificados que faltan son un solo pedido.', 'Se ve en cuatro cuadrantes. «Hacer ya»: urgente y el próximo paso es tuyo. «Reclamar o delegar»: urgente, pero le toca a la institución, a una empresa o al equipo, o esperás respuesta. «Planificar»: importante y con tiempo. «Puede esperar»: sin riesgo ni urgencia. Con «Ver en lista» se ve todo seguido.', 'Si no estás de acuerdo con el cuadrante, abrí la tarea y usá «Mover a». «Volver al automático» deshace el cambio.', '«En gestión» y «Espero respuesta» muestran lo que ya se hizo, con la fecha. «Volver a reclamar» aparece cuando pasó la fecha hasta la que esperabas. «Sin empezar», arriba, deja solo las que no tienen nada anotado.', '«Anotar lo que hice» suma un reclamo o una averiguación a la tarea. Si esperás respuesta, también aparece en Recordatorios.', 'Todo queda en la planilla BASE COMÚN, hoja RECORDATORIOS: la columna TAREA dice a qué tarea corresponde cada renglón. Lo terminado hace más de 90 días deja de contar. Una nota en borrador no cuenta como hecha.', 'Tocá una tarea para ver qué incluye. Cada renglón abre la pantalla donde se resuelve.', '«Copiar el pedido» arma un texto con lo que falta, para pegarlo en un correo o una nota. Revisalo antes de enviarlo: el portal no envía nada.', 'Una tarea sale sola de la lista cuando se carga lo que falta.', 'Los botones de arriba separan lo que depende de HyS de lo que depende de la institución.', 'Si dice que faltan datos de un módulo, la lista todavía puede crecer.', 'El mapa, los indicadores y los próximos 30 días están en Plan de acción › Mapa e indicadores.', 'Cada pantalla muestra primero lo último guardado y se actualiza sola. Lo que se escribe a mano en una planilla puede tardar hasta 15 minutos en verse; si la pantalla tiene «Actualizar», ese botón lo trae en el momento.']],
   '#herr': ['Mis herramientas', ['Todo lo que usás, en una sola pantalla: aplicaciones, formularios, planillas y carpetas de cada módulo, manuales y respaldo.', 'Escribí una palabra en el buscador (por ejemplo «agua» o «extintores») y aparece todo lo que tiene que ver, también las pantallas del portal.', 'La flecha ↗ quiere decir que se abre en otra pestaña.', 'Para sumar una planilla o una carpeta, agregala en BASE COMÚN › LIBROS: aparece sola.']],
   '#mapa': ['Mapa e indicadores', ['Indicadores de gestión (30/11/2026), al final del tablero: una tabla con los indicadores de los 11 ejes por establecimiento (HZT, HMH y HSST). Los calcula el sistema todas las madrugadas, a las 2 h, y quedan en BASE COMÚN › INDICADORES («Abrir la hoja»). Verde = en meta, amarillo = a mirar, rojo = fuera de meta, gris = s/d (falta el dato). Tocá un valor para ver qué está fuera de meta y cómo viene en los últimos días. Si elegís un establecimiento arriba, la tabla muestra solo ese. Si falta GitHub, la misma información está en la hoja.', 'Se actualiza solo (27/11/2026): al entrar a una pantalla se muestra enseguida lo guardado en el equipo y, por detrás, el portal pide los datos nuevos y la vuelve a dibujar. Lo que se carga en el portal o en Mi establecimiento se ve al volver a la pantalla; lo que cargan Javier y Paulo en la app MIP y lo que se escribe a mano en el libro de análisis de agua, en 1 o 2 minutos. «Actualizar» sigue sirviendo para forzarlo.', 'Para saber de un vistazo cómo está todo. De arriba hacia abajo: 1) una frase con lo urgente del día y en qué ejes está; 2) los números clave (Urgente, Pronto, ejes al día, plan de acción y cuánto depende de HyS); 3) el «Mapa de la gestión»; 4) «Hoy, primero esto»; 5) «Próximos 30 días»; 6) «Cómo viene», los últimos 6 meses.', 'Mapa de la gestión: los 11 ejes (filas. Cocinas, Radiaciones e Infraestructura, mientras no tengan datos, dicen «En armado: falta …» en celeste; 11 · Plan de acción desde el 09/11/2026 lee las mismas acciones de Gestión › Plan de acción: vencidas, que vencen en la semana, sin responsable, elevadas sin respuesta y hechas para verificar, con una línea por acción vencida o que vence en la semana; el número «Plan de acción» de arriba cuenta las vencidas de las abiertas) por establecimiento (columnas: HZT, HMH, HSST, CAPS red Trelew y CAPS HSST). Cada casilla tiene color, ícono y una frase: rojo = urgente (vencido o con riesgo), amarillo = pronto (vence en 30 días o hay que verificar), celeste = aviso, verde = al día, gris = s/d o no corresponde. Si hay varios avisos dice el más grave y «(y N más)»; dejando el dedo o el mouse encima se ven todos. Tocá la casilla para ir al detalle; tocá el nombre del hospital para abrir su ficha.', 'Los CAPS van en su propia columna cuando el dato dice el lugar: residuos, muestreos de agua, tanques (columna SITIO de RESERVORIOS), plagas, RGRL y mediciones, extintores y acciones del plan. Un tanque o canilla sin SITIO cargado cuenta en la columna del hospital. Radiaciones, Personal y RAR, Capacitaciones y Documentos se registran por establecimiento: en la columna de los CAPS dicen «Incluido en HZT» o «Incluido en HSST». En Radiaciones, la columna HMH también dice «Incluido en HZT», porque Radiología HZT y HMH se manejan como una sola unidad.', 'Arriba, los botones «Toda la red», HZT, HMH, HSST, CAPS red Trelew y CAPS HSST filtran la frase, los números, «Hoy, primero esto» y los próximos 30 días; el mapa sigue completo y resalta la columna elegida.', '«Hoy, primero esto»: lo urgente primero y después lo que vence pronto, de a 6 («Ver las N» muestra todo). Se filtra por de quién depende: HyS o la institución. Los números de esos botones cuentan lo urgente y lo pronto, igual que «Depende de HyS» de arriba; los avisos (celeste) van además al final de la lista. Depende de HyS: muestreos y tanques de agua, plagas, investigaciones de siniestros, dosimetría, RGRL, control mensual de extintores, documentos de HyS, capacitaciones y las acciones del plan a cargo de HyS. Depende de la institución: retiros, manifiestos y certificados de residuos, carnets y libretas de cocina, mediciones (puesta a tierra…), cargas y pruebas de extintores, habilitaciones de rayos X, documentos de cada establecimiento y las demás acciones del plan.', 'Próximos 30 días: fechas de todos los ejes (muestreos, mediciones, RGRL, documentos, capacitaciones agendadas, revisiones de plagas y acciones del plan).', 'Cómo viene: urgente y pronto mes a mes (el portal guarda una foto de toda la red por día en el libro general, hoja TC_HISTORIAL, desde el 08/11/2026; se puede corregir a mano), lo pendiente por eje hoy, retiros de residuos, siniestros y registros de capacitación de los últimos 6 meses.', 'Remisión semanal de manifiestos (PROT-RES-003): los sitios sin manifiestos cargados de las últimas 2 semanas aparecen en 1 · Residuos, y durante 7 días cada «No se recibieron manifiestos esta semana» que indicó el establecimiento.', 'Los datos se guardan 15 minutos; «Actualizar» los trae en el momento. Radiaciones, extintores, siniestros, capacitaciones y Plan de acción llegan unos segundos después: mientras tanto el eje dice «Cargando…» (no «Al día») y el número «Plan de acción» muestra «…». Al tocar «Actualizar», junto a la fecha aparece «actualizando…» hasta que llegan los datos nuevos.']],
@@ -8587,7 +8587,8 @@ function tcHallazgos(ctx) {
     const p = aguaPaso(y), h = aguaRuta(y), e = (t, m, l) => add('2', k, l || 'er', t + ' · ' + y.lugar, h, 'hys', y.limite, m, { s: y.lugar, cod: y.cod, k: p.n });
     if (p.k === 'na') e('Agua NO APTA', 'na'); else if (p.k === 'limpiar') e('Limpiar ' + p.n + (p.n > 1 ? ' tanques' : ' tanque'), 'tan', p.pide ? 'er' : 'wa'); else if (p.k === 'tanques') e('Cargar los tanques', 'tinv');
     else if (p.k === 'obra') add('2', k, 'wa', 'Pedir la obra de los tanques · ' + y.lugar, h, 'inst', '', 'obr', { s: y.lugar, cod: y.cod });
-    else if (p.k === 'pedir' || p.k === 'mant') e(p.k === 'mant' ? 'Pedir la limpieza a Mantenimiento y el análisis' : 'Pedir el análisis', 'mue', /pedir ahora/i.test(y.aviso) ? 'wa' : 'er'); });
+    else if (p.k === 'mant') e('Pedir a Mantenimiento la limpieza de los tanques', 'man');   // 30/12/2026 (Belén: «solo se puede hacer análisis completo si se cumple limpieza de tanques»): el análisis se pide después
+    else if (p.k === 'pedir') e('Pedir el análisis', 'mue', /pedir ahora/i.test(y.aviso) ? 'wa' : 'er'); });
   const tq = TB.tanques || [];
   // 08/11/2026: tanques y canillas traen el SITIO (Tablero.gs), así los de los CAPS van en su columna
   const colAg = t => tcCol(t.cod, t.sitio), kAg = Array.from(new Set(tq.map(colAg)));
@@ -8983,24 +8984,63 @@ function cartDestPanel(card) {
 // Personal del Servicio (Macarena, Melani, Javier y Paulo): funciones, responsabilidades, metas, trabajos asignados y qué cargó cada uno
 // día a día desde el 01/07/2026 (Mi establecimiento del HZT y del HMH, y la app MIP; solo lectura). Lo ve solo Belén.
 // Datos: BASE COMÚN › EQUIPO, EQUIPO_FUNCIONES y EQUIPO_TRABAJOS (Equipo.gs › p_eq_…). Sin GitHub, todo se corrige en esas hojas.
+// 30/12/2026 (Belén: «actualizar a mediano, corto y largo plazo; en cada uno debe figurar profesiograma y ficha; en equipo, el doc de funciones y misiones»):
+// se suman las tareas de BASE COMÚN › TAREAS_HYS (las que Macarena y Melani ven en «Mi establecimiento»), para no cargarlas dos veces; acá son solo para ver.
+// Los enlaces salen de EQUIPO: columnas PROFESIOGRAMA, PUESTO_PROFESIOGRAMA, FICHA_FUNCIONES y FUNCIONES_Y_MISIONES (esta última, una sola vez, en cualquier fila).
 
-let EQD = null, EQA = null;
+let EQD = null, EQA = null, EQT = { filas: [], url: '', error: '' };
 const eqF = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : 's/d';
 const eqDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
 const eqChipT = e => '<span class="chip mini ' + ({ 'Pendiente': 'gr', 'En curso': 'pa', 'Hecho': 'ok', 'No se pudo': 'er', 'Vigente': 'pa', 'Cumplida': 'ok', 'No cumplida': 'er', 'Ya no corresponde': 'gr' }[e] || 'gr') + '">' + esc(e || 's/d') + '</span>';
 const eqPrio = p => p === 'Alta' ? '<span class="chip mini er">Alta</span>' : p === 'Baja' ? '<span class="chip mini gr">Baja</span>' : '<span class="chip mini wa">' + esc(p || 'Media') + '</span>';
 // De licencia (29/12/2026, Belén): se elige en BASE COMÚN › EQUIPO › ESTADO. Reemplaza al aviso de «días hábiles sin cargar»; al volver, poner «Activo».
 const eqLic = p => /^de licencia$/i.test(String(p.ESTADO || '').trim());
-const eqAbierto = t => !/^(Hecho|No se pudo)$/.test(t.ESTADO);
+const eqAbierto = t => !/^(Hecho|No se pudo|Ya no corresponde)$/.test(t.ESTADO);
 const eqDe = (t, nombre) => String(t.PERSONA || '').split(/\s*,\s*/).indexOf(nombre) >= 0;
 // Días hábiles (lunes a viernes) entre una fecha y hoy, sin contar la fecha
 function eqHabiles(desde, hoy) { let n = 0; const d = new Date(desde + 'T12:00:00'), h = new Date(hoy + 'T12:00:00'); while (d < h) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6 && d < h) n++; } return n; }
+
+// Tareas de «Mi establecimiento» (TAREAS_HYS) con la misma forma que un trabajo del equipo. Se buscan por título de columna, no por posición.
+const eqN = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const eqIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
+async function eqTareas() {
+  const out = { filas: [], url: '', error: '' }; let desde = 0, r;
+  do {
+    r = await api('p_dat_hoja', { id: HOY_BC, hoja: 'TAREAS_HYS', enc: 5, orden: 'nuevas', desde: desde }, 60000);
+    if (!r || !r.ok) throw new Error((r && r.mensaje) || 'No se pudo leer la hoja.');
+    out.url = r.url || '';
+    r.filas.forEach(f => { const o = {}; r.cab.forEach((c, j) => o[c] = String(f.v[j] == null ? '' : f.v[j]).trim());
+      if (!o.TAREA || /^aviso/i.test(o.MODULO) || !/^(abierta)?$/i.test(o.ESTADO) || out.filas.some(x => x.fila === f.fila)) return;
+      const p2 = eqIso(o.PLAZO_2);
+      out.filas.push({ th: 1, fila: f.fila, ID: o.ID || 's/d', para: o.PARA.split(/\s*[,;]\s*/).map(eqN).filter(Boolean), PERSONA: o.PARA || 's/d', TRABAJO: o.TAREA, DETALLE: o.DETALLE, LUGAR: [o.ESTABLECIMIENTO, o.SITIO].filter(Boolean).join(' · '), PLAZO: p2 || eqIso(o.PLAZO), PRIORIDAD: /urgente/i.test(o.TAREA) ? 'Alta' : '', ESTADO: 'Pendiente', ASIGNADO_EL: eqIso(o.CREADO) }); });
+    desde += r.porPagina || 100;
+  } while (r.filas.length && desde < r.total);
+  return out;
+}
+// Trabajos asignados desde acá + tareas de «Mi establecimiento» de alguien del equipo (las de Belén no van)
+function eqTodos() {
+  const P = EQD.personas.filter(p => p.ESTADO !== 'Inactivo');
+  return EQD.trabajos.concat(EQT.filas.map(t => { const N = P.filter(p => { const n = eqN(p.NOMBRE); return t.para.some(q => n === q || n.split(' ')[0] === q); }).map(p => p.NOMBRE); return N.length ? Object.assign({}, t, { PERSONA: N.join(', ') }) : null; }).filter(Boolean));
+}
+// Corto: vencidos y hasta un mes · mediano: de uno a tres meses · largo: más de tres meses. Sale del plazo, así que se mueven solos.
+const EQ_PLAZOS = [['c', 'Corto plazo', 'vencidos y hasta un mes'], ['m', 'Mediano plazo', 'de uno a tres meses'], ['l', 'Largo plazo', 'más de tres meses'], ['s', 'Sin fecha', 'falta poner el plazo']];
+const eqTramo = t => { if (!t.PLAZO) return 's'; const d = eqDias(EQD.hoy, t.PLAZO); return d <= 31 ? 'c' : d <= 92 ? 'm' : 'l'; };
+const eqPorPlazo = (a, b) => (a.PLAZO || '9999').localeCompare(b.PLAZO || '9999');
+function eqGrupos(L) {
+  return EQ_PLAZOS.map(g => { const l = L.filter(t => eqTramo(t) === g[0]).sort(eqPorPlazo); if (!l.length) return '';
+    return '<details class="eqTr" data-tr="' + g[0] + '"' + (EQP.cerr.has(g[0]) ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">' + g[1] + ' (' + l.length + ') <span class="mu peq" style="font-weight:400">· ' + g[2] + '</span></summary>' +
+      '<div style="display:flex;flex-direction:column;gap:8px">' + l.map(eqFilaTrabajo).join('') + '</div></details>'; }).join('');
+}
+function eqBindGrupos() { document.querySelectorAll('.eqTr').forEach(d => d.ontoggle = () => EQP.cerr[d.open ? 'delete' : 'add'](d.dataset.tr)); }
+const eqLink = u => /^https:\/\//.test(String(u || '').trim()) ? String(u).trim() : '';
+const eqDoc = (u, n, falta) => eqLink(u) ? '<a class="btn sec" href="' + esc(eqLink(u)) + '" target="_blank" rel="noopener">' + n + ' ↗</a>' : '<span class="peq mu">' + n + ': s/d' + (falta ? ' (' + falta + ')' : '') + '</span>';
 
 async function equipoPantalla(fresco) {
   const sub = decodeURIComponent(location.hash.replace(/^#equipo\/?/, ''));
   if (!EQD || fresco) {
     cargando('#equipo', 'Buscando el equipo…');
-    const [d, a] = await Promise.all([api('p_eq_datos', {}, 60000).catch(() => null), api('p_eq_actividad', { fresco: !!fresco }, 300000).catch(() => null)]);
+    const [d, a, t] = await Promise.all([api('p_eq_datos', {}, 60000).catch(() => null), api('p_eq_actividad', { fresco: !!fresco }, 300000).catch(() => null), eqTareas().catch(e => ({ filas: [], url: '', error: (e && e.message) || 'No se pudo leer la hoja.' }))]);
+    EQT = t;
     EQD = d && d.ok ? d : { personas: [], funciones: [], trabajos: [], error: (d && (d.mensaje || d.error)) || 'No se pudo leer el equipo.' };
     EQA = a && a.ok ? a : { registros: [], errores: [(a && (a.mensaje || a.error)) || 'No se pudo leer lo cargado.'] };
     if (location.hash.replace(/^#/, '').split('/')[0] !== 'equipo') return;
@@ -9013,11 +9053,11 @@ function eqResumenPersona(p) {
   const semIso = sem.toISOString().slice(0, 10);
   return { R: R, ult: ult, sinCargar: ult ? eqHabiles(ult, hoy) : null, semana: R.filter(r => r.f >= semIso).length, mes: R.filter(r => r.f.slice(0, 7) === mes).length,
     dias: new Set(R.filter(r => r.f.slice(0, 7) === mes).map(r => r.f)).size,
-    abiertos: EQD.trabajos.filter(t => eqDe(t, p.NOMBRE) && eqAbierto(t)), metas: EQD.funciones.filter(f => f.PERSONA === p.NOMBRE && f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO)) };
+    abiertos: eqTodos().filter(t => eqDe(t, p.NOMBRE) && eqAbierto(t)), metas: EQD.funciones.filter(f => f.PERSONA === p.NOMBRE && f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO)) };
 }
 function eqAtencion() {
   const hoy = EQD.hoy, it = [];
-  EQD.trabajos.filter(eqAbierto).forEach(t => { if (!t.PLAZO) return; const d = eqDias(hoy, t.PLAZO);
+  eqTodos().filter(eqAbierto).forEach(t => { if (!t.PLAZO) return; const d = eqDias(hoy, t.PLAZO);
     if (d < 0) it.push([0, '<b>Vencido hace ' + (-d) + ' día(s):</b> ' + esc(t.TRABAJO) + ' · ' + esc(t.PERSONA) + ' (plazo ' + eqF(t.PLAZO) + ')']);
     else if (d <= 7) it.push([1, '<b>Vence ' + (d ? 'en ' + d + ' día(s)' : 'hoy') + ':</b> ' + esc(t.TRABAJO) + ' · ' + esc(t.PERSONA)]); });
   EQD.funciones.filter(f => f.TIPO === 'Meta' && /^(Vigente|En curso)$/.test(f.ESTADO) && f.PLAZO).forEach(f => { const d = eqDias(hoy, f.PLAZO);
@@ -9035,6 +9075,7 @@ function eqCabecera(titulo, sub) {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" type="button" id="eqAct">↻ Actualizar</button>' +
     (H.EQUIPO_TRABAJOS ? '<a class="btn sec" href="' + esc(H.EQUIPO_TRABAJOS) + '" target="_blank" rel="noopener">Planilla ↗</a>' : '') + '</div></div>' +
     (EQD.error ? '<section class="card"><b>No se pudo cargar el equipo.</b><div class="mu peq">' + esc(EQD.error) + ' Mientras tanto, todo está en BASE COMÚN › EQUIPO, EQUIPO_FUNCIONES y EQUIPO_TRABAJOS.</div></section>' : '') +
+    (EQT.error && !EQD.error ? '<div class="aviso peq" style="margin-bottom:10px">No se pudieron leer las tareas de «Mi establecimiento»: faltan en esta pantalla. Tocá «↻ Actualizar».</div>' : '') +
     ((EQA.errores || []).length ? '<div class="aviso peq" style="margin-bottom:10px">No se pudo leer todo lo cargado: ' + esc(EQA.errores.join(' · ')) + '</div>' : '');
 }
 const eqPie = '<div class="tcPie"><img src="https://hyslhmh-sudo.github.io/manifiestos/desvios/logo-hysl.png" alt="Higiene y Seguridad Laboral · Hospitales más seguros para las personas"></div>';
@@ -9058,27 +9099,39 @@ function eqBindForm(volver) {
   };
 }
 async function eqRecargarDatos() { const d = await api('p_eq_datos', { fresco: true }, 60000).catch(() => null); if (d && d.ok) EQD = d; }
+// Tarea de «Mi establecimiento»: solo para ver. La cierra quien la tiene con «Listo», o se corrige en la planilla.
+function eqFilaTarea(t) {
+  const venc = t.PLAZO && t.PLAZO < EQD.hoy;
+  return '<div class="card" style="padding:12px 14px;' + (venc ? 'border-left:4px solid var(--er)' : '') + '" data-th="' + esc(t.ID) + '">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(t.TRABAJO) + '</b> ' + (t.PRIORIDAD ? eqPrio(t.PRIORIDAD) + ' ' : '') + '<span class="chip mini pa">En «Mi establecimiento»</span></div>' +
+    '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + ' · ' + esc(t.ID) + '</div>' +
+    (t.DETALLE ? '<details class="peq" style="margin-top:4px"><summary style="cursor:pointer">Ver detalle</summary><div style="margin-top:4px">' + esc(t.DETALLE) + '</div></details>' : '') +
+    '<div class="peq mu" style="margin-top:4px">Se cierra sola cuando toca «Listo».' + (eqLink(EQT.url) ? ' <a href="' + esc(EQT.url) + '&range=A' + t.fila + '" target="_blank" rel="noopener">Cambiar el plazo en la planilla ↗</a>' : '') + '</div></div>';
+}
 function eqFilaTrabajo(t) {
+  if (t.th) return eqFilaTarea(t);
   const venc = eqAbierto(t) && t.PLAZO && t.PLAZO < EQD.hoy;
   return '<div class="card" style="padding:12px 14px;' + (venc ? 'border-left:4px solid var(--er)' : '') + '" data-tid="' + esc(t.ID) + '">' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + esc(t.TRABAJO) + '</b> ' + eqPrio(t.PRIORIDAD) + ' ' + eqChipT(t.ESTADO) + '</div>' +
     '<div class="peq mu">' + esc(t.PERSONA) + (t.LUGAR ? ' · ' + esc(t.LUGAR) : '') + ' · asignado ' + eqF(t.ASIGNADO_EL) + ' · plazo ' + eqF(t.PLAZO) + (t.CERRADO_EL ? ' · cerrado ' + eqF(t.CERRADO_EL) : '') + ' · ' + esc(t.ID) + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-end">' +
-    '<label class="peq mu" style="flex:0 1 150px">Estado<select data-k="ESTADO">' + EQD.estTra.map(e => '<option' + (e === t.ESTADO ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>' +
+    '<label class="peq mu" style="flex:0 1 150px">Estado<select data-k="ESTADO">' + EQD.estTra.concat(EQD.estTra.indexOf(t.ESTADO) < 0 && t.ESTADO ? [t.ESTADO] : []).map(e => '<option' + (e === t.ESTADO ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></label>' +
     '<label class="peq mu" style="flex:0 1 150px">Plazo<input type="date" data-k="PLAZO" value="' + esc(t.PLAZO) + '"></label>' +
     '<label class="peq mu" style="flex:1 1 220px">Resultado o motivo<input data-k="RESULTADO" value="' + esc(t.RESULTADO) + '"></label>' +
     '<button class="btn sec" type="button" data-tg="' + esc(t.ID) + '">Guardar</button></div></div>';
 }
+// El servidor pide siempre la persona y el trabajo (o la función): sin ellos rechazaba el cambio de estado (corregido el 30/12/2026)
+function eqConFijos(lista, id, claves, c) { const o = EQD[lista].find(x => x.ID === id) || {}; claves.forEach(k => { if (c[k] == null) c[k] = o[k] || ''; }); return c; }
 function eqBindTrabajos(volver) {
   document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-tid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
+    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: eqConFijos('trabajos', b.dataset.tg, ['PERSONA', 'TRABAJO'], c) }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
 
 function eqInicio() {
-  const P = EQD.personas.filter(p => p.ESTADO !== 'Inactivo'), aten = eqAtencion(), abiertos = EQD.trabajos.filter(eqAbierto).sort((a, b) => (a.PLAZO || '9999').localeCompare(b.PLAZO || '9999'));
+  const P = EQD.personas.filter(p => p.ESTADO !== 'Inactivo'), aten = eqAtencion(), abiertos = eqTodos().filter(eqAbierto), mision = EQD.personas.map(p => eqLink(p.FUNCIONES_Y_MISIONES)).find(Boolean) || '';
   const tarjeta = p => { const r = eqResumenPersona(p);
     return '<a class="card" href="#equipo/' + encodeURIComponent(p.ID) + '" style="text-decoration:none;color:inherit;display:block;flex:1 1 230px;min-width:220px">' +
       '<div style="font-size:17px;font-weight:700;color:var(--az)">' + esc(p.NOMBRE) + '</div><div class="peq mu">' + esc(p.ROL || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + '</div>' +
@@ -9089,20 +9142,22 @@ function eqInicio() {
       '<div><b style="font-size:20px">' + r.metas.length + '</b><br><span class="mu">metas en curso</span></div></div>' +
       '<div class="peq" style="margin-top:8px">' + (r.ult ? 'Última carga: <b>' + eqF(r.ult) + '</b>' + (!eqLic(p) && r.sinCargar >= 3 ? ' <span class="chip mini wa">' + r.sinCargar + ' días hábiles sin cargar</span>' : '') : '<span class="chip mini gr">Sin cargas registradas</span>') + (eqLic(p) ? ' <span class="chip mini pa">De licencia</span>' : '') + '</div></a>'; };
   marco('#equipo', eqCabecera('Equipo HyS') +
+    '<section class="card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>Funciones y misiones del Servicio</b><div class="peq mu">Misión, funciones y perfil de cada puesto. Versión 0, para tu revisión.</div></div>' +
+      eqDoc(mision, 'Abrir documento', 'falta el enlace en BASE COMÚN › EQUIPO') + '</section>' +
     '<section class="card" style="border-left:4px solid var(--pa)"><h2 style="font-size:17px;margin:0 0 6px">Necesita tu atención</h2>' +
       (aten.length ? '<ul class="peq" style="margin:0;padding-left:18px">' + aten.map(a => '<li>' + a[1] + '</li>').join('') + '</ul>' : '<div class="peq">Nada vencido ni por vencer, y todos cargaron en los últimos días hábiles.</div>') + '</section>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' + (P.length ? P.map(tarjeta).join('') : '<section class="card mu">Todavía no hay personas en BASE COMÚN › EQUIPO.</section>') + '</div>' +
     '<h2 style="font-size:17px;margin:18px 0 8px">Trabajos abiertos (' + abiertos.length + ')</h2>' + eqFormTrabajo('') +
-    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + (abiertos.length ? abiertos.map(eqFilaTrabajo).join('') : '<section class="card mu peq">No hay trabajos abiertos.</section>') + '</div>' +
+    (abiertos.length ? eqGrupos(abiertos) : '<section class="card mu peq" style="margin-top:8px">No hay trabajos abiertos.</section>') +
     '<div class="mu peq" style="margin-top:10px">Lo cargado se calculó el ' + esc(EQA.calculado || 's/d') + '. Solo cuenta lo que dice quién lo cargó: lo viejo sin ese dato no aparece.</div>' + eqPie);
   $('eqAct').onclick = () => equipoPantalla(true);
-  eqBindForm(eqInicio); eqBindTrabajos(eqInicio);
+  eqBindForm(eqInicio); eqBindTrabajos(eqInicio); eqBindGrupos();
 }
 
 function eqPersona(id) {
   const p = EQD.personas.find(x => x.ID === id || x.NOMBRE === id);
   if (!p) { marco('#equipo', eqCabecera('Equipo HyS', 1) + '<section class="card">No encontré a esa persona en BASE COMÚN › EQUIPO.</section>'); $('eqAct').onclick = () => equipoPantalla(true); return; }
-  const r = eqResumenPersona(p), F = EQD.funciones.filter(f => f.PERSONA === p.NOMBRE), T = EQD.trabajos.filter(t => eqDe(t, p.NOMBRE));
+  const r = eqResumenPersona(p), F = EQD.funciones.filter(f => f.PERSONA === p.NOMBRE), T = eqTodos().filter(t => eqDe(t, p.NOMBRE)), abi = T.filter(eqAbierto), cerr = T.filter(t => !eqAbierto(t)).sort((a, b) => (b.CERRADO_EL || '').localeCompare(a.CERRADO_EL || ''));
   const fijas = F.filter(f => f.TIPO !== 'Meta'), metas = F.filter(f => f.TIPO === 'Meta');
   const meses = [...new Set(r.R.map(x => x.f.slice(0, 7)))].sort().reverse();
   const mesSel = EQP.mes && meses.indexOf(EQP.mes) >= 0 ? EQP.mes : (meses[0] || EQD.hoy.slice(0, 7));
@@ -9126,21 +9181,23 @@ function eqPersona(id) {
       '<ul class="peq" style="margin:8px 0 0;padding-left:18px">' + L.map(x => '<li><b>' + esc(x.q) + '</b>' + (x.l ? ' · ' + esc(x.l) : '') + (x.h ? ' · ' + esc(x.h) : '') + ' <span class="mu">(' + esc(x.o) + (x.p.length > 1 ? ', con ' + esc(x.p.filter(i => i !== p.ID).map(i => (EQD.personas.find(z => z.ID === i) || {}).NOMBRE || i).join(', ')) : '') + ')</span>' + (x.d ? '<br><span class="mu">' + esc(x.d) + '</span>' : '') + '</li>').join('') + '</ul></details>'; };
   marco('#equipo', eqCabecera(p.NOMBRE, 1) +
     '<section class="card"><div class="peq">' + esc(p.ROL || 's/d') + ' · ' + esc(p.VINCULO || 's/d') + ' · ' + esc(p.ESTABLECIMIENTOS || 's/d') + ' · carga en ' + esc(p.CARGA_EN || 's/d') + (p.OBSERVACIONES ? ' · ' + esc(p.OBSERVACIONES) : '') + (eqLic(p) ? ' <span class="chip mini pa">De licencia</span>' : '') + '</div>' +
-      '<div class="peq" style="margin-top:6px">' + r.semana + ' cargas en 7 días · ' + r.mes + ' en el mes · última ' + eqF(r.ult) + ' · ' + r.R.length + ' desde el ' + eqF(EQA.desde) + '</div></section>' +
+      '<div class="peq" style="margin-top:6px">' + r.semana + ' cargas en 7 días · ' + r.mes + ' en el mes · última ' + eqF(r.ult) + ' · ' + r.R.length + ' desde el ' + eqF(EQA.desde) + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">' + eqDoc(p.PROFESIOGRAMA, 'Profesiograma') + (eqLink(p.PROFESIOGRAMA) && p.PUESTO_PROFESIOGRAMA ? '<span class="peq mu">en el documento: «' + esc(p.PUESTO_PROFESIOGRAMA) + '»</span>' : '') + eqDoc(p.FICHA_FUNCIONES, 'Ficha del puesto') + '<span class="peq mu">Versión 0, para tu revisión</span></div></section>' +
     '<h2 style="font-size:17px;margin:16px 0 8px">Funciones y responsabilidades</h2><div style="display:flex;flex-direction:column;gap:8px">' + fijas.map(filaF).join('') + formF('Función') + '</div>' +
     '<h2 style="font-size:17px;margin:16px 0 8px">Metas</h2><div style="display:flex;flex-direction:column;gap:8px">' + metas.map(filaF).join('') + formF('Meta') + '</div>' +
     '<h2 style="font-size:17px;margin:16px 0 8px">Trabajos asignados</h2>' + eqFormTrabajo(p.NOMBRE) +
-    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + (T.length ? T.sort((a, b) => (eqAbierto(b) - eqAbierto(a)) || (a.PLAZO || '9999').localeCompare(b.PLAZO || '9999')).map(eqFilaTrabajo).join('') : '<section class="card mu peq">Sin trabajos asignados.</section>') + '</div>' +
+    (abi.length ? eqGrupos(abi) : '<section class="card mu peq" style="margin-top:8px">Sin trabajos abiertos.</section>') +
+    (cerr.length ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">Terminados o reemplazados (' + cerr.length + ')</summary><div style="display:flex;flex-direction:column;gap:8px">' + cerr.map(eqFilaTrabajo).join('') + '</div></details>' : '') +
     '<h2 style="font-size:17px;margin:16px 0 8px">Día a día</h2>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + (meses.length ? meses.map(m => '<button class="btn ' + (m === mesSel ? 'pri' : 'sec') + '" type="button" data-mes="' + m + '">' + nomMes(m) + '</button>').join('') : '') + '</div>' +
     '<div style="display:flex;flex-direction:column;gap:6px">' + (Object.keys(porDia).length ? Object.keys(porDia).sort().reverse().map(diaHtml).join('') : '<section class="card mu peq">No hay cargas a su nombre en este período.</section>') + '</div>' + eqPie);
   $('eqAct').onclick = () => equipoPantalla(true);
   const volver = () => eqPersona(id);
-  eqBindForm(volver); eqBindTrabajos(volver);
+  eqBindForm(volver); eqBindTrabajos(volver); eqBindGrupos();
   document.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => { EQP.mes = b.dataset.mes; volver(); });
   document.querySelectorAll('[data-fg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-fid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: eqConFijos('funciones', b.dataset.fg, ['PERSONA', 'DESCRIPCION'], c) }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
   document.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
@@ -9150,7 +9207,7 @@ function eqPersona(id) {
     if (x && x.ok) { toast('Guardado (' + x.id + ').'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
 }
-const EQP = { mes: '' };
+const EQP = { mes: '', cerr: new Set() };
 </script>
 <script>
 // ------------------------------------------------------------------ Portal simplificado (24/12/2026)
@@ -9247,6 +9304,7 @@ const HOY_G = {
   cert: { o: 5, dep: 'inst', t: () => 'Pedir a Impeesa los certificados que faltan', d: L => hoyUn(L.map(hoyRedCod)).map(c => c + ': ' + hoyMeses(L.filter(x => hoyRedCod(x) === c).map(x => x.s))).join('; ') + '.', p: L => hoyPedir('los certificados de tratamiento y disposición final que se detallan', hoyUn(L.map(hoyRedCod)).map(c => (c === 'Red Trelew' ? 'Red Trelew (HMH, HZT y CAPS)' : c) + ': ' + hoyMeses(L.filter(x => hoyRedCod(x) === c).map(x => x.s)))) },
   mat: { o: 5.5, dep: 'hys', t: () => 'Hacer las matrices de Nación', d: L => hoyLista(L.map(x => x.t), 2) + '.' },
   mue: { o: 6, dep: 'hys', porRed: 1, t: (L, r) => (L.length === 1 ? 'Pedir el análisis de agua de ' : 'Pedir los análisis de agua de ') + (r === 'R' ? 'Rawson' : 'la red Trelew'), d: L => hoyPl(hoyUn(L.map(x => x.s)).length, 'lugar', 'lugares') + ': ' + hoyLista(L.map(x => x.s)) + '.', p: L => hoyPedir('el muestreo de agua de los siguientes lugares', L.map(x => x.s)) },
+  man: { o: 5.4, dep: 'inst', porRed: 1, t: L => 'Pedir a Mantenimiento la limpieza de tanques de ' + hoyLista(L.map(x => x.s)), d: () => 'Primero la limpieza: sin eso no se puede hacer el análisis completo. El análisis se pide después.', p: L => hoyPedir('la limpieza y desinfección de los tanques de agua de los siguientes lugares, con su comprobante. Es necesaria para poder hacer el análisis completo del agua', L.map(x => x.s)) },
   tan: { o: 5.5, dep: 'hys', porRed: 1, t: (L, r) => 'Programar ' + hoyPl(hoySuma(L), 'limpieza de tanque', 'limpiezas de tanques') + (r === 'R' ? ' en Rawson' : ' en Trelew'), d: L => { const s = hoyUn([].concat.apply([], L.map(x => String(x.s || '').split(', ')))); return (s.length && s[0] ? hoyLista(s) : hoyLista(L.map(hoyCod))) + '. Van antes de pedir el análisis.'; } },
   obr: { o: 5.6, dep: 'inst', porRed: 1, t: L => 'Pedir la obra de los tanques de agua de ' + hoyLista(L.map(x => x.s)), d: () => 'No hay acceso para limpiarlos.', p: L => hoyPedir('la obra que permita acceder a los tanques de agua para su limpieza y desinfección en los siguientes lugares', L.map(x => x.s)) },
   inct: { o: 8, dep: 'hys', t: L => 'Hacer el control mensual de ' + hoyPl(hoySuma(L), 'equipo', 'equipos') + ' de incendio', d: L => hoyLista(L.map(x => x.s + ' ' + x.k), 5) + '.' },
@@ -9290,7 +9348,7 @@ const hoyQuien = r => String(r || '').split(/ [·(-] ?/)[0].trim() || 'la instit
 const HOY_ABS = [['ext', '7', /^(gestionar |pedir )?(la )?recarg/i], ['cert', '1', /^(pedir|reclamar|solicitar)\b.{0,40}certificado/i], ['ret', '1', /^cargar los manifiestos/i], ['coc', '4', /carnet|libreta/i], ['dos', '5', /dos[ií]metr|informe de dosis/i], ['na', '2', /no apta/i], ['tan', '2', /^(limpi|programar).*tanque/i], ['mue', '2', /muestreo/i]];
 
 // El agua de un lugar está en una sola tarea, la del paso que toca: lo que hable del muestreo puede estar en la de los tanques
-const HOY_JUNTAS = { mue: ['mue', 'tan', 'tinv', 'obr'], tan: ['tan', 'tinv', 'obr'] };
+const HOY_JUNTAS = { mue: ['mue', 'man', 'tan', 'tinv', 'obr'], tan: ['tan', 'man', 'tinv', 'obr'] };
 function hoyTareas(H) {
   const conDias = new Set(H.filter(x => x.g === 'ret' && x.dias).map(x => hoyCod(x) + '|' + x.s)); H = H.filter(x => !(x.g === 'ret' && !x.dias && conDias.has(hoyCod(x) + '|' + x.s)));   // un renglón por sitio
   const G = {}, meter = (g, r, x, plan) => { const k = g + '|' + (HOY_G[g].porRed ? hoyRed(hoyCod(x)) : r || ''), z = G[k] = G[k] || { g: g, k: k, L: [], P: [], sr: false }; (plan ? z.P : z.L).push(x); return z; };
@@ -9445,7 +9503,7 @@ const REC_VIEJA = 30, REC_VER = 4, REC_DIAS = 3;   // días para que un borrador
 // 29/12/2026 (Belén: «ayer enviamos todo y el portal está así»): al abrir se veía, sin aviso, lo guardado el día anterior hasta que contestaba la planilla (casi un minuto).
 // Ahora lo guardado hace más de 10 minutos se ve atenuado, con su fecha, sin números y sin botones para cambiarlo, hasta que llega lo último.
 const REC_FRESCO = 600000;
-const REC = { d: null, t: 0, pide: false, otra: false, err: {}, mas: new Set(), cerr: new Set(['viejas', 'cont'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
+const REC = { lista: LS.get('rcLista', false), ab: new Set(), d: null, t: 0, pide: false, otra: false, err: {}, mas: new Set(), cerr: new Set(['viejas', 'cont'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
 
 const recIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
 const recAr = iso => iso ? iso.split('-').reverse().join('/') : '';
@@ -9531,6 +9589,33 @@ function recFila(i) {
   return '<div class="rcI"><div><b>' + esc(i.t) + '</b>' + (i.d ? '<small>' + esc(i.d) + '</small>' : '') + recChip(i) + '</div><div class="rcB">' + recAbrir(i.u) +
     (i.k === 'r' ? b('listo', i.s[5]) + b('editar', 'Cambiar texto o fecha') : i.resp ? b('contesto', 'Ya me contestaron') : b('enviada', 'Ya la envié') + b('anular', 'Ya no va')) + '</div></div>';
 }
+// ---- Matriz de 4 cuadrantes (30/12/2026, Belén: «los recordatorios tb deben seguir la matriz de 4 cuadrantes»). Mismos nombres y colores que en Tareas (modulos/tareas-matriz.js)
+const REC_MTZ = { ya: 'Atrasado, o vence en los próximos 7 días.', plan: 'Con fecha más adelante.', otro: 'Ya lo pediste: falta que te contesten.', luego: 'Sin fecha, o lo dejaste para después.' };
+const recClave = i => i.k === 'r' ? i.o.ID || i.t : 'Nota ' + (recDoc(i.u) || i.t);
+function recCuad(i, mov) {   // [cuadrante, por qué, fila que lo movió]
+  const c = tcNorm(recClave(i)), m = mov.filter(f => String(f.TAREA).split(/[;\n]/).some(x => tcNorm(x) === c)).pop();
+  if (m) return [MTZ.find(q => tcNorm(q[1]) === tcNorm(m.TEMA))[0], '', m];
+  if (i.sec === 'esp') return ['otro', 'falta que te contesten'];
+  if (!i.p) return ['luego', 'no tiene fecha'];
+  return recDias(i.p) <= 7 ? ['ya', recDias(i.p) < 0 ? 'está atrasado' : 'vence en los próximos 7 días'] : ['plan', 'todavía hay tiempo'];
+}
+function recTarjeta(i) {
+  const c = i.k + i.fila, b = (a, t) => '<button class="btn sec" type="button" data-rec="' + a + '" data-c="' + c + '">' + t + '</button>';
+  if (REC.listos[c]) return '<div class="hyT rcL"><b>' + esc(i.t) + '</b><small>' + esc(REC.listos[c]) + '</small></div>';
+  const m = i.cu[2], tipo = i.k === 'n' ? (i.resp ? 'Nota enviada' : 'Nota para enviar') : ({ notas: 'Nota para enviar', inf: 'Informe', ave: 'Averiguar', dec: 'Decidir', esp: 'Espero respuesta' })[i.sec];
+  return '<details class="hyT" data-ra="' + c + '"' + (REC.ab.has(c) ? ' open' : '') + '><summary><span><b>' + esc(REC.ab.has(c) ? i.t : tcCorto(i.t, 100)) + '</b></span><span class="mzC"><span class="chip pa">' + tipo + '</span>' + recChip(i) + '</span></summary><div class="hyC">' + (i.t.length > 100 && !REC.ab.has(c) ? '<p class="rcP">' + esc(i.t) + '</p>' : '') + (i.d ? '<p class="rcP">' + esc(i.d) + '</p>' : '') + (i.k === 'r' && i.o.OBSERVACIONES ? '<p class="rcP mu">' + esc(i.o.OBSERVACIONES) + '</p>' : '') +
+    '<div class="hyA">' + recAbrir(i.u) + (i.k === 'r' ? b('listo', i.s[5]) + b('editar', 'Cambiar texto o fecha') : i.resp ? b('contesto', 'Ya me contestaron') : b('enviada', 'Ya la envié') + b('anular', 'Ya no va')) +
+    (REC.d.r && REC.d.r.cab.indexOf('TAREA') >= 0 ? '<label class="mzM">Mover a <select class="c" data-rmz="' + c + '">' + MTZ.map(q => '<option value="' + q[0] + '"' + (q[0] === i.cu[0] ? ' selected' : '') + '>' + q[1] + '</option>').join('') + (m ? '<option value="auto">Volver al automático</option>' : '') + '</select></label>' : '') +
+    '<small class="mu mzP">' + (m ? 'Movido a mano' + (m.DETALLE ? ': ' + esc(m.DETALLE) : '') + '.' : 'Está en «' + MTZ.find(q => q[0] === i.cu[0])[1] + '» porque ' + i.cu[1] + '.') + '</small></div></div></details>';
+}
+function recMatriz(S, espera) {
+  const mov = (REC.d.r ? REC.d.r.filas : []).filter(f => /^cuadrante/i.test(f.TIPO) && f.TAREA && !/^anulad/i.test(f.ESTADO || '') && MTZ.some(q => tcNorm(q[1]) === tcNorm(f.TEMA))).sort((a, b) => a.fila - b.fila), T = [];
+  Object.keys(S).forEach(k => S[k].forEach(i => { i.sec = k; i.cu = recCuad(i, mov); T.push(i); }));
+  const o = (a, b) => (a.p || '9') < (b.p || '9') ? -1 : (a.p || '9') > (b.p || '9') ? 1 : 0;
+  return '<div class="mzG">' + MTZ.map(q => { const L = T.filter(i => i.cu[0] === q[0]).sort((a, b) => q[0] === 'luego' && !a.cu[2] !== !b.cu[2] ? (a.cu[2] ? 1 : -1) : o(a, b)), k = 'mz' + q[0], V = REC.mas.has(k) ? L : L.slice(0, 6);
+    return '<section class="mzQ mz-' + q[0] + '" aria-label="' + q[1] + '"><header><h2>' + q[1] + ' <span class="chip ' + q[3] + '">' + (espera ? '…' : L.length) + '</span></h2><small>' + REC_MTZ[q[0]] + '</small></header><div class="hyL">' + (V.map(recTarjeta).join('') || '<p class="mu" style="margin:0">Nada acá.</p>') +
+      (L.length > V.length ? '<button class="link" type="button" data-rm="' + k + '">Ver más (' + (L.length - V.length) + ')</button>' : '') + '</div></section>'; }).join('') + '</div>';
+}
 function recSeccion(k, tit, L, vacio, nota) {
   const todo = REC.mas.has(k), V = todo ? L : L.slice(0, REC_VER);
   return '<details class="hyT rcS" id="rc_' + k + '" data-rs="' + k + '"' + (REC.cerr.has(k) ? '' : ' open') + '><summary><span><b>' + tit + '</b>' + (nota ? '<small>' + nota + '</small>' : '') + '</span><span class="chip ' + (L.length ? 'pa' : 'gr') + '">' + L.length + '</span></summary><div class="hyC">' +
@@ -9556,12 +9641,13 @@ function recPintar() {
   const A = recArmar(REC.d), S = A.S, V = REC.mas.has('dias') ? A.dias : A.dias.slice(0, REC_DIAS);
   const falla = [REC.err.r ? 'los recordatorios' : '', REC.err.n ? 'el registro de notas' : ''].filter(Boolean);
   const dia = f => f === recHoy() ? 'Hoy' : f ? new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sin fecha';
-  marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn pri" id="rcMas" type="button">Agregar recordatorio</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
+  marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn sec" id="rcVer" type="button">' + (REC.lista ? 'Ver en 4 cuadrantes' : 'Ver en lista') + '</button><button class="btn pri" id="rcMas" type="button">Agregar recordatorio</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
     (falla.length ? '<div class="aviso error">No se pudo leer ' + falla.join(' ni ') + '. ' + (REC.d.t ? 'Lo que se ve es del ' + guardado + ' y puede haber cambiado.' : 'Falta esa parte.') + ' Tocá «Actualizar».</div>' : '') +
     (espera ? '<div class="aviso" role="status"><b>Buscando lo último…</b> Puede tardar un minuto.' + (guardado ? ' Lo que se ve abajo es del ' + guardado + ' y puede haber cambiado.' : '') + '</div>' : '') +
     '<div class="rcVs' + (espera ? ' vieja' : '') + '">' +
-    '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + (espera ? '…' : S[s[0]].length) + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (espera ? '…' : A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
-    '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3], s[4]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + recContestado(A.cont) + '</div>' +
+    (REC.lista ? '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + (espera ? '…' : S[s[0]].length) + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (espera ? '…' : A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
+    '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3], s[4]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + recContestado(A.cont) + '</div>'
+      : recMatriz(S, espera) + '<div class="rcG"><div class="hyL">' + (recContestado(A.cont) || '<div class="card mu">Todavía no hay respuestas anotadas en los últimos ' + REC_VIEJA + ' días.</div>') + '</div>') +
     '<section class="card rcD" id="rc_dias"><h2>Lo que trabajamos</h2>' + (V.map(d => '<h3>' + esc(dia(d.f)) + '</h3><ul>' + d.L.map(h => '<li>' + (h.u ? '<a href="' + esc(h.u) + '"' + (h.u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(h.t) + '</a>' : '<b>' + esc(h.t) + '</b>') + (h.d ? ' <span>' + esc(h.d) + '</span>' : '') + '</li>').join('') + '</ul>').join('') || '<p class="mu">Todavía no hay nada anotado.</p>') +
     (A.dias.length > V.length ? '<button class="link" type="button" data-rm="dias">Ver días anteriores</button>' : '') + '</section></div></div>' +
     '<p class="mu peq" style="margin:0">Las notas salen solas del ' + (REC.d.n ? '<a href="' + esc(REC.d.n.url) + '" target="_blank" rel="noopener">registro de notas</a>' : 'registro de notas') + '. Lo demás está en ' + (REC.d.r ? '<a href="' + esc(REC.d.r.url) + '" target="_blank" rel="noopener">la planilla de recordatorios</a>' : 'la planilla de recordatorios') + '.</p>' +
@@ -9571,7 +9657,15 @@ function recPintar() {
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { REC.mas.add(b.dataset.rm); recPintar(); });
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const x = $('rc_' + b.dataset.ir); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recAccion(b.dataset.rec, busca(b.dataset.c)));
-  if (espera) document.querySelectorAll('.rcVs [data-rec]').forEach(b => { b.disabled = true; });
+  if (espera) document.querySelectorAll('.rcVs [data-rec], .rcVs [data-rmz]').forEach(b => { b.disabled = true; });
+  document.querySelectorAll('[data-ra]').forEach(x => x.addEventListener('toggle', () => REC.ab[x.open ? 'add' : 'delete'](x.dataset.ra)));
+  document.querySelectorAll('[data-rmz]').forEach(x => x.onchange = async () => {
+    const i = busca(x.dataset.rmz), v = x.value; x.disabled = true; let e;
+    try { e = await mtzMoverClave(recClave(i), f => String(f.TAREA).split(/[;\n]/).some(y => tcNorm(y) === tcNorm(recClave(i))), v, i.t); } catch (y) { e = y.message || 'No se pudo guardar.'; }
+    x.disabled = false; if (e) { x.value = i.cu[0]; toast('No se movió. ' + e); return; }
+    toast(v === 'auto' ? 'Volvió al cuadrante automático.' : 'Movido a «' + MTZ.find(q => q[0] === v)[1] + '».'); if (location.hash === '#rec' && $('ov').hidden) recPintar(); recPedir(true);
+  });
+  $('rcVer').onclick = () => { REC.lista = !REC.lista; LS.set('rcLista', REC.lista); recPintar(); };
   $('rcMas').onclick = () => recForm(null);
   $('rcAct').onclick = () => { toast('Actualizando…'); REC.err = {}; recPedir(true); };
 }
@@ -9642,7 +9736,7 @@ function recForm(i) {
 }
 (function () {
   const s = document.createElement('style'); s.id = 'recCss';
-  s.textContent = '.rcVs{display:grid;gap:16px}.rcVs.vieja .rcS,.rcVs.vieja .rcD{opacity:.55}.rcVs.vieja .rcS summary .chip{visibility:hidden}.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
+  s.textContent = '.rcVs{display:grid;gap:16px}.rcVs.vieja .rcS,.rcVs.vieja .rcD,.rcVs.vieja .mzQ .hyL{opacity:.55}.rcP{margin:0 0 8px;font-size:14px;overflow-wrap:anywhere}.rcL{padding:12px 14px;color:var(--mu)}.rcL b{color:inherit}.rcVs.vieja .rcS summary .chip{visibility:hidden}.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
     '.rcG{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.rcS{scroll-margin-top:12px}.rcI{display:flex;gap:10px 16px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid #EEF2F4}.rcI>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.rcI b{font-size:14.5px;font-weight:600;color:inherit}.rcI small{display:block;color:var(--mu);font-size:13px;margin:2px 0 0}.rcI .chip{margin-top:6px}.rcI.listo{color:var(--mu)}' +
     '.rcB{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:300px}.rcB .btn{min-height:36px;padding:6px 11px;font-size:13px;border-color:var(--ln)}' +
     '.rcD h3{margin:16px 0 6px;font-size:13px;color:var(--mu)}.rcD h3::first-letter{text-transform:uppercase}.rcD ul{margin:0;padding:0;list-style:none}.rcD li{padding:7px 0;border-top:1px solid #EEF2F4;font-size:14px;overflow-wrap:anywhere}.rcD li a,.rcD li b{font-weight:600}.rcD li span{color:var(--mu)}' +
@@ -9664,7 +9758,7 @@ const MTZ = [   // [clave, nombre, qué va, color]
   ['otro', 'Reclamar o delegar', 'Urgente, pero el próximo paso es de otro.', 'wa'],
   ['luego', 'Puede esperar', 'Sin riesgo para las personas y sin urgencia.', 'gr']
 ];
-const MTZ_NOMBRE = { na: 'Agua no apta', ext: 'Extintores', inv: 'Investigaciones', ret: 'Retiros', cert: 'Certificados', mat: 'Matrices de Nación', mue: 'Análisis de agua', tan: 'Limpieza de tanques', obr: 'Obra de tanques', inct: 'Control de incendio', incx: 'Problemas de incendio', desv: 'Desvíos', nov: 'Novedades de residuos', coc: 'Cocina', pla: 'Plagas', san: 'Saneamiento', dos: 'Dosimetría', rad: 'Radiaciones', inf: 'Mediciones y RGRL', doc: 'Documentos', aud: 'Auditorías internas', tinv: 'Inventario de tanques', err: 'Libro de agua', sr: 'Acciones sin responsable', otro: 'Otros temas', eq: 'Trabajos del equipo', reg: 'Aviso', cla: 'Clases', val: 'Altas para validar', cop: 'Copia semanal' };
+const MTZ_NOMBRE = { na: 'Agua no apta', ext: 'Extintores', inv: 'Investigaciones', ret: 'Retiros', cert: 'Certificados', mat: 'Matrices de Nación', mue: 'Análisis de agua', tan: 'Limpieza de tanques', man: 'Limpieza por Mantenimiento', obr: 'Obra de tanques', inct: 'Control de incendio', incx: 'Problemas de incendio', desv: 'Desvíos', nov: 'Novedades de residuos', coc: 'Cocina', pla: 'Plagas', san: 'Saneamiento', dos: 'Dosimetría', rad: 'Radiaciones', inf: 'Mediciones y RGRL', doc: 'Documentos', aud: 'Auditorías internas', tinv: 'Inventario de tanques', err: 'Libro de agua', sr: 'Acciones sin responsable', otro: 'Otros temas', eq: 'Trabajos del equipo', reg: 'Aviso', cla: 'Clases', val: 'Altas para validar', cop: 'Copia semanal' };
 const MTZ_EQUIPO = ['ret', 'tinv'];   // las puede hacer el equipo
 const MTZ_ESPERA = ['san', 'sr', 'eq', 'otro', 'reg', 'cla', 'val', 'cop', 'aud'];   // orden y carga: no son un riesgo ni una obligación legal
 const MTZ_DIAS = 90;   // una gestión terminada hace más que esto no cuenta: la tarea de hoy ya es otra
@@ -9740,13 +9834,16 @@ function mtzEnlazar(T, pintar) {
   });
 }
 // Los cambios se guardan en RECORDATORIOS. Antes de escribir se lee la hoja como está ahora: si ya hay una fila que mueve esta tarea, se corrige esa
-async function mtzMover(t, v) {
-  const h = await recHoja('r'), n = mtzNombre(t), viejas = h.filas.filter(f => /^cuadrante/i.test(f.TIPO) && !/^anulad/i.test(f.ESTADO || '') && mtzDe(f, t)), u = viejas[viejas.length - 1] && viejas.reduce((a, b) => a.fila > b.fila ? a : b);
-  REC.d = Object.assign({}, REC.d, { r: h });
-  if (v === 'auto') { for (const f of viejas) { const e = await recGuardar({ k: 'r', fila: f.fila, o: f }, { ESTADO: 'Anulado' }); if (e) return e; } return ''; }
+const mtzMover = (t, v) => mtzMoverClave(mtzNombre(t), f => mtzDe(f, t), v, t.t);
+async function mtzMoverClave(n, es, v, titulo) {   // también la usan los recordatorios
+  const h = await recHoja('r'), viejas = h.filas.filter(f => /^cuadrante/i.test(f.TIPO) && f.TAREA && !/^anulad/i.test(f.ESTADO || '') && es(f)), u = viejas[viejas.length - 1] && viejas.reduce((a, b) => a.fila > b.fila ? a : b);
+  // si mientras tanto llegó una lectura anterior al cambio, no la deja tapar lo recién guardado
+  const queda = e => { if (!e) { REC.d = Object.assign({}, REC.d, { r: h }); LS.set('rec', REC.d); } return e; };
+  queda('');
+  if (v === 'auto') { for (const f of viejas) { const e = await recGuardar({ k: 'r', fila: f.fila, o: f }, { ESTADO: 'Anulado' }); if (e) return e; } return queda(''); }
   const q = MTZ.find(m => m[0] === v)[1];
-  if (u) return recGuardar({ k: 'r', fila: u.fila, o: u }, { TEMA: q, FECHA: recAr(recHoy()), DETALLE: '' });
-  return recAgregar({ TIPO: 'Cuadrante', TEMA: q, TAREA: n, ESTADO: 'Hecho', HECHO_EL: recAr(recHoy()) }, h);
+  if (u) return queda(await recGuardar({ k: 'r', fila: u.fila, o: u }, { TEMA: q, FECHA: recAr(recHoy()), DETALLE: '' }));
+  return recAgregar({ TIPO: 'Cuadrante', TEMA: q, OBSERVACIONES: titulo || '', TAREA: n, ESTADO: 'Hecho', HECHO_EL: recAr(recHoy()) }, h);
 }
 function mtzAnotar(t, pintar) {
   modal('Anotar lo que hice', [['q', 'Qué hiciste', null, true], ['f', 'Cuándo', 'date'], ['a', 'A quién se lo pediste (si corresponde)'], ['m', 'Por qué medio', { lista: ['Correo electrónico', 'WhatsApp', 'Nota interna', 'Teléfono', 'En persona'] }], ['e', '¿Esperás respuesta?', ['Sí', 'No']], ['p', 'Hasta cuándo esperás (si tiene fecha)', 'date'], ['l', 'Enlace al correo o la nota (si tiene)']], { f: recHoy(), e: 'No' }, async v => {

@@ -21,7 +21,7 @@ const REC_VIEJA = 30, REC_VER = 4, REC_DIAS = 3;   // días para que un borrador
 // 29/12/2026 (Belén: «ayer enviamos todo y el portal está así»): al abrir se veía, sin aviso, lo guardado el día anterior hasta que contestaba la planilla (casi un minuto).
 // Ahora lo guardado hace más de 10 minutos se ve atenuado, con su fecha, sin números y sin botones para cambiarlo, hasta que llega lo último.
 const REC_FRESCO = 600000;
-const REC = { d: null, t: 0, pide: false, otra: false, err: {}, mas: new Set(), cerr: new Set(['viejas', 'cont'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
+const REC = { lista: LS.get('rcLista', false), ab: new Set(), d: null, t: 0, pide: false, otra: false, err: {}, mas: new Set(), cerr: new Set(['viejas', 'cont'].concat(window.innerWidth <= 640 ? ['inf', 'ave', 'dec', 'esp'] : [])), listos: {} };   // en el celular entra una sección abierta; las otras se abren con un toque
 
 const recIso = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? String(s).slice(0, 10) : ''; };
 const recAr = iso => iso ? iso.split('-').reverse().join('/') : '';
@@ -107,6 +107,33 @@ function recFila(i) {
   return '<div class="rcI"><div><b>' + esc(i.t) + '</b>' + (i.d ? '<small>' + esc(i.d) + '</small>' : '') + recChip(i) + '</div><div class="rcB">' + recAbrir(i.u) +
     (i.k === 'r' ? b('listo', i.s[5]) + b('editar', 'Cambiar texto o fecha') : i.resp ? b('contesto', 'Ya me contestaron') : b('enviada', 'Ya la envié') + b('anular', 'Ya no va')) + '</div></div>';
 }
+// ---- Matriz de 4 cuadrantes (30/12/2026, Belén: «los recordatorios tb deben seguir la matriz de 4 cuadrantes»). Mismos nombres y colores que en Tareas (modulos/tareas-matriz.js)
+const REC_MTZ = { ya: 'Atrasado, o vence en los próximos 7 días.', plan: 'Con fecha más adelante.', otro: 'Ya lo pediste: falta que te contesten.', luego: 'Sin fecha, o lo dejaste para después.' };
+const recClave = i => i.k === 'r' ? i.o.ID || i.t : 'Nota ' + (recDoc(i.u) || i.t);
+function recCuad(i, mov) {   // [cuadrante, por qué, fila que lo movió]
+  const c = tcNorm(recClave(i)), m = mov.filter(f => String(f.TAREA).split(/[;\n]/).some(x => tcNorm(x) === c)).pop();
+  if (m) return [MTZ.find(q => tcNorm(q[1]) === tcNorm(m.TEMA))[0], '', m];
+  if (i.sec === 'esp') return ['otro', 'falta que te contesten'];
+  if (!i.p) return ['luego', 'no tiene fecha'];
+  return recDias(i.p) <= 7 ? ['ya', recDias(i.p) < 0 ? 'está atrasado' : 'vence en los próximos 7 días'] : ['plan', 'todavía hay tiempo'];
+}
+function recTarjeta(i) {
+  const c = i.k + i.fila, b = (a, t) => '<button class="btn sec" type="button" data-rec="' + a + '" data-c="' + c + '">' + t + '</button>';
+  if (REC.listos[c]) return '<div class="hyT rcL"><b>' + esc(i.t) + '</b><small>' + esc(REC.listos[c]) + '</small></div>';
+  const m = i.cu[2], tipo = i.k === 'n' ? (i.resp ? 'Nota enviada' : 'Nota para enviar') : ({ notas: 'Nota para enviar', inf: 'Informe', ave: 'Averiguar', dec: 'Decidir', esp: 'Espero respuesta' })[i.sec];
+  return '<details class="hyT" data-ra="' + c + '"' + (REC.ab.has(c) ? ' open' : '') + '><summary><span><b>' + esc(REC.ab.has(c) ? i.t : tcCorto(i.t, 100)) + '</b></span><span class="mzC"><span class="chip pa">' + tipo + '</span>' + recChip(i) + '</span></summary><div class="hyC">' + (i.t.length > 100 && !REC.ab.has(c) ? '<p class="rcP">' + esc(i.t) + '</p>' : '') + (i.d ? '<p class="rcP">' + esc(i.d) + '</p>' : '') + (i.k === 'r' && i.o.OBSERVACIONES ? '<p class="rcP mu">' + esc(i.o.OBSERVACIONES) + '</p>' : '') +
+    '<div class="hyA">' + recAbrir(i.u) + (i.k === 'r' ? b('listo', i.s[5]) + b('editar', 'Cambiar texto o fecha') : i.resp ? b('contesto', 'Ya me contestaron') : b('enviada', 'Ya la envié') + b('anular', 'Ya no va')) +
+    (REC.d.r && REC.d.r.cab.indexOf('TAREA') >= 0 ? '<label class="mzM">Mover a <select class="c" data-rmz="' + c + '">' + MTZ.map(q => '<option value="' + q[0] + '"' + (q[0] === i.cu[0] ? ' selected' : '') + '>' + q[1] + '</option>').join('') + (m ? '<option value="auto">Volver al automático</option>' : '') + '</select></label>' : '') +
+    '<small class="mu mzP">' + (m ? 'Movido a mano' + (m.DETALLE ? ': ' + esc(m.DETALLE) : '') + '.' : 'Está en «' + MTZ.find(q => q[0] === i.cu[0])[1] + '» porque ' + i.cu[1] + '.') + '</small></div></div></details>';
+}
+function recMatriz(S, espera) {
+  const mov = (REC.d.r ? REC.d.r.filas : []).filter(f => /^cuadrante/i.test(f.TIPO) && f.TAREA && !/^anulad/i.test(f.ESTADO || '') && MTZ.some(q => tcNorm(q[1]) === tcNorm(f.TEMA))).sort((a, b) => a.fila - b.fila), T = [];
+  Object.keys(S).forEach(k => S[k].forEach(i => { i.sec = k; i.cu = recCuad(i, mov); T.push(i); }));
+  const o = (a, b) => (a.p || '9') < (b.p || '9') ? -1 : (a.p || '9') > (b.p || '9') ? 1 : 0;
+  return '<div class="mzG">' + MTZ.map(q => { const L = T.filter(i => i.cu[0] === q[0]).sort((a, b) => q[0] === 'luego' && !a.cu[2] !== !b.cu[2] ? (a.cu[2] ? 1 : -1) : o(a, b)), k = 'mz' + q[0], V = REC.mas.has(k) ? L : L.slice(0, 6);
+    return '<section class="mzQ mz-' + q[0] + '" aria-label="' + q[1] + '"><header><h2>' + q[1] + ' <span class="chip ' + q[3] + '">' + (espera ? '…' : L.length) + '</span></h2><small>' + REC_MTZ[q[0]] + '</small></header><div class="hyL">' + (V.map(recTarjeta).join('') || '<p class="mu" style="margin:0">Nada acá.</p>') +
+      (L.length > V.length ? '<button class="link" type="button" data-rm="' + k + '">Ver más (' + (L.length - V.length) + ')</button>' : '') + '</div></section>'; }).join('') + '</div>';
+}
 function recSeccion(k, tit, L, vacio, nota) {
   const todo = REC.mas.has(k), V = todo ? L : L.slice(0, REC_VER);
   return '<details class="hyT rcS" id="rc_' + k + '" data-rs="' + k + '"' + (REC.cerr.has(k) ? '' : ' open') + '><summary><span><b>' + tit + '</b>' + (nota ? '<small>' + nota + '</small>' : '') + '</span><span class="chip ' + (L.length ? 'pa' : 'gr') + '">' + L.length + '</span></summary><div class="hyC">' +
@@ -132,12 +159,13 @@ function recPintar() {
   const A = recArmar(REC.d), S = A.S, V = REC.mas.has('dias') ? A.dias : A.dias.slice(0, REC_DIAS);
   const falla = [REC.err.r ? 'los recordatorios' : '', REC.err.n ? 'el registro de notas' : ''].filter(Boolean);
   const dia = f => f === recHoy() ? 'Hoy' : f ? new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sin fecha';
-  marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn pri" id="rcMas" type="button">Agregar recordatorio</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
+  marco('#rec', '<div class="cab"><div><span class="mu peq">' + fecha + '</span><h1>Recordatorios</h1></div><div class="filtros"><button class="btn sec" id="rcVer" type="button">' + (REC.lista ? 'Ver en 4 cuadrantes' : 'Ver en lista') + '</button><button class="btn pri" id="rcMas" type="button">Agregar recordatorio</button><button class="btn sec" id="rcAct" type="button">Actualizar</button></div></div>' +
     (falla.length ? '<div class="aviso error">No se pudo leer ' + falla.join(' ni ') + '. ' + (REC.d.t ? 'Lo que se ve es del ' + guardado + ' y puede haber cambiado.' : 'Falta esa parte.') + ' Tocá «Actualizar».</div>' : '') +
     (espera ? '<div class="aviso" role="status"><b>Buscando lo último…</b> Puede tardar un minuto.' + (guardado ? ' Lo que se ve abajo es del ' + guardado + ' y puede haber cambiado.' : '') + '</div>' : '') +
     '<div class="rcVs' + (espera ? ' vieja' : '') + '">' +
-    '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + (espera ? '…' : S[s[0]].length) + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (espera ? '…' : A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
-    '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3], s[4]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + recContestado(A.cont) + '</div>' +
+    (REC.lista ? '<div class="rcN">' + REC_SEC.map(s => '<button type="button" data-ir="' + s[0] + '"><b>' + (espera ? '…' : S[s[0]].length) + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" data-ir="dias"><b>' + (espera ? '…' : A.dias.length ? A.dias[0].L.length : 0) + '</b><span>Lo último que trabajamos</span></button></div>' +
+    '<div class="rcG"><div class="hyL">' + REC_SEC.map(s => recSeccion(s[0], s[1], S[s[0]], s[3], s[4]) + (s[0] === 'notas' && S.viejas.length ? recSeccion('viejas', 'Borradores de hace más de un mes', S.viejas, '', 'Decidí si se envían o si ya no van.') : '')).join('') + recContestado(A.cont) + '</div>'
+      : recMatriz(S, espera) + '<div class="rcG"><div class="hyL">' + (recContestado(A.cont) || '<div class="card mu">Todavía no hay respuestas anotadas en los últimos ' + REC_VIEJA + ' días.</div>') + '</div>') +
     '<section class="card rcD" id="rc_dias"><h2>Lo que trabajamos</h2>' + (V.map(d => '<h3>' + esc(dia(d.f)) + '</h3><ul>' + d.L.map(h => '<li>' + (h.u ? '<a href="' + esc(h.u) + '"' + (h.u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(h.t) + '</a>' : '<b>' + esc(h.t) + '</b>') + (h.d ? ' <span>' + esc(h.d) + '</span>' : '') + '</li>').join('') + '</ul>').join('') || '<p class="mu">Todavía no hay nada anotado.</p>') +
     (A.dias.length > V.length ? '<button class="link" type="button" data-rm="dias">Ver días anteriores</button>' : '') + '</section></div></div>' +
     '<p class="mu peq" style="margin:0">Las notas salen solas del ' + (REC.d.n ? '<a href="' + esc(REC.d.n.url) + '" target="_blank" rel="noopener">registro de notas</a>' : 'registro de notas') + '. Lo demás está en ' + (REC.d.r ? '<a href="' + esc(REC.d.r.url) + '" target="_blank" rel="noopener">la planilla de recordatorios</a>' : 'la planilla de recordatorios') + '.</p>' +
@@ -147,7 +175,15 @@ function recPintar() {
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { REC.mas.add(b.dataset.rm); recPintar(); });
   document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const x = $('rc_' + b.dataset.ir); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recAccion(b.dataset.rec, busca(b.dataset.c)));
-  if (espera) document.querySelectorAll('.rcVs [data-rec]').forEach(b => { b.disabled = true; });
+  if (espera) document.querySelectorAll('.rcVs [data-rec], .rcVs [data-rmz]').forEach(b => { b.disabled = true; });
+  document.querySelectorAll('[data-ra]').forEach(x => x.addEventListener('toggle', () => REC.ab[x.open ? 'add' : 'delete'](x.dataset.ra)));
+  document.querySelectorAll('[data-rmz]').forEach(x => x.onchange = async () => {
+    const i = busca(x.dataset.rmz), v = x.value; x.disabled = true; let e;
+    try { e = await mtzMoverClave(recClave(i), f => String(f.TAREA).split(/[;\n]/).some(y => tcNorm(y) === tcNorm(recClave(i))), v, i.t); } catch (y) { e = y.message || 'No se pudo guardar.'; }
+    x.disabled = false; if (e) { x.value = i.cu[0]; toast('No se movió. ' + e); return; }
+    toast(v === 'auto' ? 'Volvió al cuadrante automático.' : 'Movido a «' + MTZ.find(q => q[0] === v)[1] + '».'); if (location.hash === '#rec' && $('ov').hidden) recPintar(); recPedir(true);
+  });
+  $('rcVer').onclick = () => { REC.lista = !REC.lista; LS.set('rcLista', REC.lista); recPintar(); };
   $('rcMas').onclick = () => recForm(null);
   $('rcAct').onclick = () => { toast('Actualizando…'); REC.err = {}; recPedir(true); };
 }
@@ -218,7 +254,7 @@ function recForm(i) {
 }
 (function () {
   const s = document.createElement('style'); s.id = 'recCss';
-  s.textContent = '.rcVs{display:grid;gap:16px}.rcVs.vieja .rcS,.rcVs.vieja .rcD{opacity:.55}.rcVs.vieja .rcS summary .chip{visibility:hidden}.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
+  s.textContent = '.rcVs{display:grid;gap:16px}.rcVs.vieja .rcS,.rcVs.vieja .rcD,.rcVs.vieja .mzQ .hyL{opacity:.55}.rcP{margin:0 0 8px;font-size:14px;overflow-wrap:anywhere}.rcL{padding:12px 14px;color:var(--mu)}.rcL b{color:inherit}.rcVs.vieja .rcS summary .chip{visibility:hidden}.rcN{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.rcN button{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}.rcN button:hover{border-color:var(--az)}.rcN b{display:block;font-size:24px;color:var(--az);line-height:1.2}.rcN span{font-size:13px;color:var(--mu);font-weight:600}' +
     '.rcG{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.rcS{scroll-margin-top:12px}.rcI{display:flex;gap:10px 16px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid #EEF2F4}.rcI>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.rcI b{font-size:14.5px;font-weight:600;color:inherit}.rcI small{display:block;color:var(--mu);font-size:13px;margin:2px 0 0}.rcI .chip{margin-top:6px}.rcI.listo{color:var(--mu)}' +
     '.rcB{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:300px}.rcB .btn{min-height:36px;padding:6px 11px;font-size:13px;border-color:var(--ln)}' +
     '.rcD h3{margin:16px 0 6px;font-size:13px;color:var(--mu)}.rcD h3::first-letter{text-transform:uppercase}.rcD ul{margin:0;padding:0;list-style:none}.rcD li{padding:7px 0;border-top:1px solid #EEF2F4;font-size:14px;overflow-wrap:anywhere}.rcD li a,.rcD li b{font-weight:600}.rcD li span{color:var(--mu)}' +
