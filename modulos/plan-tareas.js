@@ -31,7 +31,7 @@ function ptLista() {
 async function ptAccion(a, fresco) {
   const m = document.querySelector('#ov .modal'); if (!m) return;
   let c = $('ptCaja'); if (!c) { c = document.createElement('section'); c.id = 'ptCaja'; c.className = 'card'; c.style.cssText = 'margin:0 0 12px;padding:12px 14px'; m.insertBefore(c, $('mErr')); }
-  c.dataset.ac = a.ID; if (!fresco) c.innerHTML = '<b>Tareas de esta acción</b><div class="mu peq">Buscando…</div>';
+  c.dataset.ac = a.ID; if (!fresco && !(PT.d && Date.now() - PT.t < 300000)) c.innerHTML = '<b>Tareas de esta acción</b><div class="mu peq">Buscando…</div>';
   let d; try { d = await ptLeer(fresco); } catch (e) { if ($('ptCaja') === c) { c.innerHTML = '<b>Tareas de esta acción</b><div class="peq">No se pudieron leer. <button class="link" type="button" id="ptRe">Reintentar</button></div>'; $('ptRe').onclick = () => ptAccion(a, true); } return; }
   if ($('ptCaja') !== c || c.dataset.ac !== a.ID) return;
   const hoy = recHoy(), l = (d.L[a.ID] || []).slice().sort((x, y) => (x.cuando || x.plazo || '9999').localeCompare(y.cuando || y.plazo || '9999')), n = l.filter(x => x.hecha).length;
@@ -54,7 +54,10 @@ async function ptAccion(a, fresco) {
     try { e = v === '*' ? await recAgregar({ TIPO: 'Averiguar', TEMA: que, DETALLE: det, PLAZO: recAr(pl), LINK: '#ges', ESTADO: 'Pendiente', TAREA: a.ID }) : enMi(p) ? await ptEnMi(a, p, que, det, pl) : await ptEnEquipo(a, p, que, det, pl); } catch (x) { e = 'No se pudo conectar con el sistema. Antes de repetir, cerrá y abrí la acción para ver si quedó.'; }
     if ($('ptCaja') !== c) return;
     if (e) { $('ptOk').disabled = false; $('ptOk').textContent = 'Asignar'; return err(e); }
-    toast('Tarea asignada.'); PT.t = 0; EQD = null; await ptAccion(a, true); ptLista();
+    toast('Tarea asignada.'); EQD = null;
+    // Ya se guardó: se agrega a la lista sin volver a leer las tres hojas (tardaba más de 10 s). La próxima vez que se abra, se lee todo de nuevo.
+    (d.L[a.ID] = d.L[a.ID] || []).push({ id: 'recién asignada', quien: p ? p.NOMBRE.split(' ')[0] : 'Belén', que: que, plazo: pl, hecha: false, donde: !p ? 'Hoy' : enMi(p) ? 'Mi establecimiento' : 'Equipo HyS' });
+    PT.d = d; PT.t = Date.now(); await ptAccion(a); ptLista(); PT.t = 0;
   };
 }
 async function ptEnEquipo(a, p, que, det, pl) {
