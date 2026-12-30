@@ -103,6 +103,7 @@ function tbTablero_N_(fresco, parte) {   // parte (30/12/2026): 1 plan, retiros,
   if (fresco && (!parte || parte === 2)) CacheService.getScriptCache().remove('mipyv');
   try { const out = tbCalcular_N_(parte); pgPut_N_(k, out); if (fresco && !parte) sysGuardar_('tablero', out); return out; }
   catch (e) { const g = parte ? null : sysLeer_('tablero'); if (g) return g; throw e; }
+}
 function tbCalcular_N_(parte) {
   const si = n => !parte || parte === n;
   const hoy = tbHoy_(), E = pEstablecimientos_().filas, areaDe = {}, porNombre = {};
