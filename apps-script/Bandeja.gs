@@ -65,6 +65,7 @@ function bjCabTrab_(sh) { const h = sh.getRange(5, 1, 1, sh.getLastColumn()).get
 
 // Escribe cambios en la hoja de trabajadores de un establecimiento (crea las columnas que falten). Deja HISTORIAL.
 function bjAplicarTrab_(hoja, cambios, origen) {
+  PERS_TODOS_ = null;   // lo que se escriba acá se vuelve a leer (30/12/2026)
   const shT = bjHojaTrab_(hoja), H = bjCabTrab_(shT), histT = shT.getParent().getSheetByName('HISTORIAL'), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), hist = [], altas = [];
   cambios.forEach(c => { const campos = c.nueva ? Object.keys(c.nueva) : [c.campo]; campos.forEach(k => { if (k && H.indexOf(k) < 0 && /^[A-Z_]+$/.test(k)) { shT.getRange(5, H.length + 1).setValue(k); H.push(k); } }); });
   // La fila se busca por DNI en el momento de aplicar (si se movieron o borraron filas desde la propuesta, no se escribe en la persona equivocada)

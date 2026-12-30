@@ -373,7 +373,8 @@ function pDiagTablero_() {
   const n = est.length, cuenta = (m, f) => Object.keys(m).filter(k => f(m[k])).length;
   // Meta 6 con el registro de capacitaciones (todos los establecimientos, no solo los diagnosticados)
   let regAct = 0, regCap = 0, regLim = 0, regLimCap = 0;
-  try { const bt = pBT_(); E.filas.forEach(f => { const r = pDiagCapacitacion_(limpio_(f.v[0]), bt); if (!r) return; regAct += r.activos; regCap += r.capacitados; regLim += r.limpieza; regLimCap += r.limpiezaCap; const e = est.find(x => x.cod === limpio_(f.v[0])); if (e) e.cap = r; }); } catch (e) {}
+  try { const bt = pBT_(), por = {}; persTodos_().forEach(v => { if (v[1] !== '') (por[limpio_(v[21])] = por[limpio_(v[21])] || []).push(v); });
+    E.filas.forEach(f => { const r = pDiagCapacitacion_(limpio_(f.v[0]), bt, por[limpio_(f.v[0])]); if (!r) return; regAct += r.activos; regCap += r.capacitados; regLim += r.limpieza; regLimCap += r.limpiezaCap; const e = est.find(x => x.cod === limpio_(f.v[0])); if (e) e.cap = r; }); } catch (e) {}
   const out = { ok: true, establecimientos: est, hallazgos: hall, totalEstablecimientos: E.filas.length, cierre: cierre,
     l8: { evaluados: n, poeTodos: cuenta(l8.poe, v => v === 'Todos'), poeResp: Object.keys(l8.poe).length, vacunaCompleta: cuenta(l8.vacuna, v => v === 'Cobertura completa'), vacunaResp: Object.keys(l8.vacuna).length,
       capacitados: cuenta(l8.capac, v => v === 'Cumple'), capacResp: Object.keys(l8.capac).length, formacion: l8.formacion,
@@ -420,15 +421,16 @@ function pDiagCapResiduos_() {   // DNI → fecha de la última capacitación de
   return m;
 }
 // Capacitación del personal del establecimiento: se guarda 3 horas (14.22); cambia con el cruce nocturno de capacitaciones
-function pDiagCapacitacion_(cod, bt) {
-  if (bt) return pDiagCapacitacionCalc_(cod, bt);
+function pDiagCapacitacion_(cod, bt, filas) {
+  if (bt) return pDiagCapacitacionCalc_(cod, bt, filas);
   const c = CacheService.getScriptCache(), k = 'diag_cap_' + limpio_(cod); try { const v = c.get(k); if (v) return JSON.parse(v); } catch (e) {}
   const o = pDiagCapacitacionCalc_(cod); try { c.put(k, JSON.stringify(o), 10800); } catch (e) {} return o;
 }
-function pDiagCapacitacionCalc_(cod, bt) {
-  const sh = (bt || pBT_()).getSheetByName(limpio_(cod)); if (!sh) return null;
+// filas (30/12/2026): las personas del establecimiento ya leídas de TODOS, para no abrir las 54 hojas de a una
+function pDiagCapacitacionCalc_(cod, bt, filas) {
+  const sh = filas ? null : (bt || pBT_()).getSheetByName(limpio_(cod)); if (!sh && !filas) return null;
   const cap = pDiagCapResiduos_(), desde = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), TZ, 'yyyy-MM-dd');
-  const act = pFilasTrab_(sh).map(f => f.v).filter(v => v[19] === 'Activo' || v[19] === '');
+  const act = (filas || pFilasTrab_(sh).map(f => f.v)).filter(v => v[19] === 'Activo' || v[19] === '');
   const ok = v => { const f = cap[pDni_(v[1])]; return !!f && f >= desde; };
   const lim = act.filter(v => DIAG_LIMPIEZA.test([v[5], v[6], v[7]].join(' ')));
   const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : '';

@@ -485,7 +485,7 @@ function accPersona_(dni, cod) {
     const c = sh.getRange(6, j + 1, sh.getLastRow() - 5, 1).createTextFinder(dni).matchEntireCell(true).findNext();
     if (c) return { H: H, v: sh.getRange(c.getRow(), 1, 1, H.length).getValues()[0] };
   }
-  const r = persBuscar_(persIndice_(), '', dni, cod); return r.p || null;
+  const r = persBuscar_(persIndiceDe_([dni]), '', dni, cod); return r.p || null;
 }
 
 // ------------------------------------------------------------------ Panel de gestión (portal de HyS · solo clave maestra)
@@ -526,7 +526,7 @@ function accExposicion_(dni, hoja) {
     dni = String(dni || '').replace(/\D/g, '');
     let p = null;
     if (hoja) { const r = accPersona_(dni, limpio_(hoja)); if (r) p = { H: r.H, v: r.v, hoja: r.hoja || limpio_(hoja) }; }
-    if (!p) { const r = persBuscar_(persIndice_(), '', dni, ''); if (!r.p) return null; p = r.p; }
+    if (!p) { const r = persBuscar_(persIndiceDe_([dni]), '', dni, ''); if (!r.p) return null; p = r.p; }
     const o = {}; p.H.forEach((h, j) => o[h] = bjVal_(p.v[j]));
     const G = nteGrupo_(p.hoja), d = G.duenio, mm = {};
     pTabla_(nteHojaMatriz_(), NTE_MAT_H.length).filter(x => x.v[0] === d).forEach(x => mm[nteClave_(d, bjVal_(x.v[1]), bjVal_(x.v[2]))] = { agentes: bjVal_(x.v[4]) });
