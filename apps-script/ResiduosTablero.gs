@@ -33,16 +33,9 @@ function resFecha_(v) {   // Date o texto dd/mm/aaaa o aaaa-mm-dd → aaaa-mm-dd
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
 }
 function resTablero_(fresco) {
-  const cache = CacheService.getScriptCache(), g = SpreadsheetApp.openById(CFG.GENERAL);
+  const g = SpreadsheetApp.openById(CFG.GENERAL);
   const gm = g.getSheetByName('MANIFIESTOS'), gc = g.getSheetByName('CERTIFICADOS'), huella = gm.getLastRow() + '|' + (gc ? gc.getLastRow() : 0) + '|' + fISO_(new Date());   // 01/12/2026: con la fecha, para que «días sin retiro» cambie cada día
-  // 02/12/2026: si cambió solo la cantidad de manifiestos o certificados (mismo día), se muestra el cálculo anterior y el nuevo se hace
-  // en segundo plano (Portal.gs › pcRecalcularPesadas, que se programa con cada carga). Si la memoria se vació, se usa la copia de Drive.
-  if (!fresco) { try {
-    let c = typeof cacheGet_ === 'function' ? cacheGet_('res_tablero3') : JSON.parse(cache.get('res_tablero') || 'null');
-    if (!c && typeof sysLeer_ === 'function') { c = sysLeer_('res_tablero'); if (c && c.huella && typeof cachePut_ === 'function') cachePut_('res_tablero3', c, 21600); }
-    if (c && c.huella === huella) return c;
-    if (c && String(c.huella || '').split('|')[2] === huella.split('|')[2]) { if (typeof pcProgramarRecalc_ === 'function') pcProgramarRecalc_(); return c; }
-  } catch (e) {} }
+  { const c = pgGet_('res_tablero3'); if (c && !fresco) return c; }   // 30/12/2026: si hubo una carga, se calcula en el momento (Portal.gs › pgGet_)
   const hoy = new Date(), hoyISO = fISO_(hoy), mesAct = hoyISO.slice(0, 7);
   const meses = []; for (let i = 11; i >= 0; i--) meses.push(Utilities.formatDate(new Date(hoy.getFullYear(), hoy.getMonth() - i, 1), TZ, 'yyyy-MM'));
   const desde = meses[0], dias = f => Math.floor((hoy - new Date(f + 'T12:00:00')) / 86400000);
@@ -110,7 +103,6 @@ function resTablero_(fresco) {
       fotos: act.reduce((a, e) => a + e.fotos.reduce((b, f) => b + f.n, 0), 0), sitiosAtrasados: act.reduce((a, e) => a + e.sitios.filter(s => s.atrasado).length, 0),
       conDiag: Object.keys(diag).length },
     actualizado: new Date().toISOString() };
-  if (typeof cachePut_ === 'function') cachePut_('res_tablero3', out, 21600); else try { cache.put('res_tablero', JSON.stringify(out), 600); } catch (e) {}   // comprimido y en trozos: el tablero pasa de 100 KB (14.50)
-  if (typeof sysGuardar_ === 'function') sysGuardar_('res_tablero', out);   // 02/12/2026: copia en Drive por si la memoria se vacía
+  pgPut_('res_tablero3', out);
   return out;
 }

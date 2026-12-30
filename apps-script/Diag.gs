@@ -347,7 +347,7 @@ function pDiagCuadrante_(it, grav) {
   return urg && imp ? 'Q1' : imp ? 'Q2' : urg ? 'Q3' : 'Q4';
 }
 function pDiagTablero_() {
-  const c = CacheService.getScriptCache(), k = cacheGet_('diag_tablero'); if (k) return k;   // 30/11/2026: memoria comprimida en partes
+  const k = pgGet_('diag_tablero'); if (k) return k;   // 30/11/2026: memoria comprimida en partes
   const dg = pDG_(), items = pDiagItems_(true), porId = {}; items.forEach(i => porId[i.ID] = i);
   const ult = pDiagLista_(), ids = {}; Object.keys(ult).forEach(cod => ids[ult[cod].ID_DIAG] = cod);
   const E = pEstablecimientos_(), nombres = {}, areas = {}; E.filas.forEach(f => { nombres[limpio_(f.v[0])] = f.v[1]; areas[limpio_(f.v[0])] = f.v[4]; });
@@ -380,7 +380,7 @@ function pDiagTablero_() {
       capacitados: cuenta(l8.capac, v => v === 'Cumple'), capacResp: Object.keys(l8.capac).length, formacion: l8.formacion,
       registro: { activos: regAct, capacitados: regCap, limpieza: regLim, limpiezaCap: regLimCap } },
     actualizado: new Date().toISOString() };
-  cachePut_('diag_tablero', out, 1800);
+  pgPut_('diag_tablero', out, 1800);
   return out;
 }
 // Tablero también en la planilla (para trabajar sin portal): hojas TABLERO y HALLAZGOS del libro del diagnóstico
@@ -410,21 +410,21 @@ function pFechaISO_(f) {
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
 }
 function pDiagCapResiduos_() {   // DNI → fecha de la última capacitación de residuos (en caché 6 h)
-  const c = CacheService.getScriptCache(), k = cjGet_('caps_res'); if (k) return k;
+  const k = capsGet_('caps_res'); if (k) return k;
   const m = {};
   pCapsLeer_().forEach(x => {
     if (!x.dni || !DIAG_TEMA_RES.test(x.tema)) return;
     if (/^no$/i.test(x.aprobo)) return;   // evaluaciones desaprobadas no cuentan
     const f = pFechaISO_(x.fecha); if (!m[x.dni] || f > m[x.dni]) m[x.dni] = f || '0000-00-00';
   });
-  cjPut_('caps_res', m, 21600);
+  capsPut_('caps_res', m, 21600);
   return m;
 }
 // Capacitación del personal del establecimiento: se guarda 3 horas (14.22); cambia con el cruce nocturno de capacitaciones
 function pDiagCapacitacion_(cod, bt, filas) {
   if (bt) return pDiagCapacitacionCalc_(cod, bt, filas);
-  const c = CacheService.getScriptCache(), k = 'diag_cap_' + limpio_(cod); try { const v = c.get(k); if (v) return JSON.parse(v); } catch (e) {}
-  const o = pDiagCapacitacionCalc_(cod); try { c.put(k, JSON.stringify(o), 10800); } catch (e) {} return o;
+  const k = 'diag_cap_' + limpio_(cod), v = pgGet_(k); if (v) return v;
+  const o = pDiagCapacitacionCalc_(cod); if (o) pgPut_(k, o, 10800); return o;
 }
 // filas (30/12/2026): las personas del establecimiento ya leídas de TODOS, para no abrir las 54 hojas de a una
 function pDiagCapacitacionCalc_(cod, bt, filas) {

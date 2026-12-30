@@ -78,7 +78,7 @@ const plagFecha_ = v => { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}T/.t
 // Visitas (últimos «dias»), intervenciones abiertas, trabajos de saneamiento y seguimientos vencidos, ya cruzados con el sistema
 function plagMipyv_(dias) {
   // 30/11/2026: memoria comprimida y en partes (cacheGet_/cachePut_): la respuesta pasaba los 100 KB que admite Google por dato, no se guardaba y cada apertura tardaba 15 a 25 s.
-  const k = 'mipyv', ya = !dias && cacheGet_(k); if (ya) return ya;
+  const k = 'mipyv', ya = !dias && pgGet_(k); if (ya) return ya;
   const ss = plagMipyvLibro_(), lugares = {}, leidas = {}, tabla_ = h => leidas[h] || (leidas[h] = plagTabla_(ss, h));   // cada hoja se lee una sola vez (30/12/2026)
   tabla_('establecimientos').forEach(e => lugares[String(e.id_establecimiento).trim()] = { cod: /s\/d/i.test(e.codigo_sistema) ? '' : String(e.codigo_sistema || '').trim(), sitio: /s\/d/i.test(e.sitio_sistema) ? '' : String(e.sitio_sistema || '').trim(), nombre: e.nombre });
   const lug = id => lugares[String(id || '').trim()] || { cod: '', sitio: '', nombre: '' };
@@ -147,7 +147,7 @@ function plagMipyv_(dias) {
     e1: hh_(j.entrada1), s1: hh_(j.salida1), e2: hh_(j.entrada2), s2: hh_(j.salida2), no: /^s[ií]/i.test(String(j.no_trabajo || '')), por: String(j.cargado_por || '').trim() }));
   const out = { ok: true, visitas: visitas, avances: avances, tareas: tareas, otros: otros, jornadas: jornadas, horas: horas, abiertas: abiertas, saneamiento: saneamiento, vencidos: vencidos, casos: casos, solicitudes: solicitudes, cierres: cierres, apiError: api && api.error || '', sinRevisar: visitas.filter(v => v.fecha >= desde && !/^revisad/i.test(String(v.revisado))).length,
     sinLugar: sinLugar, libro: ss.getUrl(), actualizado: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') };
-  if (!dias) cachePut_(k, out, 1800);
+  if (!dias) pgPut_(k, out, 1800);
   return out;
 }
 // Jornada de una persona en un día, cargada o corregida por HyS desde el portal (Control de horas, 08/11/2026).
