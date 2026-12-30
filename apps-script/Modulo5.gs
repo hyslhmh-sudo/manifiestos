@@ -79,20 +79,20 @@ const plagFecha_ = v => { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}T/.t
 function plagMipyv_(dias) {
   // 30/11/2026: memoria comprimida y en partes (cacheGet_/cachePut_): la respuesta pasaba los 100 KB que admite Google por dato, no se guardaba y cada apertura tardaba 15 a 25 s.
   const k = 'mipyv', ya = !dias && cacheGet_(k); if (ya) return ya;
-  const ss = plagMipyvLibro_(), lugares = {};
-  plagTabla_(ss, 'establecimientos').forEach(e => lugares[String(e.id_establecimiento).trim()] = { cod: /s\/d/i.test(e.codigo_sistema) ? '' : String(e.codigo_sistema || '').trim(), sitio: /s\/d/i.test(e.sitio_sistema) ? '' : String(e.sitio_sistema || '').trim(), nombre: e.nombre });
+  const ss = plagMipyvLibro_(), lugares = {}, leidas = {}, tabla_ = h => leidas[h] || (leidas[h] = plagTabla_(ss, h));   // cada hoja se lee una sola vez (30/12/2026)
+  tabla_('establecimientos').forEach(e => lugares[String(e.id_establecimiento).trim()] = { cod: /s\/d/i.test(e.codigo_sistema) ? '' : String(e.codigo_sistema || '').trim(), sitio: /s\/d/i.test(e.sitio_sistema) ? '' : String(e.sitio_sistema || '').trim(), nombre: e.nombre });
   const lug = id => lugares[String(id || '').trim()] || { cod: '', sitio: '', nombre: '' };
   const desde = Utilities.formatDate(new Date(Date.now() - (dias || 90) * 864e5), TZ, 'yyyy-MM-dd');
-  const visitas = plagTabla_(ss, 'visitas').map(v => { const l = lug(v.id_establecimiento);
+  const visitas = tabla_('visitas').map(v => { const l = lug(v.id_establecimiento);
     return { id: v.id_visita, fila: v._fila, fecha: plagFecha_(v.fecha), cod: l.cod, sitio: l.sitio, lugar: v.establecimiento, sector: v.sector, operario: v.operario, acompanante: v.operario_acompanante,
       horario: [v.hora_inicio, v.hora_fin].filter(Boolean).join(' a '), motivo: v.motivo, plaga: v.tipo_plaga, producto: v.producto, dosis: v.dosis_aplicada, epp: v.epp_utilizado, resultado: v.resultado,
       segunda: plagFecha_(v.fecha_2da_intervencion), fotos: String(v.foto_url || '').split(/[\s,|]+/).filter(u => /^https?:/.test(u)), obs: v.observaciones, revisado: v.revisado_hys, protocolo: v.protocolo }; })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));   // 27/10/2026: todo el historial (el portal recorta 90 días donde corresponde)
-  const abiertas = plagTabla_(ss, 'intervenciones_mipyv').filter(i => !/cerrad/i.test(i.estado)).map(i => { const l = lug(i.id_establecimiento);
+  const abiertas = tabla_('intervenciones_mipyv').filter(i => !/cerrad/i.test(i.estado)).map(i => { const l = lug(i.id_establecimiento);
     return { protocolo: i.protocolo, cod: l.cod, sitio: l.sitio, lugar: i.establecimiento, plaga: i.tipo_plaga, desde: plagFecha_(i.fecha_apertura), estado: i.estado, operario: i.operario_apertura }; });
-  const saneamiento = plagTabla_(ss, 'trabajos_saneamiento').filter(t => !/cerrad/i.test(t.estado)).map(t => { const l = lug(t.id_establecimiento);
+  const saneamiento = tabla_('trabajos_saneamiento').filter(t => !/cerrad/i.test(t.estado)).map(t => { const l = lug(t.id_establecimiento);
     return { id: t.id_trabajo, cod: l.cod, sitio: l.sitio, lugar: t.establecimiento, desde: plagFecha_(t.fecha_inicio), estado: t.estado, operario: t.operario_inicio }; });
-  const vencidos = plagTabla_(ss, 'seguimientos_vencidos').filter(s => s.establecimiento).map(s => ({ fecha: plagFecha_(s.fecha_ultima_visita), lugar: s.establecimiento, sector: s.sector, plaga: s.tipo_plaga, operario: s.operario, protocolo: s.protocolo, vencia: plagFecha_(s.vencia), dias: s.dias_vencido }));
+  const vencidos = tabla_('seguimientos_vencidos').filter(s => s.establecimiento).map(s => ({ fecha: plagFecha_(s.fecha_ultima_visita), lugar: s.establecimiento, sector: s.sector, plaga: s.tipo_plaga, operario: s.operario, protocolo: s.protocolo, vencia: plagFecha_(s.vencia), dias: s.dias_vencido }));
   const sinLugar = Object.keys(lugares).filter(id => !lugares[id].cod).map(id => lugares[id].nombre);
   // Casos, solicitudes y cierres: los calcula el Apps Script del libro MIPyV, con la misma regla que ve la app de los operarios
   let casos = null, solicitudes = null, cierres = null; const api = plagMipyvApi_();
@@ -102,28 +102,28 @@ function plagMipyv_(dias) {
   // Solicitudes y cierres: se leen directo del libro (no los publica el Apps Script de MIPyV; los operarios no ven la evaluación)
   const fotos_ = u => String(u || '').split(/[\s,|]+/).filter(x => /^https?:/.test(x));
   const hace = d => Utilities.formatDate(new Date(Date.now() - d * 864e5), TZ, 'yyyy-MM-dd');
-  solicitudes = plagTabla_(ss, 'solicitudes').filter(x => x.id_solicitud && (String(x.fecha).slice(0, 10) >= hace(120) || x.estado === 'Pendiente' || x.estado === 'En gestión'))
+  solicitudes = tabla_('solicitudes').filter(x => x.id_solicitud && (String(x.fecha).slice(0, 10) >= hace(120) || x.estado === 'Pendiente' || x.estado === 'En gestión'))
     .map(x => ({ id: x.id_solicitud, fecha: x.fecha, operario: x.operario, tipo: x.tipo, establecimiento: x.establecimiento, que: x.que, cantidad: x.cantidad, detalle: x.detalle, justificacion: x.justificacion,
       fotos: fotos_(x.foto_url), estado: x.estado || 'Pendiente', respuesta: x.respuesta_hys, fecha_respuesta: x.fecha_respuesta }))
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  cierres = plagTabla_(ss, 'cierres_casos').filter(x => x.id_cierre && String(x.fecha).slice(0, 10) >= hace(60))
+  cierres = tabla_('cierres_casos').filter(x => x.id_cierre && String(x.fecha).slice(0, 10) >= hace(60))
     .map(x => ({ id: x.id_cierre, fecha: x.fecha, operario: x.operario, protocolo: x.protocolo, establecimiento: x.establecimiento, tipo_plaga: x.tipo_plaga, resultado: x.resultado_cierre, motivo: x.motivo,
       detalle: x.detalle, fotos: fotos_(x.foto_url), origen: x.origen, revisado: x.revisado_hys }))
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   // Avances de saneamiento (26/10/2026): lo que hicieron cada día en los trabajos de limpieza y saneamiento, para «Qué hicieron» del portal
-  const avances = plagTabla_(ss, 'avances_saneamiento').filter(a => a.id_avance).map(a => { const l = lug(a.id_establecimiento);
+  const avances = tabla_('avances_saneamiento').filter(a => a.id_avance).map(a => { const l = lug(a.id_establecimiento);
     return { id: a.id_avance, trabajo: a.id_trabajo, fecha: plagFecha_(a.fecha), cod: l.cod, sitio: l.sitio, lugar: a.establecimiento, operario: a.operario, acompanante: a.operario_acompanante,
       horario: [a.hora_inicio, a.hora_fin].filter(Boolean).join(' a '), tareas: a.tareas, detalle: a.detalle, notas: a.notas, producto: a.producto_biocida, fotos: fotos_(a.foto_url), cierre: a.cierre }; })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
   // Otros trabajos de HyS cargados en la app (hoja tareas_hys, 26/10/2026)
-  const tareas = plagTabla_(ss, 'tareas_hys').filter(t => t.id_tarea).map(t => { const l = lug(t.id_establecimiento);
+  const tareas = tabla_('tareas_hys').filter(t => t.id_tarea).map(t => { const l = lug(t.id_establecimiento);
     return { id: t.id_tarea, fila: t._fila, fecha: plagFecha_(t.fecha), cod: l.cod, sitio: l.sitio, lugar: t.establecimiento, operario: t.operario, acompanante: t.operario_acompanante,
       horario: [t.hora_inicio, t.hora_fin].filter(Boolean).join(' a '), tipo: t.tipo_tarea, detalle: t.detalle, hallazgos: t.hallazgos, obs: t.observaciones, fotos: fotos_(t.foto_url), revisado: t.revisado_hys }; })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
   // Lo demás que cargan en la app (07/11/2026): relevamiento de edificios, tanques, casos cerrados, solicitudes, hallazgos e inicio/cierre de
   // saneamiento. Sale de la hoja «TODO LO CARGADO» del libro MIPyV (Registro_MIPyV.gs); lo que ya tiene su lista (visitas, avances, tareas) no se repite.
   const OTROS_T = /^(relev_edificio|alta_tanque|inspeccion_tanque|limpieza_tanque|editar_tanque|cierre_caso|solicitud|hallazgo|trabajo_nuevo|cierre_trabajo)$/;
-  const otros = plagTabla_(ss, 'TODO LO CARGADO').filter(t => OTROS_T.test(String(t.tipo_registro || '').trim())).map(t => { const que = String(t.que || ''), i = que.indexOf(' · ');
+  const otros = tabla_('TODO LO CARGADO').filter(t => OTROS_T.test(String(t.tipo_registro || '').trim())).map(t => { const que = String(t.que || ''), i = que.indexOf(' · ');
     return { id: t.id, fecha: plagFecha_(t.fecha), cod: '', sitio: '', lugar: t.lugar, operario: t.operario, acompanante: t.operario_acompanante, horario: t.horario,
       cat: i > 0 ? que.slice(0, i) : que, tipo: i > 0 ? que.slice(i + 3) : '', detalle: t.resumen, fotos: fotos_(t.fotos), otro: true }; })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -134,16 +134,16 @@ function plagMipyv_(dias) {
     if (r.operario) horas.push({ fecha: f, persona: String(r.operario).trim(), rol: cargo, tipo: tipo, lugar: lugar, ini: ini, fin: fin, id: r.id_visita || r.id_avance || r.id_tarea });
     if (r.operario_acompanante) String(r.operario_acompanante).split(/\s*[,|]\s*/).filter(Boolean).forEach(pa => { const i2 = hh_(r.hora_inicio_acompanante), f2 = hh_(r.hora_fin_acompanante);
       horas.push({ fecha: f, persona: pa.trim(), rol: 'Acompañante', tipo: tipo, lugar: lugar, ini: i2 || ini, fin: f2 || fin, delTitular: !(i2 && f2), id: r.id_visita || r.id_avance || r.id_tarea }); }); };
-  plagTabla_(ss, 'visitas').forEach(r => hAdd(r, 'Plagas', 'Cargó la visita'));
-  plagTabla_(ss, 'avances_saneamiento').forEach(r => hAdd(r, 'Saneamiento', 'Cargó el avance'));
-  plagTabla_(ss, 'tareas_hys').forEach(r => hAdd(r, 'Otros trabajos HyS' + (r.tipo_tarea ? ' · ' + r.tipo_tarea : ''), 'Cargó la tarea'));
+  tabla_('visitas').forEach(r => hAdd(r, 'Plagas', 'Cargó la visita'));
+  tabla_('avances_saneamiento').forEach(r => hAdd(r, 'Saneamiento', 'Cargó el avance'));
+  tabla_('tareas_hys').forEach(r => hAdd(r, 'Otros trabajos HyS' + (r.tipo_tarea ? ' · ' + r.tipo_tarea : ''), 'Cargó la tarea'));
   // Relevamientos de edificios y tanques (08/11/2026): el horario sale de la hoja TODO LO CARGADO («08:00 a 12:00»); sin horario quedan en «sin horario»
-  plagTabla_(ss, 'TODO LO CARGADO').filter(t => /^(relev_edificio|alta_tanque|inspeccion_tanque|limpieza_tanque)$/.test(String(t.tipo_registro || '').trim())).forEach(t => {
+  tabla_('TODO LO CARGADO').filter(t => /^(relev_edificio|alta_tanque|inspeccion_tanque|limpieza_tanque)$/.test(String(t.tipo_registro || '').trim())).forEach(t => {
     const m = String(t.horario || '').match(/(\d{1,2}[:.]\d{2})\D+(\d{1,2}[:.]\d{2})/);
     hAdd({ fecha: t.fecha, operario: t.operario, operario_acompanante: t.operario_acompanante, establecimiento: t.lugar, hora_inicio: m ? m[1] : '', hora_fin: m ? m[2] : '', id_tarea: t.id }, String(t.que || 'Relevamiento'), 'Cargó el relevamiento'); });
   horas.sort((a, b) => b.fecha.localeCompare(a.fecha) || a.persona.localeCompare(b.persona));
   // Jornada diaria de cada operario (hoja JORNADAS del libro MIPyV, 08/11/2026): manda sobre los horarios de los registros de ese día
-  const jornadas = plagTabla_(ss, 'JORNADAS').filter(j => j.fecha && j.persona).map(j => ({ fecha: plagFecha_(j.fecha), persona: String(j.persona).trim(),
+  const jornadas = tabla_('JORNADAS').filter(j => j.fecha && j.persona).map(j => ({ fecha: plagFecha_(j.fecha), persona: String(j.persona).trim(),
     e1: hh_(j.entrada1), s1: hh_(j.salida1), e2: hh_(j.entrada2), s2: hh_(j.salida2), no: /^s[ií]/i.test(String(j.no_trabajo || '')), por: String(j.cargado_por || '').trim() }));
   const out = { ok: true, visitas: visitas, avances: avances, tareas: tareas, otros: otros, jornadas: jornadas, horas: horas, abiertas: abiertas, saneamiento: saneamiento, vencidos: vencidos, casos: casos, solicitudes: solicitudes, cierres: cierres, apiError: api && api.error || '', sinRevisar: visitas.filter(v => v.fecha >= desde && !/^revisad/i.test(String(v.revisado))).length,
     sinLugar: sinLugar, libro: ss.getUrl(), actualizado: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') };
