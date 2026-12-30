@@ -549,7 +549,11 @@ function agregar_(sh, filas, colsFormula, formulasR1C1) {
   // Copia el formato de la fila anterior (colores, fechas, bordes)
   if (r0 > 6) sh.getRange(r0 - 1, 1, 1, filas[0].length).copyTo(sh.getRange(r0, 1, filas.length, filas[0].length), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
 }
-function carpeta_(padre, nombre) { const it = padre.getFoldersByName(nombre); return it.hasNext() ? it.next() : padre.createFolder(nombre); }
+let CARP_ = {};   // 30/12/2026: dentro de un mismo pedido, cada carpeta se busca una sola vez (con 3 fotos se buscaban 15 veces, unos 3 s)
+function carpeta_(padre, nombre) {
+  const k = padre.getId() + '|' + nombre; if (CARP_[k]) return CARP_[k];
+  const it = padre.getFoldersByName(nombre); return CARP_[k] = it.hasNext() ? it.next() : padre.createFolder(nombre);
+}
 function guardarFoto_(carpetaId, tipo, anio, nombre, dataUrl) {
   const dest = carpeta_(carpeta_(DriveApp.getFolderById(carpetaId), tipo), anio);
   return guardarFotos_(dest, String(nombre).replace(/[^\w\-.áéíóúñÁÉÍÓÚÑ ]/g, '_'), dataUrl);
