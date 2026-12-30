@@ -200,7 +200,7 @@ function tbModulos_() {
 }
 
 // Prueba (12/10/2026): muestra las acciones de plagas que ve el tablero (casos de «Mi establecimiento» y registro MIPyV)
-function probarTableroPlagas() { const T = tbTablero_(true); Logger.log(JSON.stringify({ plagas: T.plagas, acciones: (T.acciones || []).filter(a => /^Plagas/.test(a.origen)) })); }
+function probarTableroPlagas() { soloInterno_(arguments); const T = tbTablero_(true); Logger.log(JSON.stringify({ plagas: T.plagas, acciones: (T.acciones || []).filter(a => /^Plagas/.test(a.origen)) })); }
 
 // ------------------------------------------------------------------ Historial diario de urgencias del tablero de control (08/11/2026)
 // Pedido de Belén: ver cómo vienen las urgencias mes a mes en el tablero de control del Portal HyS.
@@ -257,4 +257,4 @@ function tcHistPortal_(accion, x) {
 }
 
 // Prueba desde el editor: muestra lo guardado (no escribe nada)
-function probarTcHistorial() { Logger.log(JSON.stringify(tcHistLeer_().slice(-10))); }
+function probarTcHistorial() { soloInterno_(arguments); Logger.log(JSON.stringify(tcHistLeer_().slice(-10))); }

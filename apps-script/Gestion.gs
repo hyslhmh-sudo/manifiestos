@@ -440,4 +440,4 @@ function gesPortal_(accion, x) {
 }
 
 // Pruebas desde el editor
-function probarGestion() { Logger.log(JSON.stringify(gesTraer_({}))); const d = gesDatos_(); Logger.log('Hallazgos: ' + d.hallazgos.length + ' · acciones: ' + d.acciones.length); }
+function probarGestion() { soloInterno_(arguments); Logger.log(JSON.stringify(gesTraer_({}))); const d = gesDatos_(); Logger.log('Hallazgos: ' + d.hallazgos.length + ' · acciones: ' + d.acciones.length); }

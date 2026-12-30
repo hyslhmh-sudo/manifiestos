@@ -29,7 +29,7 @@ function aguaCarpetaEst_(cod) {
   try { return carpeta_(DriveApp.getFolderById(id), vieja.getName()); } catch (e) { return null; }
 }
 
-function moverAModuloAgua() {
+function moverAModuloAgua() { soloInterno_(arguments);
   const t0 = Date.now(), p = PropertiesService.getScriptProperties();
   const raiz = carpeta_(DriveApp.getFolderById(MOD3.SIS), MOD3.NOMBRE), est = carpeta_(raiz, 'Establecimientos');
   carpeta_(raiz, 'Respaldo');

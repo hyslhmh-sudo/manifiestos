@@ -11,8 +11,8 @@
  * la suya, Desvíos HMH y Capacitaciones tienen su propio programa) ni los libros de establecimientos que no están activos.
  * Primera vez y después de sumar hojas: ejecutar armarEmpezaAca() (primera función). Si se corta por tiempo, sigue sola.
  */
-function armarEmpezaAca() { return eaArmar_(0); }
-function armarEmpezaAcaSigue() {
+function armarEmpezaAca() { soloInterno_(arguments); return eaArmar_(0); }
+function armarEmpezaAcaSigue() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'armarEmpezaAcaSigue').forEach(t => ScriptApp.deleteTrigger(t));
   return eaArmar_(Number(PropertiesService.getScriptProperties().getProperty('EA_SIGUE') || 0));
 }

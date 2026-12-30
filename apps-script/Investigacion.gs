@@ -87,7 +87,7 @@ const INV_PARAM_AYUDA = {
 };
 
 // ------------------------------------------------------------------ Armado (ejecutar una vez; se puede repetir)
-function armarInvestigacionSiniestros() {
+function armarInvestigacionSiniestros() { soloInterno_(arguments);
   const ss = accLibro_(); if (!ss) return Logger.log('Falta el libro de siniestros: ejecutá armarModuloPersonal y actualizarLibroSiniestros.');
   const AZ = '#0D313F', CEL = '#5894A7', log = [];
   const cab = (sh, H, titulo, ayuda) => {

@@ -40,7 +40,7 @@ function pgGet_(k) { const s = PG_S_[k] = pgSello_(), v = cjGet_(k); if (!v || v
 function pgPut_(k, v, seg) { cjPut_(k, Object.assign({}, v, { _g: PG_S_[k] || pgSello_() }), seg || 21600); }
 function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS); } catch (e) {} }
 // Ya no se programa: queda para la tarea que haya quedado pendiente de la versión anterior (se borra sola).
-function pcRecalcularPesadas() {
+function pcRecalcularPesadas() { soloInterno_(arguments);
   try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'pcRecalcularPesadas').forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
   const p = PropertiesService.getScriptProperties(); ['PC_RECALC', 'PC_RECALC_TB_PEND'].forEach(k => { try { p.deleteProperty(k); } catch (e) {} });
 }
@@ -739,25 +739,28 @@ function pCapsDe_(dni) {
 //   05 h  actualizarTableroControl      tablero de control de residuos
 //   06 h  actualizarTableroDiagnostico  tablero del diagnóstico de residuos
 // Para ver datos nuevos durante el día: menú Sistema HyS › Bases y libros › Actualizar ahora…, o «Actualizar» en el portal.
-function actualizarPortal() {   // resumen de la matriz (lo más pesado)
+function actualizarPortal() { soloInterno_(arguments); return actualizarPortal_.apply(null, arguments); }
+function actualizarPortal_() {   // resumen de la matriz (lo más pesado)
   const c = CacheService.getScriptCache(); c.remove('caps_dnis');
   pCapsDnis_(); pResumen_('todo');
 }
-function actualizarTableroControl() {   // tablero de control
+function actualizarTableroControl() { soloInterno_(arguments); return actualizarTableroControl_.apply(null, arguments); }
+function actualizarTableroControl_() {   // tablero de control
   try { tbTablero_(true); } catch (e) { Logger.log(e); }
 }
-function actualizarTableroDiagnostico() {
-  try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) generarTableroDiagnostico(); } catch (e) { Logger.log(e); }
+function actualizarTableroDiagnostico() { soloInterno_(arguments); return actualizarTableroDiagnostico_.apply(null, arguments); }
+function actualizarTableroDiagnostico_() {
+  try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) generarTableroDiagnostico_(); } catch (e) { Logger.log(e); }
 }
 // 14.51 · Precalentado: deja calculadas las pantallas pesadas del portal antes de que se abran (6:30 y 13 h; hasta el 02/12/2026, 7 h).
 // Quedan guardadas hasta 6 horas o hasta que alguien cargue algo (en ese caso se recalculan al abrirlas).
 // Establecimientos: propiedad del script PRECALENTAR_EST (códigos separados por coma); si no está, HMH, HZT y HSST.
-function precalentarPortal() { pcPrecalentar_(0); }
+function precalentarPortal() { soloInterno_(arguments); pcPrecalentar_(0); }
 // 29/11/2026 · Precalentado en tandas: cada tanda trabaja como mucho PC_TANDA_MS y, si falta algo, deja anotado por dónde
 // sigue (propiedad PC_SIGUE) y se vuelve a llamar sola al minuto (precalentarPortalSigue). Antes se cortaba a los 6 minutos de
 // Google (5 veces entre el 23 y el 28/11) y el portal arrancaba la mañana sin nada calculado.
 const PC_TANDA_MS = 150000;
-function precalentarPortalSigue() {
+function precalentarPortalSigue() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'precalentarPortalSigue').forEach(t => ScriptApp.deleteTrigger(t));
   pcPrecalentar_(Number(PropertiesService.getScriptProperties().getProperty('PC_SIGUE') || 0));
 }
@@ -788,14 +791,14 @@ function pcPrecalentar_(desde) {
   Logger.log('Precalentado (' + Math.round((Date.now() - t0) / 1000) + ' s, desde el paso ' + ((Number(desde) || 0) + 1) + '): ' + hechos.join(' · '));
   return hechos;
 }
-function instalarPrecalentado() {
+function instalarPrecalentado() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'precalentarPortal').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('precalentarPortal').timeBased().everyDays(1).atHour(6).nearMinute(30).create();   // 02/12/2026: antes 7 h, se cruzaba con el uso de la mañana
   ScriptApp.newTrigger('precalentarPortal').timeBased().everyDays(1).atHour(13).nearMinute(0).create();
   Logger.log('Listo: precalentado del portal todos los días a las 6:30 y a las 13 h.');
 }
 // Instala (o reinstala) las tres tareas diarias. Borra antes las tareas viejas de estas funciones (las de cada 30 min / 1 h / 2 h).
-function instalarActualizacionPortal() {
+function instalarActualizacionPortal() { soloInterno_(arguments);
   const nombres = ['actualizarPortal', 'actualizarTableroDiagnostico', 'actualizarTableroControl'];
   let borradas = 0;
   ScriptApp.getProjectTriggers().filter(t => nombres.indexOf(t.getHandlerFunction()) >= 0).forEach(t => { ScriptApp.deleteTrigger(t); borradas++; });
@@ -807,11 +810,11 @@ function instalarActualizacionPortal() {
     'Tareas activas en este proyecto: ' + quedan.join(', ') + '. Versión ' + VERSION_SISTEMA + '.');
 }
 // Botones del menú para ver datos nuevos sin esperar a la madrugada.
-function actualizarAhoraPortalYTablero() {
-  const t0 = Date.now(); actualizarPortal(); actualizarTableroControl();
+function actualizarAhoraPortalYTablero() { soloInterno_(arguments);
+  const t0 = Date.now(); actualizarPortal_(); actualizarTableroControl_();
   try { SpreadsheetApp.getActive().toast('Portal y tablero de control actualizados (' + Math.round((Date.now() - t0) / 1000) + ' s).', 'Sistema HyS', 6); } catch (e) {}
 }
-function actualizarAhoraDiagnostico() {
-  const t0 = Date.now(); actualizarTableroDiagnostico();
+function actualizarAhoraDiagnostico() { soloInterno_(arguments);
+  const t0 = Date.now(); actualizarTableroDiagnostico_();
   try { SpreadsheetApp.getActive().toast('Tablero del diagnóstico actualizado (' + Math.round((Date.now() - t0) / 1000) + ' s).', 'Sistema HyS', 6); } catch (e) {}
 }

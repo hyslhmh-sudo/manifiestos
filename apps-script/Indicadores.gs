@@ -9,10 +9,10 @@
  * Metas aprobadas por Belén el 29/11/2026 para Cocinas, Radiaciones e Infraestructura; las demás son propuesta (a validar).
  */
 // Ejecutar una vez: tarea diaria a las 2 h (borra la anterior si existía)
-function instalarIndicadores() {
+function instalarIndicadores() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'calcularIndicadores').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('calcularIndicadores').timeBased().everyDays(1).atHour(2).create();
-  const t = 'Listo: los indicadores se calculan todos los días a las 2 h. ' + calcularIndicadores(); Logger.log(t); return t;
+  const t = 'Listo: los indicadores se calculan todos los días a las 2 h. ' + calcularIndicadores_(); Logger.log(t); return t;
 }
 
 const IND = {
@@ -39,7 +39,8 @@ function indSemaforo_(tipo, v) {
   return 'Sin datos';
 }
 
-function calcularIndicadores() {
+function calcularIndicadores() { soloInterno_(arguments); return calcularIndicadores_.apply(null, arguments); }
+function calcularIndicadores_() {
   const t0 = Date.now(), hoy = gesHoy_(), ahora = gesAhora_(), filas = [], errores = [];
   const activos = []; pEstablecimientos_().filas.forEach(f => { if (/^activa/i.test(limpio_(f.v[14]))) activos.push(limpio_(f.v[0])); });
   const dias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
@@ -222,7 +223,7 @@ function indPortal_(accion, x) {
 }
 
 // Prueba desde el editor (no escribe nada)
-function probarIndPortal() {
+function probarIndPortal() { soloInterno_(arguments);
   const r = indPortal_('p_ind_tabla', {});
   Logger.log('Fecha ' + r.fecha + ' · ' + r.filas.length + ' fila(s) · ' + Object.keys(r.hist).length + ' serie(s) · ' + JSON.stringify(r.filas[0]));
 }

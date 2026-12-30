@@ -575,10 +575,10 @@ function cgPortal_(accion, x) {
 }
 
 // Pruebas desde el editor (solo leen)
-function probarCapGestion() {
+function probarCapGestion() { soloInterno_(arguments);
   Logger.log(JSON.stringify(cgBuscar_({ q: 'pellegrini' })).slice(0, 500));
   const c = cgContactos_(); Logger.log('Jefaturas: ' + c.jefaturas.length + ' · personas sin correo: ' + c.sinCorreo);
   const d = cgDatosInforme_({ mes: Utilities.formatDate(new Date(), TZ, 'yyyy-MM') }); Logger.log('Mes: ' + d.actual.registros + ' registros · ciclo: ' + d.ciclo.personas + ' personas · matriz: ' + (d.matriz ? d.matriz.cum + '/' + d.matriz.obl : 's/d'));
   Logger.log('Remitente: ' + (cgRemitente_() || 'sin alias'));
 }
-function probarInformeCapacitacion() { Logger.log(JSON.stringify(cgInforme_({ mes: Utilities.formatDate(new Date(), TZ, 'yyyy-MM'), prueba: true }))); }
+function probarInformeCapacitacion() { soloInterno_(arguments); Logger.log(JSON.stringify(cgInforme_({ mes: Utilities.formatDate(new Date(), TZ, 'yyyy-MM'), prueba: true }))); }

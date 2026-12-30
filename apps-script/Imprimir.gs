@@ -502,7 +502,7 @@ function impPortal_(accion, x) {
 }
 
 // ------------------------------------------------------------------ Prueba desde el editor (solo lee; no crea hojas ni libros): arma una hoja de cada tema del HMH y muestra el tamaño
-function probarImprimir() {
+function probarImprimir() { soloInterno_(arguments);
   const acc = { maestra: true, modulos: ACC_MODULOS.slice() }, o = impOpciones_('HMH', acc), out = [];
   o.temas.forEach(t => { const b = {}; (t.campos || []).forEach(c => { if (c.ops && c.ops.length) b[c.k] = c.ops[0][0]; });
     let r1 = null, r2 = null; try { r1 = impHoja_('HMH', acc, { tema: t.k, blanco: b }); } catch (e) { r1 = { ok: false, mensaje: e.message }; }

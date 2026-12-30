@@ -136,7 +136,7 @@ const DIAG_ITEMS_INICIALES = [
 ];
 
 // ------------------------------------------------------------------ CONSTRUCCIÓN (una vez)
-function construirDiagnosticoResiduos() {
+function construirDiagnosticoResiduos() { soloInterno_(arguments);
   const ss = nuevoLibro_('DIAGNÓSTICO DE RESIDUOS · Sistema HyS', 'DIAG_RES_ID'); if (!ss) return;
   const it = ss.getSheets()[0].setName('ITEMS');
   encabezar_(it, 'Puntos del diagnóstico de residuos', 'Catálogo editable: para dejar de usar un punto, poné ACTIVO = No (no lo borres). NIVEL E = establecimiento, S = cada sitio. PESO 1 a 3.', DIAG_H_ITEMS,
@@ -165,7 +165,7 @@ function construirDiagnosticoResiduos() {
 }
 
 // Pasa el libro ya creado al catálogo vigente (versión 2, operativo). Los diagnósticos guardados no se tocan.
-function actualizarCatalogoDiagnostico() {
+function actualizarCatalogoDiagnostico() { soloInterno_(arguments);
   const it = pDG_().getSheetByName('ITEMS');
   if (String(it.getRange(5, 16).getValue()) === 'ACCION') { Logger.log('No se ejecutó: el catálogo de la hoja ITEMS ya es la versión vigente y tiene acciones y costos cargados. Los cambios se hacen directamente en la hoja.'); return; }
   const viejos = pTabla_(it, 1).map(r => r.v[0]);
@@ -384,7 +384,8 @@ function pDiagTablero_() {
   return out;
 }
 // Tablero también en la planilla (para trabajar sin portal): hojas TABLERO y HALLAZGOS del libro del diagnóstico
-function generarTableroDiagnostico() {
+function generarTableroDiagnostico() { soloInterno_(arguments); return generarTableroDiagnostico_.apply(null, arguments); }
+function generarTableroDiagnostico_() {
   CacheService.getScriptCache().remove('diag_tablero');
   const T = pDiagTablero_(), ss = pDG_(), Q = { Q1: 'Actuar ya', Q2: 'Planificar', Q3: 'Resolver rápido', Q4: 'Monitorear' };
   let t = ss.getSheetByName('TABLERO'); if (!t) t = ss.insertSheet('TABLERO', 1);
@@ -507,7 +508,7 @@ function diagRelevamientoInicial_(x) {
 
 // Instalación (una vez): agrega a ITEMS el perfil de DIAG_BASE_PROPUESTA y deja inactivas la matriz nacional (MAT) y las secciones de campo B a K.
 // No borra nada. Los diagnósticos ya hechos se siguen viendo con sus puntos.
-function instalarDiagnosticoBase() {
+function instalarDiagnosticoBase() { soloInterno_(arguments);
   const dg = pDG_(), it = dg.getSheetByName('ITEMS'), pr = dg.getSheetByName('DIAG_BASE_PROPUESTA');
   if (!pr) { Logger.log('No encontré la hoja DIAG_BASE_PROPUESTA.'); return; }
   const HP = pr.getRange(5, 1, 1, pr.getLastColumn()).getValues()[0].map(String), g = (r, c) => audF_(r.v[HP.indexOf(c)]);

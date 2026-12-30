@@ -342,16 +342,16 @@ function bjAplicar_(x) {
   });
 }
 // Desde la planilla (sin portal): aplica todas las propuestas con APROBAR = Sí
-function bandejaAplicarAprobados() {
+function bandejaAplicarAprobados() { soloInterno_(arguments);
   const L = bjListar_().filas.filter(o => o.APROBAR === 'Sí' && /Para revisar/.test(o.ESTADO)), res = L.map(o => o.ID + ': ' + (bjAplicar_({ id: o.ID }).ok ? 'aplicado' : 'no se pudo'));
   SpreadsheetApp.getUi().alert(res.length ? res.join('\n') : 'No hay propuestas con APROBAR = Sí para aplicar.');
 }
-function bandejaRevisarCarpeta() {
+function bandejaRevisarCarpeta() { soloInterno_(arguments);
   const r = bjCarpeta_(); SpreadsheetApp.getUi().alert(r.procesados.length ? r.procesados.map(p => p.archivo + ': ' + (p.ok ? p.resumen : p.mensaje)).join('\n') + '\n\nRevisalos en el portal (Documental › Bandeja de entrada) o en la hoja BANDEJA.' : 'La carpeta 07 BANDEJA DE ENTRADA está vacía.');
 }
 
 // Instalación (una vez): crea las carpetas 06 y 07 y la hoja BANDEJA, y pide el permiso para leer archivos de Excel
-function instalarBandeja() {
+function instalarBandeja() { soloInterno_(arguments);
   UrlFetchApp.fetch('https://www.googleapis.com/discovery/v1/apis/drive/v3/rest', { muteHttpExceptions: true });
   const C = bjCarpetas_(); bjHoja_();
   Logger.log('Listo: carpetas «' + BJ.MODELOS + '» y «' + BJ.BANDEJA + '» en SISTEMA HyS, y hoja BANDEJA en el libro general. ' + C.bandeja.getUrl());

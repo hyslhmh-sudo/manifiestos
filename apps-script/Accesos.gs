@@ -97,7 +97,7 @@ function accHabilitados_() {
 }
 
 // Prueba: muestra qué módulos ve hoy la clave común (y qué dice la hoja)
-function probarHabilitacion() { CacheService.getScriptCache().remove('acc_hab'); Logger.log(JSON.stringify({ hoja: accHabilitacion_(), hoy: accHabilitados_() })); }
+function probarHabilitacion() { soloInterno_(arguments); CacheService.getScriptCache().remove('acc_hab'); Logger.log(JSON.stringify({ hoja: accHabilitacion_(), hoy: accHabilitados_() })); }
 
 // ------------------------------------------------------------------ Habilitación por establecimiento (20/10/2026)
 // BASE COMÚN › HABILITACION_EST (fila 5 = encabezados): CODIGO, NOMBRE_OFICIAL y una columna por módulo con Sí / No.
@@ -119,7 +119,7 @@ function accHabEst_() {
   return H;
 }
 function accFiltrarEst_(est, mods) { const H = accHabEst_(); return H && H[est] ? mods.filter(m => H[est][m] !== false) : mods; }
-function probarHabilitacionEst() { CacheService.getScriptCache().remove('acc_hab_est'); const H = accHabEst_(); Logger.log(JSON.stringify({ HMH: H && H.HMH, Telsen: H && H.Telsen, ejemploFiltro: accFiltrarEst_('Telsen', ACC_MODULOS) })); }
+function probarHabilitacionEst() { soloInterno_(arguments); CacheService.getScriptCache().remove('acc_hab_est'); const H = accHabEst_(); Logger.log(JSON.stringify({ HMH: H && H.HMH, Telsen: H && H.Telsen, ejemploFiltro: accFiltrarEst_('Telsen', ACC_MODULOS) })); }
 
 // Verifica el ingreso. Devuelve { ok, modulos, nombre, rol, dni, maestra, comun } o { ok:false, error, mensaje }
 function acceso_(est, clave, dni) {
@@ -164,7 +164,7 @@ function accPermite_(accion, acc) {
 
 // ------------------------------------------------------------------ Claves personales (ejecutar desde el editor o el menú)
 // Pone una clave nueva a cada persona ACTIVA con DNI que todavía no tiene clave propia. No toca las claves que ya existen.
-function generarClavesAccesos() {
+function generarClavesAccesos() { soloInterno_(arguments);
   const sh = pBC_().getSheetByName('ACCESOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(accTxt_);
   const jD = H.indexOf('DNI'), jC = H.indexOf('CLAVE'), jE = H.indexOf('ESTADO'), jN = H.indexOf('APELLIDO_Y_NOMBRE'), n = sh.getLastRow() - 5;
   if (n < 1) return Logger.log('No hay personas en ACCESOS.');
@@ -179,7 +179,7 @@ function generarClavesAccesos() {
   Logger.log(hechas.length ? 'Claves nuevas (pasáselas a cada persona; quedaron guardadas en el sistema y se ven en el portal › Accesos):\n' + hechas.join('\n') : 'No había personas activas con DNI y sin clave.');
 }
 // Ordena la hoja: lista de ESTADO y ayuda de MODULOS (ejecutar una vez, o de nuevo si cambia la regla)
-function prepararHojaAccesos() {
+function prepararHojaAccesos() { soloInterno_(arguments);
   const sh = pBC_().getSheetByName('ACCESOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(accTxt_);
   sh.getRange(6, H.indexOf('ESTADO') + 1, 500, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Activo', 'Pendiente', 'Baja'], true).build());
   sh.getRange(5, H.indexOf('MODULOS') + 1).setNote('Uno o varios, separados por coma: ' + ACC_MODULOS.join(', ') + '. O «Todos».');
@@ -250,14 +250,15 @@ function accPortal_(accion, x) {
     return { ok: true, clave: k };
   });
 
-  if (accion === 'p_acc_proteger') return conLock_(() => { const n = protegerClavesAccesos(); limpiar(); return { ok: true, protegidas: n }; });
+  if (accion === 'p_acc_proteger') return conLock_(() => { const n = protegerClavesAccesos_(); limpiar(); return { ok: true, protegidas: n }; });
 
   return { ok: false, mensaje: 'Acción desconocida.' };
 }
 
 // Pasa a las propiedades del script toda clave personal que esté escrita en ACCESOS › CLAVE y deja «(guardada)».
 // No toca la clave maestra ni los textos de aviso. Devuelve cuántas protegió. Se puede correr las veces que haga falta.
-function protegerClavesAccesos() {
+function protegerClavesAccesos() { soloInterno_(arguments); return protegerClavesAccesos_.apply(null, arguments); }
+function protegerClavesAccesos_() {
   const sh = pBC_().getSheetByName('ACCESOS'); if (!sh || sh.getLastRow() < 6) return 0;
   const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(accTxt_), jC = H.indexOf('CLAVE'), jD = H.indexOf('DNI'), jN = H.indexOf('APELLIDO_Y_NOMBRE');
   if (jC < 0) return 0;
@@ -270,4 +271,15 @@ function protegerClavesAccesos() {
   CacheService.getScriptCache().remove('accesos');
   Logger.log(n + ' clave(s) protegida(s).');
   return n;
+}
+
+// Seguridad (30/12/2026): las páginas que se abren desde Google dejan llamar a cualquier función cuyo nombre no termine en «_».
+// Las de mantenimiento, menú y activadores empiezan con soloInterno_: si las llama un visitante de la página, no hacen nada.
+// Toda función nueva sin «_» final que no sea para la página tiene que empezar igual (lo controla herramientas/pruebas/cerradas.mjs).
+function soloInterno_(args) {
+  try { const a = Session.getActiveUser().getEmail(); if (a && a === Session.getEffectiveUser().getEmail()) return; } catch (e) { /* sigue con las otras comprobaciones */ }   // editor, o la dueña del sistema
+  const id = args && args[0] && args[0].triggerUid;   // activador: el número tiene que ser de un activador real de este proyecto
+  if (id && ScriptApp.getProjectTriggers().some(t => String(t.getUniqueId()) === String(id))) return;
+  try { SpreadsheetApp.getUi(); return; } catch (e) { /* no es el menú de la planilla */ }
+  throw new Error('Esta función se usa solo desde la planilla o desde el editor.');
 }

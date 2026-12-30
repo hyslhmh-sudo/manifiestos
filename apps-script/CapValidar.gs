@@ -261,4 +261,4 @@ function cvPortal_(accion, x) {
   return { ok: false, mensaje: 'Acción desconocida: ' + accion };
 }
 // Prueba desde el editor (solo lee)
-function probarParaValidar() { const d = cvDatos_(); Logger.log('Altas: ' + d.altas.length + ' · propuestas: ' + d.propuestas.length + ' · otros avisos: ' + d.avisos.length); }
+function probarParaValidar() { soloInterno_(arguments); const d = cvDatos_(); Logger.log('Altas: ' + d.altas.length + ' · propuestas: ' + d.propuestas.length + ' · otros avisos: ' + d.avisos.length); }

@@ -114,7 +114,7 @@ function persTrasladar_(lista) {
 }
 
 // Recorre todos los comités y contactos ya cargados y los vincula con la base (se puede ejecutar las veces que haga falta)
-function vincularComitesYContactos() {
+function vincularComitesYContactos() { soloInterno_(arguments);
   const bc = pBC_(), avisos = [], hechos = [], L = persIndice_(), mover = [];   // la base se lee una sola vez
   [['COMITES', 'comite'], ['CONTACTOS', 'contacto']].forEach(([hoja, tipo]) => { const sh = bc.getSheetByName(hoja); if (!sh) return;
     const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
@@ -134,7 +134,7 @@ function persFecha_(v) {
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s); if (m) { let y = Number(m[3]); if (y < 100) y += y > 40 ? 1900 : 2000; return ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + y; }
   return '';
 }
-function sincronizarDesdeNTEAR() {
+function sincronizarDesdeNTEAR() { soloInterno_(arguments);
   const ss = SpreadsheetApp.openById(PERS_NTEAR_ID), sh = ss.getSheetByName('Base'), V = sh.getRange(3, 1, sh.getLastRow() - 2, 22).getValues();
   const L = persIndice_(), porDni = {}; L.forEach(x => (porDni[x.dni] = porDni[x.dni] || []).push(x));
   const porHoja = {}, sinBase = [];

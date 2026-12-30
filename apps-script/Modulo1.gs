@@ -24,7 +24,7 @@ const MOD1 = {
   RESIDUOS: ['Fotos manifiestos', 'Fotos certificados', 'Escaneados', 'Diagnóstico de residuos', 'Auditorías', 'Informes', 'DDJJ RRPP']
 };
 
-function moverAModuloResiduos() {
+function moverAModuloResiduos() { soloInterno_(arguments);
   const t0 = Date.now(), raiz = carpeta_(DriveApp.getFolderById(MOD1.SIS), MOD1.NOMBRE), sub = {};
   MOD1.SUB.forEach(n => sub[n] = carpeta_(raiz, n));
   const enCarpeta = (f, carpeta) => { const it = f.getParents(); while (it.hasNext()) if (it.next().getId() === carpeta.getId()) return true; return false; };

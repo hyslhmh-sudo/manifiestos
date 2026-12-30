@@ -172,7 +172,7 @@ function quimPortal_(accion) {
 }
 
 // ------------------------------------------------------------------ Instalación y prueba (desde el editor)
-function instalarQuimicos() {
+function instalarQuimicos() { soloInterno_(arguments);
   let lista = 'no encontré la columna ACCESOS_MODULOS en BASE COMÚN › LISTAS: agregá «' + QUIM.MODULO + '» a mano';
   const sh = pBC_().getSheetByName('LISTAS'), V = sh.getDataRange().getValues();
   for (let i = 0; i < V.length; i++) { const j = V[i].map(quimTxt_).indexOf('ACCESOS_MODULOS'); if (j < 0) continue;
@@ -183,7 +183,7 @@ function instalarQuimicos() {
   Logger.log('Módulo «' + QUIM.MODULO + '»: ' + lista + '. Planilla: ' + d.productos.length + ' productos, ' + d.servicios.length + ' servicios.');
 }
 // Carga un producto de prueba con foto, lo corrige, lo lee y lo deja como estaba (vacía solo la fila que creó y manda la foto a la papelera)
-function probarQuimicos() {
+function probarQuimicos() { soloInterno_(arguments);
   const antes = quimProductos_().lista.filter(quimHay_).length, id = 'prueba' + Date.now(), px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   const estAntes = quimServicios_().find(s => s.hosp === 'HMH' && s.serv === 'Morgue').estado;
   const a = quimGuardar_('HMH', { idLocal: id, serv: 'Morgue', campos: { prod: 'PRUEBA borrar', cant: '1', sit: 'En uso', etiq: 'Original', fds: 's/d', lugar: 'Mesada', vence: '2027-05-01' }, foto: px, ok: true, fecha: '2026-12-28' }, 'Prueba');

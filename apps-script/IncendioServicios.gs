@@ -213,7 +213,7 @@ function incSrvPortal_(accion, x, quien) {
   return null;
 }
 // Ejecutar una vez desde el editor: crea las hojas y la columna CORREOS_NOVEDADES (HMH: belenpellegrini.hys@gmail.com). No envía nada.
-function prepararServiciosIncendio() {
+function prepararServiciosIncendio() { soloInterno_(arguments);
   ['PERSONAL_SERVICIOS', 'RECORRIDAS', 'NOVEDADES_INC'].forEach(incSrvHoja_);
   const sh = pInc_().getSheetByName('SITIOS_INC'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   let j = H.indexOf('CORREOS_NOVEDADES'); if (j < 0) { j = H.length; sh.getRange(5, j + 1).setValue('CORREOS_NOVEDADES'); }

@@ -50,7 +50,7 @@ function sitResolver_(est, texto) {
 
 // ------------------------------------------------------------------ 1) Códigos
 /** Una sola vez (se puede volver a correr: no cambia los códigos ya puestos). */
-function sitInstalarCodigos() {
+function sitInstalarCodigos() { soloInterno_(arguments);
   const T = sitTabla_(); let { sh, H } = T;
   [SIT.COL_ID, SIT.COL_OTROS].forEach(c => { if (H.indexOf(c) < 0) { sh.getRange(5, H.length + 1).setValue(c).setFontWeight('bold').setBackground('#DCEBF0'); H = H.concat([c]); } });
   const n = Math.max(0, sh.getLastRow() - 5); if (!n) return 'SITIOS vacía.';
@@ -105,7 +105,7 @@ function sitFuentes_() {
   return out;
 }
 /** Arma BASE COMÚN › SITIOS_NOMBRES. No cambia nada en los libros. Se puede volver a correr (conserva las DECISION ya elegidas). */
-function sitRelevarNombres() {
+function sitRelevarNombres() { soloInterno_(arguments);
   SIT_IX_ = null;
   const F = sitFuentes_(), grupos = {}, errores = F.filter(f => f.error).map(f => f.error);
   F.filter(f => !f.error).forEach(f => { const k = f.est + '|' + f.sitio + '|' + f.donde; (grupos[k] = grupos[k] || { est: f.est, sitio: f.sitio, donde: f.donde, ref: f.ref, n: 0 }).n++; });
@@ -138,7 +138,7 @@ function sitRelevarNombres() {
 
 // ------------------------------------------------------------------ 3) Corregir en los libros
 /** Cambia en los libros los nombres marcados «Cambiar al nombre del sistema» en SITIOS_NOMBRES. */
-function sitAplicarNombres() {
+function sitAplicarNombres() { soloInterno_(arguments);
   SIT_IX_ = null;
   const sh = pBC_().getSheetByName(SIT.HOJA_N); if (!sh || sh.getLastRow() < 6) return 'Primero corré sitRelevarNombres().';
   const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(limpio_), V = sh.getRange(6, 1, sh.getLastRow() - 5, H.length).getValues(), j = c => H.indexOf(c);

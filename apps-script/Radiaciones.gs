@@ -73,7 +73,7 @@ const RAD = {
 };
 
 // ------------------------------------------------------------------ INSTALACIÓN (una vez; se puede volver a ejecutar sin pisar nada)
-function construirModuloRadiaciones() {
+function construirModuloRadiaciones() { soloInterno_(arguments);
   const p = PropertiesService.getScriptProperties();
   const dir = carpeta_(DriveApp.getFolderById(RAD.SIS), RAD.CARPETA); p.setProperty(RAD.P_CARPETA, dir.getId());
   carpeta_(dir, 'Establecimientos'); carpeta_(dir, 'Respaldo');

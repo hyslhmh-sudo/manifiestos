@@ -231,7 +231,7 @@ function incnNota_(x) {
 }
 
 // ------------------------------------------------------------------ Respaldo sin GitHub: menú «Sistema HyS › Incendio › Notas de extintores vencidos»
-function menuNotasExtintores() {
+function menuNotasExtintores() { soloInterno_(arguments);
   const G = incnGrupos_();
   const fila = (g, i) => '<tr><td><b>' + incnEsc_(g.lugar) + '</b><br><small>' + incnEsc_(g.cod) + ' · ' + g.ext.length + ' vencido(s)' + (g.sinNota < g.ext.length ? ' · ' + (g.ext.length - g.sinNota) + ' ya en nota' : '') + '</small>' +
     g.notas.map(n => '<br><small><a href="' + incnEsc_(n.url) + '" target="_blank">Nota ' + incnEsc_(n.nro) + ' (' + incnEsc_(n.estado || 'borrador') + ') ↗</a></small>').join('') + '</td>' +
@@ -242,5 +242,5 @@ function menuNotasExtintores() {
     '<style>td{border-bottom:1px solid #ddd;padding:6px;vertical-align:top}button{padding:6px 10px;cursor:pointer}</style></div>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(520), 'Notas de extintores vencidos');
 }
-function incnNotaMenu(cod, lugar, todos) { return incnNota_({ cod: cod, lugar: lugar, todos: !!todos }); }
+function incnNotaMenu(cod, lugar, todos) { soloInterno_(arguments); return incnNota_({ cod: cod, lugar: lugar, todos: !!todos }); }
 function incnEsc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }

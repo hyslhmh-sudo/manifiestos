@@ -48,7 +48,7 @@ const ACC_ABIERTOS = ['Denunciado', 'En ILT'];
 const ACC_PARAM = { DIAS_PLAZO_DENUNCIA: 2, DIAS_ILT_SIN_NOVEDAD: 30, DIAS_DENUNCIADO_SIN_NOVEDAD: 7 };
 
 // ------------------------------------------------------------------ Armado del módulo (ejecutar una vez)
-function armarModuloPersonal() {
+function armarModuloPersonal() { soloInterno_(arguments);
   const p = PropertiesService.getScriptProperties();
   const raiz = carpeta_(DriveApp.getFolderById(MOD4.SIS), MOD4.NOMBRE);
   const fotos = carpeta_(raiz, 'Accidentes'), nte = carpeta_(raiz, 'NTE'); carpeta_(raiz, 'Respaldo');
@@ -82,7 +82,7 @@ function armarModuloPersonal() {
 
 // ------------------------------------------------------------------ Libro de siniestros: hojas nuevas (ejecutar una vez; se puede repetir)
 // Pasa ACCIDENTES a SINIESTROS sin perder nada: copia cada fila por nombre de columna y deja la hoja vieja oculta como respaldo.
-function actualizarLibroSiniestros() {
+function actualizarLibroSiniestros() { soloInterno_(arguments);
   const ss = accLibro_(); if (!ss) return Logger.log('Falta el libro: ejecutá armarModuloPersonal.');
   const log = [], AZ = '#0D313F', CEL = '#5894A7', GRIS = '#8AA0AA';
   const cab = (sh, H, titulo, ayuda, cortes) => {
@@ -174,7 +174,7 @@ function actualizarLibroSiniestros() {
 
   ss.setActiveSheet(ini); ss.moveActiveSheet(1);
   CacheService.getScriptCache().removeAll(['acc_est', 'p_resumen', 'p_tablero', 'acc_vis_HZT', 'acc_vis_HMH']);
-  const r = accRecalcularTodo(); log.push(r);
+  const r = accRecalcularTodo_(); log.push(r);
   Logger.log('Listo. ' + log.join(' · ') + '. Libro: ' + ss.getUrl());
 }
 
@@ -241,7 +241,7 @@ function accArchivo_(cod, arch, fecha, nombre) {
 
 // Si un siniestro se corrigió de establecimiento, su denuncia queda en la carpeta anterior: la pasa a la que corresponde (24/12/2026, con ok de Belén).
 // Se ejecuta a mano desde el editor. Solo mueve (el enlace no cambia); no borra ni toca la planilla. El registro muestra solo el ID.
-function accOrdenarArchivos() {
+function accOrdenarArchivos() { soloInterno_(arguments);
   const base = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(MOD4.P_FOTOS)), sh = accLibro_().getSheetByName('SINIESTROS');
   if (sh.getLastRow() < 6) return; const V = sh.getRange(5, 1, sh.getLastRow() - 4, sh.getLastColumn()).getValues(), H = V[0].map(String); let n = 0;
   V.slice(1).forEach(r => { const id = String(r[0]), cod = String(r[H.indexOf('ESTABLECIMIENTO')]).trim(), f = r[H.indexOf('FECHA_ACCIDENTE')]; if (!id || !cod) return;
@@ -285,8 +285,9 @@ function accRecalcular_(ss, soloId) {
   return 'Recalculados: ' + sin.length + (problemas.length ? ' · Revisar: ' + problemas.join(' | ') : '');
 }
 // Para el menú y el activador nocturno
-function accRecalcularTodo() { const ss = accLibro_(); if (!ss) return 'Sin libro'; const r = accRecalcular_(ss); Logger.log(r); return r; }
-function instalarActivadorSiniestros() {   // ejecutar una vez: recalcula días y estados todas las noches (3 a 4 h)
+function accRecalcularTodo() { soloInterno_(arguments); return accRecalcularTodo_.apply(null, arguments); }
+function accRecalcularTodo_() { const ss = accLibro_(); if (!ss) return 'Sin libro'; const r = accRecalcular_(ss); Logger.log(r); return r; }
+function instalarActivadorSiniestros() { soloInterno_(arguments);   // ejecutar una vez: recalcula días y estados todas las noches (3 a 4 h)
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'accRecalcularTodo').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('accRecalcularTodo').timeBased().everyDays(1).atHour(3).inTimezone(TZ).create();
   Logger.log('Listo: los siniestros se recalculan todas las noches.');

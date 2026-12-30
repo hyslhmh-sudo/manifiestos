@@ -512,7 +512,7 @@ function onOpen() {
     .addToUi();
 }
 
-function ayudaUsuarios() {
+function ayudaUsuarios() { soloInterno_(arguments);
   SpreadsheetApp.getUi().alert('Ayuda · Registro de desvíos',
     '• Cada fila de REGISTROS es un hallazgo del recorrido.\n' +
     '• La carga normal se hace desde la página en el celular.\n' +
@@ -527,7 +527,7 @@ function ayudaUsuarios() {
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
-function ayudaAdmin() {
+function ayudaAdmin() { soloInterno_(arguments);
   SpreadsheetApp.getUi().alert('Ayuda · Administración',
     '• OPERARIOS: alta = fila nueva con código OP-xx; baja = ACTIVO «No".\n' +
     '• PUNTOS: agregar filas con código nuevo; no cambiar códigos ya usados.\n' +
@@ -542,7 +542,7 @@ function ayudaAdmin() {
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
-function probarAviso() {
+function probarAviso() { soloInterno_(arguments);
   var cfg = config_();
   var f = { ID: 'PRUEBA', FECHA_OBSERVACION: Utilities.formatDate(new Date(), ZONA, 'dd/MM/yyyy'),
     HORA: Utilities.formatDate(new Date(), ZONA, 'HH:mm'), TURNO: 'Prueba', OPERARIO: 'Prueba del sistema',
@@ -553,7 +553,7 @@ function probarAviso() {
   SpreadsheetApp.getUi().alert('Resultado del envío de prueba a ' + destinoAviso_(cfg) + ': ' + r);
 }
 
-function recalcularReiterados() {
+function recalcularReiterados() { soloInterno_(arguments);
   var cfg = config_();
   var dias = Number(cfg.DIAS_REITERADO || 30);
   var hoja = ss_().getSheetByName(HOJA_REG);
@@ -578,7 +578,7 @@ function recalcularReiterados() {
 
 
 /** Ejecutar una vez desde el editor para autorizar la conexión con el Sistema HyS (comprobación de claves). */
-function autorizarConexionSistema() {
+function autorizarConexionSistema() { soloInterno_(arguments);
   var cfg = config_();
   var r = UrlFetchApp.fetch(cfg.URL_SISTEMA, { muteHttpExceptions: true });
   Logger.log('Sistema HyS respondió: ' + r.getResponseCode());
@@ -586,7 +586,7 @@ function autorizarConexionSistema() {
 
 
 /** Copia a Drive la guía para operarios (DOCUMENTOS PARA COLABORADORES) y los carteles QR (carpeta del registro). Se ejecuta desde el editor. */
-function guardarGuiaYQr() {
+function guardarGuiaYQr() { soloInterno_(arguments);
   var base = 'https://raw.githubusercontent.com/hyslhmh-sudo/manifiestos/b6a2fcf/desvios/impresion/';
   var guia = UrlFetchApp.fetch(base + 'Guia_registro_desvios_HMH_v0.docx').getBlob().setName('Guía · Registro de desvíos en el recorrido de residuos · HMH (v0).docx');
   var qr = UrlFetchApp.fetch(base + 'QR_puntos_recorrido_HMH_v0.pdf').getBlob().setName('QR · Puntos del recorrido de residuos · HMH (v0).pdf');
@@ -597,7 +597,7 @@ function guardarGuiaYQr() {
 }
 
 /** Reemplaza la guía de operarios en DOCUMENTOS PARA COLABORADORES por la versión de GitHub (la anterior va a la papelera). */
-function actualizarGuia() {
+function actualizarGuia() { soloInterno_(arguments);
   var url = 'https://raw.githubusercontent.com/hyslhmh-sudo/manifiestos/main/desvios/impresion/Guia_registro_desvios_HMH_v0.docx';
   var nombre = 'Guía · Registro de desvíos en el recorrido de residuos · HMH (v0).docx';
   var carpeta = DriveApp.getFolderById('1tT3WC_Qj8yD6-xgkba2QpPQFCAxZUwCk');
@@ -699,7 +699,7 @@ function gravedadRegla_(tipos, residuos, segregacion, lesion, reglas) {
   return mejor >= 0 ? GRAV_ORDEN[mejor] : '';
 }
 /** Menú: vuelve a calcular GRAVEDAD_REGLA en los desvíos abiertos (por ejemplo, después de cambiar las reglas). */
-function recalcularGravedades() {
+function recalcularGravedades() { soloInterno_(arguments);
   var hoja = ss_().getSheetByName(HOJA_REG), v = hoja.getDataRange().getValues(), enc = v[0].map(function (h) { return String(h).trim(); });
   var j = function (k) { return enc.indexOf(k); }, reglas = reglasGravedad_(), n = 0;
   for (var i = 1; i < v.length; i++) {
@@ -767,4 +767,12 @@ function supervision_(d) {
       totalOperarios: adhesion.length, acciones7: acciones.filter(function (a) { return a.fecha >= lim7; }).length, abiertos: abiertos.length,
       paraLaEmpresa: acciones.filter(function (a) { return a.empresa && a.abierta; }),
       faltanContenedores: regs.filter(function (x) { return x.FECHA >= lim30 && /^No había lugar/.test(x.CAUSA); }).length } };
+}
+
+// Seguridad (30/12/2026): las páginas que se abren desde Google dejan llamar a cualquier función cuyo nombre no termine en «_».
+// Las de mantenimiento, menú y activadores empiezan con soloInterno_: si las llama un visitante de la página, no hacen nada.
+// Toda función nueva sin «_» final que no sea para la página tiene que empezar igual (lo controla herramientas/pruebas/cerradas.mjs).
+function soloInterno_() {
+  try { SpreadsheetApp.getUi(); return; } catch (e) { /* no es el menú de la planilla */ }
+  throw new Error('Esta función se usa solo desde la planilla o desde el editor.');
 }

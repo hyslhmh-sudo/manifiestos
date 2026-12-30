@@ -345,7 +345,7 @@ function rgrlPortal_(accion, x) {
     case 'p_rgrl_detalle': return rgrlDetalle_(x.id);
     case 'p_rgrl_guardar': return conLock_(() => rgrlGuardar_(x, quien));
     case 'p_rgrl_med_guardar': return conLock_(() => rgrlMedGuardar_(x, quien));
-    case 'p_rgrl_med_correo': return { ok: true, resultado: recordarMediciones(!!x.enviar) };
+    case 'p_rgrl_med_correo': return { ok: true, resultado: recordarMediciones_(!!x.enviar) };
   }
   return { ok: false, error: 'Acción desconocida.' };
 }
@@ -353,7 +353,8 @@ function rgrlPortal_(accion, x) {
 // ------------------------------------------------------------------ RECORDATORIO SEMANAL (jueves 7 h)
 // Un correo por grupo de destinatarios (AVISAR_A) con las mediciones vencidas o que vencen en 30 días. Sin pendientes, no envía nada.
 // enviar = false (vista previa desde el portal): devuelve el texto sin mandar.
-function recordarMediciones(enviar) {
+function recordarMediciones() { soloInterno_(arguments); return recordarMediciones_.apply(null, arguments); }
+function recordarMediciones_(enviar) {
   if (enviar === undefined || (enviar && typeof enviar === 'object')) enviar = true;   // desde el disparador
   if (enviar && RGRL.AVISO_DESDE && rgrlHoy_() < RGRL.AVISO_DESDE) return 'El recordatorio empieza el ' + rgrlTxt_(RGRL.AVISO_DESDE) + ': hoy no se envía nada.';
   const V = rgrlMedVigentes_().filter(m => m.estado === 'vencida' || m.estado === 'porvencer' || m.estado === 'sd');
@@ -387,7 +388,7 @@ function recordarMediciones(enviar) {
   Logger.log(out.join('\n\n')); return out.join('\n\n');
 }
 // Ejecutar una vez desde el editor: crea el libro (si falta) y el disparador de los jueves a las 7 h
-function prepararAvisosMediciones() {
+function prepararAvisosMediciones() { soloInterno_(arguments);
   rgrlLibro_();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'recordarMediciones').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('recordarMediciones').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(RGRL.HORA_AVISO).nearMinute(0).create();

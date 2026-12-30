@@ -513,7 +513,7 @@ function gregDatos_() {
 
 // 29/11/2026 · Una sola vez desde el editor: activa RES-07, COC-01, RAD-03 y DOC-01 (programadas) y marca RES-06 y RES-08 como «No se usa»
 // (decisión de Belén). Escribe solo las columnas que cambian y deja el cambio en HISTORIAL. Se puede volver a correr: no repite.
-function activarReglas2911() {
+function activarReglas2911() { soloInterno_(arguments);
   return conLock_(() => {
     const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), hoy = gesHoy_(), cam = [], S = {}; gregSemilla_().forEach(r => S[r[0]] = r);
     const pon = { 'RES-07': { ACTIVA: 'Sí', MOTOR: 'Programada', COMO_SE_DETECTA: S['RES-07'][3], ACCION: S['RES-07'][8], PARAMETROS: S['RES-07'][10] },
@@ -527,13 +527,14 @@ function activarReglas2911() {
       if (c) { o.ACTUALIZADO = hoy; delete o.p; gesEscribir_(sh, GREG.H, o.fila, o); } });
     if (cam.length) pHistorial_(pBC_(), cam);
     const t = 'Reglas actualizadas: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
-  }) + ' · ' + prepararDatosReglas2911();   // 29/11 (noche): también prepara las columnas nuevas y prueba las reglas
+  }) + ' · ' + prepararDatosReglas2911_();   // 29/11 (noche): también prepara las columnas nuevas y prueba las reglas
 }
 
 // 29/11/2026 (noche) · Una sola vez desde el editor: crea en BASE COMÚN › ESTABLECIMIENTOS las columnas RES_INSCRIPCION_GENERADOR, RES_INSCRIPCION_VENCE,
 // RES_DDJJ_ULTIMA y SIMULACRO_ULTIMO (con nota) y pone «s/d (revisar)» en los establecimientos activos; activa RES-04, RES-05, INC-04, RAD-02, RAD-04 y PER-03
 // con los textos de la semilla (HISTORIAL) y al final corre probarReglas. Se puede volver a correr: no repite ni pisa lo cargado.
-function prepararDatosReglas2911() {
+function prepararDatosReglas2911() { soloInterno_(arguments); return prepararDatosReglas2911_.apply(null, arguments); }
+function prepararDatosReglas2911_() {
   const r1 = conLock_(() => {
     const sh = pBC_().getSheetByName('ESTABLECIMIENTOS'); let EH = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
     const nuevas = [['RES_INSCRIPCION_GENERADOR', 'Inscripción en el Registro Provincial de Generadores de residuos patogénicos (Ley XI N.º 35, art. 126): número, «En trámite» o «No». s/d (revisar) si no se sabe. Regla RES-04.'],
@@ -555,11 +556,12 @@ function prepararDatosReglas2911() {
     if (cam.length) pHistorial_(pBC_(), cam);
     const t = 'Preparado: ' + cam.length + ' cambio(s).'; Logger.log(t); return t;
   });
-  probarReglas(); return r1;
+  probarReglas_(); return r1;
 }
 
 // Prueba desde el editor: qué detectaría cada regla, sin escribir nada en el plan
-function probarReglas() {
+function probarReglas() { soloInterno_(arguments); return probarReglas_.apply(null, arguments); }
+function probarReglas_() {
   const RG = gregLeer_().R, D = gregDetectar_(RG, false), c = {};
   D.det.forEach(d => c[d.regla] = (c[d.regla] || 0) + 1);
   Logger.log(JSON.stringify(c) + (D.errores.length ? ' · errores: ' + D.errores.join(' · ') : ''));
@@ -568,7 +570,7 @@ function probarReglas() {
 
 // 08/11/2026 · Corrección única: las acciones que entraron como «Agua NO APTA en el punto Muestreo de agua» eran avisos de pedir muestreo.
 // Pasan a «No se realiza» con el motivo y su hallazgo a «Descartado» (no se borra nada; queda en HISTORIAL). Se corre una vez desde el editor.
-function limpiarAvisosAgua0811() {
+function limpiarAvisosAgua0811() { soloInterno_(arguments);
   return conLock_(() => {
     const ahora = gesAhora_(), hoy = gesHoy_(), motivo = 'Aviso de pedir muestreo, no un análisis NO APTA (corrección de la regla AGU-01, 08/11/2026)';
     const es = c => /^AGUA\|[^|]+\|Muestreo de agua\|/.test(String(c || ''));

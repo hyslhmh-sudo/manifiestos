@@ -27,19 +27,20 @@ const RESP = {
 };
 
 // Una sola vez desde el editor: deja la copia de los domingos y hace la primera
-function instalarRespaldo() {
+function instalarRespaldo() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'respaldarPlanillas').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('respaldarPlanillas').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(23).inTimezone(TZ).create();
-  return respaldarAhora();
+  return respaldarAhora_();
 }
-function respaldarPlanillas() { return respaldarAhora(); }
-function respaldarAhora() {
+function respaldarPlanillas() { soloInterno_(arguments); return respaldarAhora_(); }
+function respaldarAhora() { soloInterno_(arguments); return respaldarAhora_.apply(null, arguments); }
+function respaldarAhora_() {
   const fecha = fISO_(new Date()), libros = respLibros_();
   const e = { fecha: fecha, carpeta: respSub_(respRaiz_(), fecha).getId(), i: 0, ok: 0, mal: libros.mal, libros: libros.L };
   respGuardar_(e); respFila_(e, 'En curso');
   return respTanda_();
 }
-function respaldarSigue() { return respTanda_(); }
+function respaldarSigue() { soloInterno_(arguments); return respTanda_(); }
 
 // Copia de a tandas. La continuación queda programada antes de empezar: si Google corta la ejecución, sigue sola.
 function respTanda_() {
@@ -138,7 +139,7 @@ function respLimpiar_() {
 // Prueba de recuperación: abre las copias más nuevas como planilla de Google, las compara hoja por hoja con la original y borra lo que abrió.
 // La copia abierta se pone en la zona horaria de la original: si no, todas las fechas parecen distintas aunque se vean iguales.
 // Separa las celdas cargadas a mano de las que se calculan con fórmula (pueden cambiar solas). También puede haber cambios hechos después de la copia: conviene correrla enseguida.
-function probarRespaldo() {
+function probarRespaldo() { soloInterno_(arguments);
   const ids = [pBC_().getId(), PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID'), CFG.GENERAL, '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM', '1Cg8884XTihxQYRc7CE1JPqngTquMpNr5uqQPot4uhGI', '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0'];
   const F = [], it = respRaiz_().getFolders(); while (it.hasNext()) { const f = it.next(); if (/^\d{4}-\d{2}-\d{2}$/.test(f.getName()) && !f.isTrashed()) F.push(f); }
   if (!F.length) return 'Todavía no hay copias.';

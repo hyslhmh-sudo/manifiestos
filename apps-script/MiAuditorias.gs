@@ -225,4 +225,4 @@ function miAuditorias_(cod, acc, fresco, grupo) {
 }
 
 // Prueba desde el editor: muestra en el registro lo que vería Higiene y Seguridad en el HMH
-function probarMiAuditorias() { const r = miAuditorias_('HMH', { maestra: true, modulos: ACC_MODULOS.slice() }, true); Logger.log(JSON.stringify(r.temas.map(t => ({ tema: t.nombre, total: t.total, error: t.error, ultimo: t.ultimo })))); }
+function probarMiAuditorias() { soloInterno_(arguments); const r = miAuditorias_('HMH', { maestra: true, modulos: ACC_MODULOS.slice() }, true); Logger.log(JSON.stringify(r.temas.map(t => ({ tema: t.nombre, total: t.total, error: t.error, ultimo: t.ultimo })))); }

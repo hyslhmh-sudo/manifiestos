@@ -195,7 +195,7 @@ function capsGuardar_(x, quien) {
 }
 
 // ------------------------------------------------------------------ Instalación (ejecutar una vez desde el editor)
-function instalarRelevCaps() {
+function instalarRelevCaps() { soloInterno_(arguments);
   const ss = capsLibro_();
   // Lista desplegable de ACCESOS › MODULOS (BASE COMÚN › LISTAS, columna ACCESOS_MODULOS): agrega «Relevamiento CAPS» si falta
   let lista = 'no encontré la columna ACCESOS_MODULOS en BASE COMÚN › LISTAS: agregá «' + CAPS_REL.MODULO + '» a mano';

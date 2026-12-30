@@ -455,8 +455,8 @@ function dacEnviarReporte_(manual) {
   return { ok: true, enviado: para.join(', ') };
 }
 /** Disparador semanal (lunes, 8 h). Se instala una vez con instalarReporteSemanal(). */
-function enviarReporteSemanal() { const r = dacEnviarReporte_(false); Logger.log(JSON.stringify(r)); }
-function instalarReporteSemanal() {
+function enviarReporteSemanal() { soloInterno_(arguments); const r = dacEnviarReporte_(false); Logger.log(JSON.stringify(r)); }
+function instalarReporteSemanal() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'enviarReporteSemanal').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('enviarReporteSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).inTimezone(TZ).create();
   Logger.log('Reporte semanal instalado: lunes 8 h.');
@@ -520,7 +520,7 @@ function dacSupRed_(d, acc) {
   return { ok: false, error: 'Acción desconocida.' };
 }
 // Prueba (solo lee): quién es el suplente, y qué días entra
-function probarSuplenteDesvios() {
+function probarSuplenteDesvios() { soloInterno_(arguments);
   CacheService.getScriptCache().removeAll(['dac_suplente', 'accesos']);
   const c = dacSupConfig_(), p = accesosLeer_().find(x => x.correo === c.correo) || {}, acc = { ok: true, dni: p.dni };
   Logger.log(JSON.stringify({ config: c, persona: p.nombre || 'NO ESTÁ EN ACCESOS', activo: !!p.activo, dias: ['2027-01-15', '2027-01-16', '2027-02-28', '2027-03-01'].map(h => h + ': ' + (dacSuplente_(acc, 'HMH', h) ? 'entra' : 'no entra')), hoy: dacSuplente_(acc, 'HMH') ? 'entra' : 'no entra' }));

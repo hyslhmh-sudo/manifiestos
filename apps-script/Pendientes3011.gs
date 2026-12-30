@@ -5,7 +5,7 @@
  *   Cambia la definición anterior («falta marcar qué hallazgo es crítico»: la app no tiene ese dato).
  * Las dos entran a la Bandeja como «Sugerido». Queda en HISTORIAL. No envía correos. Después correr probarReglas() para ver qué detecta.
  */
-function activarCoc02Pla023011() {
+function activarCoc02Pla023011() { soloInterno_(arguments);
   const t = conLock_(() => {
     const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), out = [];
     const cambios = {
@@ -29,7 +29,7 @@ function activarCoc02Pla023011() {
  * 30/11/2026 · Una sola vez (Belén: «¿y dónde están en mi portal?»). Suma a BASE COMÚN › LIBROS la carpeta de carteles y la planilla de
  * listas de distribución, módulo «Mensajes de seguridad», para que aparezcan en el portal › Más › Libros y carpetas. No envía nada.
  */
-function sumarCartelesLibros3011() {
+function sumarCartelesLibros3011() { soloInterno_(arguments);
   const sh = pBC_().getSheetByName(LIB.HOJA), L = libLeer_(sh, LIB.H), ya = {}, hoy = fISO_(new Date()); L.forEach(o => ya[String(o.ID).trim()] = 1);
   const filas = [
     { MODULO: 'Mensajes de seguridad', TIPO: 'Carpeta', NOMBRE: 'CARTELES HyS · Mensajes de seguridad', QUE_SE_HACE_ACA: 'Carteles de HyS para el mensaje de seguridad de cada lunes. Subí acá cada cartel nuevo.', ID: '188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', URL: 'https://drive.google.com/drive/folders/188v2-qeysFxCt3H4VwkowGzi8cWXOFnm', MARCAR: '', ACTUALIZADO: hoy },
@@ -46,7 +46,7 @@ function sumarCartelesLibros3011() {
  * - Bandeja: confirma 10 hallazgos (pasan al Plan de acción, responsable Belén Pellegrini, con la acción que propone su regla).
  *   Quedan en la Bandeja («Ver después») los 4 siniestros: HZ-0075 a HZ-0078. No se descarta ninguno. No envía correos.
  */
-function aplicarDecisionesBandeja3011() {
+function aplicarDecisionesBandeja3011() { soloInterno_(arguments);
   const RESP = 'Belén Pellegrini', out = [];
   ['AC-0042', 'AC-0043', 'AC-0044', 'AC-0045', 'AC-0046', 'AC-0047'].forEach(id => {
     const r = gesAccionGuardar_({ id: id, datos: { RESPONSABLE: RESP } }); out.push(id + ': ' + (r.ok ? (r.cambios ? 'responsable cargado' : 'ya estaba') : r.mensaje)); });
@@ -69,7 +69,7 @@ function aplicarDecisionesBandeja3011() {
  * en el plazo): BASE COMÚN › GES_REGLAS › CAP-01 queda ACTIVA «Sí», MOTOR «Programada», PARAMETROS «plazo=2027-03-31» (meta de la red).
  * Hasta esa fecha no genera hallazgos; después, uno por establecimiento a la Bandeja (Sugerido). Queda en HISTORIAL. No envía correos.
  */
-function activarCap013011() {
+function activarCap013011() { soloInterno_(arguments);
   const t = conLock_(() => {
     const sh = gregHoja_(), L = gesLeer_(sh, GREG.H), o = L.find(r => r.ID === 'CAP-01'); if (!o) return 'No encontré CAP-01 en GES_REGLAS.';
     const d = { ACTIVA: 'Sí', MOTOR: 'Programada', PARAMETROS: 'plazo=2027-03-31', COMO_SE_DETECTA: 'Personal de HZT y HMH con capacitaciones obligatorias pendientes (CAPACITACIONES › CUMPLIMIENTO_PERSONAS), vencido el plazo de la red. Un hallazgo por establecimiento.' }, cam = [];
@@ -86,7 +86,7 @@ function activarCap013011() {
  * Con «Todo», en «Mi establecimiento» › «Mis registros» corrige y anula lo que cargó cualquiera en sus establecimientos (Registros.gs › regMio_).
  * Queda en BASE COMÚN › HISTORIAL. No envía correos. Se puede volver a correr: no duplica.
  */
-function corrigeMacarena3011() {
+function corrigeMacarena3011() { soloInterno_(arguments);
   const t = conLock_(() => {
     const sh = pBC_().getSheetByName('ACCESOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
     let j = H.indexOf('CORRIGE');
@@ -108,7 +108,7 @@ function corrigeMacarena3011() {
  *   - en las acciones abiertas que ya entraron (AC-0042 a AC-0047): PLAZO_DIAS 180 y FECHA_LIMITE = FECHA_ALTA + 180 días.
  * Se cambian solo esas celdas, con nota en HISTORIAL de la acción y en BASE COMÚN › HISTORIAL. No envía correos.
  */
-function plazoTramites3011() {
+function plazoTramites3011() { soloInterno_(arguments);
   const DIAS = 180, QUIEN = 'Claude · pedido de Belén 30/11/2026 (trámites largos)';
   const t = conLock_(() => {
     const bc = pBC_(), cam = [];
@@ -145,7 +145,7 @@ function plazoTramites3011() {
  * Deja el cambio en HISTORIAL y después trae los hallazgos al Plan de acción (lo mismo que «Traer de los módulos»).
  * No envía correos. Cuando haya una fecha real, se carga encima en la planilla o en el portal.
  */
-function marcarPendientes3011() {
+function marcarPendientes3011() { soloInterno_(arguments);
   const VAL = { RES_INSCRIPCION_GENERADOR: 'No (pendiente)', RES_INSCRIPCION_VENCE: 'No corresponde (sin inscripción)',
     RES_DDJJ_ULTIMA: 'No (pendiente)', SIMULACRO_ULTIMO: 'No (pendiente)' };
   const t1 = conLock_(() => {
@@ -171,7 +171,7 @@ function marcarPendientes3011() {
 }
 
 // 01/12/2026 · Medición de velocidad (solo lee): cuánto tarda cada parte del resumen del portal y del tablero de residuos
-function medirResumenYResiduos0112() {
+function medirResumenYResiduos0112() { soloInterno_(arguments);
   const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + ((Date.now() - a) / 1000).toFixed(1) + ' s'); };
   t('pEstablecimientos_', () => pEstablecimientos_());
   t('clavesEstados_', () => clavesEstados_());
@@ -183,7 +183,7 @@ function medirResumenYResiduos0112() {
   t('resTablero_ (con memoria)', () => resTablero_(false));
 }
 // 02/12/2026 · Medición (solo lee): cuánto tarda cada parte del tablero de control (p_tablero)
-function medirTablero0212() {
+function medirTablero0212() { soloInterno_(arguments);
   const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + ((Date.now() - a) / 1000).toFixed(1) + ' s'); };
   t('tbTablero_ (memoria)', () => tbTablero_(false));
   t('remRed_', () => remRed_(false));

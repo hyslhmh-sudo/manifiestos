@@ -390,7 +390,7 @@ function audRed_(d) {
 // ------------------------------------------------------------------ Instalación (ejecutar una vez desde el editor)
 // Agrega CATEGORIA_AUDITORIA y MODULOS al final de ESTABLECIMIENTOS y de SITIOS, y las completa con lo que deduce
 // (tipología REFES y valores por defecto). No pisa lo que ya esté cargado. Después se corrigen a mano en la planilla.
-function instalarAuditoriaPorCategoria() {
+function instalarAuditoriaPorCategoria() { soloInterno_(arguments);
   const bc = pBC_(), hoy = fDMA_(new Date()), res = [];
   ['ESTABLECIMIENTOS', 'SITIOS'].forEach(nombre => {
     const sh = bc.getSheetByName(nombre); if (!sh) return;
@@ -415,7 +415,7 @@ function instalarAuditoriaPorCategoria() {
 // ------------------------------------------------------------------ Prueba de punta a punta (ejecutar desde el editor · 24/12/2026, pedido de Belén)
 // Hace una auditoría interna de prueba en el HMH y otra en el HZT, igual que desde el celular, y comprueba que cada dato quede en su hoja
 // y la foto en la carpeta del establecimiento. Al final borra solo sus propias filas y manda su carpeta a la papelera.
-function probarAuditoriaInterna() {
+function probarAuditoriaInterna() { soloInterno_(arguments);
   const DOT = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
   const ids = sh => sh.getLastRow() > 5 ? sh.getRange(6, 1, sh.getLastRow() - 5, 1).getValues().map(r => String(r[0])).filter(Boolean).length : 0;
   const hojas = () => [audHojaA_(), audHojaR_(), audHojaH_()], bien = (t, ok, d) => Logger.log((ok ? 'BIEN · ' : 'MAL · ') + t + (d ? ' · ' + d : ''));
@@ -450,7 +450,7 @@ function probarAuditoriaInterna() {
 // ------------------------------------------------------------------ Control de lo ya cargado (solo lee · ejecutar desde el editor · 24/12/2026, pedido de Belén)
 // Manifiestos y certificados: que cada carga de la aplicación esté en el libro del establecimiento y en el libro general.
 // Fotos de residuos, incendio y relevamiento de CAPS: que el archivo exista y esté dentro de la carpeta que le corresponde. Empieza por lo más nuevo y corta a los 5 minutos.
-function verificarCargasMi() {
+function verificarCargasMi() { soloInterno_(arguments);
   const t0 = Date.now(), padres = {}, G = SpreadsheetApp.openById(CFG.GENERAL), id_ = u => (String(u).match(/[-\w]{25,}/) || [''])[0];
   const padre = id => { if (!(id in padres)) { let p = null; try { const it = DriveApp.getFolderById(id).getParents(); p = it.hasNext() ? it.next().getId() : null; } catch (e) {} padres[id] = p; } return padres[id]; };
   const estado = (url, raiz) => { const id = id_(url); if (!id || !raiz) return 'sin enlace'; let f; try { f = DriveApp.getFileById(id); } catch (e) { try { f = DriveApp.getFolderById(id); } catch (e2) { return 'no se abre'; } }
@@ -473,10 +473,10 @@ function verificarCargasMi() {
 
 // Lo mismo para agua, plagas, cocina y accidentes (solo lee). Mira cada enlace a Drive de sus planillas: que se abra, que no esté en la papelera
 // y que la carpeta sea la del módulo y el establecimiento. También, IDs repetidos y filas sin establecimiento. En accidentes solo muestra el ID de la fila.
-function verificarCargasAgua() { vcModulo_('Agua', /MÓDULO 3 · AGUA|(^| › )Agua( › |$)/, [['BASE COMÚN', () => pBC_(), /^(RESERVORIOS|PUNTOS_MUESTREO|AGUA_LIMPIEZAS|AGUA_ANALISIS|AGUA_INSPECCIONES)$/], ['Libro de agua', () => SpreadsheetApp.openById(AGUA_LAB_ID), /./], ['Diagnóstico de agua', () => vcLibro_('DIAG_AGU_ID'), /./]]); }
-function verificarCargasPlagas() { vcModulo_('Plagas', /MÓDULO 5 · PLAGAS|MIPyV|(^| › )Plagas( › |$)/, [['BASE COMÚN', () => pBC_(), /^PLAGAS_/], ['Registro MIPyV', () => plagMipyvLibro_(), /./], ['Diagnóstico de plagas', () => vcLibro_('DIAG_PLG_ID'), /./]]); }
-function verificarCargasCocina() { vcModulo_('Cocina', /(^| › )Cocina( › |$)/, [['Diagnóstico de cocinas', () => vcLibro_('DIAG_COC_ID'), /./]]); }
-function verificarCargasAccidentes() { vcModulo_('Accidentes', /Accidentes/i, [['Libro de accidentes', () => accLibro_(), /./]]); }
+function verificarCargasAgua() { soloInterno_(arguments); vcModulo_('Agua', /MÓDULO 3 · AGUA|(^| › )Agua( › |$)/, [['BASE COMÚN', () => pBC_(), /^(RESERVORIOS|PUNTOS_MUESTREO|AGUA_LIMPIEZAS|AGUA_ANALISIS|AGUA_INSPECCIONES)$/], ['Libro de agua', () => SpreadsheetApp.openById(AGUA_LAB_ID), /./], ['Diagnóstico de agua', () => vcLibro_('DIAG_AGU_ID'), /./]]); }
+function verificarCargasPlagas() { soloInterno_(arguments); vcModulo_('Plagas', /MÓDULO 5 · PLAGAS|MIPyV|(^| › )Plagas( › |$)/, [['BASE COMÚN', () => pBC_(), /^PLAGAS_/], ['Registro MIPyV', () => plagMipyvLibro_(), /./], ['Diagnóstico de plagas', () => vcLibro_('DIAG_PLG_ID'), /./]]); }
+function verificarCargasCocina() { soloInterno_(arguments); vcModulo_('Cocina', /(^| › )Cocina( › |$)/, [['Diagnóstico de cocinas', () => vcLibro_('DIAG_COC_ID'), /./]]); }
+function verificarCargasAccidentes() { soloInterno_(arguments); vcModulo_('Accidentes', /Accidentes/i, [['Libro de accidentes', () => accLibro_(), /./]]); }
 const vcLibro_ = p => { const id = PropertiesService.getScriptProperties().getProperty(p); return id ? SpreadsheetApp.openById(id) : null; };
 function vcModulo_(titulo, reMod, libros) {
   const t0 = Date.now(), rutas = {}, ests = Object.keys(librosMapa_());

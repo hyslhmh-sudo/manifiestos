@@ -69,20 +69,20 @@ function abrirUrl_(url, titulo) {
     '<script>window.open(' + JSON.stringify(url) + ', "_blank"); setTimeout(function(){ google.script.host.close(); }, 1500);</script>').setWidth(360).setHeight(90);
   SpreadsheetApp.getUi().showModalDialog(h, titulo || 'Abrir');
 }
-function menuPortal() { abrirUrl_(URL_GITHUB.portal, 'Portal HyS'); }
-function menuPortalRespaldo() { abrirUrl_(urlRespaldo_('portal'), 'Portal de respaldo'); }
-function menuAppRespaldo() { abrirUrl_(urlRespaldo_('app'), 'Mi establecimiento (respaldo)'); }
-function menuReferentesRespaldo() { abrirUrl_(urlRespaldo_('diagnostico'), 'Página para referentes (respaldo)'); }
-function menuMipyvRespaldo() { abrirUrl_(urlRespaldo_('mipyv'), 'MIPyV (respaldo)'); }
-function menuPlanes() { abrirUrl_(urlRespaldo_('portal') + '#plan', 'Planes de acción'); }
-function menuReferentes() { abrirUrl_(URL_GITHUB.diagnostico, 'Página para referentes'); }
-function menuBandeja() { abrirUrl_(urlRespaldo_('portal') + '#bandeja', 'Bandeja de entrada'); }
-function menuModelos() { abrirUrl_(urlRespaldo_('portal') + '#modelos', 'Modelos para completar'); }
-function menuNTE() { abrirUrl_(urlRespaldo_('portal') + '#nte', 'NTE'); }
-function menuApp() { abrirUrl_(URL_GITHUB.app, 'Aplicación de manifiestos'); }
-function menuAppRespaldo() { abrirUrl_(urlRespaldo_('app'), 'Aplicación de respaldo'); }
-function menuSiniestros() { const ss = typeof accLibro_ === 'function' ? accLibro_() : null; if (!ss) return SpreadsheetApp.getUi().alert('El libro de siniestros no está armado.'); abrirUrl_(ss.getUrl(), 'Libro de siniestros'); }
-function menuRecalcularSiniestros() { SpreadsheetApp.getUi().alert(typeof accRecalcularTodo === 'function' ? accRecalcularTodo() : 'Falta Modulo4.gs.'); }
+function menuPortal() { soloInterno_(arguments); abrirUrl_(URL_GITHUB.portal, 'Portal HyS'); }
+function menuPortalRespaldo() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('portal'), 'Portal de respaldo'); }
+function menuAppRespaldo() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('app'), 'Mi establecimiento (respaldo)'); }
+function menuReferentesRespaldo() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('diagnostico'), 'Página para referentes (respaldo)'); }
+function menuMipyvRespaldo() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('mipyv'), 'MIPyV (respaldo)'); }
+function menuPlanes() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('portal') + '#plan', 'Planes de acción'); }
+function menuReferentes() { soloInterno_(arguments); abrirUrl_(URL_GITHUB.diagnostico, 'Página para referentes'); }
+function menuBandeja() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('portal') + '#bandeja', 'Bandeja de entrada'); }
+function menuModelos() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('portal') + '#modelos', 'Modelos para completar'); }
+function menuNTE() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('portal') + '#nte', 'NTE'); }
+function menuApp() { soloInterno_(arguments); abrirUrl_(URL_GITHUB.app, 'Aplicación de manifiestos'); }
+function menuAppRespaldo() { soloInterno_(arguments); abrirUrl_(urlRespaldo_('app'), 'Aplicación de respaldo'); }
+function menuSiniestros() { soloInterno_(arguments); const ss = typeof accLibro_ === 'function' ? accLibro_() : null; if (!ss) return SpreadsheetApp.getUi().alert('El libro de siniestros no está armado.'); abrirUrl_(ss.getUrl(), 'Libro de siniestros'); }
+function menuRecalcularSiniestros() { soloInterno_(arguments); SpreadsheetApp.getUi().alert(typeof accRecalcularTodo_ === 'function' ? accRecalcularTodo_() : 'Falta Modulo4.gs.'); }
 
 // ------------------------------------------------------------------ Ayuda (panel lateral). Se amplía en la etapa de Ayuda.
 const AYUDA_USO = [
@@ -116,5 +116,5 @@ function ayudaHtml_(titulo, items) {
   return HtmlService.createHtmlOutput('<div style="font-family:Arial,sans-serif;font-size:13px;color:#1D2B31;line-height:1.45"><h3 style="color:#0D313F;margin:4px 0 10px">' + titulo + '</h3>' +
     items.map(i => '<div style="margin:0 0 12px"><b style="color:#0D313F">' + i[0] + '</b><div>' + i[1] + '</div></div>').join('') + '</div>').setTitle(titulo);
 }
-function menuAyuda() { SpreadsheetApp.getUi().showSidebar(ayudaHtml_('Ayuda · cómo se usa', AYUDA_USO)); }
-function menuAyudaAdmin() { SpreadsheetApp.getUi().showSidebar(ayudaHtml_('Ayuda · dónde está cada cosa', AYUDA_ADMIN)); }
+function menuAyuda() { soloInterno_(arguments); SpreadsheetApp.getUi().showSidebar(ayudaHtml_('Ayuda · cómo se usa', AYUDA_USO)); }
+function menuAyudaAdmin() { soloInterno_(arguments); SpreadsheetApp.getUi().showSidebar(ayudaHtml_('Ayuda · dónde está cada cosa', AYUDA_ADMIN)); }

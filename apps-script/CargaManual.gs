@@ -58,7 +58,8 @@ function cmProcesarLibro_(cod) {
 
 // Tarea cada 6 horas (29/11/2026: antes cada hora, ocupaba unos 30 min por día del cupo de tareas programadas de la cuenta):
 // revisa la hoja CARGA MANUAL de todos los libros. Si se corta por tiempo, sigue en la próxima revisión desde donde quedó.
-function procesarCargaManual() {
+function procesarCargaManual() { soloInterno_(arguments); return procesarCargaManual_.apply(null, arguments); }
+function procesarCargaManual_() {
   const t0 = Date.now(), P = PropertiesService.getScriptProperties(), cods = Object.keys(librosMapa_()).filter(k => k !== 'MAESTRA').sort();
   let i0 = Number(P.getProperty('CM_SIGUIENTE') || 0); if (i0 >= cods.length) i0 = 0;
   const hechos = [];
@@ -75,17 +76,17 @@ function procesarCargaManual() {
 }
 
 // Ejecutar una vez: crea la tarea cada 6 horas (borra la anterior si existía)
-function instalarCargaManual() {
+function instalarCargaManual() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManual').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('procesarCargaManual').timeBased().everyHours(6).create();
   const t = 'Listo: la hoja CARGA MANUAL de cada libro se revisa cada 6 horas.'; Logger.log(t); return t;
 }
 
 // Desde el menú Sistema HyS: revisar ahora
-function menuProcesarCargaManual() { SpreadsheetApp.getUi().alert(procesarCargaManual()); }
+function menuProcesarCargaManual() { soloInterno_(arguments); SpreadsheetApp.getUi().alert(procesarCargaManual_()); }
 
 // Solo mira (no registra nada): cuántas filas con datos sin registrar hay en la CARGA MANUAL de cada libro
-function verCargaManualPendiente() {
+function verCargaManualPendiente() { soloInterno_(arguments);
   const out = [];
   Object.keys(librosMapa_()).filter(k => k !== 'MAESTRA').forEach(k => { try {
     const sh = SpreadsheetApp.openById(est_(k).libro).getSheetByName(CM.HOJA); if (!sh || sh.getLastRow() < CM.FILA) return;

@@ -630,7 +630,7 @@ function mailReserva_(cap, t, tipo, dias) {
 }
 
 // ------------------------------------------------------------------ Recordatorios y cierre de horarios pasados (disparador cada hora)
-function agRecordatorios() {
+function agRecordatorios() { soloInterno_(arguments);
   const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
   try {
     prepararF7_();
@@ -926,7 +926,7 @@ function agFranjasGuardar_(d) {
     return { ok: true, franjas: franjas_(), texto: franjasTexto_() };
   });
 }
-function menuRecordatorios() {
+function menuRecordatorios() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(), ya = ScriptApp.getProjectTriggers().find(t => t.getHandlerFunction() === 'agRecordatorios');
   if (!puedeEnviar_()) { ui.alert('Recordatorios', 'Todavía no se puede enviar como ' + CORREO_HYS + '. En el Gmail de esta cuenta: Configuración › Cuentas › «Enviar como» › agregar ' + CORREO_HYS + ' y confirmarlo. Después volvé a esta opción.', ui.ButtonSet.OK); return; }
   if (ya) { ui.alert('Recordatorios', 'Ya están activos: se revisa la agenda cada hora y salen 7, 2 y 1 día antes (desde las ' + HORA_RECORDATORIO + ' h), desde ' + CORREO_HYS + '. Cada envío queda en _MENSAJES.', ui.ButtonSet.OK); return; }
@@ -1060,7 +1060,7 @@ function textoSemana_(desde) {
 }
 
 // ------------------------------------------------------------------ Migración (una sola vez, desde el menú)
-function menuMigrarF7() {
+function menuMigrarF7() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi();
   prepararF7_();
   const c = migrarF7_(true);
@@ -1148,16 +1148,16 @@ function migrarF7_(soloContar) {
   return cuenta;
 }
 // Menús de respaldo en Sheets
-function menuAbrirHorarios() {
+function menuAbrirHorarios() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(), r = agAbrir_({ desde: iso_(new Date()), hasta: sumarDias_(iso_(new Date()), 27) });
   ui.alert('Agenda', r.ok ? r.mensaje + '\n\nFranjas vigentes: ' + franjasTexto_() : r.error, ui.ButtonSet.OK);
 }
-function menuCumplimiento() {
+function menuCumplimiento() { soloInterno_(arguments);
   const txt = alcance_().map(g => { const t = cumplimiento_(true, g.grupo); return g.grupo + ': ' + t.kpi.pct + ' % (' + t.kpi.porEst.map(e => e.codigo + ' ' + e.pct + ' %').join(' · ') + ')'; }).join(' — ');
   SpreadsheetApp.getActive().toast('Obligatorias cumplidas · ' + txt + '. Hojas CUMPLIMIENTO y CUMPLIMIENTO_PERSONAS actualizadas.', 'Cumplimiento', 12);
 }
 // Filas de AGENDA cargadas a mano (Reservado o Clase abierta sin dictado): les crea el dictado, el token y publica
-function menuCompletarAgenda() {
+function menuCompletarAgenda() { soloInterno_(arguments);
   const r = conLock_(() => {
     const A = tabla_('AGENDA'); let n = 0;
     turnos_().forEach(t => {

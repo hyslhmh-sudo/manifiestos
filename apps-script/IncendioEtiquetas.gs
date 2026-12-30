@@ -136,7 +136,7 @@ function incqMarcar_(ids, accion, quien) {
 }
 
 // ------------------------------------------------------------------ Respaldo sin GitHub: menú Sistema HyS › Incendio › Etiquetas QR para imprimir
-function menuEtiquetasQR() {
+function menuEtiquetasQR() { soloInterno_(arguments);
   const T = incqListar_();
   const fila = (L, i) => '<tr><td><b>' + incqEsc_(L.lugar) + '</b><br><small>' + L.total + ' extintor(es) · ' + L.pend + ' pendiente(s)' + (L.texto ? ' · ' + L.texto + ' con texto viejo' : '') + '</small><div id="r' + i + '"></div></td>' +
     '<td style="white-space:nowrap"><button ' + (L.pend ? '' : 'disabled ') + 'onclick="hoja(' + i + ',\'pend\',this)">Pendientes</button> <button ' + (L.total ? '' : 'disabled ') + 'onclick="hoja(' + i + ',\'todas\',this)">Todas</button></td></tr>';
@@ -150,5 +150,5 @@ function menuEtiquetasQR() {
     '</script><style>td{border-bottom:1px solid #ddd;padding:6px;vertical-align:top}button{padding:6px 10px;cursor:pointer}</style></div>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(560), 'Etiquetas QR para imprimir');
 }
-function incqHojaMenu(ids) { return incqHojaHtml_(ids); }
-function incqMarcarMenu(ids) { return conLock_(() => incqMarcar_(ids, 'impresa', 'Belén Pellegrini (planilla)')); }
+function incqHojaMenu(ids) { soloInterno_(arguments); return incqHojaHtml_(ids); }
+function incqMarcarMenu(ids) { soloInterno_(arguments); return conLock_(() => incqMarcar_(ids, 'impresa', 'Belén Pellegrini (planilla)')); }

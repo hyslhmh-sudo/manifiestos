@@ -24,7 +24,7 @@ const COC_SIN = 'COC01 != No hay servicio de alimentación';   // si no hay serv
 // ------------------------------------------------------------------ CONSTRUCCIÓN (una vez)
 // Lee el cuestionario aprobado de la planilla de propuesta (hoja ITEMS) y arma el libro del módulo.
 const COC_PROPUESTA = '1acik7_X2obVoptHXVCpBiFdGxQxduHT_2v1l0fPAs-M';
-function construirModuloCocinas() {
+function construirModuloCocinas() { soloInterno_(arguments);
   const ss = nuevoLibro_('DIAGNÓSTICO DE COCINAS · Sistema HyS', 'DIAG_COC_ID'); if (!ss) return;
   // Cuestionario: de la propuesta revisada (columnas ID · ALCANCE · SECCION · ITEM · AYUDA · NIVEL · TIPO · OPCIONES · PESO · CRITICO · REFERENCIA · FOTO · CONDICION · PUNTAJES)
   const P = SpreadsheetApp.openById(COC_PROPUESTA).getSheetByName('ITEMS').getDataRange().getValues().slice(1).filter(r => /^[A-Z]{3}\d{2}$/.test(limpio_(r[0])));
@@ -585,7 +585,7 @@ function cocCorreo_(X, cfg, codigo) {
 
 // Prueba del informe de cocina (12/10/2026): genera «PRUEBA-…» en la carpeta Informes del establecimiento con respuestas inventadas,
 // sin numerar, sin tocar el registro de documentos ni el plan de acción. Borrarlo después de revisarlo.
-function probarInformeCocinas() { Logger.log(JSON.stringify(cocProbarInforme_('HMH'))); }
+function probarInformeCocinas() { soloInterno_(arguments); Logger.log(JSON.stringify(cocProbarInforme_('HMH'))); }
 function cocProbarInforme_(cod) {
   const D = cocAbrir_(cod, ''), items = D.items, porId = {}; items.forEach(i => porId[i.ID] = i);
   const resp = [], elegir = (it, k) => { const ops = String(it.OPCIONES || '').split('|').filter(Boolean); return ops[k % Math.max(1, ops.length - 1)] || ''; };

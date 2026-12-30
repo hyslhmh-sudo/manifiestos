@@ -136,7 +136,8 @@ function incEqListas_(cod) {
 }
 // Encabezado EQUIPO en EXTINTORES (columna Z, después de POTENCIAL), con su lista. Se ejecuta solo la primera vez que se agrega un hidrante o
 // un pulsador; también se puede ejecutar a mano desde el editor: actualizarIncendioEquipos24nov(). Las filas sin dato quedan como Extintor.
-function actualizarIncendioEquipos24nov() {
+function actualizarIncendioEquipos24nov() { soloInterno_(arguments); return actualizarIncendioEquipos24nov_.apply(null, arguments); }
+function actualizarIncendioEquipos24nov_() {
   const sh = pInc_().getSheetByName('EXTINTORES'), n = INC.H_EXT.length; if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());
   const H = sh.getRange(5, 1, 1, n).getValues()[0];
   INC.H_EXT.forEach((h, i) => { if (!limpio_(H[i])) sh.getRange(5, i + 1).setValue(h).setFontWeight('bold'); });
@@ -145,11 +146,11 @@ function actualizarIncendioEquipos24nov() {
   CacheService.getScriptCache().remove('inc_tablero');
   return { ok: true, mensaje: 'Columna EQUIPO lista en EXTINTORES.' };
 }
-function incEqColumna_() { try { const sh = pInc_().getSheetByName('EXTINTORES'); if (limpio_(sh.getRange(5, INC.H_EXT.indexOf('EQUIPO') + 1).getValue()) !== 'EQUIPO') actualizarIncendioEquipos24nov(); } catch (e) {} }
+function incEqColumna_() { try { const sh = pInc_().getSheetByName('EXTINTORES'); if (limpio_(sh.getRange(5, INC.H_EXT.indexOf('EQUIPO') + 1).getValue()) !== 'EQUIPO') actualizarIncendioEquipos24nov_(); } catch (e) {} }
 const INC_REQ_EQ = [['SITIO', 'el lugar'], ['NRO_EXTINTOR', 'el N.º (el del cartel)'], ['PLANTA', 'la planta'], ['SECTOR', 'el sector o servicio'], ['UBICACION', 'dónde está exactamente'], ['TIPO', 'el tipo']];
 
 // ------------------------------------------------------------------ INSTALACIÓN (se puede volver a ejecutar sin pisar nada)
-function construirModuloIncendio() {
+function construirModuloIncendio() { soloInterno_(arguments);
   const p = PropertiesService.getScriptProperties();
   const dir = carpeta_(DriveApp.getFolderById(INC.SIS), INC.CARPETA); p.setProperty(INC.P_CARPETA, dir.getId());
   carpeta_(dir, 'Establecimientos'); carpeta_(dir, 'Respaldo');
@@ -180,7 +181,7 @@ function construirModuloIncendio() {
     sh.getRange(2, 1, INC_AYUDA.length - 1, 1).setFontWeight('bold').setFontColor('#0D313F'); sh.setColumnWidth(1, 220); sh.setColumnWidth(2, 760); sh.getRange(1, 2, INC_AYUDA.length, 1).setWrap(true); });
   const s1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1'); if (s1 && ss.getSheets().length > 1) ss.deleteSheet(s1);
   try { ss.getSheets().forEach(sh => sh.getDataRange().setFontFamily('Plus Jakarta Sans')); } catch (e) {}
-  if (ss.getSheetByName('EXTINTORES').getLastRow() < 6) { try { importarExtintoresIncendio(); } catch (e) { Logger.log('No se pudo importar: ' + e.message); } }   // la primera vez trae la planilla de Belén
+  if (ss.getSheetByName('EXTINTORES').getLastRow() < 6) { try { importarExtintoresIncendio_(); } catch (e) { Logger.log('No se pudo importar: ' + e.message); } }   // la primera vez trae la planilla de Belén
   Logger.log('Módulo 10 listo: ' + ss.getUrl() + ' · carpeta ' + dir.getUrl());
   return { ok: true, libro: ss.getUrl(), carpeta: dir.getUrl() };
 }
@@ -191,7 +192,7 @@ function construirModuloIncendio() {
 // 4) BASE COMÚN › ACCESOS: acceso de servicio «MIPyV» (módulo Incendio, HZT) con su clave. La clave aparece en el registro de ejecución:
 //    copiarla en el proyecto de Apps Script de MIPyV › Configuración del proyecto › Propiedades del script › PORTAL_CLAVE.
 const INC_DEP_EXADOS = ['Adolescencia', 'Vacunatorio', 'PROSATE', 'Consultorios Externos', 'Internación de Salud Mental', 'Áreas comunes'];
-function actualizarModuloIncendio29oct() {
+function actualizarModuloIncendio29oct() { soloInterno_(arguments);
   const ss = pInc_(), hechos = [];
   // 1) SITIOS_INC
   const shS = ss.getSheetByName('SITIOS_INC'), HS = shS.getRange(5, 1, 1, shS.getLastColumn()).getValues()[0].map(h => limpio_(h));
@@ -278,7 +279,8 @@ function incFechaFuente_(v) {   // fecha de la planilla de origen → { iso, not
   return { iso: '', nota: 'Vencimiento ilegible en la planilla («' + s + '»): revisar.' };
 }
 const incCap_ = s => { const t = limpio_(s); return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : ''; };
-function importarExtintoresIncendio() {
+function importarExtintoresIncendio() { soloInterno_(arguments); return importarExtintoresIncendio_.apply(null, arguments); }
+function importarExtintoresIncendio_() {
   const ss = pInc_(), sh = ss.getSheetByName('EXTINTORES'), ya = incLeer_('EXTINTORES', INC.H_EXT), src = SpreadsheetApp.openById(INC.FUENTE);
   const cuenta = {}; ya.forEach(e => { const n = Number(String(e.ID).split('-').pop()); cuenta[e.ESTABLECIMIENTO] = Math.max(cuenta[e.ESTABLECIMIENTO] || 0, n || 0); });
   const clave = (cod, inv, ubi) => cod + '|' + limpio_(inv) + '|' + sinTildes_(ubi);
@@ -772,7 +774,8 @@ function incMailResumen_(cod, para, nuevos, siguen, resueltos, E, porVencer) {
   } catch (err) { return 'No se pudo enviar: ' + (err.message || err); }
 }
 // Activador diario (6 h): arma y manda el correo único de cada establecimiento. fuerza = true lo manda aunque no toque (botón del portal).
-function resumenFallasIncendio(fuerza) {
+function resumenFallasIncendio() { soloInterno_(arguments); return resumenFallasIncendio_.apply(null, arguments); }
+function resumenFallasIncendio_(fuerza) {
   if (!PropertiesService.getScriptProperties().getProperty(INC.P_LIBRO)) return { ok: false, mensaje: 'Módulo no instalado.' };
   incHojaFallas_(); try { incFallasInventario_(); } catch (e) { Logger.log('Inventario: ' + e.message); }   // vencidos y estados del inventario, sin esperar el control
   const hoy = incHoy_(), lim = incSumarDias_(hoy, -INC.DIAS_RECORDATORIO), E = incLeer_('EXTINTORES', INC.H_EXT), F = incFallasTodas_(), props = PropertiesService.getScriptProperties(), out = [];
@@ -793,7 +796,7 @@ function resumenFallasIncendio(fuerza) {
   Logger.log(out.length ? out.join('\n') : 'Hoy no tocaba mandar el correo de extintores.');
   return { ok: true, enviados: out };
 }
-function recordarFallasIncendio() { return resumenFallasIncendio(); }   // nombre anterior del activador
+function recordarFallasIncendio() { soloInterno_(arguments); return resumenFallasIncendio_(); }   // nombre anterior del activador
 // Marcar resuelto (portal: HyS; aplicación: SOMI, Melani). El cierre va en el próximo correo (sección «Resueltos»).
 function incResolverFalla_(x, quien, codPermitido) {
   const f = incFallasAbiertas_().find(z => z.ID === x.ID || z.ID_EXTINTOR === x.ID_EXTINTOR); if (!f) {   // 29/12/2026: si ya se marcó como resuelto hoy (se cortó la señal y se reintenta), no se frena el «Todo OK»
@@ -808,7 +811,7 @@ function incResolverFalla_(x, quien, codPermitido) {
   return { ok: true, aviso: incISO_(f.ULTIMO_AVISO) ? 'El cierre va en el próximo correo (' + INC.HORA_RESUMEN + ' h).' : '' };
 }
 // Ejecutar una vez desde el editor: da el permiso de Gmail, crea la hoja FALLAS y el activador diario del correo (6 h). No envía nada.
-function prepararAvisosIncendio() {
+function prepararAvisosIncendio() { soloInterno_(arguments);
   incHojaFallas_();
   ScriptApp.getProjectTriggers().filter(t => ['recordarFallasIncendio', 'resumenFallasIncendio'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('resumenFallasIncendio').timeBased().everyDays(1).atHour(INC.HORA_RESUMEN).create();
@@ -893,7 +896,7 @@ function incPortal_(accion, x) {
     case 'p_inc_control': return conLock_(() => incControlGuardar_(x, quien));
     case 'p_inc_verificar': return conLock_(() => incVerificar_(x.ids, quien));
     case 'p_inc_resolver': return conLock_(() => incResolverFalla_(x, quien));
-    case 'p_inc_resumen': return conLock_(() => resumenFallasIncendio(true));   // botón «Mandar el correo ahora»
+    case 'p_inc_resumen': return conLock_(() => resumenFallasIncendio_(true));   // botón «Mandar el correo ahora»
     case 'p_inc_notas': return incnListar_();   // lugares con extintores vencidos y sus notas (IncendioNotas.gs, 07/11/2026)
     case 'p_inc_nota': return conLock_(() => incnNota_(x));   // genera el borrador de la nota interna de un lugar
     case 'p_inc_etiq': return incqListar_();   // etiquetas QR: estado por extintor (IncendioEtiquetas.gs, 07/11/2026)

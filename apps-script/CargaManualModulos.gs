@@ -11,7 +11,7 @@
  *
  * Primera vez: ejecutar instalarCargaManualModulos() (primera función de este archivo).
  */
-function instalarCargaManualModulos() {
+function instalarCargaManualModulos() { soloInterno_(arguments);
   const r = cmmPrepararTodo_();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManualModulos').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('procesarCargaManualModulos').timeBased().everyHours(6).create();
@@ -338,7 +338,7 @@ function cmmPrepararTodo_() {
   return out;
 }
 /** Menú Sistema HyS › «Actualizar las listas de las CARGA MANUAL» (después de sumar un equipo, un tanque o una canilla). */
-function actualizarListasCargaManualModulos() { const r = cmmPrepararTodo_(); try { SpreadsheetApp.getActiveSpreadsheet().toast('Listas actualizadas: ' + r.length + ' hojas.', 'Sistema HyS', 6); } catch (e) {} return r; }
+function actualizarListasCargaManualModulos() { soloInterno_(arguments); const r = cmmPrepararTodo_(); try { SpreadsheetApp.getActiveSpreadsheet().toast('Listas actualizadas: ' + r.length + ' hojas.', 'Sistema HyS', 6); } catch (e) {} return r; }
 
 // ------------------------------------------------------------------ Registro
 function cmmFecha_(v) { return v instanceof Date ? fISO_(v) : (String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ? String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (m, d, mm, y) => y + '-' + ('0' + mm).slice(-2) + '-' + ('0' + d).slice(-2)) : ''); }
@@ -387,7 +387,7 @@ function cmmParse_(F, r) {
 }
 
 /** Registra lo cargado en todas las hojas CARGA MANUAL de los módulos. Cada 6 horas y desde el menú. */
-function procesarCargaManualModulos() {
+function procesarCargaManualModulos() { soloInterno_(arguments);
   const out = [], libros = {};
   CMM_FORMS.filter(F => !F.soloDatos).forEach(F => {
     let ok = 0, mal = 0;

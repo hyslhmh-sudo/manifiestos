@@ -16,7 +16,7 @@ const PCMP = {
   NOMBRES: ['APELLIDO_Y_NOMBRE', 'APELLIDO Y NOMBRE', 'TRABAJADOR', 'PERSONA', 'NOMBRE_COMPLETO', 'ACCIDENTADO', 'NOMBRE']
 };
 
-function compararPersonasModulos() {
+function compararPersonasModulos() { soloInterno_(arguments);
   const props = PropertiesService.getScriptProperties(), bc = pBC_(), bt = SpreadsheetApp.openById(props.getProperty('BASE_TRABAJADORES_ID'));
   const dniN = x => String(x == null ? '' : x).replace(/\D/g, '').replace(/^0+/, '');
   const norm = s => sinTildes_(s).split(' ').filter(t => t.length > 1).sort().join(' ');

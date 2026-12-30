@@ -124,8 +124,8 @@ function docEspejo_(r) {
 }
 
 // ------------------------------------------------------------------ Menú: ver Menu.gs
-function menuAbrirRegistro() { SpreadsheetApp.getActive().setActiveSheet(docHoja_()); }
-function menuPedirNumero() {
+function menuAbrirRegistro() { soloInterno_(arguments); SpreadsheetApp.getActive().setActiveSheet(docHoja_()); }
+function menuPedirNumero() { soloInterno_(arguments);
   const est = Object.keys(librosMapa_()).filter(k => k !== 'MAESTRA').map(k => ({ id: k, nombre: librosMapa_()[k].nombre })).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
   const op = (o) => Object.keys(o).map(k => '<option value="' + k + '">' + k + ' · ' + o[k] + '</option>').join('');
   const html = HtmlService.createHtmlOutput(
@@ -137,7 +137,7 @@ function menuPedirNumero() {
   ).setWidth(420).setHeight(360);
   SpreadsheetApp.getUi().showModalDialog(html, 'Pedir número de documento');
 }
-function docNumeroMenu(x) { x.origen = 'Manual (planilla)'; x.pedidoPor = Session.getActiveUser().getEmail(); return docNumero_(x); }
+function docNumeroMenu(x) { soloInterno_(arguments); x.origen = 'Manual (planilla)'; x.pedidoPor = Session.getActiveUser().getEmail(); return docNumero_(x); }
 
 // Instalación (una vez): crea la hoja REGISTRO_DOCUMENTOS sin pedir ningún número
-function instalarRegistroDocumentos() { const sh = docHoja_(); Logger.log('Listo: hoja ' + sh.getName() + ' en el libro general. Recargá el libro para ver el menú «Sistema HyS».'); }
+function instalarRegistroDocumentos() { soloInterno_(arguments); const sh = docHoja_(); Logger.log('Listo: hoja ' + sh.getName() + ' en el libro general. Recargá el libro para ver el menú «Sistema HyS».'); }

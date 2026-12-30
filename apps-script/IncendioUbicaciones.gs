@@ -139,11 +139,11 @@ function incuListaHtml_() {
 }
 
 // ------------------------------------------------------------------ Respaldo sin GitHub (menú Sistema HyS › Incendio)
-function menuUbicLista() {
+function menuUbicLista() { soloInterno_(arguments);
   const r = incuListaHtml_();
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<div style="font-family:Arial;font-size:13px"><p>' + r.n + ' extintor(es) para mover.</p><button onclick="const w=window.open(\'\',\'_blank\');w.document.write(H);w.document.close();">Abrir la lista para imprimir</button><script>const H=' + JSON.stringify(r.html).replace(/<\//g, '<\\/') + ';</script></div>').setWidth(360).setHeight(140), 'Extintores para mover · HMH');
 }
-function menuUbicAplicar() {
+function menuUbicAplicar() { soloInterno_(arguments);
   const R = incuRegistro_(); let n = 0; const err = [];
   Object.keys(R.reg).forEach(id => { const r = R.reg[id]; if (r.ESTADO !== 'Movido' || r.MOVIDO) return;
     R.sh.getRange(r.fila, INCU.H.indexOf('ESTADO') + 1).setValue('Mover (pendiente)');

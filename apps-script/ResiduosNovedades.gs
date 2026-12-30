@@ -253,7 +253,7 @@ function rnovPortal_(accion, x, quien) {
 }
 
 // ------------------------------------------------------------------ INSTALACIÓN (ejecutar una vez desde el editor; no envía nada)
-function prepararNovedadesResiduos() {
+function prepararNovedadesResiduos() { soloInterno_(arguments);
   const hechos = [], fallas = [];
   (listaActivos_() || []).forEach(e => { try { rnovHoja_(e.id); hechos.push(e.id); } catch (err) { fallas.push(e.id + ': ' + (err.message || err)); } });
   Logger.log('Hoja ' + RNOV.HOJA + ' lista en: ' + (hechos.join(', ') || 'ninguno') + (fallas.length ? '\nNo se pudo en: ' + fallas.join(' · ') : ''));

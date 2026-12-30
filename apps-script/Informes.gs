@@ -384,7 +384,7 @@ function infFotos_(b, fotos, desde, porId) {
 }
 
 // Plantilla del informe (una vez): documento A4 con el pie «{{CODIGO}} · Página » donde se insertan a mano los números de página
-function crearPlantillaInforme() {
+function crearPlantillaInforme() { soloInterno_(arguments);
   const d = DocumentApp.create('PLANTILLA · Informe HYSL (no borrar)'), b = d.getBody();
   b.setPageWidth(595.3).setPageHeight(841.9).setMarginTop(60).setMarginBottom(56).setMarginLeft(62).setMarginRight(57);
   b.getChild(0).asParagraph().setText('Plantilla de los informes del Sistema HyS. No escribir aquí: el sistema reemplaza este texto. Solo se edita el pie de página.');
@@ -400,10 +400,10 @@ function crearPlantillaInforme() {
 }
 
 // Autorización (una vez): pide los permisos para crear documentos de Google
-function autorizarInformes() { const d = DocumentApp.create('Prueba de permisos · se borra sola'); DriveApp.getFileById(d.getId()).setTrashed(true); Logger.log('Listo: permisos para crear documentos autorizados.'); }
+function autorizarInformes() { soloInterno_(arguments); const d = DocumentApp.create('Prueba de permisos · se borra sola'); DriveApp.getFileById(d.getId()).setTrashed(true); Logger.log('Listo: permisos para crear documentos autorizados.'); }
 
 // ------------------------------------------------------------------ Menú de la planilla (sin portal)
-function menuGenerarInforme() {
+function menuGenerarInforme() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(), r = ui.prompt('Generar informe de diagnóstico', 'Código del establecimiento (por ejemplo, HZPM). Se usa su último diagnóstico cerrado.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const out = informeDiag_({ cod: r.getResponseText().trim() });
@@ -642,7 +642,7 @@ cuerpo: 'Sr./Sra. Director/a:\n\nEn el marco de las funciones del Servicio de Hi
 
 // Prueba del informe de residuos (12/10/2026): genera «PRUEBA-…» en la carpeta Informes del establecimiento con respuestas inventadas,
 // sin numerar, sin tocar el registro de documentos ni el plan de acción. Borrarlo después de revisarlo.
-function probarInformeResiduos() { Logger.log(JSON.stringify(resProbarInforme_('HMH'))); }
+function probarInformeResiduos() { soloInterno_(arguments); Logger.log(JSON.stringify(resProbarInforme_('HMH'))); }
 function resProbarInforme_(cod) {
   const D = pDiagAbrir_(cod, ''); if (!D.ok) return D;
   const items = D.items.filter(i => /^(MAN|LEG|DOC|ACO|PSN|DAT|ORG|DGN|PER|PRF)\d\d$/.test(i.ID)), porId = {}; items.forEach(i => porId[i.ID] = i);

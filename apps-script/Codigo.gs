@@ -34,7 +34,7 @@ function fISOh_(d) { const t = fTxt_(d); return t ? t.slice(0, 16) : Utilities.f
 function fDMA_(d) { const t = fTxt_(d); return t ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : Utilities.formatDate(d, TZ, 'dd/MM/yyyy'); }
 // Versión del sistema: cambia con cada entrega. Se ve al pie del menú del portal. Si no coincide con la del manual, falta instalar algo.
 const VERSION_SISTEMA = '2026-10-20 · 14.73';
-function versionSistema() { Logger.log('Sistema HyS · versión ' + VERSION_SISTEMA); }
+function versionSistema() { soloInterno_(arguments); Logger.log('Sistema HyS · versión ' + VERSION_SISTEMA); }
 const FOTO_OBLIGATORIA_DESDE = '2027-01-01';   // certificados: desde esta fecha la foto es obligatoria al cargarlos
 // Manifiestos (Belén, 26/12/2026: «a partir del lunes solo se puede cargar con foto»): desde esta fecha de carga, sin foto ni PDF no se guardan.
 // Vale para «Mi establecimiento» y para la hoja CARGA MANUAL. No alcanza a la clave de Higiene y Seguridad ni a las correcciones de uno ya cargado.
@@ -253,7 +253,7 @@ function certCantLeer_(fila) {
   return res;
 }
 /** Se ejecuta una vez desde el editor: agrega los títulos de las columnas de cantidad tratada en CERTIFICADOS de todos los libros y del general. */
-function prepararCantidadCertificados() {
+function prepararCantidadCertificados() { soloInterno_(arguments);
   const m = librosMapa_(), hechos = [];
   Object.keys(m).forEach(k => { if (k === 'MAESTRA' || !m[k].libro) return; try { certCantCab_(SpreadsheetApp.openById(m[k].libro).getSheetByName('CERTIFICADOS')); hechos.push(k); } catch (e) { Logger.log('No se pudo en ' + k + ': ' + e.message); } });
   certCantCab_(SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('CERTIFICADOS'));
@@ -457,14 +457,14 @@ function listaActivosBC_() {
     return ids;
   } catch (e) { return null; }
 }
-function probarListaActivos() { CacheService.getScriptCache().remove('est_activos'); Logger.log(JSON.stringify({ baseComun: listaActivosBC_(), lista: listaActivos_().map(x => x.id) })); }
+function probarListaActivos() { soloInterno_(arguments); CacheService.getScriptCache().remove('est_activos'); Logger.log(JSON.stringify({ baseComun: listaActivosBC_(), lista: listaActivos_().map(x => x.id) })); }
 
 /**
  * Crea el libro de cada establecimiento que todavía no tiene: carpeta propia, copia del libro modelo
  * (el del HMH, vaciado), datos del establecimiento y un sitio (el edificio).
  * Se ejecuta desde el editor. Si se corta por tiempo, se vuelve a ejecutar y sigue donde quedó.
  */
-function crearLibrosFaltantes() {
+function crearLibrosFaltantes() { soloInterno_(arguments);
   const inicio = Date.now(), g = SpreadsheetApp.openById(CFG.GENERAL);
   let reg = g.getSheetByName('LIBROS');
   if (!reg) { reg = g.insertSheet('LIBROS'); reg.appendRow(['Código', 'Establecimiento', 'Área programática', 'Libro (ID)', 'Carpeta (ID)', 'Creado', 'Enlace']);
@@ -515,7 +515,7 @@ function crearLibrosFaltantes() {
 // Deja la hoja sin datos (conserva la fila 6 vacía con su formato: no se pueden borrar todas las filas no inmovilizadas)
 // Arreglo único: la primera versión escribió el subtítulo en la fila 2 (la franja de color) de DATOS y SITIOS.
 // Borra ese texto y deja el subtítulo correcto en la fila 3. Ejecutar una vez desde el editor.
-function corregirEncabezados() {
+function corregirEncabezados() { soloInterno_(arguments);
   const reg = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('LIBROS'), v = reg.getRange(2, 1, reg.getLastRow() - 1, 4).getValues();
   let n = 0;
   v.forEach(r => {

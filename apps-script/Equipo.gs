@@ -138,7 +138,7 @@ function eqPortal_(accion, x) {
   return { ok: false, mensaje: 'Acción desconocida.' };
 }
 // Para probar desde el editor (solo lee): cuánto tarda y cuántos registros encuentra por persona.
-function probarEquipo() {
+function probarEquipo() { soloInterno_(arguments);
   const r = eqActividad_(true), c = {};
   r.registros.forEach(x => x.p.forEach(p => c[p] = (c[p] || 0) + 1));
   Logger.log('Equipo: ' + r.registros.length + ' registros en ' + r.segundos + ' s · ' + JSON.stringify(c) + (r.errores.length ? ' · errores: ' + r.errores.join(' | ') : ''));

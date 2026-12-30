@@ -10,13 +10,14 @@
  */
 const AUC = { HOJA: 'AUTOCONTROL', ID: 'RC-AUTO', DIAS: 60, H: ['FECHA', 'RESULTADO', 'CUANTOS', 'DETALLE'] };
 
-function instalarAutocontrol() {
+function instalarAutocontrol() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'autocontrolDiario').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('autocontrolDiario').timeBased().everyDays(1).atHour(5).nearMinute(30).inTimezone(TZ).create();
-  return autocontrolDiario();
+  return autocontrolDiario_();
 }
-function probarAutocontrol() { const r = aucRevisar_(); Logger.log(r.length ? r.join('\n') : 'Todo en orden.'); return r; }
-function autocontrolDiario() {
+function probarAutocontrol() { soloInterno_(arguments); const r = aucRevisar_(); Logger.log(r.length ? r.join('\n') : 'Todo en orden.'); return r; }
+function autocontrolDiario() { soloInterno_(arguments); return autocontrolDiario_.apply(null, arguments); }
+function autocontrolDiario_() {
   const r = aucRevisar_();
   conLock_(() => { aucAnotar_(r); aucRecordar_(r); });
   Logger.log(r.length ? r.join('\n') : 'Todo en orden.'); return r;

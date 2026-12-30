@@ -16,7 +16,7 @@
 
 // 30/11/2026 (Belén: «ok, hacer»): las hojas que llena el sistema o una aplicación pasan a «Sistema» (sin amarillo; protegidas enteras,
 // salvo en los libros «Solo color») y se vuelve a marcar todo. Se puede volver a correr: solo cambia las hojas de LIB_SISTEMA_HOJAS que digan «Carga».
-function ajustarHojasSistema() {
+function ajustarHojasSistema() { soloInterno_(arguments);
   const hs = pBC_().getSheetByName(LIB.HOJAS); if (!hs) return 'Falta LIBROS_HOJAS: correr instalarLibros.';
   const jT = LIB.HH.indexOf('TIPO'), jN = LIB.HH.indexOf('NOTA'), L = libLeer_(hs, LIB.HH), cambios = [];
   L.forEach(o => {
@@ -25,7 +25,7 @@ function ajustarHojasSistema() {
     hs.getRange(o.fila, jN + 1).setValue('La llena el sistema o una aplicación (30/11/2026); se puede cambiar.');
     cambios.push(o.LIBRO + ' › ' + o.HOJA);
   });
-  const t = 'Pasadas a «Sistema»: ' + cambios.length + (cambios.length ? ' (' + cambios.join(', ') + ')' : '') + ' · ' + marcarLibros();
+  const t = 'Pasadas a «Sistema»: ' + cambios.length + (cambios.length ? ' (' + cambios.join(', ') + ')' : '') + ' · ' + marcarLibros_();
   Logger.log(t); return t;
 }
 // Hojas que llena el sistema o una aplicación, por libro (además de LIB_HOJA_SISTEMA, que mira solo el nombre)
@@ -37,9 +37,9 @@ const LIB_SISTEMA_HOJAS = {
 function libEsSistema_(id, hoja) { const r = LIB_SISTEMA_HOJAS[String(id).trim()]; return LIB_HOJA_SISTEMA.test(String(hoja)) || !!(r && r.test(String(hoja).trim())); }
 
 // Una sola vez desde el editor (y cada vez que se sume un libro o una carpeta): arma el inventario y marca las planillas
-function instalarLibros() {
-  const t1 = armarLibros();
-  const t2 = marcarLibros();
+function instalarLibros() { soloInterno_(arguments);
+  const t1 = armarLibros_();
+  const t2 = marcarLibros_();
   Logger.log(t1 + ' · ' + t2); return t1 + ' · ' + t2;
 }
 
@@ -82,7 +82,8 @@ function libLeer_(sh, H) {
 
 // Inventario: libros del sistema (los mismos que «Datos · editar todo») + los de las apps + carpetas de SISTEMA HyS.
 // Lo que ya está en la hoja no se pisa (se respetan los cambios a mano); solo se suman los nuevos.
-function armarLibros() {
+function armarLibros() { soloInterno_(arguments); return armarLibros_.apply(null, arguments); }
+function armarLibros_() {
   return conLock_(() => {
     const sh = libHoja_(LIB.HOJA, LIB.H, 'Libros y carpetas de cada módulo',
       'Lo lee el portal (Más › Libros y carpetas, y en cada módulo). Se puede corregir a mano: MODULO, NOMBRE, QUE_SE_HACE_ACA y MARCAR («Sí», «Solo color» o «No»). Lo arma instalarLibros (Libros.gs).');
@@ -113,8 +114,9 @@ function armarLibros() {
 }
 
 // Marca las planillas por tandas (como el precalentado: si no termina en 4 minutos, sigue sola al minuto)
-function marcarLibros() { return libMarcar_('0|0'); }
-function marcarLibrosSigue() {
+function marcarLibros() { soloInterno_(arguments); return marcarLibros_.apply(null, arguments); }
+function marcarLibros_() { return libMarcar_('0|0'); }
+function marcarLibrosSigue() { soloInterno_(arguments);
   libBorrarSigue_();
   return libMarcar_(PropertiesService.getScriptProperties().getProperty('LIB_SIGUE') || '0|0');
 }

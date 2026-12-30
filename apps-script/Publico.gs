@@ -12,7 +12,7 @@ const PUB = {
 };
 
 // Ejecutar una vez: comparte la planilla como lector público y borra la tarea diaria de la versión anterior.
-function instalarPortalPublico() {
+function instalarPortalPublico() { soloInterno_(arguments);
   DriveApp.getFileById(PUB.ID).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   let borradas = 0;
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'publicoActualizar').forEach(t => { ScriptApp.deleteTrigger(t); borradas++; });
@@ -21,4 +21,4 @@ function instalarPortalPublico() {
 }
 
 // Se conserva vacía por si quedara programada la tarea vieja: no escribe nada.
-function publicoActualizar() { Logger.log('Portal público: las capacitaciones se cargan a mano en la planilla; no hay nada que actualizar.'); }
+function publicoActualizar() { soloInterno_(arguments); Logger.log('Portal público: las capacitaciones se cargan a mano en la planilla; no hay nada que actualizar.'); }

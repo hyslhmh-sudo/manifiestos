@@ -135,4 +135,4 @@ function qRed_(d, acc) {
     return { ok: false, mensaje: 'Acción desconocida.' };
   } catch (e) { Logger.log('qRed_ ' + d.accion + ': ' + e); return { ok: false, mensaje: 'No se pudo completar: ' + e.message }; }
 }
-function probarCapCarga() { Logger.log(JSON.stringify(qOpciones_().listas).slice(0, 400)); Logger.log(qJefaturas_().lista.length + ' jefaturas'); }
+function probarCapCarga() { soloInterno_(arguments); Logger.log(JSON.stringify(qOpciones_().listas).slice(0, 400)); Logger.log(qJefaturas_().lista.length + ' jefaturas'); }

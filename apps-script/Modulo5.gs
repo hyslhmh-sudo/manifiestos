@@ -35,7 +35,7 @@ function plagCarpetaEst_(cod) {
 }
 
 // ------------------------------------------------------------------ Armado del módulo (ejecutar una vez)
-function armarModuloPlagas() {
+function armarModuloPlagas() { soloInterno_(arguments);
   const t0 = Date.now(), p = PropertiesService.getScriptProperties();
   const raiz = carpeta_(DriveApp.getFolderById(MOD5.SIS), MOD5.NOMBRE), est = carpeta_(raiz, 'Establecimientos'), dirM = carpeta_(raiz, 'MIPyV');
   carpeta_(raiz, 'Respaldo');

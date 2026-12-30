@@ -101,4 +101,4 @@ function plgInspRed_(d, acc) {
 }
 
 // Prueba desde el editor (solo lee): puntos y visitas del HMH
-function probarInspeccionPlagas() { const r = plgInspDatos_('HMH'); Logger.log(JSON.stringify({ puntos: r.items.length, visitas: r.visitas.length, anteriores: r.anteriores.length, aviso: r.aviso })); }
+function probarInspeccionPlagas() { soloInterno_(arguments); const r = plgInspDatos_('HMH'); Logger.log(JSON.stringify({ puntos: r.items.length, visitas: r.visitas.length, anteriores: r.anteriores.length, aviso: r.aviso })); }

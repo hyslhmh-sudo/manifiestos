@@ -31,7 +31,7 @@ function docCarpetaEst_(cod) {
   try { return carpeta_(carpeta_(DriveApp.getFolderById(id), vieja.getName()), 'Documentos propios'); } catch (e) { return null; }
 }
 
-function moverAModuloDocumentos() {
+function moverAModuloDocumentos() { soloInterno_(arguments);
   const t0 = Date.now(), p = PropertiesService.getScriptProperties();
   const raiz = carpeta_(DriveApp.getFolderById(MOD2.SIS), MOD2.NOMBRE), sub = {};
   ['Establecimientos', 'Respaldo'].forEach(n => sub[n] = carpeta_(raiz, n));

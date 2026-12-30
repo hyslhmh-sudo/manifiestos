@@ -28,8 +28,8 @@ const DGM_H_LUG = ['LUGAR', 'CUANDO', 'QUE_SE_OBSERVA', 'ACTIVO'];
 const dgmCfg_ = m => { const c = DGM[m]; if (!c) throw new Error('Módulo de diagnóstico desconocido: ' + m); return c; };
 
 // ------------------------------------------------------------------ CONSTRUCCIÓN (una vez por módulo)
-function construirModuloAgua() { dgmConstruir_('agua'); }
-function construirModuloPlagas() { dgmConstruir_('plagas'); }
+function construirModuloAgua() { soloInterno_(arguments); dgmConstruir_('agua'); }
+function construirModuloPlagas() { soloInterno_(arguments); dgmConstruir_('plagas'); }
 function dgmConstruir_(m) {
   const C = dgmCfg_(m), ss = nuevoLibro_(C.titulo, C.prop); if (!ss) return;
   const prop = SpreadsheetApp.openById(C.propuesta);
@@ -393,8 +393,8 @@ function dgmCorreo_(X, cfg, codigo, H) {
 
 // ------------------------------------------------------------------ PRUEBA (desde el editor): informe con respuestas de ejemplo, sin número HYSL ni registro
 // Genera «PRUEBA-…» en la carpeta Informes del establecimiento; borrarlo después de revisarlo.
-function probarInformeAgua() { Logger.log(JSON.stringify(dgmProbarInforme_('agua', 'HMH'))); }
-function probarInformePlagas() { Logger.log(JSON.stringify(dgmProbarInforme_('plagas', 'HMH'))); }
+function probarInformeAgua() { soloInterno_(arguments); Logger.log(JSON.stringify(dgmProbarInforme_('agua', 'HMH'))); }
+function probarInformePlagas() { soloInterno_(arguments); Logger.log(JSON.stringify(dgmProbarInforme_('plagas', 'HMH'))); }
 function dgmProbarInforme_(m, cod) {
   const items = dgmItems_(m), sitios = dgmLugares_(m, cod), porId = {}; items.forEach(i => porId[i.ID] = i);
   const resp = [], elegir = (it, k) => { const ops = String(it.OPCIONES || '').split('|').filter(Boolean); return ops[k % Math.max(1, ops.length - 1)] || ''; };

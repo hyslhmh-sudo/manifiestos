@@ -16,7 +16,7 @@
  */
 const INF_EDIF = { JSON: '1xkm5GfuqNGSfjRiidEYr__qmARQSZTCo', CARPETA: '1utwg8StwNrmysye8lKvE3JVofr1ogt2P', PROP: 'INF_EDIF_DOC' };
 
-function informeEdificios() {
+function informeEdificios() { soloInterno_(arguments);
   const idJson = INF_EDIF.JSON || PropertiesService.getScriptProperties().getProperty('INF_EDIF_JSON');
   const G = JSON.parse(DriveApp.getFileById(idJson).getBlob().getDataAsString('UTF-8'));
   const E = edifLista_(), ult = {};
@@ -125,11 +125,12 @@ function informeEdificios() {
   infNotas_(doc.getId(), G.notas || []);
   PropertiesService.getScriptProperties().setProperty(INF_EDIF.PROP, JSON.stringify({ doc: doc.getId(), fotos: fotos }));
   Logger.log('Documento creado: ' + doc.getUrl() + ' · ahora se insertan las fotos.');
-  informeEdificiosFotos();
+  informeEdificiosFotos_();
 }
 
 // Inserta las fotos de cada lugar en tablas de 2 columnas. Si se corta por tiempo, volver a ejecutar: sigue donde quedó.
-function informeEdificiosFotos() {
+function informeEdificiosFotos() { soloInterno_(arguments); return informeEdificiosFotos_.apply(null, arguments); }
+function informeEdificiosFotos_() {
   const st = JSON.parse(PropertiesService.getScriptProperties().getProperty(INF_EDIF.PROP) || '{}');
   if (!st.doc) { Logger.log('Primero ejecutar informeEdificios().'); return; }
   const t0 = Date.now(), CEN = DocumentApp.HorizontalAlignment.CENTER;

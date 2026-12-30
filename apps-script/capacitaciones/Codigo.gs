@@ -59,12 +59,12 @@ function onOpen() {
     .addToUi();
 }
 
-function menuActualizar() {
+function menuActualizar() { soloInterno_(arguments);
   const t = tablero_(true);
   SpreadsheetApp.getActive().toast('Listo: ' + t.kpi.personas + ' personas · ' + t.kpi.registros + ' registros · ' + t.atencion.length + ' aviso(s).', 'Tablero actualizado', 8);
 }
 
-function menuAyuda() {
+function menuAyuda() { soloInterno_(arguments);
   const html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1B2A31">' +
     '<h3 style="color:#0D313F;margin:0 0 8px">Capacitaciones HyS · ayuda</h3>' +
     '<p><b>Actualizar tablero ahora</b>: recalcula el tablero y lo escribe en la hoja TABLERO. El portal lo guarda ' + MIN_CACHE + ' minutos.</p>' +
@@ -826,7 +826,7 @@ function confirmarEstBase_(b, d, persona) {
 }
 
 // ------------------------------------------------------------------ Migración (se corre una sola vez, desde el menú)
-function menuMigrar() {
+function menuMigrar() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi();
   if (tabla_('PERSONAS').filas.some(r => r[0])) { ui.alert('La migración ya se hizo: PERSONAS tiene datos. No se repite para no duplicar.'); return; }
   if (ui.alert('Migrar 2026', 'Se copian el catálogo, las personas y los registros de 2026 desde los libros actuales, tal como están. Los libros actuales no se modifican. ¿Seguimos?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
@@ -907,13 +907,13 @@ function migrar_() {
 }
 
 // ------------------------------------------------------------------ CARGA_MANUAL → REGISTROS (respaldo si el portal falla)
-function menuProcesarCarga() {
+function menuProcesarCarga() { soloInterno_(arguments);
   const r = procesarCargaManualCap_();
   SpreadsheetApp.getUi().alert('CARGA_MANUAL', r.texto, SpreadsheetApp.getUi().ButtonSet.OK);
 }
 // Activador cada 6 horas (30/11/2026, igual que las CARGA MANUAL del resto del sistema): registra solo, sin ventanas
-function procesarCargaManualCap() { const r = procesarCargaManualCap_(); Logger.log(r.texto); return r.texto; }
-function instalarCargaManualCap() {
+function procesarCargaManualCap() { soloInterno_(arguments); const r = procesarCargaManualCap_(); Logger.log(r.texto); return r.texto; }
+function instalarCargaManualCap() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'procesarCargaManualCap').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('procesarCargaManualCap').timeBased().everyHours(6).create();
   Logger.log('CARGA_MANUAL de Capacitaciones: se registra sola cada 6 horas.');
@@ -946,7 +946,7 @@ function cargaManualCap_() {
 }
 
 // ------------------------------------------------------------------ Links de prueba del registro nuevo
-function menuLinks() {
+function menuLinks() { soloInterno_(arguments);
   const url = REGISTRO_URL, cat = tabla_('CATALOGO');
   if (!url) { SpreadsheetApp.getUi().alert('Primero hay que implementar la aplicación web.'); return; }
   const filas = cat.filas.filter(r => r[cat.i('CODIGO')] && r[cat.i('TOKEN')]).map(r => '<tr><td>' + r[cat.i('CODIGO')] + '</td><td>' + r[cat.i('NOMBRE')] + '</td><td><a target="_blank" href="' + url + '?k=' + r[cat.i('TOKEN')] + '">abrir</a></td></tr>').join('');
@@ -1730,7 +1730,7 @@ function firmanteGuardar_(d) {
 }
 
 // ------------------------------------------------------------------ Migración de evaluaciones y preguntas (una sola vez)
-function menuMigrarEvaluaciones() {
+function menuMigrarEvaluaciones() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(); preparar_();
   if (tabla_('EVALUACIONES').filas.some(r => /^EVA-HYS-/.test(r[0]))) { ui.alert('Las evaluaciones ya se migraron. No se repite para no duplicar.'); return; }
   if (ui.alert('Migrar evaluaciones', 'Se copian las evaluaciones y las preguntas del catálogo actual, con su TOKEN (los links siguen sirviendo). El libro actual no se modifica. ¿Seguimos?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
@@ -1767,7 +1767,7 @@ function migrarEvaluaciones_() {
 }
 
 // ------------------------------------------------------------------ Respaldo en Sheets: completar lo cargado a mano
-function menuCompletar() {
+function menuCompletar() { soloInterno_(arguments);
   preparar_();
   const r = completarFilas_();
   SpreadsheetApp.getUi().alert('Filas completadas', 'Capacitaciones: ' + r.cap + '\nEvaluaciones: ' + r.eva + '\nPreguntas: ' + r.preg + '\nDictados: ' + r.dic + (r.avisos.length ? '\n\nRevisar:\n' + r.avisos.join('\n') : ''), SpreadsheetApp.getUi().ButtonSet.OK);
@@ -1805,7 +1805,7 @@ function completarFilas_() {
     return out;
   });
 }
-function menuDictados() {
+function menuDictados() { soloInterno_(arguments);
   const l = dictadosLista_({ dias: 30 }).lista;
   const filas = l.map(x => '<tr><td>' + x.fecha + ' ' + (x.hora || '') + '</td><td>' + x.codigo + ' · ' + x.nombre + '</td><td>' + x.ahora + '</td><td>Certificado: <a target="_blank" href="' + x.link + '">link</a> · <a target="_blank" href="' + x.qr + '">QR</a>' + (x.linkInscripcion ? '<br>Inscripción: <a target="_blank" href="' + x.linkInscripcion + '">link</a> · <a target="_blank" href="' + x.qrInscripcion + '">QR</a>' : '') + '</td><td>' + x.inscriptos + ' / ' + x.asistentes + '</td></tr>').join('');
   const html = '<div style="font-family:Arial,sans-serif;font-size:13px"><p>Dictados de los últimos 30 días y próximos. Inscriptos / asistentes.</p><table style="border-collapse:collapse" cellpadding="4">' + (filas || '<tr><td>No hay dictados.</td></tr>') + '</table></div>';
@@ -2249,10 +2249,10 @@ function camposEnModelo_(s) {
   });
   return hechos;
 }
-function completarCamposModelosLaboratorio() {
+function completarCamposModelosLaboratorio() { soloInterno_(arguments);
   return ['1uJlEl2neDohjTdxoAvIYkN5yED3E5JUDmhmCmrPsyWo', '1uduhCsW7mVGzp4rB_0ZfFkk8X3JdOn6i7ZGD5GtMpXI'].map(id => { const pres = SlidesApp.openById(id), h = camposEnModelo_(pres.getSlides()[0]); pres.saveAndClose(); Logger.log(id + ': ' + h.join(', ')); return h; });
 }
-function prepararModelosLaboratorio() {
+function prepararModelosLaboratorio() { soloInterno_(arguments);
   const a = modeloDesdePptx_('1g-7gH7l0T65oEdTYBegf3I-tmBzHK2qs', 'MODELO_CERT_LAB_SINCRONICA (sistema)');
   const b = modeloDesdePptx_('1xujkTenn07Bi341L1EkjbnViCeKym5Ow', 'MODELO_CERT_LAB_AUTOADMINISTRADA (sistema)');
   const C = tabla_('CATALOGO'), k = C.filas.findIndex(r => r[C.i('CODIGO')] === 'CAP-HYS-020');
@@ -2260,7 +2260,7 @@ function prepararModelosLaboratorio() {
   historial_('Sistema', 'CATALOGO', 'CAP-HYS-020', 'PLANTILLA_CERT', '', a.id + ' / ' + b.id, 'Modelos de laboratorio (sincrónica y autoadministrada)');
   return [a, b];
 }
-function rehacerPdfsLaboratorio() { return rehacerPdfsCapacitacion_('CAP-HYS-020', '2026-10-23', 'v4'); }
+function rehacerPdfsLaboratorio() { soloInterno_(arguments); return rehacerPdfsCapacitacion_('CAP-HYS-020', '2026-10-23', 'v4'); }
 
 // ------------------------------------------------------------------ Públicas: descargar al terminar, Mis certificados y verificar
 function certDeDoc_(codigo, d) {
@@ -2347,7 +2347,7 @@ function certLoteDictado_(d) {
 }
 
 // ------------------------------------------------------------------ Respaldo en Sheets
-function menuEmitirPendientes() {
+function menuEmitirPendientes() { soloInterno_(arguments);
   const r = emitirPendientes_();
   SpreadsheetApp.getUi().alert('Certificados', r + ' certificado(s) nuevos con código. El PDF se arma cuando alguien lo descarga.', SpreadsheetApp.getUi().ButtonSet.OK);
 }
@@ -2364,20 +2364,20 @@ function emitirPendientes_() {
     return n;
   });
 }
-function menuCerrarPrograma() {
+function menuCerrarPrograma() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(), r = ui.prompt('Cerrar programa', 'ID del dictado del último encuentro (hoja DICTADOS, columna ID_DICTADO):', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   try { const v = programaVista_(r.getResponseText().trim()); if (ui.alert('Cerrar programa', 'Se emiten ' + v.aprobacion + ' certificado(s) de aprobación y ' + v.participacion + ' constancia(s) de participación (asistencia mínima ' + v.minimo + ' de ' + v.total + '). ¿Seguimos?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return; const x = programaCerrar_(r.getResponseText().trim()); ui.alert('Listo: ' + x.aprobacion + ' aprobación · ' + x.participacion + ' participación.'); }
   catch (e) { ui.alert(e.message); }
 }
-function menuPdfSeleccionado() {
+function menuPdfSeleccionado() { soloInterno_(arguments);
   const sh = SpreadsheetApp.getActiveSheet(), ui = SpreadsheetApp.getUi();
   if (sh.getName() !== 'CERTIFICADOS') return ui.alert('Parate en una fila de la hoja CERTIFICADOS.');
   const cod = sh.getRange(sh.getActiveRange().getRow(), 1).getDisplayValue();
   try { const u = generarPdf_(cod); ui.showModalDialog(HtmlService.createHtmlOutput('<p style="font-family:Arial">PDF de ' + cod + ': <a target="_blank" href="' + u + '">abrir</a></p>').setWidth(380).setHeight(120), 'Certificado'); }
   catch (e) { ui.alert(e.message); }
 }
-function menuMisCertificados() {
+function menuMisCertificados() { soloInterno_(arguments);
   const u = CERT_WEB, q = qrDe_(u);
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<div style="font-family:Arial;font-size:13px"><p>Link de «Mis certificados» (para el portal del personal y la cartelera):</p><p><a target="_blank" href="' + u + '">' + u + '</a></p><p><a target="_blank" href="' + q + '">QR para descargar</a></p></div>').setWidth(560).setHeight(220), 'Mis certificados');
 }
@@ -2496,7 +2496,7 @@ function reemision2026_(soloContar) {
 }
 // Dos pasos separados (Google corta a los 6 minutos y cuenta el tiempo que el aviso queda abierto):
 // primero muestra los números; si se confirma, deja la creación programada para dentro de un minuto.
-function menuReemision2026() {
+function menuReemision2026() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi();
   try {
     const c = reemision2026_(true);
@@ -2508,7 +2508,7 @@ function menuReemision2026() {
     ui.alert('Certificados 2026', 'Listo para crear. Empieza en 1 minuto y tarda 1 o 2 minutos más; podés cerrar el libro.\nPara ver el resultado, volvé a abrir esta opción del menú: si ya están creados, dice «No hay certificados pendientes».', ui.ButtonSet.OK);
   } catch (e) { ui.alert(e.message); }
 }
-function reemision2026EnSegundoPlano() {
+function reemision2026EnSegundoPlano() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'reemision2026EnSegundoPlano').forEach(t => ScriptApp.deleteTrigger(t));
   try { const r = reemision2026_(false); PropertiesService.getScriptProperties().setProperty('reemision2026', JSON.stringify({ fecha: ahoraTxt_(), total: r.total, reemplazos: r.reemplazos })); }
   catch (e) { aviso_('Certificados 2026 no creados', 'CERTIFICADOS', 'Reemisión 2026', String(e.message || e)); }
@@ -2520,7 +2520,7 @@ function reemision2026EnSegundoPlano() {
 // Si alguien descarga uno que todavía no está, se arma en el momento como siempre.
 // =====================================================================
 const PDF_TANDA_MS = 4.5 * 60 * 1000;
-function pdfsEnSegundoPlano() {
+function pdfsEnSegundoPlano() { soloInterno_(arguments);
   const t0 = Date.now(), C = tabla_('CERTIFICADOS');
   const pend = C.filas.map(r => obj_(C, r)).filter(c => /^CHYS-/.test(c.ID_CERTIFICADO) && !/anulad|reemplaz/i.test(c.ESTADO) && vacio_(c.ARCHIVO_ID)).map(c => c.ID_CERTIFICADO);
   let hechos = 0, errores = 0;
@@ -2535,7 +2535,7 @@ function pdfsEnSegundoPlano() {
   return { hechos: hechos, faltan: pend.length - hechos, errores: errores };
 }
 function pdfDisparador_() { return ScriptApp.getProjectTriggers().find(t => t.getHandlerFunction() === 'pdfsEnSegundoPlano') || null; }
-function menuPdfsSegundoPlano() {
+function menuPdfsSegundoPlano() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi(), C = tabla_('CERTIFICADOS');
   const faltan = C.filas.map(r => obj_(C, r)).filter(c => /^CHYS-/.test(c.ID_CERTIFICADO) && !/anulad|reemplaz/i.test(c.ESTADO) && vacio_(c.ARCHIVO_ID)).length;
   let est = {}; try { est = JSON.parse(PropertiesService.getScriptProperties().getProperty('pdfEstado') || '{}'); } catch (e) { est = {}; }
@@ -2551,7 +2551,7 @@ function menuPdfsSegundoPlano() {
 // Vencimiento: 12 meses desde la fecha; solo la inducción (VENCE = «No vence» en el catálogo) no vence
 function venceDe_(cap, fIso) { return cap && /no vence/i.test(cap.VENCE) ? 'No vence' : dma_(masDoce_(fIso)); }
 // Prueba desde el editor (solo lee): arma la página de registro de un dictado y muestra el comienzo
-function probarRegistroGet() { const o = doGet({ parameter: { d: 'DIC-20261015-01' } }); const t = o.getContent ? o.getContent() : String(o); Logger.log(t.length + ' caracteres · ' + t.replace(/\s+/g, ' ').slice(0, 300)); }
+function probarRegistroGet() { soloInterno_(arguments); const o = doGet({ parameter: { d: 'DIC-20261015-01' } }); const t = o.getContent ? o.getContent() : String(o); Logger.log(t.length + ' caracteres · ' + t.replace(/\s+/g, ' ').slice(0, 300)); }
 
 // Personas capacitadas de un establecimiento (tablero › semáforo por hospital), con lo que hicieron en el ciclo
 ACCIONES.c_est_personas = d => { const hoy = iso_(new Date()), anio = Number(hoy.slice(0, 4)), mes = Number(hoy.slice(5, 7)), c0 = Number(cicloDe_(hoy));
@@ -2758,7 +2758,7 @@ function enviarCertificadosPorCorreo_(filtro) {
   });
   return { total: lista.length, enviados: enviados, errores: errores, sinCorreo: sinCorreo, quedan: quedan };
 }
-function menuEnviarCertificados() {
+function menuEnviarCertificados() { soloInterno_(arguments);
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Enviar certificados por correo', 'Escribí el ID del dictado (p. ej. DIC-20261023-01) o el código de la capacitación (p. ej. CAP-HYS-020).\nSe manda un correo por persona, con su PDF, desde ' + CORREO_HYS + '. A quien ya lo recibió no se le repite.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
@@ -2769,7 +2769,7 @@ function menuEnviarCertificados() {
   ui.alert('Certificados enviados', 'Enviados: ' + x.enviados + ' · sin correo: ' + x.sinCorreo + ' · con error: ' + x.errores + (x.quedan ? ' · quedan ' + x.quedan + ' (volvé a correr esta opción)' : '') + '.\nEl detalle queda en _MENSAJES.', ui.ButtonSet.OK);
 }
 // Laboratorio 23/10/2026: tanda aprobada por Belén (se corre desde el editor)
-function enviarCertificadosLaboratorio() { Logger.log(JSON.stringify(enviarCertificadosPorCorreo_('DIC-20261023-01'))); }
+function enviarCertificadosLaboratorio() { soloInterno_(arguments); Logger.log(JSON.stringify(enviarCertificadosPorCorreo_('DIC-20261023-01'))); }
 
 
 // =====================================================================
@@ -3047,7 +3047,17 @@ function invitacionHtml_(asunto, texto, link) {
   return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#0D313F;font-size:15px;line-height:1.55">' + parrafos + boton +
     '<div style="text-align:center;padding:14px 0 4px"><img src="' + LOGO_HYSL + '" alt="HySL · Hospitales más seguros para las personas" style="height:38px"></div></div>';
 }
-function menuActualizarCorreos() {
+function menuActualizarCorreos() { soloInterno_(arguments);
   const L = baseCorreos_(); escribirBaseCorreos_(L);
   SpreadsheetApp.getUi().alert('Correos', 'Listo: ' + L.length + ' personas, ' + L.filter(o => o.correo).length + ' con correo. Usá la hoja CORREOS para filtrar y copiar.', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+// Seguridad (30/12/2026): las páginas que se abren desde Google dejan llamar a cualquier función cuyo nombre no termine en «_».
+// Las de mantenimiento, menú y activadores empiezan con soloInterno_: si las llama un visitante de la página, no hacen nada.
+// Toda función nueva sin «_» final que no sea para la página tiene que empezar igual (lo controla herramientas/pruebas/cerradas.mjs).
+function soloInterno_(args) {
+  const id = args && args[0] && args[0].triggerUid;   // activador: el número tiene que ser de un activador real de este proyecto
+  if (id && ScriptApp.getProjectTriggers().some(t => String(t.getUniqueId()) === String(id))) return;
+  try { SpreadsheetApp.getUi(); return; } catch (e) { /* no es el menú de la planilla */ }
+  throw new Error('Esta función se usa solo desde la planilla o desde el editor.');
 }

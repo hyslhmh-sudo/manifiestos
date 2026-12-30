@@ -27,7 +27,7 @@ const CRUCE = {
   MAX_DIFERENCIAS: 5000
 };
 
-function cruceNocturnoPersonal() {
+function cruceNocturnoPersonal() { soloInterno_(arguments);
   const t0 = Date.now(), props = PropertiesService.getScriptProperties();
   const bc = SpreadsheetApp.openById(props.getProperty('BASE_COMUN_ID')), bt = SpreadsheetApp.openById(props.getProperty('BASE_TRABAJADORES_ID'));
   const dniN = x => String(x == null ? '' : x).replace(/\D/g, '').replace(/^0+/, '');
@@ -195,7 +195,7 @@ function cruceNocturnoPersonal() {
 }
 
 // Instalación (una vez): borra la tarea vieja sincronizarDesdeCapacitaciones y deja el cruce todos los días a las 3 h.
-function instalarCruceNocturno() {
+function instalarCruceNocturno() { soloInterno_(arguments);
   let borradas = 0;
   ScriptApp.getProjectTriggers().filter(t => ['sincronizarDesdeCapacitaciones', 'cruceNocturnoPersonal'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => { ScriptApp.deleteTrigger(t); borradas++; });
   ScriptApp.newTrigger('cruceNocturnoPersonal').timeBased().everyDays(1).atHour(CRUCE.HORA).inTimezone(TZ).create();

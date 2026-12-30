@@ -494,7 +494,7 @@ function thMarcar_(sh, fila, quien, resultado, comentario) {
   if (typeof pcBump_ === 'function') pcBump_();
 }
 // Ejecutar una vez desde el editor: crea la hoja y carga las dos tareas de Melani del 03/11/2026 (no duplica)
-function cargarTareasMelani3nov() {
+function cargarTareasMelani3nov() { soloInterno_(arguments);
   const sh = thHoja_(), ya = pTabla_(sh, TH_H.length).map(r => limpio_(r.v[0]));
   const filas = [['TH-001', 'HMH', '', 'Melani', 'Incendio', 'Cargar todos los extintores del HMH', 'Con N.º de puesto (el cartel), planta, sector, inventario y las 3 fotos.', new Date('2026-11-06T12:00:00'), new Date('2026-11-12T12:00:00'), 'Abierta', new Date('2026-11-03T12:00:00'), ''],
     ['TH-002', 'HZT', 'Ambulancias', 'Melani', 'Incendio', 'Cargar los extintores de las ambulancias', 'Un extintor por ambulancia: en «Dónde está» poné la patente o el número de móvil.', new Date('2026-11-06T12:00:00'), new Date('2026-11-12T12:00:00'), 'Abierta', new Date('2026-11-03T12:00:00'), '']].filter(f => ya.indexOf(f[0]) < 0);

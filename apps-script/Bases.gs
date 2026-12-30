@@ -63,7 +63,7 @@ const limpio_ = s => String(s == null ? '' : s).trim();
 const sinTildes_ = s => limpio_(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[«»"“”().,]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ------------------------------------------------------------------ 1. BASE COMÚN
-function construirBaseComun() {
+function construirBaseComun() { soloInterno_(arguments);
   const ss = nuevoLibro_('BASE COMÚN · Sistema HyS', 'BASE_COMUN_ID'); if (!ss) return;
   const g = SpreadsheetApp.openById(CFG.GENERAL);
   const vE = g.getSheetByName('ESTABLECIMIENTOS').getRange(6, 1, g.getSheetByName('ESTABLECIMIENTOS').getLastRow() - 5, 13).getValues().filter(r => r[0]);
@@ -193,7 +193,7 @@ const TRAB_COLS = ['CUIL', 'DNI', 'APELLIDOS', 'NOMBRES', 'SITIO', 'FUNCION', 'F
 const TRAB_AYUDA = ['CUIL sin guiones o con guiones. Los 8 números del medio deben coincidir con el DNI.', 'DNI sin puntos. Es la clave que une esta base con capacitaciones y los demás módulos.', '', '', 'Edificio, CAPS o dispositivo donde trabaja (lista de SITIOS de la base común).', '', '', 'Servicio o sector.', 'Planta / Contratado / Residente / Tercerizado / Otro.', 'Solo tercerizados: empresa.', 'Jefatura o coordinación, si tiene.', 'Si hay un correo más nuevo, reemplaza al anterior (el anterior queda en HISTORIAL).', 'Fecha del correo.', '', 'Sí / No: figura en la nómina NTEAR.', 'De dónde salió el dato.', 'Última vez que la persona confirmó sus datos.', 'Sí: hay algo para revisar.', '', 'Activo / Licencia / No figura en la última base / Baja / Revisar. Lo actualiza el sistema al importar.', 'Fecha en que entró a esta base.', 'Código del establecimiento. Se completa solo.'];
 const TRAB_GRISES = [19, 20, 21];
 
-function construirBaseTrabajadores() {
+function construirBaseTrabajadores() { soloInterno_(arguments);
   const bcId = PropertiesService.getScriptProperties().getProperty('BASE_COMUN_ID');
   if (!bcId) { Logger.log('Primero ejecutá construirBaseComun().'); return; }
   const bc = SpreadsheetApp.openById(bcId);
@@ -295,7 +295,7 @@ const BT_SISTEMA = ['INICIO', 'TODOS', 'DUPLICADOS', 'IMPORTACIONES', 'HISTORIAL
  * Para cada establecimiento de la BASE COMÚN que no tenga hoja en la BASE DE TRABAJADORES, la crea.
  * Después rehace la fórmula de TODOS y el índice de INICIO con todas las hojas.
  */
-function sincronizarEstablecimientos() {
+function sincronizarEstablecimientos() { soloInterno_(arguments);
   const p = PropertiesService.getScriptProperties(), bc = SpreadsheetApp.openById(p.getProperty('BASE_COMUN_ID')), bt = SpreadsheetApp.openById(p.getProperty('BASE_TRABAJADORES_ID'));
   const shE = bc.getSheetByName('ESTABLECIMIENTOS'), est = shE.getRange(6, 1, shE.getLastRow() - 5, 5).getValues().filter(r => r[0]);
   const nuevas = [];
@@ -321,7 +321,7 @@ function sincronizarEstablecimientos() {
  * y que no son municipales. Así aparecen en la aplicación («Sitio del retiro») y en la hoja CARGA MANUAL.
  * Solo agrega: no borra ni cambia sitios existentes. Si se corta por tiempo, se vuelve a ejecutar.
  */
-function sincronizarSitiosLibros() {
+function sincronizarSitiosLibros() { soloInterno_(arguments);
   const inicio = Date.now(), bc = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_COMUN_ID'));
   const shS = bc.getSheetByName('SITIOS'), v = shS.getRange(6, 1, shS.getLastRow() - 5, 13).getValues();
   const porCod = {};
@@ -348,7 +348,7 @@ function sincronizarSitiosLibros() {
 
 // ------------------------------------------------------------------ 4. ARREGLO DEL LIBRO GENERAL
 // La columna «Libro» de ESTABLECIMIENTOS quedó con error por el separador de fórmulas. Se reescribe.
-function corregirEnlacesGeneral() {
+function corregirEnlacesGeneral() { soloInterno_(arguments);
   const g = SpreadsheetApp.openById(CFG.GENERAL), sh = g.getSheetByName('ESTABLECIMIENTOS'), reg = g.getSheetByName('LIBROS');
   const vE = sh.getRange(6, 1, sh.getLastRow() - 5, 2).getValues(), vL = reg.getRange(2, 1, reg.getLastRow() - 1, 4).getValues();
   let n = 0;
@@ -364,7 +364,7 @@ function corregirEnlacesGeneral() {
  *  - teléfono: solo si en la base estaba vacío.
  * Para que corra sola todos los días, ejecutar una vez instalarSincronizacionDiaria().
  */
-function sincronizarDesdeCapacitaciones() {
+function sincronizarDesdeCapacitaciones() { soloInterno_(arguments);
   const p = PropertiesService.getScriptProperties(), bc = SpreadsheetApp.openById(p.getProperty('BASE_COMUN_ID')), bt = SpreadsheetApp.openById(p.getProperty('BASE_TRABAJADORES_ID'));
   const eqv = {}; const shQ = bc.getSheetByName('EQUIVALENCIAS');
   shQ.getRange(6, 1, shQ.getLastRow() - 5, 3).getValues().forEach(r => { if (r[0] && r[1]) eqv[sinTildes_(r[0])] = { cod: limpio_(r[1]), sitio: limpio_(r[2]) }; });
@@ -402,7 +402,7 @@ function sincronizarDesdeCapacitaciones() {
   CacheService.getScriptCache().removeAll(['p_resumen', 'caps_dnis']);
   Logger.log('Sincronización: ' + nAltas + ' alta(s), ' + nMail + ' correo(s), ' + nTel + ' teléfono(s).');
 }
-function instalarSincronizacionDiaria() {
+function instalarSincronizacionDiaria() { soloInterno_(arguments);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizarDesdeCapacitaciones').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('sincronizarDesdeCapacitaciones').timeBased().everyDays(1).atHour(6).inTimezone(TZ).create();
   Logger.log('Listo: la sincronización con capacitaciones corre todos los días a las 6.');
@@ -414,7 +414,7 @@ function instalarSincronizacionDiaria() {
  *   hoja SITIOS: Nombre oficial y Código SISA de cada sitio
  * Solo escribe donde la BASE COMÚN tiene dato (nunca pone «s/d» encima de un dato). Se puede ejecutar las veces que haga falta.
  */
-function actualizarLibrosDesdeBaseComun() {
+function actualizarLibrosDesdeBaseComun() { soloInterno_(arguments);
   const inicio = Date.now(), bc = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_COMUN_ID'));
   const shE = bc.getSheetByName('ESTABLECIMIENTOS'), E = shE.getRange(6, 1, shE.getLastRow() - 5, 10).getValues().filter(r => r[0]);
   const shS = bc.getSheetByName('SITIOS'), S = shS.getRange(6, 1, shS.getLastRow() - 5, 4).getValues().filter(r => r[0] && r[1]);
