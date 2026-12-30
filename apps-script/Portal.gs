@@ -27,40 +27,26 @@ function cacheGet_(k) {
 //  · Cambios que NO pasan por este Apps Script —la app MIP (planilla «MIP RED HZT - Base de Datos v2», que también anota cada
 //    envío de tanques) y lo que se escribe a mano en el libro de análisis de agua— se detectan por la fecha de modificación del
 //    archivo en Drive, revisada como mucho una vez por minuto: si cambió, se hace lo mismo que pcBump_.
-const PC_INTERNAS = ['p_tablero', 'p_resumen', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'mipyv', 'rem_red', 'dac_avisos', 'rnov_avisos', 'caps_res', 'res_tablero', 'res_tablero3'];
+const PC_INTERNAS = ['p_tablero', 'p_resumen', 'inc_tablero', 'rad_tablero', 'coc_tablero', 'diag_tablero', 'mipyv', 'rem_red', 'dac_avisos', 'rnov_avisos', 'res_tablero', 'res_tablero3'];
 const PC_FUENTES = ['1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk', '1Bd4K-7mfSEiZTRIHrH02GXqr_WdzuEXr7Yh2BZQddIM', '10lyFIV8UDQGGiNu3DegHiyxqR5xinSgn82XFmO5VWw0'];   // planilla MIP · libro de análisis de agua · protección contra incendios (28/12/2026: lo corregido a mano en la planilla tardaba horas en verse)
-// 01/12/2026: los tres tableros pesados (tablero de control, resumen y tablero de residuos) ya no se borran con cada carga:
-// se sigue mostrando el último cálculo y se recalculan solos en segundo plano (pcRecalcularPesadas).
-// Resumen y residuos (unos 20 s): al minuto de la carga y como mucho una vez cada 15 minutos.
-// Tablero de control (1 a 4 minutos): como mucho una vez por hora, para no gastar el cupo diario de Google (90 minutos de tareas).
-// Así el portal abre rápido; lo nuevo aparece en el resumen y en residuos en 1 a 15 minutos y en el tablero de control en menos de una hora.
-// «Actualizar» recalcula en el momento.
-const PC_PESADAS = ['p_tablero', 'p_resumen', 'res_tablero', 'res_tablero3', 'rem_red'];   // 02/12/2026: + remisión (20 s)
-function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS.filter(k => PC_PESADAS.indexOf(k) < 0)); } catch (e) {} pcProgramarRecalc_(); }
-function pcProgramarRecalc_(enMs) {
-  try { const p = PropertiesService.getScriptProperties(), pend = Number(p.getProperty('PC_RECALC') || 0);
-    if (pend && Date.now() - pend < 70 * 60000) return;   // ya hay uno programado (si quedó colgado, se vuelve a programar)
-    p.setProperty('PC_RECALC', String(Date.now()));
-    PropertiesService.getScriptProperties().setProperty('PC_RECALC_TB_PEND', '1');   // hay cambios que el tablero de control todavía no tomó
-    const ult = Number(p.getProperty('PC_RECALC_ULT') || 0), espera = enMs || Math.max(60000, 15 * 60000 - (Date.now() - ult));
-    ScriptApp.newTrigger('pcRecalcularPesadas').timeBased().after(espera).create();
-  } catch (e) { try { CacheService.getScriptCache().removeAll(PC_PESADAS); } catch (e2) {} }   // si no se pudo programar, como antes: se borran
-}
+// 30/12/2026 (Belén: «cada vez que intentas mejorar tiempos de respuestas, algo deja de funcionar bien»): desde el 1 y el 2/12 el tablero de control,
+// el resumen, el tablero de residuos y la remisión seguían mostrando el cálculo anterior después de una carga (hasta 15 minutos, y hasta 1 hora el
+// tablero de control). Ya no: lo guardado lleva un sello (la generación de pcBump_ y el día) y, si hubo cualquier carga, corrección o borrado, se
+// calcula de nuevo en el momento. Se puede porque cada cálculo pasó de 10 a 45 s a 2 a 6 s. El sello se toma antes de empezar a leer: si alguien
+// guarda mientras se calcula, ese resultado no se vuelve a usar.
+const PG_S_ = {};
+const pgSello_ = () => pcGen_() + '|' + fISO_(new Date());
+function pgGet_(k) { const s = PG_S_[k] = pgSello_(), v = cjGet_(k); if (!v || v._g !== s) return null; delete v._g; return v; }
+function pgPut_(k, v, seg) { cjPut_(k, Object.assign({}, v, { _g: PG_S_[k] || pgSello_() }), seg || 21600); }
+function pcLimpiarInternas_(c) { try { (c || CacheService.getScriptCache()).removeAll(PC_INTERNAS); } catch (e) {} }
+// Ya no se programa: queda para la tarea que haya quedado pendiente de la versión anterior (se borra sola).
 function pcRecalcularPesadas() {
   try { ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'pcRecalcularPesadas').forEach(t => ScriptApp.deleteTrigger(t)); } catch (e) {}
-  const p = PropertiesService.getScriptProperties(), ahora = Date.now(); p.deleteProperty('PC_RECALC'); p.setProperty('PC_RECALC_ULT', String(ahora));
-  const t = (nom, f) => { const a = Date.now(); try { f(); } catch (e) { Logger.log(nom + ' ERROR ' + e.message); } Logger.log(nom + ': ' + Math.round((Date.now() - a) / 1000) + ' s'); };
-  t('resumen', () => pResumen_(true));
-  t('residuos', () => { if (typeof resTablero_ === 'function') resTablero_(true); });
-  t('remisión', () => { if (typeof remRed_ === 'function') remRed_(true); });
-  if (p.getProperty('PC_RECALC_TB_PEND')) {
-    const ultTb = Number(p.getProperty('PC_RECALC_TB') || 0);
-    if (ahora - ultTb >= 55 * 60000) { p.deleteProperty('PC_RECALC_TB_PEND'); p.setProperty('PC_RECALC_TB', String(ahora)); t('tablero de control', () => tbTablero_(true)); }
-    else { pcProgramarRecalc_(60 * 60000 - (ahora - ultTb)); }   // se hace cuando se cumpla la hora
-  }
-  try { CacheService.getScriptCache().put('pc_gen', String(Date.now()), 21600); } catch (e) {}   // que el portal tome lo recién calculado
+  const p = PropertiesService.getScriptProperties(); ['PC_RECALC', 'PC_RECALC_TB_PEND'].forEach(k => { try { p.deleteProperty(k); } catch (e) {} });
 }
-function pcGen_() {
+let PCG_ = '';   // la generación se consulta una vez por pedido (pcBump_ la vuelve a pedir)
+function pcGen_() { return PCG_ || (PCG_ = pcGenLeer_()); }
+function pcGenLeer_() {
   const c = CacheService.getScriptCache(); let g = c.get('pc_gen');
   if (!g) { g = String(Date.now()); c.put('pc_gen', g, 21600); }
   try { if (!c.get('pc_fuentes_ok')) { c.put('pc_fuentes_ok', '1', 60);
@@ -68,7 +54,7 @@ function pcGen_() {
     if (ant !== f) { c.put('pc_fuentes', f, 21600); if (ant) { pcLimpiarInternas_(c); g = String(Date.now()); c.put('pc_gen', g, 21600); } } } } catch (e) {}
   return g;
 }
-function pcBump_() { try { const c = CacheService.getScriptCache(); c.put('pc_gen', String(Date.now()), 21600); pcLimpiarInternas_(c); } catch (e) {} }
+function pcBump_() { PCG_ = ''; try { const c = CacheService.getScriptCache(); c.put('pc_gen', String(Date.now()), 21600); pcLimpiarInternas_(c); } catch (e) {} }
 // Clave de la caché: misma acción y mismos datos (sin «fresco», en orden) = misma respuesta.
 function pcClave_(accion, x) { const o = {}; Object.keys(x || {}).filter(k => k !== 'fresco').sort().forEach(k => o[k] = x[k]); return 'pc|' + pcGen_() + '|' + accion + '|' + JSON.stringify(o); }
 const PC_LEER = ['p_ficha', 'p_mi', 'p_res_tablero', 'p_rad_detalle', 'p_inc_detalle', 'p_tablero', 'p_res_frecuencias', 'p_res_costos', 'p_res_inf_opciones', 'p_rgrl_datos', 'p_sin_est', 'p_coc_tablero', 'p_dgm_tablero', 'p_rad_tablero', 'p_inc_tablero', 'p_ges_datos', 'p_ind_tabla', 'p_trab_lugar'];
@@ -79,12 +65,12 @@ const PC_NO_CAMBIA = /^p_(eq_|lib_lista|ind_tabla|ping|desv_listar|resumen|table
 const PC_SOLO_LEE = /^p_(rad_ent_datos|eq_(datos|actividad)|tc_hist|cv_comparar|resnov_listar|cart_lista|cg_(buscar|contactos|correo_ver|correos|informe_op|mails_previa|participantes|persona)|psp_listar|rcaps|quim|edif|ges_reglas|trab_lugar)$/;
 function portal_(d) {
   if (!esMaestra_(d.clave)) return { ok: false, error: 'clave', mensaje: 'La clave de Higiene y Seguridad no es correcta.' };
-  const x0 = d.datos || {}, usaCache = PC_LEER.indexOf(d.accion) >= 0 && !x0.fresco, kc = usaCache ? pcClave_(d.accion, x0) : '';
+  const x0 = d.datos || {}, lee = PC_LEER.indexOf(d.accion) >= 0, usaCache = lee && !x0.fresco, kc = lee ? pcClave_(d.accion, x0) : '';   // la clave se arma antes de leer: si alguien guarda mientras tanto, esta respuesta no se reutiliza
   if (x0.fresco && typeof aguaLabOlvidar_ === 'function') aguaLabOlvidar_();   // «Actualizar» vuelve a leer también el libro de agua
   if (usaCache) { const c = cacheGet_(kc); if (c) return c; }
   const t0 = Date.now(), r = portalAccion_(d);
   if (usaCache && r && r.ok !== false) cachePut_(kc, r, 900);
-  else if (x0.fresco && r && r.ok !== false && PC_LEER.indexOf(d.accion) >= 0) cachePut_(pcClave_(d.accion, x0), r, 900);   // 28/12/2026: lo leído con «Actualizar» reemplaza a lo guardado (si no, la pantalla volvía a lo viejo)
+  else if (x0.fresco && r && r.ok !== false && lee) cachePut_(kc, r, 900);   // 28/12/2026: lo leído con «Actualizar» reemplaza a lo guardado (si no, la pantalla volvía a lo viejo)
   if (!PC_NO_CAMBIA.test(String(d.accion)) && !PC_SOLO_LEE.test(String(d.accion)) && r && r.ok !== false) pcBump_();
   const ms = Date.now() - t0;
   if (ms > 4000) try {   // registro de acciones lentas, para revisar la velocidad
@@ -110,7 +96,13 @@ function portalAccion_(d) {
   switch (d.accion) {
     case 'p_ping': return { ok: true, version: VERSION_SISTEMA };   // solo valida la clave (ingreso rápido)
     case 'p_resumen': return pResumen_(x.fresco);
-    case 'p_tablero': { const t = tbTablero_(x.fresco); try { if (t && t.ok !== false && typeof remRed_ === 'function') t.remision = remRed_(x.fresco); } catch (e) {} try { if (t && t.ok !== false && typeof incTablero_ === 'function' && PropertiesService.getScriptProperties().getProperty('INC_ID')) t.incendio = { avisos: incTablero_(x.fresco).avisos }; } catch (e) {} try { if (t && t.ok !== false && typeof rnovAvisos_ === 'function') t.resnov = rnovAvisos_(); } catch (e) {} try { if (t && t.ok !== false && typeof dacAvisos_ === 'function') t.desvacc = dacAvisos_(); } catch (e) {} return t; }   // tablero de control (Tablero.gs) + remisión semanal de manifiestos (ResiduosRemision.gs)
+    // Tablero de control (Tablero.gs) + remisión semanal (ResiduosRemision.gs), incendio, novedades y desvíos. 30/12/2026: el portal lo pide en 5 partes a la vez
+    // (x.parte) y las junta (portal.html › tableroRed), así ninguna pasa los 10 s. Sin «parte» viene entero, como siempre.
+    case 'p_tablero': { const pt = Number(x.parte) || 0, si = n => !pt || pt === n, t = pt > 3 ? { ok: true } : tbTablero_(x.fresco, pt); if (pt) t.parte = pt; if (!t || t.ok === false) return t;
+      const pon = (n, k, f) => { if (si(n)) try { t[k] = f(); } catch (e) {} };
+      pon(4, 'remision', () => remRed_(x.fresco));
+      if (si(4)) try { if (PropertiesService.getScriptProperties().getProperty('INC_ID')) t.incendio = { avisos: incTablero_(x.fresco).avisos }; } catch (e) {}
+      pon(5, 'resnov', () => rnovAvisos_()); pon(5, 'desvacc', () => dacAvisos_()); return t; }
     case 'p_res_tablero': return typeof resTablero_ === 'function' ? resTablero_(x.fresco) : { ok: false, mensaje: 'Falta instalar ResiduosTablero.gs.' };   // 1 · Residuos: tablero general (14.22)
     case 'p_res_frecuencias': return typeof resFrecuencias_ === 'function' ? resFrecuencias_(x) : { ok: false, mensaje: 'Falta instalar ResiduosContratos.gs.' };   // frecuencias de retiro (14.23)
     case 'p_res_inf_opciones': return typeof resInfOpciones_ === 'function' ? resInfOpciones_() : { ok: false, mensaje: 'Falta instalar ResiduosInforme.gs.' };   // informe de frecuencia de retiro (14.26)
@@ -250,9 +242,7 @@ function sysLeer_(nombre) {
 // momento: tarda pocos segundos y queda al día después de cada manifiesto (antes, al borrarse la memoria, volvía la copia de la noche).
 function pResumen_(fresco) {
   const cache = CacheService.getScriptCache();
-  if (!fresco) { const c = cjGet_('p_resumen'); if (c) return c; }
-  // 02/12/2026: si la memoria se vació, la copia de Drive del mismo día (se guarda con cada cálculo); con cada carga se recalcula en segundo plano
-  if (!fresco) { const g = sysLeer_('resumen'); if (g && g.actualizado && fISO_(new Date(g.actualizado)) === fISO_(new Date())) { cjPut_('p_resumen', g, 21600); return g; } }
+  { const c = pgGet_('p_resumen'); if (c && !fresco) return c; }
   const E = pEstablecimientos_(), claves = clavesEstados_();
   const T = pResumenTrab_(fresco === 'todo'), trab = T.trab;
   let diag = {}; try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) diag = pDiagLista_(); } catch (e) {}
@@ -275,8 +265,8 @@ function pResumen_(fresco) {
   });
   const out = { ok: true, filas: filas, nc: trab['NC'] || { total: 0 }, sinAsignar: (trab['SIN_ASIGNAR'] || { total: 0 }).total, actualizado: new Date().toISOString(),
     personalAl: T.calculado, enlaces: { baseComun: pBC_().getUrl(), baseTrabajadores: T.url, general: g.getUrl() } };
-  cjPut_('p_resumen', out, 21600);
-  sysGuardar_('resumen', out);   // 02/12/2026: siempre (antes solo con fresco = 'todo'), para tener la copia del día
+  pgPut_('p_resumen', out);
+  if (fresco === 'todo') sysGuardar_('resumen', out);   // 02/12/2026: siempre (antes solo con fresco = 'todo'), para tener la copia del día
   return out;
 }
 // Personal por establecimiento (lo más pesado: 45 hojas y capacitaciones). Se guarda en la memoria y en Drive; se recalcula de noche
@@ -284,20 +274,14 @@ function pResumen_(fresco) {
 function pResumenTrab_(forzar) {
   const cache = CacheService.getScriptCache();
   if (!forzar) {
-    let o = cjGet_('p_resumen_trab');
-    if (o && o.trab) return o;
-    o = sysLeer_('resumen_trab'); if (o && o.trab) { cjPut_('p_resumen_trab', o, 21600); return o; }
+    const o = pgGet_('p_resumen_trab'); if (o && o.trab) return o;
   }
   const capDni = pCapsDnis_(), bt = pBT_(), trab = {};
-  bt.getSheets().forEach(sh => {
-    const cod = sh.getName(); if (sh.getLastRow() < 6 || BT_SISTEMA.indexOf(cod) >= 0) return;
-    const v = sh.getRange(6, 2, sh.getLastRow() - 5, 19).getValues();
-    const act = v.filter(r => r[0] !== '' && (r[18] === 'Activo' || r[18] === ''));
-    trab[cod] = { total: v.filter(r => r[0] !== '').length, activos: act.length, capacitados: act.filter(r => capDni[pDni_(r[0])]).length };
-  });
+  persTodos_().forEach(r => { const cod = String(r[21]).trim(); if (r[1] === '' || !cod) return;   // 30/12/2026: de la hoja TODOS (1 s); antes, las 54 hojas (45 s)
+    const x = trab[cod] = trab[cod] || { total: 0, activos: 0, capacitados: 0 }; x.total++;
+    if (r[19] === 'Activo' || r[19] === '') { x.activos++; if (capDni[pDni_(r[1])]) x.capacitados++; } });
   const o = { trab: trab, calculado: new Date().toISOString(), url: bt.getUrl() };
-  cjPut_('p_resumen_trab', o, 21600);
-  sysGuardar_('resumen_trab', o);
+  pgPut_('p_resumen_trab', o); if (forzar) sysGuardar_('resumen_trab', o);
   return o;
 }
 function clavesEstados_() {
@@ -309,9 +293,9 @@ function clavesEstados_() {
 function pInvalidar_(cod) { try { const c = CacheService.getScriptCache(); if (cod) c.remove('p_ficha_' + cod); } catch (e) {} }
 function pFicha_(cod, fresco) {
   cod = limpio_(cod);
-  const cf = CacheService.getScriptCache(), ck = fresco ? null : cjGet_('p_ficha_' + cod); if (ck) return ck;   // 29/12/2026: «Actualizar» vuelve a leer
+  const ck = pgGet_('p_ficha_' + cod); if (ck && !fresco) return ck;   // 29/12/2026: «Actualizar» vuelve a leer
   const out = pFichaCalc_(cod);
-  if (out.ok) cjPut_('p_ficha_' + cod, out, 1800);
+  if (out.ok) pgPut_('p_ficha_' + cod, out, 1800);   // 30/12/2026: cualquier carga la renueva (antes podía quedar media hora con lo anterior)
   return out;
 }
 function pFichaCalc_(cod) {
@@ -399,8 +383,8 @@ function pTrab_(x) {
 // cada lugar. Solo lee. No manda DNI, CUIL, correo ni teléfono.
 function pTrabLugar_(x) {
   const cod = limpio_(x.cod), sh = cod && !/^(TODOS|HISTORIAL)$/i.test(cod) ? pBT_().getSheetByName(cod) : null; if (!sh) return { ok: false, mensaje: 'Establecimiento no encontrado en la base de trabajadores.' };
-  let T = cjGet_('caps_temas');
-  if (!T) { T = {}; pCapsLeer_().forEach(r => { if (/^no/i.test(r.aprobo) || !r.tema) return; const l = T[r.dni] = T[r.dni] || []; if (l.indexOf(r.tema) < 0) l.push(r.tema); }); cjPut_('caps_temas', T, 1800); }
+  let T = capsGet_('caps_temas');
+  if (!T) { T = {}; pCapsLeer_().forEach(r => { if (/^no/i.test(r.aprobo) || !r.tema) return; const l = T[r.dni] = T[r.dni] || []; if (l.indexOf(r.tema) < 0) l.push(r.tema); }); capsPut_('caps_temas', T, 1800); }
   const t = v => limpio_(v);
   return { ok: true, cod: cod, filas: pFilasTrab_(sh).filter(f => f.v[19] === 'Activo' || f.v[19] === '').map(f => ({ n: [t(f.v[2]), t(f.v[3])].filter(Boolean).join(', '), t: t(f.v[4]), f: t(f.v[5]), d: t(f.v[6]), s: t(f.v[7]), v: t(f.v[8]), c: T[pDni_(f.v[1])] || [] })) };
 }
@@ -727,18 +711,23 @@ function pCapsLeer_() {
   });
   return out;
 }
+// 30/12/2026: lo que se guarda de capacitaciones vale mientras no cambie el libro CAPACITACIONES (lo escribe otro programa; antes tardaba hasta 6 h en verse)
+let CAPS_SELLO_ = null;
+function capsSello_() { if (CAPS_SELLO_ == null) { try { CAPS_SELLO_ = String(DriveApp.getFileById(CG.LIBRO).getLastUpdated().getTime()); } catch (e) { CAPS_SELLO_ = 's/d'; } } return CAPS_SELLO_; }
+function capsGet_(k) { const c = cjGet_(k); return c && c.s === capsSello_() && c.v ? c.v : null; }
+function capsPut_(k, v, seg) { cjPut_(k, { s: capsSello_(), v: v }, seg); }
 function pCapsDnis_() {
-  const c = CacheService.getScriptCache(), k = cjGet_('caps_dnis'); if (k) return k;
+  const k = capsGet_('caps_dnis'); if (k) return k;
   const m = {}; pCapsLeer_().forEach(x => { if (x.dni) m[x.dni] = (m[x.dni] || 0) + 1; });
-  cjPut_('caps_dnis', m, 21600);
+  capsPut_('caps_dnis', m, 21600);
   return m;
 }
 function pCapsDe_(dni) {
   const d = pDni_(dni); if (!d) return [];
   if (!pCapsDnis_()[d]) return [];   // sin registros: respuesta inmediata
-  const c = CacheService.getScriptCache(), k = cjGet_('caps_' + d); if (k) return k;
+  const k = capsGet_('caps_' + d); if (k) return k;
   const out = pCapsLeer_().filter(x => x.dni === d).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  cjPut_('caps_' + d, out, 1800);
+  capsPut_('caps_' + d, out, 1800);
   return out;
 }
 
@@ -776,9 +765,8 @@ function pcPrecalentar_(desde) {
   const t0 = Date.now(), c = CacheService.getScriptCache(), P = PropertiesService.getScriptProperties(), g = pcGen_(), hechos = [];
   c.put('pc_gen', g, 21600);   // que la generación dure lo mismo que lo precalculado
   const ests = String(P.getProperty('PRECALENTAR_EST') || 'HMH,HZT,HSST').split(',').map(x => x.trim()).filter(String);
-  // 02/12/2026: sin p_tablero ni p_res_tablero; esos dos (y el resumen) los recalcula solo pcRecalcularPesadas y quedan en Drive.
-  // Con ellos adentro el precalentado de las 7 h se cortaba a los 6 minutos y frenaba lo que se cargaba a esa hora.
-  const lista = [['p_ges_traer', {}]];   // p_ges_traer: lo nuevo de los módulos entra al plan único (14.60)
+  // 30/12/2026: vuelven el tablero (en sus 5 partes), residuos y el resumen: ahora son rápidos, y así la primera apertura del día los encuentra hechos.
+  const lista = [['p_resumen', {}], ['p_tablero', { parte: 1 }], ['p_tablero', { parte: 2 }], ['p_tablero', { parte: 3 }], ['p_tablero', { parte: 4 }], ['p_tablero', { parte: 5 }], ['p_res_tablero', {}], ['p_ges_traer', {}]];   // p_ges_traer: lo nuevo de los módulos entra al plan único (14.60)
   ests.forEach(e => { lista.push(['p_ficha', { cod: e }]); lista.push(['p_mi', { cod: e }]); });
   ests.forEach(e => { lista.push(['p_rad_detalle', { cod: e }]); lista.push(['p_inc_detalle', { cod: e }]); });
   lista.push(['p_rgrl_datos', {}], ['p_res_inf_opciones', {}], ['p_coc_tablero', {}]);

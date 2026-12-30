@@ -626,7 +626,7 @@ function radDatos_() {
     dos: radDosisLeer_(), inv: radInvLeer_() };
 }
 function radTablero_(fresco) {
-  const c = CacheService.getScriptCache(); if (!fresco) { const k = cacheGet_('rad_tablero'); if (k) return k; }   // 30/11/2026: memoria comprimida en partes
+  { const k = pgGet_('rad_tablero'); if (k && !fresco) return k; }   // 30/11/2026: memoria comprimida en partes
   const D = radDatos_(), hoy = fISO_(new Date()), E = pEstablecimientos_();
   const est = E.filas.map(f => { const cod = limpio_(f.v[0]); return { cod: cod, nombre: f.v[1], tipo: limpio_(f.v[3]), area: f.v[4], r: radResumenEst_(cod, D, hoy) }; });
   const conDatos = est.filter(e => e.r.personas || e.r.equipos || e.r.sitiosRx);
@@ -635,7 +635,7 @@ function radTablero_(fresco) {
       eventosAbiertos: D.eve.filter(e => !/Cerrado|Anulado/.test(e.ESTADO)).length, invAbiertas: (D.inv || []).filter(c => /Abierto|análisis/.test(c.ESTADO)).length, equipos: D.sal.filter(s => s.ESTADO !== 'Baja').length,
       habVencidas: est.reduce((a, e) => a + e.r.habVencidas, 0), faltanControles: est.filter(e => e.r.faltanMeses.length).length,
       sitiosRx: D.sit.filter(s => s.RAYOS_X === 'Sí').length, sitiosConfirmar: D.sit.filter(s => s.RAYOS_X === 'A confirmar').length } };
-  cachePut_('rad_tablero', out, 600);
+  pgPut_('rad_tablero', out, 600);
   return out;
 }
 function radDetalle_(cod) {

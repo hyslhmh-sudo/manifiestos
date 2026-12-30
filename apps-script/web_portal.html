@@ -360,14 +360,23 @@ function swrRepintar(cod, hash) {
     requestAnimationFrame(() => window.scrollTo(0, y));
   }, 1200);
 }
-async function apiRed(accion, datos, ms) {
+// 30/12/2026 (velocidad): el tablero de control se pide en 5 partes a la vez y se junta acá; si alguna falla, se pide entero como antes.
+async function tableroRed(d, ms) {
+  let P; try { P = await Promise.all([1, 2, 3, 4, 5].map(n => apiRed('p_tablero', Object.assign({}, d, { parte: n }), ms, true))); } catch (e) { if (e.message === 'clave') throw e; P = []; }
+  if (P[0] && P[0].ok && P[0].parte !== 1) return P[0];   // un servidor anterior contesta todo junto
+  if (P.length !== 5 || P.some((p, i) => !p || !p.ok || p.parte !== i + 1)) return apiRed('p_tablero', Object.assign({ entero: 1 }, d), ms);
+  const T = Object.assign({}, P[0], P[2], P[3], P[4], { acciones: P[0].acciones.concat(P[1].acciones, P[0].accAgua || []), plagas: P[0].plagas.concat(P[1].plagas), calculado: P[0].calculado, actualizado: P[0].calculado });
+  delete T.parte; delete T.accAgua; return T;
+}
+async function apiRed(accion, datos, ms, callado) {
+  if (accion === 'p_tablero' && !(datos && (datos.parte || datos.entero))) return tableroRed(datos || {}, ms);
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 90000);
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: accion, clave: CLAVE, est: '', datos: datos || {} }), signal: ctl.signal });
     const j = JSON.parse(await r.text());
     if (j.error === 'clave') { salir('La clave no es correcta.'); throw new Error('clave'); }
     return j;
-  } catch (e) { if (e.message !== 'clave') toast(e.name === 'AbortError' ? 'El sistema tardó demasiado. Probá de nuevo.' : 'No se pudo conectar con el sistema.'); throw e; }
+  } catch (e) { if (e.message !== 'clave' && !callado) toast(e.name === 'AbortError' ? 'El sistema tardó demasiado. Probá de nuevo.' : 'No se pudo conectar con el sistema.'); throw e; }
   finally { clearTimeout(t); }
 }
 function toast(m) { if (m === NAV_VIEJA.message) return; const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); }
