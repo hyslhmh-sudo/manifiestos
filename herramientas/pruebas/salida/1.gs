@@ -111,8 +111,8 @@ function radDetalle_N_(cod) {
 }
 function pDiagCapacitacion_N_(cod, bt, filas) {
   if (bt) return pDiagCapacitacionCalc_N_(cod, bt, filas);
-  const c = CacheService.getScriptCache(), k = 'diag_cap_' + limpio_(cod); try { const v = c.get(k); if (v) return JSON.parse(v); } catch (e) {}
-  const o = pDiagCapacitacionCalc_N_(cod); try { c.put(k, JSON.stringify(o), 10800); } catch (e) {} return o;
+  const k = 'diag_cap_' + limpio_(cod), v = pgGet_(k); if (v) return v;
+  const o = pDiagCapacitacionCalc_N_(cod); if (o) pgPut_(k, o, 10800); return o;
 }
 function pDiagCapacitacionCalc_N_(cod, bt, filas) {
   const sh = filas ? null : (bt || pBT_()).getSheetByName(limpio_(cod)); if (!sh && !filas) return null;
@@ -129,7 +129,7 @@ function pDiagCapacitacionCalc_N_(cod, bt, filas) {
   return res;
 }
 function pDiagTablero_N_() {
-  const c = CacheService.getScriptCache(), k = cacheGet_('diag_tablero'); if (k) return k;   // 30/11/2026: memoria comprimida en partes
+  const k = pgGet_('diag_tablero'); if (k) return k;   // 30/11/2026: memoria comprimida en partes
   const dg = pDG_(), items = pDiagItems_(true), porId = {}; items.forEach(i => porId[i.ID] = i);
   const ult = pDiagLista_(), ids = {}; Object.keys(ult).forEach(cod => ids[ult[cod].ID_DIAG] = cod);
   const E = pEstablecimientos_(), nombres = {}, areas = {}; E.filas.forEach(f => { nombres[limpio_(f.v[0])] = f.v[1]; areas[limpio_(f.v[0])] = f.v[4]; });
@@ -162,7 +162,7 @@ function pDiagTablero_N_() {
       capacitados: cuenta(l8.capac, v => v === 'Cumple'), capacResp: Object.keys(l8.capac).length, formacion: l8.formacion,
       registro: { activos: regAct, capacitados: regCap, limpieza: regLim, limpiezaCap: regLimCap } },
     actualizado: new Date().toISOString() };
-  cachePut_('diag_tablero', out, 1800);
+  pgPut_('diag_tablero', out, 1800);
   return out;
 }
 function medirVelTemporal() {

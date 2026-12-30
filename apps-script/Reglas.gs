@@ -234,7 +234,7 @@ function gregDetectar_(RG, fresco) {
 
   // 2 · Agua NO APTA y 3 · Plagas atrasadas (lo que junta el tablero; claves de la fase 2)
   corre(['AGU-01', 'PLA-01'], 'Agua NO APTA y plagas', () => {
-    const T = tbTablero_(!!fresco); if (!T || T.ok === false || !(T.acciones || []).length) throw new Error('no se pudo leer el tablero');
+    const T1 = tbTablero_(!!fresco, 1), T2 = tbTablero_(!!fresco, 2), T = { ok: T1.ok !== false && T2.ok !== false, acciones: (T1.acciones || []).concat(T2.acciones || [], T1.accAgua || []) }; if (!T || T.ok === false || !(T.acciones || []).length) throw new Error('no se pudo leer el tablero');
     T.acciones.forEach(a => {
       // 08/11/2026: solo los análisis que dieron NO APTA. Los avisos de «pedir muestreo parcial o completo» (AguaLab, ref «Muestreo de agua»)
       // no son hallazgos: siguen en 2 · Agua y en «Próximos 30 días» del Tablero. La clave lleva el lugar para no repetirse entre sitios.

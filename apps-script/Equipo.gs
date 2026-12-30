@@ -10,7 +10,7 @@
  * Qué hizo cada uno (solo lectura, desde el 01/07/2026): lo cargado en «Mi establecimiento» del HZT y del HMH (Registros.gs › regListar_,
  *   columna de quién cargó) y en la app MIP (libro MIPyV › hoja «TODO LO CARGADO»). La app MIP no se toca. Si un registro viejo no dice
  *   quién lo cargó, no se puede atribuir y no aparece.
- * Lo calculado queda en memoria 6 h y en Drive («Datos del portal (no borrar)» › equipo_actividad.json); «Actualizar» lo rehace.
+ * Lo calculado queda en memoria hasta la próxima carga; «Actualizar» lo rehace.
  * Entrada: Portal.gs › portalAccion_ (acciones p_eq_…).
  */
 const EQ = {
@@ -94,7 +94,7 @@ function eqGuardar_(x) {
 // ------------------------------------------------------------------ Qué hizo cada uno (desde el 01/07/2026, solo lectura)
 // Cada registro: { f: fecha, p: [IDs de EQUIPO], o: 'Mi establecimiento' | 'App MIP', t: tema, q: qué, l: lugar, d: detalle }
 function eqActividad_(fresco) {
-  if (!fresco) { const c = cacheGet_('eq_act'); if (c) return c; const g = sysLeer_('equipo_actividad'); if (g && g.dia === eqHoy_()) { cachePut_('eq_act', g, 21600); return g; } }
+  { const c = pgGet_('eq_act'); if (c && !fresco) return c; }   // 30/12/2026: cualquier carga la renueva (antes quedaba la primera del día)
   const t0 = Date.now(), per = eqLeer_('EQUIPO').filter(p => p.ESTADO !== 'Inactivo');
   const alias = per.map(p => ({ id: p.ID, a: String(p.NOMBRES_EN_REGISTROS || p.NOMBRE).split(/\s*;\s*/).map(eqNorm_).filter(String) }));
   const quien = txt => { const n = ' ' + eqNorm_(txt) + ' '; return alias.filter(x => x.a.some(a => n.indexOf(' ' + a + ' ') >= 0)).map(x => x.id); };
@@ -125,7 +125,7 @@ function eqActividad_(fresco) {
   } catch (e) { errores.push('App MIP: ' + e.message); }
   out.sort((a, b) => b.f.localeCompare(a.f));
   const res = { ok: true, dia: eqHoy_(), desde: EQ.DESDE, registros: out, errores: errores, calculado: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'), segundos: Math.round((Date.now() - t0) / 100) / 10 };
-  cachePut_('eq_act', res, 21600); sysGuardar_('equipo_actividad', res);
+  pgPut_('eq_act', res);
   return res;
 }
 

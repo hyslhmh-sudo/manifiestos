@@ -98,22 +98,20 @@ function bibPara_(cod) {
 // anotar «Solicitado el» al pedir un muestreo, subir un informe o cargar un registro—, se devolvía la copia guardada de la madrugada
 // y el cambio recién se veía al día siguiente. Ahora, sin memoria, se recalcula en el momento; la copia de la madrugada queda solo
 // como respaldo si el cálculo falla.
-function tbTablero_(fresco) {
-  const cache = CacheService.getScriptCache();
-  if (!fresco) { const c = cacheGet_('p_tablero'); if (c) return c; }   // 30/11/2026: memoria comprimida en partes (pasaba los 100 KB y no se guardaba)
-  // 01/12/2026: la memoria dura 6 h y el cálculo es de madrugada (5 h), así que a la tarde se recalculaba todo (50 a 80 s).
-  // Si la memoria se vació, se usa la copia guardada en Drive si es de las últimas 26 h (tarda 1 o 2 s). «Actualizar» sigue recalculando.
-  if (!fresco) { const g = sysLeer_('tablero'); if (g && g.calculado && Date.now() - new Date(g.calculado).getTime() < 26 * 3600 * 1000) { cachePut_('p_tablero', g, 21600); return g; } }
-  try { return tbCalcular_(cache); }
-  catch (e) { const g = sysLeer_('tablero'); if (g) return g; throw e; }
+function tbTablero_(fresco, parte) {   // parte (30/12/2026): 1 plan, retiros, tanques y agua · 2 plagas de la app MIP · 3 auditorías, documentos, cocinas y módulos · sin parte, todo
+  const k = 'p_tablero' + (parte ? '_' + parte : ''), c = pgGet_(k); if (c && !fresco) return c;
+  if (fresco && (!parte || parte === 2)) CacheService.getScriptCache().remove('mipyv');
+  try { const out = tbCalcular_(parte); pgPut_(k, out); if (fresco && !parte) sysGuardar_('tablero', out); return out; }
+  catch (e) { const g = parte ? null : sysLeer_('tablero'); if (g) return g; throw e; }
 }
-function tbCalcular_(cache) {
+function tbCalcular_(parte) {
+  const si = n => !parte || parte === n;
   const hoy = tbHoy_(), E = pEstablecimientos_().filas, areaDe = {}, porNombre = {};
   E.forEach(f => { areaDe[limpio_(f.v[0])] = limpio_(f.v[4]); porNombre[limpio_(f.v[1])] = limpio_(f.v[0]); });
   // Retiros por mes (manifiestos del libro general: una fila por corriente), últimos 12 meses, por área
   const meses = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push(Utilities.formatDate(d, TZ, 'yyyy-MM')); }
   const retiros = {};   // área → mes → {Y1, Y3}
-  const g = SpreadsheetApp.openById(CFG.GENERAL), gm = g.getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5, vistos = {};
+  const gm = si(1) ? SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS') : null, n = gm ? gm.getLastRow() - 5 : 0, vistos = {};
   if (n > 0) gm.getRange(6, 1, n, 8).getValues().forEach(r => {
     const cod = porNombre[limpio_(r[0])]; const f = isoFecha_(r[3]); if (!cod || !f) return;
     const m = f.slice(0, 7); if (meses.indexOf(m) < 0) return;
@@ -123,12 +121,12 @@ function tbCalcular_(cache) {
   });
   // Acciones abiertas: plan de acción (diagnóstico y auditorías), agua NO APTA y casos de plagas
   const acciones = [];   // {cod, origen, vencida, estado, que, donde, prioridad, aCargo, limite, ref, ir}
-  try { planFilas_().forEach(o => { const e = planEstado_(o, hoy, 30); if (e === 'Cumplida' || e === 'Descartada') return; acciones.push({ cod: o.ESTABLECIMIENTO, origen: /^AUD-/.test(o.CODIGO_INFORME) ? 'Auditorías' : /^DA-/.test(o.ID_DIAG) ? 'Agua (diagnóstico)' : /^DP-/.test(o.ID_DIAG) ? 'Plagas (diagnóstico)' : /^DC-/.test(o.ID_DIAG) ? 'Cocinas (relevamiento)' : 'Diagnóstico', vencida: e === 'Vencida', estado: e, que: o.RECOMENDACION || '', donde: o.LUGAR || '', prioridad: o.PRIORIDAD || '', aCargo: o.RESPONSABLE_DIRECCION || o.A_CARGO || '', limite: o.FECHA_PREVISTA || o.FECHA_LIMITE || '', ref: o.CODIGO_INFORME, ir: '#plan/' + o.CODIGO_INFORME }); }); } catch (e) {}
+  if (si(1)) try { planFilas_().forEach(o => { const e = planEstado_(o, hoy, 30); if (e === 'Cumplida' || e === 'Descartada') return; acciones.push({ cod: o.ESTABLECIMIENTO, origen: /^AUD-/.test(o.CODIGO_INFORME) ? 'Auditorías' : /^DA-/.test(o.ID_DIAG) ? 'Agua (diagnóstico)' : /^DP-/.test(o.ID_DIAG) ? 'Plagas (diagnóstico)' : /^DC-/.test(o.ID_DIAG) ? 'Cocinas (relevamiento)' : 'Diagnóstico', vencida: e === 'Vencida', estado: e, que: o.RECOMENDACION || '', donde: o.LUGAR || '', prioridad: o.PRIORIDAD || '', aCargo: o.RESPONSABLE_DIRECCION || o.A_CARGO || '', limite: o.FECHA_PREVISTA || o.FECHA_LIMITE || '', ref: o.CODIGO_INFORME, ir: '#plan/' + o.CODIGO_INFORME }); }); } catch (e) {}
   const leer = nombre => { try { return miLeer_(nombre).filter(regVivo_); } catch (e) { return []; } };   // lo anulado no cuenta
-  const RV = leer('RESERVORIOS'), CS = leer('PLAGAS_CASOS'), noApta = [];
+  const RV = si(1) ? leer('RESERVORIOS') : [], CS = si(1) ? leer('PLAGAS_CASOS') : [], noApta = [], accAgua = [];
   const plagas = []; CS.filter(c => c.ESTADO !== 'Cerrado').forEach(c => { const atr = c.PROXIMA_REVISION && c.PROXIMA_REVISION < hoy; acciones.push({ cod: c.ESTABLECIMIENTO, origen: 'Plagas', vencida: !!atr, estado: atr ? 'Revisión atrasada' : (c.ESTADO || 'Abierto'), que: 'Caso de plagas: ' + (c.PLAGA || 's/d'), donde: [c.SITIO, c.SECTOR].filter(Boolean).join(' · '), prioridad: '', aCargo: '', limite: c.PROXIMA_REVISION || '', ref: c.CASO || '', ir: '#plagas' }); plagas.push({ cod: c.ESTABLECIMIENTO, sitio: c.SITIO || '', caso: c.CASO, plaga: c.PLAGA, revision: c.PROXIMA_REVISION }); });
   // Plagas · registro MIPyV de los operarios (12/10/2026): intervenciones y saneamientos abiertos, y visitas que pidieron otra visita sin una posterior
-  try { if (typeof plagMipyv_ === 'function') { const MP = plagMipyv_(), mas = (f, d) => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); };
+  if (si(2)) try { if (typeof plagMipyv_ === 'function') { const MP = plagMipyv_(), mas = (f, d) => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); };
     const add = (cod, que, donde, lim, ref, est) => { const atr = !!lim && lim < hoy; acciones.push({ cod: cod, origen: 'Plagas (MIPyV)', vencida: atr, estado: atr ? 'Revisión atrasada' : est, que: que, donde: donde || '', prioridad: '', aCargo: '', limite: lim || '', ref: ref || '', ir: '#plagas' }); plagas.push({ cod: cod, caso: ref, plaga: que, revision: lim }); };
     if (Array.isArray(MP.casos)) {   // 26/10/2026: los mismos casos que muestra 3 · Plagas › Tablero (los calcula el Apps Script de MIPyV, con la regla de la app de los operarios)
       MP.casos.forEach(c => add(c.cod || '', 'Caso abierto: ' + (c.tipo_plaga || 's/d'), c.establecimiento, mas(hoy, Number(c.dias) || 0), c.protocolo, 'Abierto'));
@@ -144,23 +142,25 @@ function tbCalcular_(cache) {
     return { cod: t.ESTABLECIMIENTO, sitio: t.SITIO || '', aldia: !!p && p >= hoy, estado: /riego/i.test(t.USO) ? 'riego' : !t.ULTIMA_LIMPIEZA ? 'sin' : d < 0 ? 'vencida' : d <= 30 ? 'porvencer' : 'aldia' }; });
   // Agua: los análisis salen solo del libro de agua (AguaLab.gs, 24/12/2026). lab: qué pedir y cuándo; puntos: un renglón por lugar con la situación
   // del bacteriológico; noApta: lugares con el último muestreo no apto. Si el libro no se puede leer queda labError (no se muestra «al día»).
-  let lab = [], labError = '', puntos = []; try { lab = aguaLab_(); AGUA_LAB_MEMO = lab.length ? lab : null; aguaLabAcciones_(lab).forEach(a => acciones.push(a));
+  let lab = [], labError = '', puntos = []; if (si(1)) try { lab = aguaLab_(); AGUA_LAB_MEMO = lab.length ? lab : null; aguaLabAcciones_(lab).forEach(a => (parte ? accAgua : acciones).push(a));
     aguaLabLugares_().forEach(x => { const e = aguaLabEstado_(x, hoy); puntos.push({ cod: x.cod, sitio: x.lugar, estado: e });
       if (e === 'noapta') noApta.push({ cod: x.cod, punto: x.lugar + (aguaLabNoAptas_(x) ? ' (' + aguaLabNoAptas_(x) + ')' : ''), sitio: x.lugar, limite: aguaLabIso_(x.limite) }); });
   } catch (e) { labError = e.message; }
   // Auditorías: último cumplimiento de campo o verificación y las que esperan verificación
   let aud = { ultima: '', paraVerificar: [] };
-  try { const A = audLeer_(audHojaA_(), AUD_H); const u = A.filter(a => /campo|verificaci/i.test(a.TIPO) && a.CUMPLIMIENTO).sort((a, b) => (b.FECHA || '').localeCompare(a.FECHA || ''))[0];
+  if (si(3)) try { const A = audLeer_(audHojaA_(), AUD_H); const u = A.filter(a => /campo|verificaci/i.test(a.TIPO) && a.CUMPLIMIENTO).sort((a, b) => (b.FECHA || '').localeCompare(a.FECHA || ''))[0];
     aud = { ultima: u ? u.CUMPLIMIENTO + ' · ' + u.ESTABLECIMIENTO : '', paraVerificar: A.filter(a => a.ESTADO === 'Para verificar').map(a => ({ cod: a.ESTABLECIMIENTO, id: a.ID_AUD })) }; } catch (e) {}
   // Biblioteca: documentos a revisar
-  const docs = bibLeer_().filter(d => d.ESTADO === 'Vigente').map(d => ({ codigo: d.CODIGO, titulo: d.TITULO, revision: d.PROXIMA_REVISION, dias: tbDias_(d.PROXIMA_REVISION) })).filter(d => d.dias != null && d.dias <= 60);
-  let cocina = []; try { const pc_ = {}; cocPersonas_('*').filter(p => p.ACTIVO !== 'No').forEach(p => { const c = pc_[p.ESTABLECIMIENTO] = pc_[p.ESTABLECIMIENTO] || { cod: p.ESTABLECIMIENTO, vencidos: 0, porVencer: 0 }; if (p.estado === 'vencido' || p.estado === 'no') c.vencidos++; else if (p.estado === 'porvencer') c.porVencer++; }); cocina = Object.keys(pc_).map(k => pc_[k]).filter(c => c.vencidos || c.porVencer); } catch (e) {}   // 6 · Cocinas: carnets y libretas
-  let docsEst = { total: 0, establecimientos: 0, avisos: [] }; try { docsEst = docEstResumen_(); } catch (e) {}   // 2 · Documentos de los establecimientos (Modulo2.gs)
-  let modulos = {}; try { modulos = tbModulos_(); } catch (e) { modulos = { error: e.message }; }
-  const out = { ok: true, mediciones: typeof rgrlMedVigentes_ === 'function' ? rgrlMedVigentes_() : [], rgrl: typeof rgrlResumen_ === 'function' ? rgrlResumen_() : [], meses: meses, retiros: retiros, acciones: acciones, noApta: noApta, plagas: plagas, tanques: tanques, puntos: puntos, lab: lab, labError: labError, auditorias: aud, docsRevisar: docs, cocina: cocina, docsEst: docsEst, areaDe: areaDe, modulos: modulos, actualizado: new Date().toISOString() };
-  out.calculado = new Date().toISOString();   // 01/12/2026: para saber si la copia de Drive sirve
-  cachePut_('p_tablero', out, 21600);   // 6 h: la tarea automática lo rehace una vez por día (5 h)
-  sysGuardar_('tablero', out);
+  const docs = (si(3) ? bibLeer_() : []).filter(d => d.ESTADO === 'Vigente').map(d => ({ codigo: d.CODIGO, titulo: d.TITULO, revision: d.PROXIMA_REVISION, dias: tbDias_(d.PROXIMA_REVISION) })).filter(d => d.dias != null && d.dias <= 60);
+  let cocina = []; if (si(3)) try { const pc_ = {}; cocPersonas_('*').filter(p => p.ACTIVO !== 'No').forEach(p => { const c = pc_[p.ESTABLECIMIENTO] = pc_[p.ESTABLECIMIENTO] || { cod: p.ESTABLECIMIENTO, vencidos: 0, porVencer: 0 }; if (p.estado === 'vencido' || p.estado === 'no') c.vencidos++; else if (p.estado === 'porvencer') c.porVencer++; }); cocina = Object.keys(pc_).map(k => pc_[k]).filter(c => c.vencidos || c.porVencer); } catch (e) {}   // 6 · Cocinas: carnets y libretas
+  let docsEst = { total: 0, establecimientos: 0, avisos: [] }; if (si(3)) try { docsEst = docEstResumen_(); } catch (e) {}   // 2 · Documentos de los establecimientos (Modulo2.gs)
+  let modulos = {}; if (si(3)) try { modulos = tbModulos_(); } catch (e) { modulos = { error: e.message }; }
+  const out = { ok: true, mediciones: si(3) && typeof rgrlMedVigentes_ === 'function' ? rgrlMedVigentes_() : [], rgrl: si(3) && typeof rgrlResumen_ === 'function' ? rgrlResumen_() : [], meses: meses, retiros: retiros, acciones: acciones, noApta: noApta, plagas: plagas, tanques: tanques, puntos: puntos, lab: lab, labError: labError, auditorias: aud, docsRevisar: docs, cocina: cocina, docsEst: docsEst, areaDe: areaDe, modulos: modulos, actualizado: new Date().toISOString() };
+  out.calculado = new Date().toISOString();
+  if (parte) {   // solo lo de esa parte, para juntarlo después
+    const K = { 1: ['meses', 'retiros', 'acciones', 'noApta', 'plagas', 'tanques', 'puntos', 'lab', 'labError', 'areaDe'], 2: ['acciones', 'plagas'], 3: ['mediciones', 'rgrl', 'auditorias', 'docsRevisar', 'cocina', 'docsEst', 'modulos'] }[parte], o = { ok: true, calculado: out.calculado };
+    K.forEach(k => o[k] = out[k]); if (parte === 1) o.accAgua = accAgua; return o;
+  }
   return out;
 }
 
