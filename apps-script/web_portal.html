@@ -9120,10 +9120,12 @@ function eqFilaTrabajo(t) {
     '<label class="peq mu" style="flex:1 1 220px">Resultado o motivo<input data-k="RESULTADO" value="' + esc(t.RESULTADO) + '"></label>' +
     '<button class="btn sec" type="button" data-tg="' + esc(t.ID) + '">Guardar</button></div></div>';
 }
+// El servidor pide siempre la persona y el trabajo (o la función): sin ellos rechazaba el cambio de estado (corregido el 30/12/2026)
+function eqConFijos(lista, id, claves, c) { const o = EQD[lista].find(x => x.ID === id) || {}; claves.forEach(k => { if (c[k] == null) c[k] = o[k] || ''; }); return c; }
 function eqBindTrabajos(volver) {
   document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-tid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
+    b.disabled = true; const r = await api('p_eq_guardar', { hoja: 'EQUIPO_TRABAJOS', id: b.dataset.tg, campos: eqConFijos('trabajos', b.dataset.tg, ['PERSONA', 'TRABAJO'], c) }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (r && r.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((r && r.mensaje) || 'No se pudo guardar.');
   });
 }
@@ -9195,7 +9197,7 @@ function eqPersona(id) {
   document.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => { EQP.mes = b.dataset.mes; volver(); });
   document.querySelectorAll('[data-fg]').forEach(b => b.onclick = async () => {
     const card = b.closest('[data-fid]'), c = {}; card.querySelectorAll('[data-k]').forEach(i => c[i.dataset.k] = i.value);
-    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: c }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
+    b.disabled = true; const x = await api('p_eq_guardar', { hoja: 'EQUIPO_FUNCIONES', id: b.dataset.fg, campos: eqConFijos('funciones', b.dataset.fg, ['PERSONA', 'DESCRIPCION'], c) }).catch(() => ({ ok: false, mensaje: 'No se pudo conectar con el sistema. Probá de nuevo.' })); b.disabled = false;
     if (x && x.ok) { toast('Guardado.'); await eqRecargarDatos(); volver(); } else toast((x && x.mensaje) || 'No se pudo guardar.');
   });
   document.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
