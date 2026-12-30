@@ -30,7 +30,7 @@ try { if (ACC_MODULOS.indexOf(QUIM.MODULO) < 0) ACC_MODULOS.push(QUIM.MODULO); i
 
 let QUIM_SS_ = null;
 const quimLibro_ = () => QUIM_SS_ || (QUIM_SS_ = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(QUIM.P_LIBRO) || QUIM.LIBRO));
-const quimTxt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const quimTxt_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 const quimNorm_ = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const quimFecha_ = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : ''; };
 

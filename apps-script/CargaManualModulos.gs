@@ -341,7 +341,7 @@ function cmmPrepararTodo_() {
 function actualizarListasCargaManualModulos() { const r = cmmPrepararTodo_(); try { SpreadsheetApp.getActiveSpreadsheet().toast('Listas actualizadas: ' + r.length + ' hojas.', 'Sistema HyS', 6); } catch (e) {} return r; }
 
 // ------------------------------------------------------------------ Registro
-function cmmFecha_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : (String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ? String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (m, d, mm, y) => y + '-' + ('0' + mm).slice(-2) + '-' + ('0' + d).slice(-2)) : ''); }
+function cmmFecha_(v) { return v instanceof Date ? fISO_(v) : (String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ? String(v).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (m, d, mm, y) => y + '-' + ('0' + mm).slice(-2) + '-' + ('0' + d).slice(-2)) : ''); }
 function cmmMes_(v) { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM'); const t = String(v || '').trim(); let m = t.match(/^(\d{4})[-\/](\d{1,2})$/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-\/](\d{4})$/); return m ? m[2] + '-' + ('0' + m[1]).slice(-2) : ''; }
 function cmmHora_(v) { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'HH:mm'); const m = String(v || '').trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); return m && +m[1] < 24 ? ('0' + m[1]).slice(-2) + ':' + (m[2] || '00') : ''; }
 // Foto de un enlace de Drive → «data:…;base64,…» (lo que espera la pantalla)

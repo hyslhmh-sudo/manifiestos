@@ -25,6 +25,13 @@ const CFG = {
   CORRIENTES: [{ c: 'Y1', n: 'Y1 · Biopatogénicos (bolsa roja)' }, { c: 'Y3', n: 'Y3 · Medicamentos y productos farmacéuticos' }],
 };
 const TZ = 'America/Argentina/Buenos_Aires';
+// 30/12/2026 (velocidad): Utilities.formatDate tarda cerca de 1 milésima por fecha y se usaba miles de veces por pantalla (5 s solo en residuos).
+// Desde 2010 la hora argentina es siempre UTC-3, así que la cuenta directa da lo mismo; para fechas anteriores o no válidas se usa la función de Google.
+const F_DESDE_ = Date.UTC(2010, 0, 2);
+function fTxt_(d) { return d instanceof Date && d.getTime() >= F_DESDE_ && d.getTime() < 4e12 ? new Date(d.getTime() - 108e5).toISOString() : ''; }
+function fISO_(d) { const t = fTxt_(d); return t ? t.slice(0, 10) : Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function fISOh_(d) { const t = fTxt_(d); return t ? t.slice(0, 16) : Utilities.formatDate(d, TZ, "yyyy-MM-dd'T'HH:mm"); }
+function fDMA_(d) { const t = fTxt_(d); return t ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : Utilities.formatDate(d, TZ, 'dd/MM/yyyy'); }
 // Versión del sistema: cambia con cada entrega. Se ve al pie del menú del portal. Si no coincide con la del manual, falta instalar algo.
 const VERSION_SISTEMA = '2026-10-20 · 14.73';
 function versionSistema() { Logger.log('Sistema HyS · versión ' + VERSION_SISTEMA); }
@@ -197,7 +204,7 @@ function config_(est) {
 function isoFecha_(v) {
   if (v === '' || v == null) return '';
   if (!(v instanceof Date)) { const m = /^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(String(v)); v = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(v); }
-  return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  return isNaN(v) ? '' : fISO_(v);
 }
 function leerManifiestos_(ss) {
   const sh = ss.getSheetByName('MANIFIESTOS'), n = sh.getLastRow() - 5;
@@ -590,11 +597,11 @@ function registrarError_(d, err) {
 // Un mes con lote escaneado (.zip) enviado cuenta como completo.
 const MESES_TXT = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesNombre_ = m => MESES_TXT[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
-function mesLimiteFoto_(m) { const y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)); const d = new Date(n === 12 ? y + 1 : y, n === 12 ? 0 : n, FOTO_DIA_LIMITE); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function mesLimiteFoto_(m) { const y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)); const d = new Date(n === 12 ? y + 1 : y, n === 12 ? 0 : n, FOTO_DIA_LIMITE); return fISO_(d); }
 // ¿Falta la foto de un manifiesto nuevo? «hecho» es cuándo se guardó en el teléfono: los que esperaban señal desde antes de la fecha entran igual
 function fotoManFalta_(m) {
   if (!m || (m.foto && m.foto.length) || String(m.fotoUrl || '').trim()) return false;
-  const dia = v => { const f = new Date(v); return isNaN(f) ? '' : Utilities.formatDate(f, TZ, 'yyyy-MM-dd'); };
+  const dia = v => { const f = new Date(v); return isNaN(f) ? '' : fISO_(f); };
   return dia(new Date()) >= FOTO_MANIFIESTO_DESDE && !(m.hecho && dia(m.hecho) && dia(m.hecho) < FOTO_MANIFIESTO_DESDE);
 }
 function fotosPendientes_(est, ss) {
@@ -614,7 +621,7 @@ function fotosPendientes_(est, ss) {
 }
 // Mensaje de bloqueo (o vacío): meses desde FOTO_REGLA_DESDE con manifiestos sin foto, pasado el día límite
 function fotosBloqueo_(est, ss) {
-  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const hoy = fISO_(new Date());
   const v = fotosPendientes_(est, ss).filter(p => p.mes >= FOTO_REGLA_DESDE && hoy > p.limite);
   if (!v.length) return '';
   return 'No se pueden cargar manifiestos nuevos: faltan las fotos de ' + v.map(p => p.n + ' manifiesto(s) de ' + p.nombre).join(' y ') +

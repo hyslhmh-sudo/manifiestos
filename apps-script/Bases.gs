@@ -257,7 +257,7 @@ function construirBaseTrabajadores() {
   // INICIO
   const ini = ss.insertSheet('INICIO', 0);
   ini.getRange('A1').setValue('BASE DE TRABAJADORES · Sistema HyS').setFontSize(18).setFontWeight('bold').setFontColor(BASES.AZUL);
-  ini.getRange('A2').setValue('Trabajadores de los establecimientos de salud. Fuente principal: bases de Personal. Carga inicial: base de capacitaciones (' + Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy') + '). Estudiantes y externos quedan solo en capacitaciones.').setFontColor('#4F616B').setWrap(true);
+  ini.getRange('A2').setValue('Trabajadores de los establecimientos de salud. Fuente principal: bases de Personal. Carga inicial: base de capacitaciones (' + fDMA_(hoy) + '). Estudiantes y externos quedan solo en capacitaciones.').setFontColor('#4F616B').setWrap(true);
   ini.getRange(4, 1, 1, 4).setValues([['Código', 'Establecimiento', 'Trabajadores', 'Ir']]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground(BASES.AZUL);
   hojas.forEach((h, i) => {
     ini.getRange(5 + i, 1, 1, 2).setValues([[h.cod, h.nombre]]);
@@ -384,7 +384,7 @@ function sincronizarDesdeCapacitaciones() {
     if (e) {
       const fila = datos[e.h].v[e.i], mail = limpio_(r[I.EM]).toLowerCase();
       if (mail && mail !== limpio_(fila[11]).toLowerCase() && (!fila[11] || fechaN(r[I.EF]) > fechaN(fila[12]))) {
-        hist.push([hoy, d, e.h, 'EMAIL', fila[11], mail, origen]); fila[11] = mail; fila[12] = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy'); datos[e.h].cambio[e.i] = 1; nMail++;
+        hist.push([hoy, d, e.h, 'EMAIL', fila[11], mail, origen]); fila[11] = mail; fila[12] = fDMA_(hoy); datos[e.h].cambio[e.i] = 1; nMail++;
       }
       const tel = limpio_(r[I.TE]); if (tel && !limpio_(fila[13])) { hist.push([hoy, d, e.h, 'TELEFONO', '', tel, origen]); fila[13] = tel; datos[e.h].cambio[e.i] = 1; nTel++; }
       return;

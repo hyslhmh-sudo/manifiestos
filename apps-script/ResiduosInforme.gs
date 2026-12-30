@@ -26,17 +26,17 @@ function resInfOpciones_() {
   try { pTabla_(pBC_().getSheetByName('SITIOS'), 7).forEach(r => { const c = limpio_(r.v[0]), s = limpio_(r.v[1]); if (est[c] && s) est[c].sitios[sinTildes_(s)] = { sitio: s, tipo: limpio_(r.v[4]), frecuencia: limpio_(r.v[6]) }; }); } catch (e) {}
   // Sitios que aparecen en los manifiestos de los últimos 24 meses (aunque no estén en SITIOS)
   const d0 = new Date(); d0.setMonth(d0.getMonth() - 24);
-  const L = rctRetiros_(SpreadsheetApp.openById(CFG.GENERAL), Utilities.formatDate(d0, TZ, 'yyyy-MM-dd')), ult = {};
+  const L = rctRetiros_(SpreadsheetApp.openById(CFG.GENERAL), fISO_(d0)), ult = {};
   L.retiros.forEach(r => { const e = est[r.cod]; if (!e) return; const k = sinTildes_(r.sitio); e.sitios[k] = e.sitios[k] || { sitio: r.sitio, tipo: r.tipo, frecuencia: '' }; const u = r.cod + '|' + k; if (!ult[u] || r.fecha > ult[u]) ult[u] = r.fecha; });
   const lista = Object.keys(est).map(c => { const e = est[c]; e.sitios = Object.keys(e.sitios).map(k => Object.assign({ ultimo: ult[c + '|' + k] || '' }, e.sitios[k])).sort((a, b) => a.sitio.localeCompare(b.sitio));
     e.conDatos = e.sitios.some(s => s.ultimo); return e; }).filter(e => e.sitios.length).sort((a, b) => (b.conDatos - a.conDatos) || a.nombre.localeCompare(b.nombre));
-  return { ok: true, establecimientos: lista, destinos: RINF.DESTINOS, hoy: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') };
+  return { ok: true, establecimientos: lista, destinos: RINF.DESTINOS, hoy: fISO_(new Date()) };
 }
 
 // ------------------------------------------------------------------ Cálculo (sirve para la vista previa y para el documento)
 // x: { desde: 'aaaa-mm-dd', hasta: 'aaaa-mm-dd', sitios: ['COD|Sitio', ...], tipoPeriodo, destinatario, cargo, detalle, generar }
 function resInfCalcular_(x) {
-  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), re = /^\d{4}-\d{2}-\d{2}$/;
+  const hoy = fISO_(new Date()), re = /^\d{4}-\d{2}-\d{2}$/;
   if (!re.test(x.desde || '') || !re.test(x.hasta || '')) return { ok: false, mensaje: 'Elegí el período del informe.' };
   if (x.desde > x.hasta) return { ok: false, mensaje: 'La fecha «desde» es posterior a «hasta».' };
   const sel = (x.sitios || []).map(String).filter(s => s.indexOf('|') > 0); if (!sel.length) return { ok: false, mensaje: 'Elegí al menos un establecimiento o sitio.' };
@@ -56,7 +56,7 @@ function resInfCalcular_(x) {
   // retira los feriados y días no laborables provinciales de Chubut. Los esperados salen de los días lunes a sábado sin feriado nacional.
   const FER = gregFeriados_(), ferEntre = (a, b) => Object.keys(FER).filter(f => f > a && f < b).length;
   const CAL = (() => { let hab = 0, sab = 0; const fer = []; for (let t = new Date(desde + 'T12:00:00'), e = new Date(hasta + 'T12:00:00'); t <= e; t.setDate(t.getDate() + 1)) {
-    const f = Utilities.formatDate(t, TZ, 'yyyy-MM-dd'), w = t.getDay(); if (w === 0) continue; if (FER[f]) { fer.push([f, FER[f]]); continue; } hab++; if (w === 6) sab++; } return { hab: hab, sab: sab, fer: fer }; })();
+    const f = fISO_(t), w = t.getDay(); if (w === 0) continue; if (FER[f]) { fer.push([f, FER[f]]); continue; } hab++; if (w === 6) sab++; } return { hab: hab, sab: sab, fer: fer }; })();
   const sitios = Object.keys(S).map(k => {
     const s = S[k], R = Object.keys(s.dias).sort().map(f => s.dias[f]);
     const u = rctUbicar_(C, s.cod, s.sitio, s.tipo, hasta.slice(0, 7)) || {};

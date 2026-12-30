@@ -31,11 +31,11 @@ function cruceNocturnoPersonal() {
   const t0 = Date.now(), props = PropertiesService.getScriptProperties();
   const bc = SpreadsheetApp.openById(props.getProperty('BASE_COMUN_ID')), bt = SpreadsheetApp.openById(props.getProperty('BASE_TRABAJADORES_ID'));
   const dniN = x => String(x == null ? '' : x).replace(/\D/g, '').replace(/^0+/, '');
-  const vacio = x => { const s = limpio_(x instanceof Date ? Utilities.formatDate(x, TZ, 'dd/MM/yyyy') : x); return !s || /^s\/d/i.test(s); };
-  const txt = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'dd/MM/yyyy') : limpio_(x);
+  const vacio = x => { const s = limpio_(x instanceof Date ? fDMA_(x) : x); return !s || /^s\/d/i.test(s); };
+  const txt = x => x instanceof Date ? fDMA_(x) : limpio_(x);
   const fechaN = x => { if (x instanceof Date) return x.getTime(); const m = String(x || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(m[3], m[2] - 1, m[1]).getTime() : 0; };
   const tel10 = x => { let s = String(x == null ? '' : x).replace(/\D/g, ''); s = s.replace(/^549/, '').replace(/^54/, '').replace(/^0/, ''); return /^\d{10}$/.test(s) ? s : ''; };
-  const ahora = new Date(), hoyTxt = Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy');
+  const ahora = new Date(), hoyTxt = fDMA_(ahora);
 
   // Equivalencias de nombres → código del establecimiento
   const eqv = {}, shQ = bc.getSheetByName('EQUIVALENCIAS');

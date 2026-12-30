@@ -93,7 +93,7 @@ function radBaseIndice_N_() {
   return ix;
 }
 function radDetalle_N_(cod) {
-  cod = limpio_(cod); const D = radDatos_(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  cod = limpio_(cod); const D = radDatos_(), hoy = fISO_(new Date());
   const de = l => l.filter(x => x.ESTABLECIMIENTO === cod);
   const docs = de(D.doc).filter(d => d.ESTADO !== 'Anulado');
   const req = D.req.filter(r => r.ACTIVO !== 'No').map(r => ({ id: r.ID, alcance: r.ALCANCE, requisito: r.REQUISITO, norma: r.NORMA, como: r.COMO_SE_CUMPLE, docTipo: r.DOC_TIPO,
@@ -116,7 +116,7 @@ function pDiagCapacitacion_N_(cod, bt, filas) {
 }
 function pDiagCapacitacionCalc_N_(cod, bt, filas) {
   const sh = filas ? null : (bt || pBT_()).getSheetByName(limpio_(cod)); if (!sh && !filas) return null;
-  const cap = pDiagCapResiduos_(), desde = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), TZ, 'yyyy-MM-dd');
+  const cap = pDiagCapResiduos_(), desde = fISO_(new Date(Date.now() - 365 * 864e5));
   const act = (filas || pFilasTrab_(sh).map(f => f.v)).filter(v => v[19] === 'Activo' || v[19] === '');
   const ok = v => { const f = cap[pDni_(v[1])]; return !!f && f >= desde; };
   const lim = act.filter(v => DIAG_LIMPIEZA.test([v[5], v[6], v[7]].join(' ')));

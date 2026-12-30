@@ -22,12 +22,12 @@ function planHoja_() {
   }
   return sh;
 }
-const planF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v);
+const planF_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v);
 function planFilas_() {
   const sh = planHoja_(), n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, PLAN_H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; PLAN_H.forEach((h, j) => o[h] = planF_(r[j])); return o; }).filter(o => o.CODIGO_INFORME);
 }
-const planSuma_ = (f, d) => { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); };
+const planSuma_ = (f, d) => { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); };
 
 // Estado efectivo (se calcula al leer; no se guarda)
 function planEstado_(o, hoy, resp) {
@@ -42,7 +42,7 @@ function planEstado_(o, hoy, resp) {
 // Se llama al generar el informe: crea o actualiza las recomendaciones (nunca pisa respuestas ni estados)
 function planDesdeInforme_(X, recs, codigo) {
   return conLock_(() => {
-    const sh = planHoja_(), ex = planFilas_().filter(o => o.CODIGO_INFORME === codigo), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), nuevas = [];
+    const sh = planHoja_(), ex = planFilas_().filter(o => o.CODIGO_INFORME === codigo), hoy = fISO_(new Date()), nuevas = [];
     recs.forEach(p => {
       const plazo = /^\d+/.test(p.plazo) ? parseInt(p.plazo, 10) : '';
       const base = [p.h.it.ID, p.accion, p.lugar, p.h.it.TIPO_ACCION || '', p.costo, p.cargo, p.prioridad, p.plazo];
@@ -57,7 +57,7 @@ function planDesdeInforme_(X, recs, codigo) {
 
 // Lista de informes con su resumen (pantalla principal del plan de acción)
 function planListar_() {
-  const cfg = configInformes_(), resp = Number(cfg.PLAZO_RESPUESTA) || 30, hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const cfg = configInformes_(), resp = Number(cfg.PLAZO_RESPUESTA) || 30, hoy = fISO_(new Date());
   const por = {}, reg = {}; (docRegistro_({}).filas || []).forEach(f => reg[f.v[0]] = f.v);
   planFilas_().forEach(o => {
     const r = reg[o.CODIGO_INFORME]; if (r && r[14] === 'Anulado') return;
@@ -69,7 +69,7 @@ function planListar_() {
 }
 
 function planAbrir_(x) {
-  const cfg = configInformes_(), resp = Number(cfg.PLAZO_RESPUESTA) || 30, hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const cfg = configInformes_(), resp = Number(cfg.PLAZO_RESPUESTA) || 30, hoy = fISO_(new Date());
   const filas = planFilas_().filter(o => o.CODIGO_INFORME === x.codigo).map(o => Object.assign(o, { EFECTIVO: planEstado_(o, hoy, resp) }));
   if (!filas.length) return { ok: false, mensaje: 'No hay recomendaciones para ese informe.' };
   const r = (docRegistro_({}).filas || []).find(f => f.v[0] === x.codigo);
@@ -92,7 +92,7 @@ function planEnviado_(x) {
 
 // Respuesta de la Dirección, estados y evidencia (solo Higiene y Seguridad)
 function planGuardar_(x) {
-  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const hoy = fISO_(new Date());
   return conLock_(() => {
     const sh = planHoja_(), filas = planFilas_().filter(o => o.CODIGO_INFORME === x.codigo), errores = [];
     (x.filas || []).forEach(c => {

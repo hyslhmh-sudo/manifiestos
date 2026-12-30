@@ -50,7 +50,7 @@ function entFilas_() { return entHoja_(false) ? radLeer_(ENT.HOJA, ENT.H).map(f 
 function entPersonas_(cod) { const U = entUnidad_(cod); return radLeer_('PERSONAL_EXPUESTO', RAD.H_PER).filter(p => p.ID && U.indexOf(limpio_(p.ESTABLECIMIENTO)) >= 0); }
 
 function entDatos_(cod, per) {
-  const act = entPeriodo_(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')); if (!entOk_(per)) per = act;
+  const act = entPeriodo_(fISO_(new Date())); if (!entOk_(per)) per = act;
   const U = entUnidad_(cod), F = {}; entFilas_().forEach(f => { if (f.PERIODO === per && U.indexOf(f.ESTABLECIMIENTO) >= 0) F[f.ID_PERSONA] = f; });
   // «Extraviado» también entra: a quien lo perdió se le entrega el nuevo en el recambio siguiente
   const personas = entPersonas_(cod).filter(p => /^(Activo|Extraviado)$/.test(p.ESTADO_DOSIMETRO) || F[p.ID]).map(p => { const f = F[p.ID] || {};

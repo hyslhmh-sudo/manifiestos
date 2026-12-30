@@ -195,7 +195,7 @@ const RAD_AYUDA = [
 // ------------------------------------------------------------------ ACCESO A DATOS
 let P_RAD_ = null;   // 26/12/2026: el libro se abre una sola vez por pedido (antes, una por cada hoja que se leía)
 const pRad_ = () => { if (P_RAD_) return P_RAD_; const id = PropertiesService.getScriptProperties().getProperty(RAD.P_LIBRO); if (!id) throw new Error('El módulo de radiaciones todavía no está instalado (construirModuloRadiaciones).'); return P_RAD_ = SpreadsheetApp.openById(id); };
-const radISO_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
+const radISO_ = v => { if (v instanceof Date) return fISO_(v); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const radFecha_ = v => { const s = radISO_(v); return s ? new Date(s + 'T12:00:00') : ''; };
 function radLeer_(hoja, H) {
@@ -586,7 +586,7 @@ function radDocGuardar_(x, quien) {
 }
 
 // ------------------------------------------------------------------ TABLERO Y DETALLE
-function radEstadoFecha_(vence, hoyISO) { if (!vence) return 'sd'; if (vence < hoyISO) return 'vencido'; const l = new Date(hoyISO + 'T12:00:00'); l.setDate(l.getDate() + RAD.AVISO_DIAS); return vence <= Utilities.formatDate(l, TZ, 'yyyy-MM-dd') ? 'porvencer' : 'vigente'; }
+function radEstadoFecha_(vence, hoyISO) { if (!vence) return 'sd'; if (vence < hoyISO) return 'vencido'; const l = new Date(hoyISO + 'T12:00:00'); l.setDate(l.getDate() + RAD.AVISO_DIAS); return vence <= fISO_(l) ? 'porvencer' : 'vigente'; }
 // Los informes de MKS son BIMESTRALES (ene-feb, mar-abr, may-jun, jul-ago, sep-oct, nov-dic; dato de Belén, 25/10/2026).
 // Un bimestre se identifica por su último mes (aaaa-02, -04, -06, -08, -10, -12), como ya figuraba en CONTROLES.
 function radBimDe_(p) { const m = /^(\d{4})-(\d{2})/.exec(limpio_(p));   // acepta «2026-08 · jul–ago 2026»
@@ -627,7 +627,7 @@ function radDatos_() {
 }
 function radTablero_(fresco) {
   const c = CacheService.getScriptCache(); if (!fresco) { const k = cacheGet_('rad_tablero'); if (k) return k; }   // 30/11/2026: memoria comprimida en partes
-  const D = radDatos_(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), E = pEstablecimientos_();
+  const D = radDatos_(), hoy = fISO_(new Date()), E = pEstablecimientos_();
   const est = E.filas.map(f => { const cod = limpio_(f.v[0]); return { cod: cod, nombre: f.v[1], tipo: limpio_(f.v[3]), area: f.v[4], r: radResumenEst_(cod, D, hoy) }; });
   const conDatos = est.filter(e => e.r.personas || e.r.equipos || e.r.sitiosRx);
   const out = { ok: true, hoy: hoy, establecimientos: est, libro: pRad_().getUrl(), carpeta: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(RAD.P_CARPETA)).getUrl(),
@@ -639,7 +639,7 @@ function radTablero_(fresco) {
   return out;
 }
 function radDetalle_(cod) {
-  cod = limpio_(cod); const D = radDatos_(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  cod = limpio_(cod); const D = radDatos_(), hoy = fISO_(new Date());
   const de = l => l.filter(x => x.ESTABLECIMIENTO === cod);
   const docs = de(D.doc).filter(d => d.ESTADO !== 'Anulado');
   const req = D.req.filter(r => r.ACTIVO !== 'No').map(r => ({ id: r.ID, alcance: r.ALCANCE, requisito: r.REQUISITO, norma: r.NORMA, como: r.COMO_SE_CUMPLE, docTipo: r.DOC_TIPO,

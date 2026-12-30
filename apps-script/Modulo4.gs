@@ -208,11 +208,11 @@ function accVisibles_(cod) {
 }
 // Fechas: todo se guarda y se compara como aaaa-mm-dd
 function accIso_(v) {
-  if (v instanceof Date && !isNaN(v)) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  if (v instanceof Date && !isNaN(v)) return fISO_(v);
   const s = String(v == null ? '' : v).trim(), dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s), iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   return iso ? iso[0] : dm ? dm[3] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2) : '';
 }
-const accHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const accHoy_ = () => fISO_(new Date());
 const accDias_ = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);   // días de a hasta b
 const accNro_ = v => String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
 function accParam_(ss) {
@@ -306,7 +306,7 @@ function accGuardar_(cod, x, quien) {
   return accDenuncia_(ss, cod, x, quien);
 }
 const accAhora_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
-const accHoyTxt_ = () => Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
+const accHoyTxt_ = () => fDMA_(new Date());
 const accFTxt_ = iso => iso ? String(iso).split('-').reverse().join('/') : '';
 // Archivos adjuntos (uno o varios: fotos y PDF). Devuelve las direcciones, una por línea.
 function accArchivos_(est, x, fecha, base) {

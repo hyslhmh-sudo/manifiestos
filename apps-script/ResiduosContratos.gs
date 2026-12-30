@@ -61,7 +61,7 @@ function rctHojas_(g) {
   }
   return { C: C, G: G, A: A };
 }
-function rctLeer_(sh, H) { return pTabla_(sh, H.length).map(r => { const o = { fila: r.fila }; H.forEach((h, i) => o[h] = r.v[i] instanceof Date ? Utilities.formatDate(r.v[i], TZ, 'yyyy-MM-dd') : r.v[i]); return o; }); }
+function rctLeer_(sh, H) { return pTabla_(sh, H.length).map(r => { const o = { fila: r.fila }; H.forEach((h, i) => o[h] = r.v[i] instanceof Date ? fISO_(r.v[i]) : r.v[i]); return o; }); }
 function rctContratos_(g) {
   const S = conLock_(() => rctHojas_(g));
   const C = rctLeer_(S.C, RCT.H_CON).filter(c => limpio_(c.ID)), G = rctLeer_(S.G, RCT.H_GRU).filter(x => limpio_(x.ID_CONTRATO)), A = rctLeer_(S.A, RCT.H_ALC).filter(x => limpio_(x.ID_CONTRATO));
@@ -102,7 +102,7 @@ const rctMeses_ = (desde, hasta) => { const out = []; let y = Number(desde.slice
 // ------------------------------------------------------------------ FRECUENCIAS DE RETIRO
 // x: { desde?: 'aaaa-mm', hasta?: 'aaaa-mm' } (por omisión, los últimos 12 meses completos y el mes en curso)
 function resFrecuencias_(x) {
-  x = x || {}; const cache = CacheService.getScriptCache(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  x = x || {}; const cache = CacheService.getScriptCache(), hoy = fISO_(new Date());
   const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 12);
   const desde = /^\d{4}-\d{2}$/.test(x.desde || '') ? x.desde : Utilities.formatDate(d0, TZ, 'yyyy-MM'), hasta = /^\d{4}-\d{2}$/.test(x.hasta || '') ? x.hasta : hoy.slice(0, 7);
   const g = SpreadsheetApp.openById(CFG.GENERAL), huella = g.getSheetByName('MANIFIESTOS').getLastRow() + '|' + desde + '|' + hasta, kc = 'res_frec_' + desde + '_' + hasta;
@@ -145,7 +145,7 @@ function resFrecuencias_(x) {
 // ------------------------------------------------------------------ COSTOS DEL CONTRATO
 // x: { contrato?: ID } (por omisión, el vigente). Mes a mes desde el inicio del contrato hasta el mes en curso.
 function resCostos_(x) {
-  x = x || {}; const g = SpreadsheetApp.openById(CFG.GENERAL), K = rctContratos_(g), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  x = x || {}; const g = SpreadsheetApp.openById(CFG.GENERAL), K = rctContratos_(g), hoy = fISO_(new Date());
   const C = K.contratos, c = C.find(k => k.ID === x.contrato) || C.find(k => k.ESTADO === 'Vigente') || C[0];
   if (!c) return { ok: false, mensaje: 'No hay contratos cargados en el libro general (hoja CONTRATOS).' };
   const desde = c.DESDE || hoy.slice(0, 8) + '01', hastaC = c.HASTA && c.HASTA < hoy ? c.HASTA : hoy, meses = rctMeses_(desde, hastaC);

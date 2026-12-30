@@ -93,7 +93,7 @@ function docEstEstado_(d, hoy) {
   const v = d.FECHA_VENCIMIENTO; if (!v) return 'sinvenc';
   if (v < hoy) return 'vencido';
   const lim = new Date(hoy + 'T12:00:00'); lim.setDate(lim.getDate() + DOCEST_AVISO_DIAS);
-  return v <= Utilities.formatDate(lim, TZ, 'yyyy-MM-dd') ? 'porvencer' : 'vigente';
+  return v <= fISO_(lim) ? 'porvencer' : 'vigente';
 }
 function docEstLista_() {
   const hoy = miHoy_(), E = pEstablecimientos_().filas.map(f => ({ cod: limpio_(f.v[0]), nombre: limpio_(f.v[1]), tipo: limpio_(f.v[3]), area: limpio_(f.v[4]) })).filter(e => e.cod);
@@ -149,7 +149,7 @@ const PLANOS_LIBRO = '1_GPvgh0zfiZsCkv-ds5n8N0ZGV_t788fa6HYb36TVKw', PLANOS_PISO
 function planosLeer_() {
   const c = CacheService.getScriptCache(), k = c.get('planos_legajo'); if (k) return JSON.parse(k);
   try {
-    const ss = SpreadsheetApp.openById(PLANOS_LIBRO), leer = (h, col, n) => { const s = ss.getSheetByName(h), u = s ? s.getLastRow() : 0; return u < 2 ? [] : s.getRange(2, col, u - 1, n).getValues(); }, x = {}, u = {}, dia = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : '';
+    const ss = SpreadsheetApp.openById(PLANOS_LIBRO), leer = (h, col, n) => { const s = ss.getSheetByName(h), u = s ? s.getLastRow() : 0; return u < 2 ? [] : s.getRange(2, col, u - 1, n).getValues(); }, x = {}, u = {}, dia = v => v instanceof Date ? fISO_(v) : '';
     ['marcas', 'circuitos'].forEach(h => leer(h, 5, 2).forEach(f => { if (f[0]) { x[f[0]] = (x[f[0]] || 0) + 1; const d = dia(f[1]); if (d > (u[f[0]] || '')) u[f[0]] = d; } }));
     const L = leer('capas', 1, 6).map(f => { const m = /^f[hp]-(hmh|hzt|hsst)-(\w+)$/.exec(String(f[1])); return m && { id: String(f[0]), cod: m[1].toUpperCase(), lugar: '', piso: PLANOS_PISOS[m[2]] || 's/d', tema: limpio_(f[2]), n: limpio_(f[3]), f: [dia(f[5]), u[f[0]] || ''].sort().pop(), x: x[f[0]] || 0 }; }).filter(Boolean);
     try { c.put('planos_legajo', JSON.stringify(L), 600); } catch (e) {}

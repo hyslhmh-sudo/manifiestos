@@ -302,7 +302,7 @@ function pDiagGuardar_(x, red) {
     if (!f.sitios && items.some(i => i.NIVEL === 'S')) return { ok: false, mensaje: 'Falta relevar al menos un lugar (el edificio, un CAPS o un dispositivo).' };
   }
   if (!fila) { id = 'DR-' + cod.replace(/\s+/g, '').toUpperCase().slice(0, 8) + '-' + Utilities.formatDate(hoy, TZ, 'yyyyMMdd-HHmmss'); }
-  const cab = [id, cod, c.FECHA || Utilities.formatDate(hoy, TZ, 'yyyy-MM-dd'), c.MODALIDAD || 'Visita', c.RELEVADO_POR || 'Belén Pellegrini', c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy, calc.msn];
+  const cab = [id, cod, c.FECHA || fISO_(hoy), c.MODALIDAD || 'Visita', c.RELEVADO_POR || 'Belén Pellegrini', c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy, calc.msn];
   if (fila) sh.getRange(fila, 1, 1, cab.length).setValues([cab]);
   else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, cab.length).setValues([cab]);
   // Respuestas: se reemplazan las del diagnóstico (quedan en un bloque al final)
@@ -429,7 +429,7 @@ function pDiagCapacitacion_(cod, bt, filas) {
 // filas (30/12/2026): las personas del establecimiento ya leídas de TODOS, para no abrir las 54 hojas de a una
 function pDiagCapacitacionCalc_(cod, bt, filas) {
   const sh = filas ? null : (bt || pBT_()).getSheetByName(limpio_(cod)); if (!sh && !filas) return null;
-  const cap = pDiagCapResiduos_(), desde = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), TZ, 'yyyy-MM-dd');
+  const cap = pDiagCapResiduos_(), desde = fISO_(new Date(Date.now() - 365 * 864e5));
   const act = (filas || pFilasTrab_(sh).map(f => f.v)).filter(v => v[19] === 'Activo' || v[19] === '');
   const ok = v => { const f = cap[pDni_(v[1])]; return !!f && f >= desde; };
   const lim = act.filter(v => DIAG_LIMPIEZA.test([v[5], v[6], v[7]].join(' ')));

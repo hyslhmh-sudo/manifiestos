@@ -12,7 +12,7 @@
 const CM = { HOJA: 'CARGA MANUAL', FILA: 7, COLS: 14, PRESUPUESTO_MS: 280000 };
 
 function cmFecha_(v) {
-  if (v instanceof Date && !isNaN(v)) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  if (v instanceof Date && !isNaN(v)) return fISO_(v);
   const s = String(v || '').trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
 }
@@ -22,7 +22,7 @@ function cmProcesarLibro_(cod) {
   const E = est_(cod); if (!E || !E.libro) return { registradas: 0, revisar: 0 };
   const ss = SpreadsheetApp.openById(E.libro), sh = ss.getSheetByName(CM.HOJA);
   if (!sh || sh.getLastRow() < CM.FILA) return { registradas: 0, revisar: 0 };
-  const n = sh.getLastRow() - CM.FILA + 1, v = sh.getRange(CM.FILA, 1, n, CM.COLS).getValues(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const n = sh.getLastRow() - CM.FILA + 1, v = sh.getRange(CM.FILA, 1, n, CM.COLS).getValues(), hoy = fISO_(new Date());
   const grupos = {}, estados = v.map(r => r[13]);
   v.forEach((r, i) => {
     if (!r.slice(0, 13).some(c => String(c).trim() !== '')) return;   // fila vacía
@@ -90,7 +90,7 @@ function verCargaManualPendiente() {
   Object.keys(librosMapa_()).filter(k => k !== 'MAESTRA').forEach(k => { try {
     const sh = SpreadsheetApp.openById(est_(k).libro).getSheetByName(CM.HOJA); if (!sh || sh.getLastRow() < CM.FILA) return;
     const v = sh.getRange(CM.FILA, 1, sh.getLastRow() - CM.FILA + 1, CM.COLS).getValues().filter(r => r.slice(0, 13).some(c => String(c).trim() !== '') && !/^Registrad|^Ya estaba/.test(String(r[13])));
-    if (v.length) out.push(k + ': ' + v.length + ' fila(s) · ' + v.slice(0, 3).map(r => [r[0], r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, 'dd/MM/yyyy') : r[1], r[2], r[3]].join(' ')).join(' | '));
+    if (v.length) out.push(k + ': ' + v.length + ' fila(s) · ' + v.slice(0, 3).map(r => [r[0], r[1] instanceof Date ? fDMA_(r[1]) : r[1], r[2], r[3]].join(' ')).join(' | '));
   } catch (e) { out.push(k + ': error ' + e.message); } });
   Logger.log(out.join('\n') || 'No hay filas pendientes en ninguna CARGA MANUAL.'); return out;
 }

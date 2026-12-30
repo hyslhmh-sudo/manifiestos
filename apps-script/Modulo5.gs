@@ -70,10 +70,10 @@ function plagMipyvLibro_() { const id = PropertiesService.getScriptProperties().
 function plagTabla_(ss, hoja) {   // fila 1 = encabezados
   const sh = ss.getSheetByName(hoja); if (!sh || sh.getLastRow() < 2) return [];
   const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), H = v[0].map(h => String(h).trim());
-  return v.slice(1).map((r, i) => { const o = { _fila: i + 2 }; H.forEach((h, j) => { if (h) o[h] = r[j] instanceof Date ? Utilities.formatDate(r[j], TZ, "yyyy-MM-dd'T'HH:mm") : r[j]; }); return o; })
+  return v.slice(1).map((r, i) => { const o = { _fila: i + 2 }; H.forEach((h, j) => { if (h) o[h] = r[j] instanceof Date ? fISOh_(r[j]) : r[j]; }); return o; })
     .filter(o => Object.keys(o).some(k => k !== '_fila' && o[k] !== '' && o[k] != null));
 }
-const plagFecha_ = v => { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}T/.test(s) && /Z$/.test(s)) { try { return Utilities.formatDate(new Date(s), TZ, 'yyyy-MM-dd'); } catch (e) {} } return s.slice(0, 10); };
+const plagFecha_ = v => { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}T/.test(s) && /Z$/.test(s)) { try { return fISO_(new Date(s)); } catch (e) {} } return s.slice(0, 10); };
 
 // Visitas (últimos «dias»), intervenciones abiertas, trabajos de saneamiento y seguimientos vencidos, ya cruzados con el sistema
 function plagMipyv_(dias) {
@@ -82,7 +82,7 @@ function plagMipyv_(dias) {
   const ss = plagMipyvLibro_(), lugares = {}, leidas = {}, tabla_ = h => leidas[h] || (leidas[h] = plagTabla_(ss, h));   // cada hoja se lee una sola vez (30/12/2026)
   tabla_('establecimientos').forEach(e => lugares[String(e.id_establecimiento).trim()] = { cod: /s\/d/i.test(e.codigo_sistema) ? '' : String(e.codigo_sistema || '').trim(), sitio: /s\/d/i.test(e.sitio_sistema) ? '' : String(e.sitio_sistema || '').trim(), nombre: e.nombre });
   const lug = id => lugares[String(id || '').trim()] || { cod: '', sitio: '', nombre: '' };
-  const desde = Utilities.formatDate(new Date(Date.now() - (dias || 90) * 864e5), TZ, 'yyyy-MM-dd');
+  const desde = fISO_(new Date(Date.now() - (dias || 90) * 864e5));
   const visitas = tabla_('visitas').map(v => { const l = lug(v.id_establecimiento);
     return { id: v.id_visita, fila: v._fila, fecha: plagFecha_(v.fecha), cod: l.cod, sitio: l.sitio, lugar: v.establecimiento, sector: v.sector, operario: v.operario, acompanante: v.operario_acompanante,
       horario: [v.hora_inicio, v.hora_fin].filter(Boolean).join(' a '), motivo: v.motivo, plaga: v.tipo_plaga, producto: v.producto, dosis: v.dosis_aplicada, epp: v.epp_utilizado, resultado: v.resultado,
@@ -101,7 +101,7 @@ function plagMipyv_(dias) {
   }
   // Solicitudes y cierres: se leen directo del libro (no los publica el Apps Script de MIPyV; los operarios no ven la evaluación)
   const fotos_ = u => String(u || '').split(/[\s,|]+/).filter(x => /^https?:/.test(x));
-  const hace = d => Utilities.formatDate(new Date(Date.now() - d * 864e5), TZ, 'yyyy-MM-dd');
+  const hace = d => fISO_(new Date(Date.now() - d * 864e5));
   solicitudes = tabla_('solicitudes').filter(x => x.id_solicitud && (String(x.fecha).slice(0, 10) >= hace(120) || x.estado === 'Pendiente' || x.estado === 'En gestión'))
     .map(x => ({ id: x.id_solicitud, fecha: x.fecha, operario: x.operario, tipo: x.tipo, establecimiento: x.establecimiento, que: x.que, cantidad: x.cantidad, detalle: x.detalle, justificacion: x.justificacion,
       fotos: fotos_(x.foto_url), estado: x.estado || 'Pendiente', respuesta: x.respuesta_hys, fecha_respuesta: x.fecha_respuesta }))
@@ -169,7 +169,7 @@ function plagJornada_(x) {
     Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + String(min % 60).padStart(2, '0') + ' min' : ''), no ? 'Sí' : '', 'Belén Pellegrini (portal)', new Date(), ''];
   let fn = 0;
   if (sh.getLastRow() > 1) { const v = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
-    for (let i = v.length - 1; i >= 0; i--) { const f = v[i][1] instanceof Date ? Utilities.formatDate(v[i][1], TZ, 'yyyy-MM-dd') : String(v[i][1]).slice(0, 10); if (f === fecha && norm(v[i][2]) === norm(persona)) { fn = i + 2; break; } } }
+    for (let i = v.length - 1; i >= 0; i--) { const f = v[i][1] instanceof Date ? fISO_(v[i][1]) : String(v[i][1]).slice(0, 10); if (f === fecha && norm(v[i][2]) === norm(persona)) { fn = i + 2; break; } } }
   if (fn) sh.getRange(fn, 1, 1, fila.length).setValues([fila]); else sh.appendRow(fila);
   CacheService.getScriptCache().remove('mipyv');
   return { ok: true, minutos: min };
@@ -251,7 +251,7 @@ function plagRevisar_(x) {
   const c = sh.getRange(2, jI + 1, Math.max(1, sh.getLastRow() - 1), 1).createTextFinder(String(x.id || '')).matchEntireCell(true).findNext();
   if (!c) return { ok: false, mensaje: 'No se encontró la visita.' };
   const nota = String(x.nota || '').trim();
-  sh.getRange(c.getRow(), jR + 1).setValue('Revisado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + (nota ? ': ' + nota : ''));
+  sh.getRange(c.getRow(), jR + 1).setValue('Revisado ' + fDMA_(new Date()) + (nota ? ': ' + nota : ''));
   CacheService.getScriptCache().remove('mipyv');
   return { ok: true };
 }

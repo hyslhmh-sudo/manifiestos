@@ -21,9 +21,9 @@ const REM = { INICIO: '2026-10-14', PLAZO: 14, SILENCIO: 7, ACTIVO_DIAS: 180, HO
   TEXTO: 'No se recibieron manifiestos esta semana',
   RECORDAR: 'Recordar al CAPS el protocolo de trabajo: remisión semanal de manifiestos a Higiene y Seguridad (PROT-RES-003).' };
 
-const remHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const remHoy_ = () => fISO_(new Date());
 const remDias_ = (desde, hasta) => Math.round((new Date(hasta + 'T12:00:00') - new Date(desde + 'T12:00:00')) / 86400000);
-function remSuma_(f, d) { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); }
+function remSuma_(f, d) { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); }
 function remLunes_(f) { const x = new Date(f + 'T12:00:00'), d = (x.getDay() + 6) % 7; return remSuma_(f, -d); }
 // Plazo del sitio: 14 días, o el de su frecuencia si es más largo (quincenal 20, mensual 40). null = no corresponde
 function remPlazo_(frec) {

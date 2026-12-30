@@ -271,7 +271,7 @@ const INC_PESTANAS = { 'HMH': ['HMH', 'HMH'], 'HZT': ['HZT', 'HZT Central'], 'AM
 const INC_CAPS = { amaya: 'Amaya', corradi: 'Corradi', constitucion: 'Constitución', 'la loma': 'La Loma', sarmiento: 'Sarmiento', echepare: 'Etchepare', etchepare: 'Etchepare',
   'villa italia': 'Villa Italia', 'planta de gas': 'Planta de Gas', 'don bosco': 'Don Bosco', 'tiro federal': 'Tiro Federal', franzetti: 'San Martín', 'san martin': 'San Martín' };
 function incFechaFuente_(v) {   // fecha de la planilla de origen → { iso, nota }
-  if (v instanceof Date) return { iso: Utilities.formatDate(v, TZ, 'yyyy-MM-dd'), nota: '' };
+  if (v instanceof Date) return { iso: fISO_(v), nota: '' };
   const s = limpio_(v); if (!s) return { iso: '', nota: '' };
   let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); if (m) return { iso: m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2), nota: '' };
   m = /^(\d{1,2})\/(\d{2})1(20\d\d)$/.exec(s); if (m) return { iso: m[3] + '-' + m[2] + '-' + ('0' + m[1]).slice(-2), nota: 'Vencimiento corregido (en la planilla decía «' + s + '»).' };
@@ -321,7 +321,7 @@ function importarExtintoresIncendio() {
 // ------------------------------------------------------------------ ACCESO A DATOS
 let P_INC_ = null;   // 26/12/2026: el libro se abre una sola vez por pedido
 const pInc_ = () => { if (P_INC_) return P_INC_; const id = PropertiesService.getScriptProperties().getProperty(INC.P_LIBRO); if (!id) throw new Error('El módulo 10 todavía no está instalado (construirModuloIncendio).'); return P_INC_ = SpreadsheetApp.openById(id); };
-const incISO_ = v => { if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
+const incISO_ = v => { if (v instanceof Date) return fISO_(v); const s = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const incFecha_ = v => { const s = incISO_(v); return s ? new Date(s + 'T12:00:00') : ''; };
 function incLeer_(hoja, H) {
@@ -346,10 +346,10 @@ function incFoto_(cod, a, sub, etiqueta) {
 }
 // Kilos del extintor como número (con coma o punto, con o sin «kg»); null si no es un número. Así la planilla guarda 2,5 y no el texto «2.5».
 const incKg_ = v => { const m = String(v == null ? '' : v).replace(/kg/i, '').trim().replace(/\s*[,.]\s*/, '.').match(/^\d+(\.\d+)?$/); return m ? Number(m[0]) : null; };
-const incHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const incHoy_ = () => fISO_(new Date());
 const incTxt_ = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
-function incSumarDias_(f, d) { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); }
-function incSumarMeses_(f, m) { const x = new Date(f + 'T12:00:00'); x.setMonth(x.getMonth() + m); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); }
+function incSumarDias_(f, d) { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); }
+function incSumarMeses_(f, m) { const x = new Date(f + 'T12:00:00'); x.setMonth(x.getMonth() + m); return fISO_(x); }
 
 // Control mensual con vencimiento fijo (26/11/2026, pedido de Belén): el control vence siempre el día INC.CONTROL_DIA (5) de cada mes.
 // Un control hecho entre el 6 de un mes y el 5 del siguiente cubre ese período, y el próximo vence el 5 del mes siguiente.
@@ -506,7 +506,7 @@ function incAnotarCambio_(o, antes, quien, extra) {
   const dif = !antes ? [] : Object.keys(INC_NOMBRES).filter(k => k !== 'OBSERVACIONES' && String(incISO_(antes[k]) || limpio_(antes[k])) !== String(incISO_(o[k]) || limpio_(o[k])))
     .map(k => INC_NOMBRES[k] + ': «' + (incISO_(antes[k]) || limpio_(antes[k]) || '—') + '» → «' + (incISO_(o[k]) || limpio_(o[k]) || '—') + '»');
   const txt = [dif.join('; '), extra].filter(Boolean).join(' · '); if (!txt) return false;
-  o.CAMBIOS = (Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ' · ' + quien + ': ' + txt + (o.CAMBIOS ? '\n' + o.CAMBIOS : '')).slice(0, 2000);
+  o.CAMBIOS = (fDMA_(new Date()) + ' · ' + quien + ': ' + txt + (o.CAMBIOS ? '\n' + o.CAMBIOS : '')).slice(0, 2000);
   return true;
 }
 function incExtGuardar_(x, quien, codPermitido) {
@@ -632,18 +632,18 @@ function incRchResuelto_(r, E) {
 }
 function incRechazos_(cod, todos) {
   const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return [];
-  const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), TZ, 'yyyy-MM-dd');
+  const desde = fISO_(new Date(Date.now() - 60 * 864e5));
   const L = pTabla_(sh, INC_H_RCH.length).map(r => { const o = { fila: r.fila }; INC_H_RCH.forEach((h, i) => o[h] = r.v[i] instanceof Date ? Utilities.formatDate(r.v[i], TZ, 'yyyy-MM-dd HH:mm') : limpio_(r.v[i])); return o; })
     .filter(o => o.ID && (!cod || o.ESTABLECIMIENTO === limpio_(cod)) && (todos ? o.FECHA >= desde : o.ESTADO !== 'Visto')).reverse();
   if (todos || !L.length) return L;
   const E = incLeer_('EXTINTORES', INC.H_EXT), listos = L.filter(r => incRchResuelto_(r, E));
-  listos.forEach(r => { try { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ' · Sistema: el dato ya está cargado']]); } catch (e) {} });
+  listos.forEach(r => { try { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', fDMA_(new Date()) + ' · Sistema: el dato ya está cargado']]); } catch (e) {} });
   return L.filter(r => listos.indexOf(r) < 0);
 }
 function incRechazoVisto_(ids, quien) {
   const sh = pInc_().getSheetByName('RECHAZOS_INC'); if (!sh) return { ok: false, mensaje: 'Todavía no hay cargas rechazadas.' };
   const set = {}; (Array.isArray(ids) ? ids : [ids]).forEach(i => set[limpio_(i)] = true); let n = 0;
-  pTabla_(sh, INC_H_RCH.length).forEach(r => { if (set[limpio_(r.v[0])] && limpio_(r.v[16]) !== 'Visto') { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + ' · ' + quien]]); n++; } });
+  pTabla_(sh, INC_H_RCH.length).forEach(r => { if (set[limpio_(r.v[0])] && limpio_(r.v[16]) !== 'Visto') { sh.getRange(r.fila, 17, 1, 2).setValues([['Visto', fDMA_(new Date()) + ' · ' + quien]]); n++; } });
   CacheService.getScriptCache().remove('inc_tablero');
   return { ok: true, marcados: n };
 }

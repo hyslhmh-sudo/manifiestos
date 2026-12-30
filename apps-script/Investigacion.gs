@@ -195,7 +195,7 @@ function invCriterio_(s, todos, inv, P) {
   const txt = [s.CIE10, s.DIAGNOSTICO, inv && inv.FORMA, inv && inv.AGENTE_MATERIAL, inv && inv.NATURALEZA_LESION].join(' ');
   if (/^\s*(W46|Z20|Z57\.8)/i.test(String(s.CIE10 || '')) || /pinchazo|cortopunzante|aguja|salpicadura|biol[oó]gic|fluido|hepatitis|VIH|HIV|tubercul/i.test(txt)) motivos.push('Riesgo biológico');
   const desde = fecha ? new Date(fecha + 'T12:00:00') : null; if (desde) desde.setMonth(desde.getMonth() - meses);
-  const lim = desde ? Utilities.formatDate(desde, TZ, 'yyyy-MM-dd') : '';
+  const lim = desde ? fISO_(desde) : '';
   const previos = todos.filter(o => o.ID !== s.ID && o.ESTADO_HYS !== 'Anulado' && accIso_(o.FECHA_ACCIDENTE) <= fecha && accIso_(o.FECHA_ACCIDENTE) >= lim);
   const mismaPersona = previos.filter(o => String(o.DNI) === String(s.DNI) && String(s.DNI));
   if (mismaPersona.length) motivos.push('La persona tuvo otro siniestro en los últimos ' + meses + ' meses (' + mismaPersona.map(o => o.NRO_SINIESTRO).join(', ') + ')');
@@ -280,7 +280,7 @@ function invGuardar_(x) {
       const ya = viejasM.find(v => v.ID === id);
       // El plazo lo informa el servicio responsable (por intermedio de la Dirección); con el plazo, se propone la verificación
       const plazo = String(m.PLAZO || '').slice(0, 10);
-      let verif = String(m.FECHA_VERIFICACION || '').slice(0, 10); if (!verif && plazo) { const d = new Date(plazo + 'T12:00:00'); d.setDate(d.getDate() + verifDef); verif = Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+      let verif = String(m.FECHA_VERIFICACION || '').slice(0, 10); if (!verif && plazo) { const d = new Date(plazo + 'T12:00:00'); d.setDate(d.getDate() + verifDef); verif = fISO_(d); }
       // Con la nota ingresada por Mesa de Entradas, las medidas propuestas quedan comunicadas; con el plazo del servicio, en curso
       let est = m.ESTADO || 'Propuesta', com = m.COMUNICADA || (ya ? ya.COMUNICADA : '');
       if (mesa && notaCod && est === 'Propuesta') { est = 'Comunicada'; com = 'Nota ' + (/^borrador/i.test(notaCod) ? '' : notaCod + ' ') + '· Mesa de Entradas ' + accFTxt_(mesa); }

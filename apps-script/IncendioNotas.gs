@@ -55,7 +55,7 @@ function incnIncluidos_() {
   if (u < 4) return out;
   sh.getRange(4, 1, u - 3, 21).getValues().forEach(r => {
     if (/anulad/i.test(String(r[16])) || !/Extintores:/.test(String(r[20]))) return;
-    const nro = String(r[4] || 's/n'), url = String(r[19] || ''), fecha = r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, 'yyyy-MM-dd') : '';
+    const nro = String(r[4] || 's/n'), url = String(r[19] || ''), fecha = r[0] instanceof Date ? fISO_(r[0]) : '';
     (String(r[20]).match(/EXT-[A-Z]+-\d+/g) || []).forEach(id => { out[id] = { nro: nro, url: url, fecha: fecha, estado: String(r[16] || '') }; });
   });
   return out;
@@ -142,7 +142,7 @@ function incnNota_(x) {
   const compra = incnPedidosCompra_(x.compra);
   const asunto = (nC ? 'Recarga de extintores' : 'Prueba hidráulica de extintores') + (nC && nP ? ' y prueba hidráulica' : '') + (compra.length ? ' y adquisición de ' + (compra.some(t => /extintor/.test(t)) ? 'extintores, chapas baliza y soportes' : 'chapas baliza') : '') + ' · ' + g.lugar + (g.cod === 'HMH' ? '' : ' (' + g.cod + ')');
   const ants = incnAntecedentes_().concat(String(x.antecedentes || '').split(/[,;]+/).map(t => t.trim()).filter(Boolean)).filter((v, i, a) => a.indexOf(v) === i);
-  const antecedentes = 'Relevamiento de extintores del Servicio de Higiene y Seguridad Laboral al ' + Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy') + (ants.length ? ' - Notas Internas N.º ' + ants.join(', ').replace(/, ([^,]*)$/, ' y $1') : '');
+  const antecedentes = 'Relevamiento de extintores del Servicio de Higiene y Seguridad Laboral al ' + fDMA_(hoy) + (ants.length ? ' - Notas Internas N.º ' + ants.join(', ').replace(/, ([^,]*)$/, ' y $1') : '');
   const carpeta = dacCarpeta_(dacCarpeta_(DriveApp.getFolderById(DAC.CARPETA_NOTAS), String(anio)), INCN.TIPO_NOTA.replace(/\//g, '-'));
   const nombre = 'Nota interna ' + (sinNro ? 's-n' : nro) + '-' + anio + ' · ' + INCN.DESTINO + ' · Extintores vencidos' + (compra.length ? ' y adquisición' : '') + ' · ' + g.lugar;
   const copia = DriveApp.getFileById(tipo.modelo).makeCopy(nombre, carpeta), doc = DocumentApp.openById(copia.getId()), body = doc.getBody();

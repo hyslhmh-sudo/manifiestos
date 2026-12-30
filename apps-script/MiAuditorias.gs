@@ -43,7 +43,7 @@ function maudPct_(v, fraccion) {
   if (fraccion && n > 0 && n <= 1) n = n * 100;
   return Math.round(n * 10) / 10;
 }
-const maudF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : limpio_(v).slice(0, 10);
+const maudF_ = v => v instanceof Date ? fISO_(v) : limpio_(v).slice(0, 10);
 const maudN_ = v => { const n = Number(v); return isFinite(n) && String(v) !== '' ? n : ''; };
 
 // Informes del registro de documentos del establecimiento: por ID del diagnóstico y por código
@@ -216,7 +216,7 @@ function miAuditorias_(cod, acc, fresco) {
   if (ver.infra) leer('infra', () => maudInfra_(cod).concat(maudRgrl_(cod)));
   if (ver.incendio) leer('incendio', () => maudIncendio_(cod));
   if (ver.personal) leer('personal', () => maudInvestigaciones_(cod));
-  const r = { ok: true, est: cod, hoy: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), hys: hys, temas: temas };
+  const r = { ok: true, est: cod, hoy: fISO_(new Date()), hys: hys, temas: temas };
   try { const j = JSON.stringify(r); if (j.length < 95000) CacheService.getScriptCache().put(ck, j, MAUD_CACHE_SEG); } catch (e) {}
   return r;
 }

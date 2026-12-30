@@ -34,7 +34,7 @@ function instalarRespaldo() {
 }
 function respaldarPlanillas() { return respaldarAhora(); }
 function respaldarAhora() {
-  const fecha = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), libros = respLibros_();
+  const fecha = fISO_(new Date()), libros = respLibros_();
   const e = { fecha: fecha, carpeta: respSub_(respRaiz_(), fecha).getId(), i: 0, ok: 0, mal: libros.mal, libros: libros.L };
   respGuardar_(e); respFila_(e, 'En curso');
   return respTanda_();
@@ -118,7 +118,7 @@ function respFila_(e, estado) {
   sh.getRange(fila, 1, 1, RESP.H.length).setValues([[e.fecha, estado, e.ok, e.ok + e.mal.length + Math.max(0, e.libros.length - e.i), e.mal.join('; '), 'https://drive.google.com/drive/folders/' + e.carpeta,
     estado === 'En curso' ? '' : Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm')]]);
 }
-function respDia_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).trim(); }
+function respDia_(v) { return v instanceof Date ? fISO_(v) : String(v).trim(); }
 
 // Qué fechas se conservan: las últimas RESP.SEMANAS y la primera de cada mes de los últimos RESP.MESES meses
 function respConservar_(fechas) {
