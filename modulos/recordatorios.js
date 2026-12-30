@@ -44,7 +44,8 @@ async function recHoja(k) {
   } while (r.filas.length && desde < r.total);
   return out;
 }
-async function recPedir(fresco) {
+async function recPedir(fresco, luego) {   // luego: qué redibujar al terminar (Tareas y los tableros, 30/12/2026)
+  if (luego && (REC.pide || fresco || Date.now() - REC.t >= 120000)) REC.luego = luego;
   if (REC.pide) { if (fresco) REC.otra = true; return; }   // si se guardó algo mientras se leía, se vuelve a leer al terminar
   if (!fresco && Date.now() - REC.t < 120000) return;
   REC.pide = true; REC.err = {};
@@ -54,6 +55,7 @@ async function recPedir(fresco) {
   REC.d = { r: r || (REC.d && REC.d.r) || null, n: n || (REC.d && REC.d.n) || null, t: r && n ? Date.now() : (REC.d && REC.d.t) || 0 };
   if (r && n) { LS.set('rec', REC.d); REC.listos = {}; }
   if (location.hash === '#rec' && $('ov').hidden) recPintar();
+  const l = REC.luego; REC.luego = null; if (l) l();
 }
 
 // ---- Qué va en cada sección
@@ -64,6 +66,7 @@ function recArmar(d) {
   const N = d.n ? d.n.filas : [], cn = d.n ? d.n.cab : [], col = re => cn.find(c => re.test(c)) || '', cDest = col(/^destinatario/i), cEnl = col(/^enlace/i), cVence = col(/^vence resp/i), cResp = col(/^fecha de resp/i);
   const enReg = new Set(N.map(f => recDoc(f[cEnl])).filter(Boolean));
   R.forEach(f => {
+    if (/^(gesti|cuadrante)/i.test(f.TIPO)) return;   // son de Tareas (modulos/tareas-matriz.js)
     if (/^trabajad/i.test(f.TIPO)) { hechos.push({ f: recIso(f.FECHA), t: f.TEMA, d: f.DETALLE, u: recUrl(f.LINK) }); return; }
     if (!abierto(f)) {
       const m = /(?:^| · )Respuesta del (\d{2}\/\d{2}\/\d{4}): ([\s\S]*)$/.exec(f.OBSERVACIONES || '');
@@ -192,6 +195,16 @@ async function recAccion(a, i) {
     const c = { Estado: 'Respondida' }; c[col(/^fecha de resp/i)] = recAr(v.f); if (v.r.trim()) c[col(/^respuesta/i)] = v.r.trim();
     const e = await recGuardar(i, c); if (!e) recMarcar(i, 'Guardado. Pasa a «Ya te contestaron».'); return e; }, '<p style="margin:0"><b>' + esc(i.t) + '</b></p><p class="mu" style="margin:0">En el registro queda como «Respondida». No se borra.</p>');
 }
+// Agrega una fila. El número sale de la planilla como está ahora. Devuelve '' o el mensaje de error
+async function recAgregar(c, h) {
+  if (!h) { try { h = await recHoja('r'); } catch (e) { return e.message; } }
+  const n = Math.max(0, ...h.filas.map(f => Number((/^RC-(\d+)$/.exec(f.ID || '') || [0, 0])[1]))) + 1, val = {}, o = Object.assign({ ID: 'RC-' + String(n).padStart(3, '0'), FECHA: recAr(recHoy()) }, c);
+  for (const k of Object.keys(o)) { const j = h.cab.indexOf(k); if (j < 0) return 'En la planilla no está la columna «' + k + '».'; val[j] = o[k]; }
+  const r = await api('p_dat_agregar', { id: REC_H.r.id(), hoja: REC_H.r.hoja, enc: REC_H.r.enc, valores: val }, 60000);
+  if (!r || !r.ok) return (r && r.mensaje) || 'No se pudo guardar.';
+  if (REC.d) { h.filas.push(Object.assign({ fila: r.fila }, Object.fromEntries(h.cab.map(k => [k, ''])), o)); REC.d.r = h; LS.set('rec', REC.d); }   // se ve enseguida
+  return '';
+}
 function recForm(i) {
   const o = i ? i.o : {}, tipos = REC_SEC.map(s => s[2]).concat('Trabajado');
   modal(i ? 'Cambiar texto o fecha' : 'Nuevo recordatorio', [['TIPO', 'En qué lista va', tipos], ['PLAZO', 'Hasta cuándo (si tiene)', 'date'], ['TEMA', 'Qué hay que recordar', null, true], ['DETALLE', 'Detalle', null, true], ['LINK', 'Enlace']], { TIPO: o.TIPO || 'Averiguar', PLAZO: recIso(o.PLAZO), TEMA: o.TEMA, DETALLE: o.DETALLE, LINK: o.LINK }, async v => {
@@ -199,12 +212,7 @@ function recForm(i) {
     if (v.LINK.trim() && !recUrl(v.LINK)) return 'El enlace tiene que empezar con https://';
     const c = { TIPO: v.TIPO || 'Averiguar', PLAZO: recAr(v.PLAZO), TEMA: v.TEMA.trim(), DETALLE: v.DETALLE.trim(), LINK: v.LINK.trim() };
     if (i) { Object.keys(c).forEach(k => { if (c[k] === (o[k] || '') || (k === 'PLAZO' && recIso(o.PLAZO) === v.PLAZO)) delete c[k]; }); const e = Object.keys(c).length ? await recGuardar(i, c) : ''; if (!e) { toast('Guardado.'); recPedir(true); } return e; }
-    let h; try { h = await recHoja('r'); } catch (e) { return e.message; }   // el número sale de la planilla como está ahora
-    const n = Math.max(0, ...h.filas.map(f => Number((/^RC-(\d+)$/.exec(f.ID || '') || [0, 0])[1]))) + 1, val = {};
-    Object.assign(c, { ID: 'RC-' + String(n).padStart(3, '0'), FECHA: recAr(recHoy()), ESTADO: v.TIPO === 'Trabajado' ? 'Hecho' : 'Pendiente' });
-    for (const k of Object.keys(c)) { const j = h.cab.indexOf(k); if (j < 0) return 'En la planilla no está la columna «' + k + '».'; val[j] = c[k]; }
-    const r = await api('p_dat_agregar', { id: REC_H.r.id(), hoja: REC_H.r.hoja, enc: REC_H.r.enc, valores: val }, 60000);
-    if (!r || !r.ok) return (r && r.mensaje) || 'No se pudo guardar.';
+    const e = await recAgregar(Object.assign(c, { ESTADO: v.TIPO === 'Trabajado' ? 'Hecho' : 'Pendiente' })); if (e) return e;
     toast('Agregado.'); recPedir(true); return '';
   });
 }
