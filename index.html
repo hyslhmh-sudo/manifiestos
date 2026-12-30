@@ -1065,6 +1065,13 @@ const MAUD_AYUDA = 'Acá están juntas, por tema, las evaluaciones del estableci
   'El porcentaje es el cumplimiento: verde 80 % o más, amarillo de 50 a 79 %, rojo menos de 50 %. En el control de extintores es la parte de los extintores controlados ese mes; en las investigaciones, la parte de las medidas ya verificadas. «Críticos» son los puntos críticos que no se cumplen (en las auditorías, las no conformidades mayores; en el RGRL, las condiciones en «No»; en extintores, los que tuvieron algún problema). ' +
   'Tocá una para ver el detalle. Las que todavía estás completando (auditoría interna o diagnóstico en borrador) se pueden seguir desde el detalle; las demás las corrige Higiene y Seguridad.';
 
+// 30/12/2026 (velocidad): se piden dos mitades a la vez y se juntan; si una falla o el servidor es anterior, se pide entero.
+async function maudPedir(fresco) {
+  let P = []; try { P = await Promise.all([1, 2].map(g => api('m_auditorias', { fresco: fresco, grupo: g }))); } catch (e) { P = []; }
+  if (P[0] && P[0].ok && !P[0].grupo) return P[0];
+  if (P.length !== 2 || P.some((p, i) => !p || !p.ok || p.grupo !== i + 1)) return api('m_auditorias', { fresco: fresco });
+  const r = Object.assign({}, P[0], { temas: P[0].temas.concat(P[1].temas) }); delete r.grupo; return r;
+}
 async function miAud(fresco) {
   VISTA = 'mi'; F = null; vista('wide'); bar(null);
   const yo = MIV = { f: () => miAud() }, clave = 'maud_' + SES.est + '|' + (SES.dni || '');
@@ -1076,7 +1083,7 @@ async function miAud(fresco) {
   if (!MAUD) miVolver();
   if ((!MAUD || fresco) && navigator.onLine) {
     const antes = ESPERA_MS; ESPERA_MS = 120000;   // lee varios libros: puede tardar más que una carga común
-    try { const r = await api('m_auditorias', { fresco: !!fresco }); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || r.error || 'No se pudo leer.'); MAUD = r; LS.set(clave, r); }
+    try { const r = await maudPedir(!!fresco); ESPERA_MS = antes; if (!r.ok) throw new Error(r.mensaje || r.error || 'No se pudo leer.'); MAUD = r; LS.set(clave, r); }
     catch (e) { ESPERA_MS = antes; if (MIV === yo && !MAUD) { $('app').innerHTML = tit + '<div class="notice" style="background:var(--erbg);color:var(--er)">' + esc(e.message === 'tiempo' || e.message === 'red' ? 'No se pudo conectar con el sistema.' : e.message) + ' Probá de nuevo.</div>'; miVolver(); } return; }
     if (MIV === yo) maudPintar(tit);   // si mientras tanto se fue a otra pantalla, no se dibuja encima 
   }
