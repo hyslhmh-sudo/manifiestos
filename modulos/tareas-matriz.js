@@ -11,7 +11,7 @@ const MTZ = [   // [clave, nombre, qué va, color]
   ['otro', 'Reclamar o delegar', 'Urgente, pero el próximo paso es de otro.', 'wa'],
   ['luego', 'Puede esperar', 'Sin riesgo para las personas y sin urgencia.', 'gr']
 ];
-const MTZ_NOMBRE = { na: 'Agua no apta', ext: 'Extintores', inv: 'Investigaciones', ret: 'Retiros', cert: 'Certificados', mat: 'Matrices de Nación', mue: 'Análisis de agua', tan: 'Limpieza de tanques', obr: 'Obra de tanques', inct: 'Control de incendio', incx: 'Problemas de incendio', desv: 'Desvíos', nov: 'Novedades de residuos', coc: 'Cocina', pla: 'Plagas', san: 'Saneamiento', dos: 'Dosimetría', rad: 'Radiaciones', inf: 'Mediciones y RGRL', doc: 'Documentos', aud: 'Auditorías internas', tinv: 'Inventario de tanques', err: 'Libro de agua', sr: 'Acciones sin responsable', otro: 'Otros temas', eq: 'Trabajos del equipo', reg: 'Aviso', cla: 'Clases', val: 'Altas para validar', cop: 'Copia semanal' };
+const MTZ_NOMBRE = { na: 'Agua no apta', ext: 'Extintores', inv: 'Investigaciones', ret: 'Retiros', cert: 'Certificados', mat: 'Matrices de Nación', mue: 'Análisis de agua', tan: 'Limpieza de tanques', man: 'Limpieza por Mantenimiento', obr: 'Obra de tanques', inct: 'Control de incendio', incx: 'Problemas de incendio', desv: 'Desvíos', nov: 'Novedades de residuos', coc: 'Cocina', pla: 'Plagas', san: 'Saneamiento', dos: 'Dosimetría', rad: 'Radiaciones', inf: 'Mediciones y RGRL', doc: 'Documentos', aud: 'Auditorías internas', tinv: 'Inventario de tanques', err: 'Libro de agua', sr: 'Acciones sin responsable', otro: 'Otros temas', eq: 'Trabajos del equipo', reg: 'Aviso', cla: 'Clases', val: 'Altas para validar', cop: 'Copia semanal' };
 const MTZ_EQUIPO = ['ret', 'tinv'];   // las puede hacer el equipo
 const MTZ_ESPERA = ['san', 'sr', 'eq', 'otro', 'reg', 'cla', 'val', 'cop', 'aud'];   // orden y carga: no son un riesgo ni una obligación legal
 const MTZ_DIAS = 90;   // una gestión terminada hace más que esto no cuenta: la tarea de hoy ya es otra
@@ -87,13 +87,14 @@ function mtzEnlazar(T, pintar) {
   });
 }
 // Los cambios se guardan en RECORDATORIOS. Antes de escribir se lee la hoja como está ahora: si ya hay una fila que mueve esta tarea, se corrige esa
-async function mtzMover(t, v) {
-  const h = await recHoja('r'), n = mtzNombre(t), viejas = h.filas.filter(f => /^cuadrante/i.test(f.TIPO) && !/^anulad/i.test(f.ESTADO || '') && mtzDe(f, t)), u = viejas[viejas.length - 1] && viejas.reduce((a, b) => a.fila > b.fila ? a : b);
+const mtzMover = (t, v) => mtzMoverClave(mtzNombre(t), f => mtzDe(f, t), v, t.t);
+async function mtzMoverClave(n, es, v, titulo) {   // también la usan los recordatorios
+  const h = await recHoja('r'), viejas = h.filas.filter(f => /^cuadrante/i.test(f.TIPO) && f.TAREA && !/^anulad/i.test(f.ESTADO || '') && es(f)), u = viejas[viejas.length - 1] && viejas.reduce((a, b) => a.fila > b.fila ? a : b);
   REC.d = Object.assign({}, REC.d, { r: h });
   if (v === 'auto') { for (const f of viejas) { const e = await recGuardar({ k: 'r', fila: f.fila, o: f }, { ESTADO: 'Anulado' }); if (e) return e; } return ''; }
   const q = MTZ.find(m => m[0] === v)[1];
   if (u) return recGuardar({ k: 'r', fila: u.fila, o: u }, { TEMA: q, FECHA: recAr(recHoy()), DETALLE: '' });
-  return recAgregar({ TIPO: 'Cuadrante', TEMA: q, TAREA: n, ESTADO: 'Hecho', HECHO_EL: recAr(recHoy()) }, h);
+  return recAgregar({ TIPO: 'Cuadrante', TEMA: q, OBSERVACIONES: titulo || '', TAREA: n, ESTADO: 'Hecho', HECHO_EL: recAr(recHoy()) }, h);
 }
 function mtzAnotar(t, pintar) {
   modal('Anotar lo que hice', [['q', 'Qué hiciste', null, true], ['f', 'Cuándo', 'date'], ['a', 'A quién se lo pediste (si corresponde)'], ['m', 'Por qué medio', { lista: ['Correo electrónico', 'WhatsApp', 'Nota interna', 'Teléfono', 'En persona'] }], ['e', '¿Esperás respuesta?', ['Sí', 'No']], ['p', 'Hasta cuándo esperás (si tiene fecha)', 'date'], ['l', 'Enlace al correo o la nota (si tiene)']], { f: recHoy(), e: 'No' }, async v => {
