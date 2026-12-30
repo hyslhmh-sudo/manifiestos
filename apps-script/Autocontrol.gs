@@ -24,7 +24,7 @@ function autocontrolDiario() {
 
 // Cada control por separado: si uno falla, se anota y siguen los demás
 function aucRevisar_() {
-  const out = [], hoy = new Date(), desde = Utilities.formatDate(new Date(hoy.getTime() - AUC.DIAS * 864e5), TZ, 'yyyy-MM-dd');
+  const out = [], hoy = new Date(), desde = fISO_(new Date(hoy.getTime() - AUC.DIAS * 864e5));
   [['Residuos', () => aucResiduos_()], ['Repetidos', () => aucRepetidos_(desde)], ['Incendio', () => aucIncendio_(desde)], ['Errores', () => aucErrores_(hoy)], ['Copia semanal', () => aucCopia_(hoy)]]
     .forEach(([n, fn]) => { try { fn().forEach(t => out.push(t)); } catch (e) { out.push(n + ': no se pudo revisar (' + String(e.message || e).slice(0, 120) + ')'); } });
   return out;
@@ -78,7 +78,7 @@ function aucAnotar_(r) {
 // Una sola fila en RECORDATORIOS (RC-AUTO): solo toca esa fila
 function aucRecordar_(r) {
   const sh = pBC_().getSheetByName('RECORDATORIOS'); if (!sh) return;
-  const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), L = aucFilas_(sh), i = L.findIndex(x => String(x[H.indexOf('ID')]) === AUC.ID), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
+  const H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), L = aucFilas_(sh), i = L.findIndex(x => String(x[H.indexOf('ID')]) === AUC.ID), hoy = fDMA_(new Date());
   if (i < 0 && !r.length) return;
   const o = { ID: AUC.ID, TIPO: 'Averiguar', TEMA: 'Autocontrol del sistema: ' + r.length + (r.length === 1 ? ' cosa para mirar' : ' cosas para mirar'), DETALLE: r.slice(0, 4).join(' · ') + (r.length > 4 ? ' · y ' + (r.length - 4) + ' más' : ''), LINK: 'https://docs.google.com/spreadsheets/d/' + pBC_().getId() + '/edit', ESTADO: 'Pendiente', HECHO_EL: '' };
   const abierta = i >= 0 && !/^hecho/i.test(String(L[i][H.indexOf('ESTADO')]));

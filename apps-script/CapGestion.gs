@@ -32,7 +32,7 @@ const CG = {
 };
 let CG_SS_ = null;
 const cgLibro_ = () => CG_SS_ || (CG_SS_ = SpreadsheetApp.openById(CG.LIBRO));
-const cgTxt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'dd/MM/yyyy') : String(v == null ? '' : v).trim();
+const cgTxt_ = v => v instanceof Date ? fDMA_(v) : String(v == null ? '' : v).trim();
 const cgDni_ = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
 const cgNorm_ = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 const cgVacio_ = v => { const s = cgTxt_(v); return !s || /^s\/?d$/i.test(s); };
@@ -48,7 +48,7 @@ function cgFecha_(v) {
   const m = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:\D+(\d{1,2}):(\d{2}))?/.exec(String(v || ''));
   return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), m[4] ? Number(m[4]) : 12, m[5] ? Number(m[5]) : 0) : null;
 }
-const cgDma_ = d => d ? Utilities.formatDate(d, TZ, 'dd/MM/yyyy') : '';
+const cgDma_ = d => d ? fDMA_(d) : '';
 
 // Hoja del libro: { sh, H, filas: [{ fila, o }] } (encabezado en la fila 5)
 function cgHoja_(nombre) {
@@ -131,7 +131,7 @@ function cgPersonaGuardar_(x) {
       const antes = cgTxt_(p.o[k]);
       if (nuevo !== antes) { P.sh.getRange(p.fila, j + 1).setValue(nuevo); hist.push({ FECHA: ahora, QUIEN: CG.QUIEN, HOJA: 'PERSONAS', ID: dni, CAMPO: k, ANTES: antes, DESPUES: nuevo, MOTIVO: motivo }); }
     }
-    if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy')); cgHistorial_(hist); }
+    if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', fDMA_(ahora)); cgHistorial_(hist); }
     return { ok: true, cambios: hist.length };
   });
 }
@@ -176,7 +176,7 @@ function cgMailsPrevia_(x) {
 }
 function cgMailsAplicar_(x) {
   return conLock_(() => {
-    const P = cgHoja_('PERSONAS'), j = P.H.indexOf('CORREO'), ahora = new Date(), hist = [], fecha = Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy');
+    const P = cgHoja_('PERSONAS'), j = P.H.indexOf('CORREO'), ahora = new Date(), hist = [], fecha = fDMA_(ahora);
     (x.items || []).forEach(it => {
       const dni = cgDni_(it.dni), mail = String(it.correo || '').trim().toLowerCase(), p = P.filas.find(z => cgDni_(z.o.DNI) === dni);
       if (!p || !cgMail_(mail) || j < 0) return; const antes = cgTxt_(p.o.CORREO); if (antes.toLowerCase() === mail) return;
@@ -259,7 +259,7 @@ function cgInfJefatura_(x) {
   let logoBlob = null; try { logoBlob = DriveApp.getFileById(CG.LOGO_PIE).getBlob(); } catch (e) {}
   const logoData = logoBlob ? 'data:' + logoBlob.getContentType() + ';base64,' + Utilities.base64Encode(logoBlob.getBytes()) : '';
   const html = cgHtmlJefatura_(j, personal, proximos, meta, logoData);
-  const sello = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), nombre = 'INF-CAP-JEF · ' + j.jefatura + ' · ' + sello, carpeta = cgCarpeta_('JEFATURAS');
+  const sello = fISO_(new Date()), nombre = 'INF-CAP-JEF · ' + j.jefatura + ' · ' + sello, carpeta = cgCarpeta_('JEFATURAS');
   const pdf = carpeta.createFile(HtmlService.createHtmlOutput(html).getAs('application/pdf').setName(nombre + '.pdf'));
   let docUrl = '';
   try {
@@ -269,7 +269,7 @@ function cgInfJefatura_(x) {
     if (res.getResponseCode() === 200) docUrl = 'https://docs.google.com/document/d/' + JSON.parse(res.getContentText()).id + '/edit';
     tmp.setTrashed(true);
   } catch (e) { Logger.log('Doc editable: ' + e); }
-  cgSet_(J, jr.fila, 'ULTIMO_INFORME', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy')); cgSet_(J, jr.fila, 'LINK_INFORME', pdf.getUrl());
+  cgSet_(J, jr.fila, 'ULTIMO_INFORME', fDMA_(new Date())); cgSet_(J, jr.fila, 'LINK_INFORME', pdf.getUrl());
   const out = { ok: true, pdf: pdf.getUrl(), doc: docUrl, carpeta: carpeta.getUrl(), personal: personal.length, proximos: proximos.length };
   if (x.borrador) {
     const para = [jr.o.CORREO_SERVICIO, jr.o.CORREO_RESPONSABLE].map(cgTxt_).filter(s => !cgVacio_(s) && cgMail_(s));
@@ -348,7 +348,7 @@ function cgDatosInforme_(x) {
     const f = regs.filter(r => r.f >= ini && r.f < fin), porCap = {}, porPub = {};
     f.forEach(r => { const k = r.cod; porCap[k] = porCap[k] || { fechas: {}, dni: {} }; porCap[k].fechas[Utilities.formatDate(r.f, TZ, 'dd/MM')] = 1; porCap[k].dni[r.dni] = 1; });
     const dnis = {}; f.forEach(r => dnis[r.dni] = 1); Object.keys(dnis).forEach(d => { const p = pub[d] || 's/d'; porPub[p] = (porPub[p] || 0) + 1; });
-    return { registros: f.length, personas: Object.keys(dnis).length, actividades: Object.keys(f.reduce((a, r) => { a[r.cod + '|' + Utilities.formatDate(r.f, TZ, 'yyyy-MM-dd')] = 1; return a; }, {})).length,
+    return { registros: f.length, personas: Object.keys(dnis).length, actividades: Object.keys(f.reduce((a, r) => { a[r.cod + '|' + fISO_(r.f)] = 1; return a; }, {})).length,
       aprobaciones: f.filter(r => r.aprob).length,
       detalle: Object.keys(porCap).map(k => [(caps[k] || {}).nombre || k, Object.keys(porCap[k].fechas).sort((a, b) => a.slice(3) + a.slice(0, 2) < b.slice(3) + b.slice(0, 2) ? -1 : 1).join(', '), Object.keys(porCap[k].dni).length]).sort((a, b) => b[2] - a[2]),
       porPublico: Object.keys(porPub).map(k => [k, porPub[k]]).sort((a, b) => b[1] - a[1]) };

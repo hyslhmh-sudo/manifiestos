@@ -156,7 +156,7 @@ function gregDetectar_(RG, fresco) {
   const push = o => { if (act(o.regla)) out.det.push(o); };
   const dias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
   const txt = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : 's/d';
-  const sumaD = (f, d) => { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); };
+  const sumaD = (f, d) => { const x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); };
 
   // 1 · Residuos: categoría de generador y acopio (RES-01, RES-02)
   corre(['RES-01', 'RES-02'], 'Residuos (categoría y acopio)', () => {
@@ -166,7 +166,7 @@ function gregDetectar_(RG, fresco) {
     const forz = {}; String(p.categoria || 'HMH:grande, HZT Central:grande, HSST:grande').split(',').forEach(s => { const k = s.split(':'); if (k.length === 2) forz[sinTildes_(k[0])] = sinTildes_(k[1]); });
     const porNombre = {}; pEstablecimientos_().filas.forEach(f => { const c = limpio_(f.v[0]); if (c) porNombre[sinTildes_(f.v[1])] = c; });
     const frec = {}; try { pTabla_(pBC_().getSheetByName('SITIOS'), 7).forEach(r => frec[limpio_(r.v[0]) + '|' + sinTildes_(r.v[1])] = limpio_(r.v[6])); } catch (e) {}
-    const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })(), desdeV = sumaD(hoy, -p.dias);
+    const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return fISO_(d); })(), desdeV = sumaD(hoy, -p.dias);
     const gm = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5, S = {};
     if (n > 0) gm.getRange(6, 1, n, 11).getValues().forEach(r => {
       if (!/Y1/.test(String(r[7]))) return; const cod = porNombre[sinTildes_(r[0])]; if (!cod) return;
@@ -335,7 +335,7 @@ function gregDetectar_(RG, fresco) {
     const intervalo = fr => { const t = sinTildes_(fr); return !t || /^s\/d/.test(t) ? null : /diari/.test(t) ? (/sab/.test(t) ? 2 : 3) : /3 dias/.test(t) ? 3 : /2 dias/.test(t) ? 4 : /seman/.test(t) ? 7 : /quinc/.test(t) ? 15 : /mensu/.test(t) ? 30 : null; };
     const caps = []; pTabla_(pBC_().getSheetByName('SITIOS'), 11).forEach(r => { const v = r.v, cod = limpio_(v[0]);
       if (activos[cod] && /^caps$/i.test(limpio_(v[4])) && !/^baja/i.test(limpio_(v[10]))) caps.push({ cod: cod, sitio: limpio_(v[1]), fr: limpio_(v[6]) }); });
-    const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); })();
+    const desde = (() => { const d = new Date(); d.setMonth(d.getMonth() - p.meses); return fISO_(d); })();
     const ult = {}, gm = SpreadsheetApp.openById(CFG.GENERAL).getSheetByName('MANIFIESTOS'), n = gm.getLastRow() - 5;
     if (n > 0) gm.getRange(6, 1, n, 4).getValues().forEach(r => { const cod = porNombre[sinTildes_(r[0])]; if (!cod) return;
       const f = resFecha_(r[3]); if (!f || f > hoy) return; const k = cod + '|' + sinTildes_(r[1]); if (!ult[k] || f > ult[k]) ult[k] = f; });
@@ -398,7 +398,7 @@ function gregDetectar_(RG, fresco) {
     const ss = SpreadsheetApp.openById('1JFNEftNebLDw0hWRRw1H_Dy7IcJ8RuC8Dpuv9HWeebk'), E = ss.getSheetByName('establecimientos').getDataRange().getValues(), hE = E[0].map(String);
     const lugar = {}; E.slice(1).forEach(r => { lugar[String(r[hE.indexOf('id_establecimiento')]).trim()] = { cod: String(r[hE.indexOf('codigo_sistema')] || '').trim(), sitio: String(r[hE.indexOf('sitio_sistema')] || '').trim(), nombre: String(r[hE.indexOf('nombre')] || '').trim() }; });
     const V = ss.getSheetByName('visitas').getDataRange().getValues(), h = V[0].map(String), c = k => h.indexOf(k), ult = {};
-    V.slice(1).forEach(r => { const id = String(r[c('id_establecimiento')]).trim(), sec = String(r[c('sector')] || '').trim() || 's/d', f = r[c('fecha')] instanceof Date ? Utilities.formatDate(r[c('fecha')], TZ, 'yyyy-MM-dd') : String(r[c('fecha')]).slice(0, 10);
+    V.slice(1).forEach(r => { const id = String(r[c('id_establecimiento')]).trim(), sec = String(r[c('sector')] || '').trim() || 's/d', f = r[c('fecha')] instanceof Date ? fISO_(r[c('fecha')]) : String(r[c('fecha')]).slice(0, 10);
       if (!id || !f) return; const k = id + '|' + sec; if (!ult[k] || f >= ult[k].f) ult[k] = { f: f, res: String(r[c('resultado')] || '').trim(), id: id, sec: sec, plaga: String(r[c('tipo_plaga')] || '').trim(), obs: String(r[c('observaciones')] || '').trim() }; });
     Object.keys(ult).forEach(k => { const u = ult[k]; if (!/no se pudo acceder/i.test(u.res)) return; const L = lugar[u.id] || { cod: '', sitio: '', nombre: u.id }; if (!L.cod) return;
       push({ regla: 'PLA-02', cod: L.cod, sitio: L.sitio || L.nombre, clave: 'REG|PLA-02|' + u.id + '|' + u.sec, desc: (L.nombre || u.id) + ' · ' + u.sec + ': no se pudo acceder al sector el ' + txt(u.f) + (u.plaga ? ' (' + u.plaga + ')' : '') + ' y no hubo otra visita después.' + (u.obs ? ' Observación: ' + u.obs.slice(0, 160) : ''),
@@ -438,7 +438,7 @@ function gregDetectar_(RG, fresco) {
       const falt = []; let y = Number(primero[cod].slice(0, 4)), b = Math.floor((Number(primero[cod].slice(5, 7)) - 1) / 2);
       for (let i = 0; i < 60; i++) {
         const m1 = y + '-' + ('0' + (b * 2 + 1)).slice(-2), m2 = y + '-' + ('0' + (b * 2 + 2)).slice(-2);
-        const fin = Utilities.formatDate(new Date(y, b * 2 + 2, 0), TZ, 'yyyy-MM-dd'); if (dias(fin, hoy) < Number(p.demora)) break;
+        const fin = fISO_(new Date(y, b * 2 + 2, 0)); if (dias(fin, hoy) < Number(p.demora)) break;
         if (!cub[cod][m1] && !cub[cod][m2]) falt.push(nom[b] + ' ' + y);
         if (++b > 5) { b = 0; y++; }
       }
@@ -459,7 +459,7 @@ function gregDetectar_(RG, fresco) {
   // RES-04, RES-05 e INC-04: columnas nuevas de BASE COMÚN › ESTABLECIMIENTOS (las crea prepararDatosReglas2911). «s/d» o vacío = no se sabe: no genera hallazgo.
   corre(['RES-04', 'RES-05', 'INC-04'], 'Establecimientos (inscripción, DDJJ y simulacro)', () => {
     const sh = pBC_().getSheetByName('ESTABLECIMIENTOS'), EH = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(String), col = c => EH.indexOf(c);
-    const sd = v => { const t = limpio_(v); return !t || /^s\/d/i.test(t); }, hace = (f, m) => { const d = new Date(); d.setMonth(d.getMonth() - m); return f < Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+    const sd = v => { const t = limpio_(v); return !t || /^s\/d/i.test(t); }, hace = (f, m) => { const d = new Date(); d.setMonth(d.getMonth() - m); return f < fISO_(d); };
     const m5 = ((RG['RES-05'] || {}).p || {}).meses || 12, m4 = ((RG['INC-04'] || {}).p || {}).meses || 12;
     pTabla_(sh, EH.length).forEach(r => {
       const v = c => col(c) >= 0 ? r.v[col(c)] : '', cod = limpio_(r.v[0]); if (!cod || !/^activa/i.test(limpio_(v('ESTADO_EN_SISTEMA')))) return;

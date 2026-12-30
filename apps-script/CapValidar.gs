@@ -72,7 +72,7 @@ function cvAlta_(x) {
     const d = x.datos || {}, ahora = new Date(), hist = [], H = P.H, fila = H.map(h => p.o[h]);
     CV.EDITABLES.forEach(k => { const j = H.indexOf(k); if (j < 0 || d[k] == null) return; let nuevo = String(d[k]).trim(); if (!nuevo && k !== 'EMPRESA') nuevo = 's/d'; const antes = cvTxt_(p.o[k]);
       if (nuevo !== antes) { fila[j] = nuevo; hist.push({ FECHA: ahora, QUIEN: CV.QUIEN, HOJA: 'PERSONAS', ID: dni, CAMPO: k, ANTES: antes, DESPUES: nuevo, MOTIVO: 'Corrección al validar el alta' }); } });
-    const jR = H.indexOf('REVISAR'), jO = H.indexOf('ORIGEN_DE_DATOS'), jU = H.indexOf('ULTIMA_ACTUALIZACION'), hoy = Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy');
+    const jR = H.indexOf('REVISAR'), jO = H.indexOf('ORIGEN_DE_DATOS'), jU = H.indexOf('ULTIMA_ACTUALIZACION'), hoy = fDMA_(ahora);
     if (jR >= 0) fila[jR] = 'No';
     if (jO >= 0 && !/validada por HyS/i.test(cvTxt_(p.o.ORIGEN_DE_DATOS))) fila[jO] = (cvTxt_(p.o.ORIGEN_DE_DATOS) ? cvTxt_(p.o.ORIGEN_DE_DATOS) + ' · ' : '') + 'validada por HyS ' + hoy;
     if (jU >= 0) fila[jU] = hoy;
@@ -99,7 +99,7 @@ function cvPropuesta_(x) {
     if (!p) return { ok: false, mensaje: 'La persona (DNI ' + dni + ') no está en PERSONAS.' };
     if (P.H.indexOf(campo) < 0) return { ok: false, mensaje: 'La columna ' + campo + ' no existe en PERSONAS.' };
     const valor = x.valor != null && String(x.valor).trim() ? String(x.valor).trim() : cvTxt_(q.o.VALOR_PROPUESTO), antes = cvTxt_(p.o[campo]);
-    cgSet_(P, p.fila, campo, valor); cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy'));
+    cgSet_(P, p.fila, campo, valor); cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', fDMA_(ahora));
     cgHistorial_([{ FECHA: ahora, QUIEN: 'Secretaría (aprobado por HyS)', HOJA: 'PERSONAS', ID: dni, CAMPO: campo, ANTES: antes, DESPUES: valor, MOTIVO: cvTxt_(q.o.MOTIVO) || 'Cambio propuesto por la secretaría' }]);
     set('ESTADO', 'Aprobada'); set('RESUELTO', ahora); set('RESUELTO_POR', CV.QUIEN);
     if (valor !== cvTxt_(q.o.VALOR_PROPUESTO)) set('MOTIVO', (cvTxt_(q.o.MOTIVO) ? cvTxt_(q.o.MOTIVO) + ' · ' : '') + 'Aprobada con corrección: ' + valor);
@@ -215,7 +215,7 @@ function cvEditar_(dni, datos, motivo) {
   const ahora = new Date(), hist = [];
   CV.EDITABLES.forEach(k => { if (datos[k] == null || P.H.indexOf(k) < 0) return; let nuevo = String(datos[k]).trim(); if (!nuevo && k !== 'EMPRESA') nuevo = 's/d'; const antes = cvTxt_(p.o[k]);
     if (nuevo !== antes) { cgSet_(P, p.fila, k, nuevo); hist.push({ FECHA: ahora, QUIEN: CV.QUIEN, HOJA: 'PERSONAS', ID: dni, CAMPO: k, ANTES: antes, DESPUES: nuevo, MOTIVO: motivo }); } });
-  if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy')); cgHistorial_(hist); }
+  if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', fDMA_(ahora)); cgHistorial_(hist); }
   return hist.length;
 }
 function cvMarcarRev_(claves, estado, nota) {

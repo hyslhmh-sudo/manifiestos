@@ -44,6 +44,6 @@ function edifRevisar_(x) {
   const cel = sh.getRange(2, jI + 1, Math.max(1, sh.getLastRow() - 1), 1).createTextFinder(String(x.id || '')).matchEntireCell(true).findNext();
   if (!cel) return { ok: false, mensaje: 'No se encontró el relevamiento.' };
   const nota = String(x.nota || '').trim();
-  sh.getRange(cel.getRow(), jR + 1).setValue('Revisado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + (nota ? ': ' + nota : ''));
+  sh.getRange(cel.getRow(), jR + 1).setValue('Revisado ' + fDMA_(new Date()) + (nota ? ': ' + nota : ''));
   return { ok: true };
 }

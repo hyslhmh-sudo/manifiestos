@@ -101,7 +101,7 @@ function informeDiag_(x) {
   const prev = pInformesDiag_(A.ID_DIAG); let codigo, revision = 0;
   if (prev.length) { codigo = prev[0].codigo; if (prev[0].doc) { const m = /Revisión (\d+)/.exec(String(prev[0].obs || '')); revision = m ? Number(m[1]) + 1 : 1; } }
   else { const n = docNumero_({ est: X.cod, bloque: 'RES', tipo: 'DG', asunto: 'Diagnóstico de gestión de residuos', origen: 'Sistema', idOrigen: A.ID_DIAG, pedidoPor: Session.getActiveUser().getEmail() }); if (!n.ok) return n; codigo = n.codigo; }
-  const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/');
+  const hoy = fDMA_(new Date()), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/');
   const nombre = X.E.nombre || X.cod;
 
   const carpeta = carpeta_(DriveApp.getFolderById(X.E.carpeta), 'Informes');
@@ -450,7 +450,7 @@ const cfg = infConfig_(X.cod), C = cfg.C, A = X.A, calc = X.calc, local = C.MODO
 const prev = pInformesDiag_(A.ID_DIAG); let codigo, revision = 0;
 if (prev.length) { codigo = prev[0].codigo; if (prev[0].doc) { const m = /Revisión (\d+)/.exec(String(prev[0].obs || '')); revision = m ? Number(m[1]) + 1 : 1; } }
 else { const n = docNumero_({ est: X.cod, bloque: 'RES', tipo: 'DG', asunto: 'Línea de base de la gestión de residuos', origen: 'Sistema', idOrigen: A.ID_DIAG, pedidoPor: Session.getActiveUser().getEmail() }); if (!n.ok) return n; codigo = n.codigo; }
-const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/'), nombre = X.E.nombre || X.cod;
+const hoy = fDMA_(new Date()), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/'), nombre = X.E.nombre || X.cod;
 const porId = X.porId, R = X.R;
 // Clasificación de respuestas
 const valorDe = r => pDiagValor_(porId[r.item], { resp: r.resp, valor: r.valor });
@@ -655,7 +655,7 @@ function resProbarInforme_(cod) {
       if (r.valor) resp.push(r); });
   });
   const R = resp.filter(r => diagAplica_(porId[r.item], resp, r.sitio, porId));
-  const A = { ID_DIAG: 'PRUEBA-RESIDUOS', CODIGO: cod, FECHA: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
+  const A = { ID_DIAG: 'PRUEBA-RESIDUOS', CODIGO: cod, FECHA: fISO_(new Date()), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
   const X = { ok: true, D: Object.assign({}, D, { actual: A, respuestas: R }), A: A, items: items, porId: porId, R: R, calc: pDiagCalcular_(items, R), hall: [], E: est_(cod) || {}, esc: infEscenario_(R, cod), cod: cod };
   const g = this, orig = { docNumero_: g.docNumero_, docActualizar_: g.docActualizar_, pInformesDiag_: g.pInformesDiag_, planDesdeInforme_: g.planDesdeInforme_ };
   try {

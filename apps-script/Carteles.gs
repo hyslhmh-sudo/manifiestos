@@ -48,7 +48,7 @@ const cartGrupo_ = f => { f = String(f || '').trim(); if (!f || /^s\/d/i.test(f)
 const CART_JEF = 'Jefaturas';
 const cartMail_ = s => String(s || '').split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 const cartPartes_ = s => String(s || '').split(/\s*[+,]\s*/).map(x => x.trim()).filter(Boolean);
-const cartTxt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const cartTxt_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 
 // «Cartel_prevencion_de_incendios.png» → «Prevencion de incendios» (el título se corrige a mano en la hoja)
 function cartTitulo_(n) {
@@ -147,7 +147,7 @@ function cartListas_(B, escribir) {
 // Lunes que viene (si hoy es lunes, hoy)
 // Próximo lunes; si hoy es lunes, hoy hasta las 12 y después el de la semana siguiente
 function cartLunes_() { const d = new Date(), h = Number(Utilities.formatDate(d, TZ, 'H')); d.setHours(12, 0, 0, 0); if (d.getDay() === 1 && h >= 12) d.setDate(d.getDate() + 7); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return d; }
-const cartIso_ = d => d instanceof Date ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : (String(d || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
+const cartIso_ = d => d instanceof Date ? fISO_(d) : (String(d || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
 
 // ------------------------------------------------------------------ Portal
 function cartPortal_(accion, x) {

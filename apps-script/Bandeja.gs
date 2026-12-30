@@ -55,8 +55,8 @@ function bjHoja_() {
   }
   return sh;
 }
-const bjHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-const bjVal_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'dd/MM/yyyy') : String(v == null ? '' : v).trim();
+const bjHoy_ = () => fISO_(new Date());
+const bjVal_ = v => v instanceof Date ? fDMA_(v) : String(v == null ? '' : v).trim();
 const bjVacio_ = v => !v || /^s\/d$/i.test(String(v).trim());
 
 function bjCambios_(v) { v = String(v || ''); try { return JSON.parse(v.indexOf('ARCHIVO:') === 0 ? DriveApp.getFileById(v.slice(8)).getBlob().getDataAsString() : (v || '[]')); } catch (e) { return []; } }
@@ -66,7 +66,7 @@ function bjCabTrab_(sh) { const h = sh.getRange(5, 1, 1, sh.getLastColumn()).get
 // Escribe cambios en la hoja de trabajadores de un establecimiento (crea las columnas que falten). Deja HISTORIAL.
 function bjAplicarTrab_(hoja, cambios, origen) {
   PERS_TODOS_ = null;   // lo que se escriba acá se vuelve a leer (30/12/2026)
-  const shT = bjHojaTrab_(hoja), H = bjCabTrab_(shT), histT = shT.getParent().getSheetByName('HISTORIAL'), hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), hist = [], altas = [];
+  const shT = bjHojaTrab_(hoja), H = bjCabTrab_(shT), histT = shT.getParent().getSheetByName('HISTORIAL'), hoy = fDMA_(new Date()), hist = [], altas = [];
   cambios.forEach(c => { const campos = c.nueva ? Object.keys(c.nueva) : [c.campo]; campos.forEach(k => { if (k && H.indexOf(k) < 0 && /^[A-Z_]+$/.test(k)) { shT.getRange(5, H.length + 1).setValue(k); H.push(k); } }); });
   // La fila se busca por DNI en el momento de aplicar (si se movieron o borraron filas desde la propuesta, no se escribe en la persona equivocada)
   // ESTABLECIMIENTO se completa solo con una fórmula (fila 6). Si la columna tiene fórmula, las altas la dejan vacía: escribir el código encima la rompe (#REF!).

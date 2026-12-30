@@ -51,9 +51,9 @@ const impVe_ = (acc, t) => !!t && (!!(acc && acc.maestra) || (!!t.mod && !!acc &
 
 // ------------------------------------------------------------------ Utilidades
 const impE_ = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const impF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : limpio_(v).slice(0, 10);
+const impF_ = v => v instanceof Date ? fISO_(v) : limpio_(v).slice(0, 10);
 const impFTxt_ = v => { const s = impF_(v); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : (s || ''); };
-const impHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const impHoy_ = () => fISO_(new Date());
 const impMes_ = ym => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? MESES_TXT[Number(m[2]) - 1] + ' de ' + m[1] : ym; };
 function impNombreEst_(cod) { try { const E = est_(cod); if (E && E.nombre) return String(E.nombre); } catch (e) {} try { const f = pEstablecimientos_().filas.find(x => limpio_(x.v[0]) === cod); if (f) return limpio_(f.v[1]); } catch (e) {} return cod; }
 // Imagen de Drive como dataURL (se guarda 6 horas en la caché)

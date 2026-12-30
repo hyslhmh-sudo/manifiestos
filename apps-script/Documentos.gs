@@ -58,7 +58,7 @@ function docNumero_(x) {
     const n = sh.getLastRow() - 5, v = n > 0 ? sh.getRange(6, 1, n, 8).getValues() : [];
     const max = v.filter(r => String(r[3]) === ce && Number(r[6]) === anio).reduce((m, r) => Math.max(m, Number(r[7]) || 0), 0);
     const num = max + 1, codigo = [sigla, ce, bloque, tipo, anio, ('00' + num).slice(-3)].join('-');
-    const fila = [codigo, sigla, est, ce, bloque, tipo, anio, num, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), String(x.asunto || '').trim(), x.origen || 'Manual', x.idOrigen || '', '', '', 'Reservado', '', x.pedidoPor || ''];
+    const fila = [codigo, sigla, est, ce, bloque, tipo, anio, num, fISO_(new Date()), String(x.asunto || '').trim(), x.origen || 'Manual', x.idOrigen || '', '', '', 'Reservado', '', x.pedidoPor || ''];
     sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, fila.length).setValues([fila]);
     try { docEspejo_(fila); } catch (e) { Logger.log('Espejo en REGISTRO de Documentos: ' + e); }
     return { ok: true, codigo: codigo, numero: num };
@@ -68,7 +68,7 @@ function docNumero_(x) {
 function docRegistro_(x) {
   const sh = docHoja_(), n = sh.getLastRow() - 5; if (n < 1) return { ok: true, filas: [] };
   const est = String(x && x.est || '').trim(), anio = x && x.anio ? Number(x.anio) : null;
-  const filas = sh.getRange(6, 1, n, DOC_H.length).getValues().map((r, i) => ({ fila: 6 + i, v: r.map(c => c instanceof Date ? Utilities.formatDate(c, TZ, 'yyyy-MM-dd') : c) }))
+  const filas = sh.getRange(6, 1, n, DOC_H.length).getValues().map((r, i) => ({ fila: 6 + i, v: r.map(c => c instanceof Date ? fISO_(c) : c) }))
     .filter(f => f.v[0] && (!est || String(f.v[2]) === est) && (!anio || Number(f.v[6]) === anio)).reverse();
   return { ok: true, cols: DOC_H, filas: filas };
 }

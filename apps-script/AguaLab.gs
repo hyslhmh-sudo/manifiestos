@@ -66,11 +66,11 @@ function aguaLabMuestras_(cod) {
 // modificación en Drive) y sea el mismo día (las fórmulas de aviso usan la fecha de hoy). Los tanques (BASE COMÚN) se leen siempre.
 // Se olvida al guardar o anular un pedido y con «Actualizar». Si Drive no da la fecha, se lee el libro como antes.
 function aguaLabCrudo_() {
-  let sello = ''; try { sello = DriveApp.getFileById(AGUA_LAB_ID).getLastUpdated().getTime() + '|' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); } catch (e) {}
+  let sello = ''; try { sello = DriveApp.getFileById(AGUA_LAB_ID).getLastUpdated().getTime() + '|' + fISO_(new Date()); } catch (e) {}
   const g = sello ? cjGet_('agua_lab_crudo') : null; if (g && g.sello === sello) return g;
   const ss = SpreadsheetApp.openById(AGUA_LAB_ID), d = { sello: sello, rem: aguaLabRemitente_(ss), SOL: aguaLabSolicitudes_(ss), REG: aguaLabRegistros_(ss), tab: {} };
   ['Trelew', 'Rawson'].forEach(red => { const sh = ss.getSheetByName('Tablero ' + red), n = sh ? sh.getLastRow() - 8 : 0;
-    d.tab[red] = n < 1 ? [] : sh.getRange(9, 1, n, Math.min(27, sh.getMaxColumns())).getValues().map(r => r.map(x => x instanceof Date ? Utilities.formatDate(x, TZ, 'yyyy-MM-dd') : x)); });
+    d.tab[red] = n < 1 ? [] : sh.getRange(9, 1, n, Math.min(27, sh.getMaxColumns())).getValues().map(r => r.map(x => x instanceof Date ? fISO_(x) : x)); });
   if (sello && d.tab.Trelew.length && d.tab.Rawson.length) cjPut_('agua_lab_crudo', d, 21600);
   return d;
 }
@@ -78,8 +78,8 @@ function aguaLabOlvidar_() { AGUA_LAB_MEMO = null; try { CacheService.getScriptC
 function aguaLab_() {
   const crudo = aguaLabCrudo_(), out = [], rem = crudo.rem;
   let RES = []; try { if (typeof miLeer_ === 'function') RES = aguaLabRes_(); } catch (e) {}
-  const dias = Number(rem.diasLimpieza) || 30, desde = Utilities.formatDate(new Date(Date.now() - dias * 864e5), TZ, 'yyyy-MM-dd');
-  const f = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'yyyy-MM-dd') : String(x == null ? '' : x).trim();
+  const dias = Number(rem.diasLimpieza) || 30, desde = fISO_(new Date(Date.now() - dias * 864e5));
+  const f = x => x instanceof Date ? fISO_(x) : String(x == null ? '' : x).trim();
   const SOL = crudo.SOL;   // 24/12/2026: todos los pedidos al DPSB
   const REG = crudo.REG;   // 03/11/2026: resultado de cada muestra (pestañas «Registro Trelew» y «Registro Rawson»)
   ['Trelew', 'Rawson'].forEach(red => {
@@ -148,7 +148,7 @@ function aguaLabTanques_(RES, cod, aa) {
 }
 
 function aguaLabIso_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  if (v instanceof Date) return fISO_(v);
   const s = String(v == null ? '' : v).trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
   return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
 }
@@ -213,7 +213,7 @@ const aguaLabFecha_ = iso => { const p = iso.split('-').map(Number); return new 
 function aguaLabFila_(x) {
   const red = String(x.red || ''), lugar = String(x.lugar || '').trim(), fecha = String(x.fecha || '');
   if (!/^(Trelew|Rawson)$/.test(red) || !lugar || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: 'Faltan la red, el lugar o la fecha.' };
-  if (fecha > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) return { error: 'La fecha del pedido no puede ser futura.' };
+  if (fecha > fISO_(new Date())) return { error: 'La fecha del pedido no puede ser futura.' };
   const ss = SpreadsheetApp.openById(AGUA_LAB_ID), sh = ss.getSheetByName('Tablero ' + red); if (!sh) return { error: 'No está la pestaña Tablero ' + red + '.' };
   const n = sh.getLastRow() - 8, i = n < 1 ? -1 : sh.getRange(9, 2, n, 1).getDisplayValues().findIndex(r => String(r[0]).trim() === lugar);
   return i < 0 ? { error: 'No encontré «' + lugar + '» en el Tablero ' + red + '.' } : { ss: ss, sh: sh, fila: 9 + i, red: red, lugar: lugar, k: red + '|' + lugar, fecha: fecha };
@@ -269,14 +269,14 @@ function aguaLabAviso_(x) {
   if (fd && fd.getLastRow()) fd.getRange(1, 1, fd.getLastRow(), 2).getDisplayValues().forEach(z => { T[String(z[0]).trim()] = String(z[1]); });
   const g = (k, d) => (T[k] != null && String(T[k]).trim() !== '' ? T[k] : d);
   const comp = /COMPLETO|URGENTE/i.test(r[15]), tipo = comp ? 'completo' : 'parcial';
-  const sol = aguaLabIso_(r[20]), fecha = (sol || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')).split('-').reverse().join('/');
+  const sol = aguaLabIso_(r[20]), fecha = (sol || fISO_(new Date())).split('-').reverse().join('/');
   let can = String(r[19] || '').split(' · ').map(c => c.trim()).filter(c => c && !/^s\/d/i.test(c));
   if (comp) ['salida del tanque', 'canilla más alejada'].forEach(c => { if (!can.some(k => k.toLowerCase().indexOf(c) >= 0)) can.push(c); });
   // 02/11/2026: limpieza reciente de los tanques del sitio (columna AA): fecha y quiénes la hicieron, para el texto {limpieza}
   let limpieza = '';
   try {
     const cod = red === 'Rawson' ? 'HSST' : /^HMH/.test(lugar) ? 'HMH' : 'HZT', sitio = String(r[26] || '').trim(), dias = Number(g('Días de validez de la limpieza (completo)', 30)) || 30;
-    const desde = Utilities.formatDate(new Date(Date.now() - dias * 864e5), TZ, 'yyyy-MM-dd');
+    const desde = fISO_(new Date(Date.now() - dias * 864e5));
     if (sitio && typeof miLeer_ === 'function') {
       const tq = aguaLabTanques_(aguaLabRes_(), cod, sitio).map(t => t.CODIGO_TANQUE);
       const L = miLeer_('AGUA_LIMPIEZAS').filter(l => tq.indexOf(l.CODIGO_TANQUE) >= 0 && String(l.FECHA).slice(0, 10) >= desde && !/clorac/i.test(String(l.PROCEDIMIENTO || '')));   // 26/11/2026: la cloración no es limpieza

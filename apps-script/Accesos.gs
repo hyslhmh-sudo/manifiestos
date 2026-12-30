@@ -83,7 +83,7 @@ function accHabilitacion_() {
   if (sh && sh.getLastRow() >= 6) {
     L = sh.getRange(6, 1, sh.getLastRow() - 5, 3).getValues().filter(r => accTxt_(r[0])).map(r => {
       let d = r[1]; if (!(d instanceof Date) && accTxt_(d)) { const p = accTxt_(d).split(/[\/\-.]/); d = p.length === 3 ? (p[0].length === 4 ? new Date(+p[0], p[1] - 1, +p[2]) : new Date(+p[2], p[1] - 1, +p[0])) : null; }
-      return { modulo: accModulosDe_(r[0])[0] || accTxt_(r[0]), desde: d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '', obs: accTxt_(r[2]) };
+      return { modulo: accModulosDe_(r[0])[0] || accTxt_(r[0]), desde: d instanceof Date && !isNaN(d) ? fISO_(d) : '', obs: accTxt_(r[2]) };
     });
   }
   cjPut_('acc_hab', L, 300);
@@ -91,7 +91,7 @@ function accHabilitacion_() {
 }
 // Módulos que la clave común ya puede ver hoy (sin la hoja: todos)
 function accHabilitados_() {
-  const L = accHabilitacion_(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), out = {};
+  const L = accHabilitacion_(), hoy = fISO_(new Date()), out = {};
   ACC_MODULOS.forEach(m => { const h = L ? L.find(o => o.modulo === m) : null; out[m] = !L || (!!h && !!h.desde && h.desde <= hoy); });
   return out;
 }

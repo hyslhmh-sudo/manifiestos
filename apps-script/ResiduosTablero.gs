@@ -28,13 +28,13 @@ function resLimiteDias_(frec) {
   return RES_TAB_DIAS.sd;
 }
 function resFecha_(v) {   // Date o texto dd/mm/aaaa o aaaa-mm-dd → aaaa-mm-dd
-  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  if (v instanceof Date) return fISO_(v);
   const t = limpio_(v); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t); if (m) return m[0];
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
 }
 function resTablero_(fresco) {
   const cache = CacheService.getScriptCache(), g = SpreadsheetApp.openById(CFG.GENERAL);
-  const gm = g.getSheetByName('MANIFIESTOS'), gc = g.getSheetByName('CERTIFICADOS'), huella = gm.getLastRow() + '|' + (gc ? gc.getLastRow() : 0) + '|' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');   // 01/12/2026: con la fecha, para que «días sin retiro» cambie cada día
+  const gm = g.getSheetByName('MANIFIESTOS'), gc = g.getSheetByName('CERTIFICADOS'), huella = gm.getLastRow() + '|' + (gc ? gc.getLastRow() : 0) + '|' + fISO_(new Date());   // 01/12/2026: con la fecha, para que «días sin retiro» cambie cada día
   // 02/12/2026: si cambió solo la cantidad de manifiestos o certificados (mismo día), se muestra el cálculo anterior y el nuevo se hace
   // en segundo plano (Portal.gs › pcRecalcularPesadas, que se programa con cada carga). Si la memoria se vació, se usa la copia de Drive.
   if (!fresco) { try {
@@ -43,7 +43,7 @@ function resTablero_(fresco) {
     if (c && c.huella === huella) return c;
     if (c && String(c.huella || '').split('|')[2] === huella.split('|')[2]) { if (typeof pcProgramarRecalc_ === 'function') pcProgramarRecalc_(); return c; }
   } catch (e) {} }
-  const hoy = new Date(), hoyISO = Utilities.formatDate(hoy, TZ, 'yyyy-MM-dd'), mesAct = hoyISO.slice(0, 7);
+  const hoy = new Date(), hoyISO = fISO_(hoy), mesAct = hoyISO.slice(0, 7);
   const meses = []; for (let i = 11; i >= 0; i--) meses.push(Utilities.formatDate(new Date(hoy.getFullYear(), hoy.getMonth() - i, 1), TZ, 'yyyy-MM'));
   const desde = meses[0], dias = f => Math.floor((hoy - new Date(f + 'T12:00:00')) / 86400000);
   const E = pEstablecimientos_().filas, porNombre = {}, info = {};

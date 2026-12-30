@@ -12,8 +12,8 @@
 const BIB_H = ['ID', 'CODIGO', 'TIPO', 'TITULO', 'TEMA', 'VERSION', 'VIGENTE_DESDE', 'REVISION_MESES', 'PROXIMA_REVISION', 'ALCANCE', 'VISIBLE', 'ESTADO', 'ARCHIVO', 'SUBIDO', 'OBSERVACIONES'];
 const BIB_TIPOS = { MAN: 'Manual', POE: 'Procedimiento operativo estandarizado', PROT: 'Protocolo', PTS: 'Procedimiento de trabajo seguro', GD: 'Guía', IT: 'Instructivo', REG: 'Registro o formulario', PG: 'Plan' };
 const BIB_SISTEMA = '16AIJZcmxG9EBM3-D-J4vRtvruHK9DVrA';   // Drive › TRABAJO › SISTEMA HyS
-const tbHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-const tbF_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const tbHoy_ = () => fISO_(new Date());
+const tbF_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 const tbDias_ = f => f ? Math.round((new Date(f + 'T12:00:00') - new Date(tbHoy_() + 'T12:00:00')) / 864e5) : null;
 
 // ------------------------------------------------------------------ Biblioteca: hoja y lectura
@@ -52,7 +52,7 @@ function bibCarpeta_() {
   if (id) try { return DriveApp.getFolderById(id); } catch (e) {}
   const f = carpeta_(DriveApp.getFolderById(BIB_SISTEMA), 'Biblioteca HyS'); p.setProperty('BIBLIOTECA_CARPETA', f.getId()); return f;
 }
-const bibSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) || !Number(m)) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const bibSumarMeses_ = (f, m) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f || '')) || !Number(m)) return ''; const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return fISO_(d); };
 
 // Documento nuevo o versión nueva (si ya hay uno vigente con el mismo código, queda «Reemplazado»)
 function bibGuardar_(x) {
@@ -128,7 +128,7 @@ function tbCalcular_(cache) {
   const RV = leer('RESERVORIOS'), CS = leer('PLAGAS_CASOS'), noApta = [];
   const plagas = []; CS.filter(c => c.ESTADO !== 'Cerrado').forEach(c => { const atr = c.PROXIMA_REVISION && c.PROXIMA_REVISION < hoy; acciones.push({ cod: c.ESTABLECIMIENTO, origen: 'Plagas', vencida: !!atr, estado: atr ? 'Revisión atrasada' : (c.ESTADO || 'Abierto'), que: 'Caso de plagas: ' + (c.PLAGA || 's/d'), donde: [c.SITIO, c.SECTOR].filter(Boolean).join(' · '), prioridad: '', aCargo: '', limite: c.PROXIMA_REVISION || '', ref: c.CASO || '', ir: '#plagas' }); plagas.push({ cod: c.ESTABLECIMIENTO, sitio: c.SITIO || '', caso: c.CASO, plaga: c.PLAGA, revision: c.PROXIMA_REVISION }); });
   // Plagas · registro MIPyV de los operarios (12/10/2026): intervenciones y saneamientos abiertos, y visitas que pidieron otra visita sin una posterior
-  try { if (typeof plagMipyv_ === 'function') { const MP = plagMipyv_(), mas = (f, d) => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + d); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); };
+  try { if (typeof plagMipyv_ === 'function') { const MP = plagMipyv_(), mas = (f, d) => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + d); return fISO_(x); };
     const add = (cod, que, donde, lim, ref, est) => { const atr = !!lim && lim < hoy; acciones.push({ cod: cod, origen: 'Plagas (MIPyV)', vencida: atr, estado: atr ? 'Revisión atrasada' : est, que: que, donde: donde || '', prioridad: '', aCargo: '', limite: lim || '', ref: ref || '', ir: '#plagas' }); plagas.push({ cod: cod, caso: ref, plaga: que, revision: lim }); };
     if (Array.isArray(MP.casos)) {   // 26/10/2026: los mismos casos que muestra 3 · Plagas › Tablero (los calcula el Apps Script de MIPyV, con la regla de la app de los operarios)
       MP.casos.forEach(c => add(c.cod || '', 'Caso abierto: ' + (c.tipo_plaga || 's/d'), c.establecimiento, mas(hoy, Number(c.dias) || 0), c.protocolo, 'Abierto'));
@@ -167,7 +167,7 @@ function tbCalcular_(cache) {
 // ------------------------------------------------------------------ Panel de gestión (Fase 3): resumen de los otros módulos
 // Lo arma la tarea de las 5 h junto con el tablero (o el botón «Actualizar»); el portal solo lo lee.
 function tbModulos_() {
-  const g = SpreadsheetApp.openById(CFG.GENERAL), hoyS = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), M = {};
+  const g = SpreadsheetApp.openById(CFG.GENERAL), hoyS = fISO_(new Date()), M = {};
   // Personal: cruce nocturno con capacitaciones y propuestas de la Bandeja
   const cp = g.getSheetByName('CRUCE_PERSONAL'), bj = g.getSheetByName('BANDEJA'), nb = bj ? bj.getLastRow() - 5 : 0;
   const pend = nb > 0 ? bj.getRange(6, 1, nb, 12).getValues().filter(r => r[7] === 'Para revisar') : [];
@@ -179,7 +179,7 @@ function tbModulos_() {
   // Capacitaciones: próximos dictados (18/10/2026: lee DICTADOS y AGENDA del libro «CAPACITACIONES · Sistema HyS»;
   // antes leía la AGENDA del libro viejo, que dejó de usarse el 15/10). Un dictado y sus turnos de agenda cuentan una sola vez.
   try {
-    const fecha = x => { const d = cgFecha_(x); return d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : ''; };
+    const fecha = x => { const d = cgFecha_(x); return d ? fISO_(d) : ''; };
     const hora = x => x instanceof Date ? Utilities.formatDate(x, TZ, 'HH:mm') : cgTxt_(x);
     const cat = {}; cgHoja_('CATALOGO').filas.forEach(c => { const k = cgTxt_(c.o.CODIGO); if (k && !cat[k]) cat[k] = cgTxt_(c.o.NOMBRE); });
     const fuera = /anul|cancel|suspend|no se present|sin uso|libre/i, vistos = {}, prox = [];
@@ -225,11 +225,11 @@ function tcHistHoja_() {
   return sh;
 }
 
-function tcHistFecha_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10); }
+function tcHistFecha_(v) { return v instanceof Date ? fISO_(v) : String(v || '').slice(0, 10); }
 
 function tcHistLeer_() {
   const sh = tcHistHoja_(), n = sh.getLastRow() - 5; if (n < 1) return [];
-  const desde = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), TZ, 'yyyy-MM-dd');
+  const desde = fISO_(new Date(Date.now() - 400 * 864e5));
   return sh.getRange(6, 1, n, TCH.H.length).getValues().map(r => {
     let ejes = {}; try { ejes = JSON.parse(String(r[4] || '{}')); } catch (e) {}
     const num = v => v === '' || v == null || /s\/d/i.test(String(v)) ? null : Number(v);
@@ -238,7 +238,7 @@ function tcHistLeer_() {
 }
 
 function tcHistGuardar_(x) {
-  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha || '')) ? x.fecha : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha || '')) ? x.fecha : fISO_(new Date());
   const n = v => (v === '' || v == null || isNaN(Number(v))) ? 's/d' : Number(v);
   const fila = [fecha, n(x.er), n(x.wa), n(x.av), JSON.stringify(x.ejes || {}), Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')];
   const sh = tcHistHoja_(), k = sh.getLastRow() - 5;

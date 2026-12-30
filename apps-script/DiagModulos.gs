@@ -128,7 +128,7 @@ function dgmGuardar_(m, x, red) {
     if (!f.sitios && items.some(i => i.NIVEL === 'S')) return { ok: false, mensaje: 'Falta relevar al menos un lugar.' };
   }
   if (!fila) id = C.pref + '-' + cod.replace(/\s+/g, '').toUpperCase().slice(0, 8) + '-' + Utilities.formatDate(hoy, TZ, 'yyyyMMdd-HHmmss');
-  const cab = [id, cod, c.FECHA || Utilities.formatDate(hoy, TZ, 'yyyy-MM-dd'), c.MODALIDAD || 'Visita', c.RELEVADO_POR || (red ? '' : 'Belén Pellegrini'), c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy];
+  const cab = [id, cod, c.FECHA || fISO_(hoy), c.MODALIDAD || 'Visita', c.RELEVADO_POR || (red ? '' : 'Belén Pellegrini'), c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy];
   if (fila) sh.getRange(fila, 1, 1, cab.length).setValues([cab]); else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, cab.length).setValues([cab]);
   diagRespuestas_(rp, id, resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
   CacheService.getScriptCache().removeAll(['dgm_tablero_' + m, 'p_resumen', 'tablero']);
@@ -217,7 +217,7 @@ function dgmHallazgos_(X, cfg) {
   return Object.keys(porItem).map(k => { const h = porItem[k], it = h.it, critico = it.CRITICO === 'Sí' && h.peor <= 1 / 3;
     h.critico = critico; h.prioridad = critico ? 'Actuar ya' : Number(it.PESO) >= 3 || it.CRITICO === 'Sí' ? 'Resolver rápido' : 'Planificar';
     h.dias = h.prioridad === 'Actuar ya' ? cfg.plazo.Q1 : h.prioridad === 'Resolver rápido' ? cfg.plazo.Q3 : cfg.plazo.Q2;
-    const l = new Date(hoy.getTime() + h.dias * 864e5); h.limite = Utilities.formatDate(l, TZ, 'yyyy-MM-dd');
+    const l = new Date(hoy.getTime() + h.dias * 864e5); h.limite = fISO_(l);
     h.propuesta = limpio_(it.PROPUESTA) || 's/d (revisar): definir la mejora para «' + it.ITEM + '».'; return h; })
     .sort((a, b) => DGM_PRIOR[a.prioridad] - DGM_PRIOR[b.prioridad] || Number(b.it.PESO || 0) - Number(a.it.PESO || 0) || a.peor - b.peor);
 }
@@ -231,7 +231,7 @@ function dgmInforme_(m, x) {
   const prev = pInformesDiag_(A.ID_DIAG); let codigo, revision = 0;
   if (prev.length) { codigo = prev[0].codigo; if (prev[0].doc) { const mm = /Revisión (\d+)/.exec(String(prev[0].obs || '')); revision = mm ? Number(mm[1]) + 1 : 1; } }
   else { const n = docNumero_({ est: X.cod, bloque: 'GEN', tipo: 'DG', asunto: TIT + ' · ' + (X.E.nombre || X.cod), origen: 'Sistema', idOrigen: A.ID_DIAG, pedidoPor: Session.getActiveUser().getEmail() }); if (!n.ok) return n; codigo = n.codigo; }
-  const hoyD = new Date(), hoy = Utilities.formatDate(hoyD, TZ, 'dd/MM/yyyy'), fTxt = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : 's/d', fRel = fTxt(A.FECHA);
+  const hoyD = new Date(), hoy = fDMA_(hoyD), fTxt = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : 's/d', fRel = fTxt(A.FECHA);
   const nombre = X.E.nombre || D.nombre || X.cod, H = dgmHallazgos_(X, cfg), crit = H.filter(h => h.critico);
   const conArt = /^(Hospital|Centro|Puesto|Servicio)\b/.test(nombre), deN = (conArt ? 'del ' : 'de ') + nombre, enN = (conArt ? 'en el ' : 'en ') + nombre;
   const nose = R.filter(r => /(^|\|)No se sabe|No se midió|No se pudo observar/.test(String(r.valor || r.resp || ''))).map(r => ({ it: porId[r.item], r: r }));
@@ -352,7 +352,7 @@ function dgmInforme_(m, x) {
       TAB([['Prioridad', 'Hallazgo', 'Propuesta de mejora', 'Lugar', 'Fecha límite sugerida']].concat(H.map(h => [h.prioridad + ' (' + h.dias + ' días)', h.it.ITEM, h.propuesta, h.lugares.join(', '), fTxt(h.limite)])), [70, 120, 160, 70, 55]);
     } else P_('No surgen mejoras a proponer en esta instancia.');
     const seg = new Date(hoyD.getTime() + cfg.plazo.Q1 * 864e5);
-    P_('El Servicio de Higiene y Seguridad Laboral realizará el seguimiento a partir del ' + Utilities.formatDate(seg, TZ, 'dd/MM/yyyy') + ', empezando por los hallazgos críticos y las acciones comprometidas.');
+    P_('El Servicio de Higiene y Seguridad Laboral realizará el seguimiento a partir del ' + fDMA_(seg) + ', empezando por los hallazgos críticos y las acciones comprometidas.');
 
     // ---------------- CIERRE Y FIRMA
     P_(C.TEXTO_CIERRE || 'Quedo a disposición por cualquier consulta, requerimiento o ampliación de lo informado.', { antes: 14 });
@@ -408,7 +408,7 @@ function dgmProbarInforme_(m, cod) {
       if (r.valor) resp.push(r); });
   });
   const R = resp.filter(r => diagAplica_(porId[r.item], resp, r.sitio, porId)), f = pEstablecimientos_().filas.find(x => limpio_(x.v[0]) === cod);
-  const A = { ID_DIAG: 'PRUEBA-' + m.toUpperCase(), CODIGO: cod, FECHA: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
+  const A = { ID_DIAG: 'PRUEBA-' + m.toUpperCase(), CODIGO: cod, FECHA: fISO_(new Date()), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
   const X = { ok: true, m: m, A: A, items: items, porId: porId, R: R, calc: pDiagCalcular_(items, R), E: est_(cod) || {}, cod: cod,
     D: { nombre: f ? f.v[1] : cod, sitios: sitios, actual: A, respuestas: R, items: items } };
   const g = this, orig = { dgmInfDatos_: g.dgmInfDatos_, docNumero_: g.docNumero_, docActualizar_: g.docActualizar_, pInformesDiag_: g.pInformesDiag_, planDesdeInforme_: g.planDesdeInforme_ };

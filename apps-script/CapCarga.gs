@@ -52,7 +52,7 @@ function qContacto_(x) {
     const ahora = new Date(), hist = [], quien = qQuien_(x);
     [['CORREO', correo], ['TELEFONO', tel]].forEach(([k, v]) => { if (!v) return; const antes = cgTxt_(p.o[k]); if (antes.toLowerCase() === v.toLowerCase()) return;
       cgSet_(P, p.fila, k, v); hist.push({ FECHA: ahora, QUIEN: quien, HOJA: 'PERSONAS', ID: dni, CAMPO: k, ANTES: antes, DESPUES: v, MOTIVO: 'Contacto actualizado desde Mi establecimiento' }); });
-    if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', Utilities.formatDate(ahora, TZ, 'dd/MM/yyyy')); cgHistorial_(hist); }
+    if (hist.length) { cgSet_(P, p.fila, 'ULTIMA_ACTUALIZACION', fDMA_(ahora)); cgHistorial_(hist); }
     return { ok: true, cambios: hist.length, mensaje: hist.length ? 'Datos de contacto guardados.' : 'No había cambios.' };
   });
 }
@@ -82,7 +82,7 @@ function qAlta_(x) {
   return conLock_(() => {
     const P = cgHoja_('PERSONAS'), ya = P.filas.find(z => cgDni_(z.o.DNI) === dni);
     if (ya) return { ok: false, mensaje: 'Ese DNI ya está cargado: ' + cgTxt_(ya.o.APELLIDOS) + ', ' + cgTxt_(ya.o.NOMBRES) + '. Buscalo en «Personas» para actualizar sus datos.' };
-    const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), quien = qQuien_(x), est = txt(x.establecimiento), terc = /tercer/i.test(txt(x.vinculo)) || !!txt(x.empresa);
+    const hoy = fDMA_(new Date()), quien = qQuien_(x), est = txt(x.establecimiento), terc = /tercer/i.test(txt(x.vinculo)) || !!txt(x.empresa);
     const inst = txt(x.institucion) || (est === 'HZT' ? 'Hospital Zonal Trelew' : est === 'HMH' ? 'Hospital María Humphreys' : est);
     const o = { DNI: dni, PAIS_DOCUMENTO: 'Argentina', APELLIDOS: tit(x.apellidos), NOMBRES: tit(x.nombres), PUBLICO: terc ? 'Profesionales externos' : /^(HZT|HMH)$/.test(est) ? 'Red Trelew' : 's/d',
       CORREO: correo || 's/d', TELEFONO: String(x.tel || '').replace(/\D/g, '') || 's/d', CIUDAD: txt(x.ciudad) || 'Trelew', PROVINCIA: 'Chubut', PAIS: 'Argentina',

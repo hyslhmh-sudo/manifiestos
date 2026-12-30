@@ -144,7 +144,7 @@ function cocGuardar_(x, red) {
     if (!sin && !f.sitios && items.some(i => i.NIVEL === 'S')) return { ok: false, mensaje: 'Falta relevar al menos un lugar (por ejemplo, la cocina).' };
   }
   if (!fila) id = 'DC-' + cod.replace(/\s+/g, '').toUpperCase().slice(0, 8) + '-' + Utilities.formatDate(hoy, TZ, 'yyyyMMdd-HHmmss');
-  const cab = [id, cod, c.FECHA || Utilities.formatDate(hoy, TZ, 'yyyy-MM-dd'), c.MODALIDAD || 'Visita', c.RELEVADO_POR || (red ? '' : 'Belén Pellegrini'), c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy, T.alcance];
+  const cab = [id, cod, c.FECHA || fISO_(hoy), c.MODALIDAD || 'Visita', c.RELEVADO_POR || (red ? '' : 'Belén Pellegrini'), c.ENTREVISTADO || '', estado, calc.pct, calc.criticos, calc.n, c.OBSERVACIONES || '', hoy, T.alcance];
   if (fila) sh.getRange(fila, 1, 1, cab.length).setValues([cab]); else sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, 1, cab.length).setValues([cab]);
   diagRespuestas_(rp, id, resp.map(r => [id, cod, r.sitio || '', r.item, r.resp || '', r.valor || '', r.obs || '', (r.fotos || []).join(' | ')]));
   CacheService.getScriptCache().removeAll(['coc_tablero', 'p_resumen']);
@@ -162,18 +162,18 @@ function cocFoto_(x) {
 
 // ------------------------------------------------------------------ PERSONAS DE COCINA (carnet de manipulador y libreta sanitaria)
 const cocFechaISO_ = v => { if (v instanceof Date) return pFecha_(v); const s = limpio_(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ''; };
-const cocMasAnios_ = (iso, n) => { if (!iso) return ''; const d = new Date(iso + 'T12:00:00'); d.setFullYear(d.getFullYear() + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const cocMasAnios_ = (iso, n) => { if (!iso) return ''; const d = new Date(iso + 'T12:00:00'); d.setFullYear(d.getFullYear() + n); return fISO_(d); };
 // Estado de un documento: vigente · porvencer (60 días) · vencido · no (no tiene) · sd (sin dato)
 function cocEstadoDoc_(tiene, vence, hoyISO) {
   if (/^no$/i.test(tiene)) return 'no';
   if (!vence) return 'sd';
   if (vence < hoyISO) return 'vencido';
   const lim = new Date(hoyISO + 'T12:00:00'); lim.setDate(lim.getDate() + COC_AVISO_DIAS);
-  return vence <= Utilities.formatDate(lim, TZ, 'yyyy-MM-dd') ? 'porvencer' : 'vigente';
+  return vence <= fISO_(lim) ? 'porvencer' : 'vigente';
 }
 const COC_ORDEN = { no: 0, vencido: 1, sd: 2, porvencer: 3, vigente: 4, opcional: 5 };
 function cocPersonas_(cod) {   // cod vacío o «*»: toda la red
-  const sh = cocHojaPersonas_(), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const sh = cocHojaPersonas_(), hoy = fISO_(new Date());
   return pTabla_(sh, COC_H_PER.length).map(r => {
     const o = { fila: r.fila }; COC_H_PER.forEach((h, i) => o[h] = r.v[i]);
     ['CARNET_EMISION', 'CARNET_VENCE', 'LIBRETA_EMISION', 'LIBRETA_VENCE', 'CAPACITACION_BPM', 'ACTUALIZADO', 'MATRICULA_VENCE'].forEach(k => o[k] = cocFechaISO_(o[k]));
@@ -266,7 +266,7 @@ function cocPersonaGuardar_(x, quien, codFijo) {
 // ------------------------------------------------------------------ TABLERO DEL MÓDULO
 function cocTablero_(fresco) {
   const c = CacheService.getScriptCache(); if (!fresco) { const k = cjGet_('coc_tablero'); if (k) return k; }
-  const E = pEstablecimientos_(), ult = cocLista_(), per = cocPersonas_('*'), hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const E = pEstablecimientos_(), ult = cocLista_(), per = cocPersonas_('*'), hoy = fISO_(new Date());
   const est = E.filas.map(f => {
     const cod = limpio_(f.v[0]), tipo = limpio_(f.v[3]), d = ult[cod], L = per.filter(p => p.ESTABLECIMIENTO === cod);
     return { cod: cod, nombre: f.v[1], tipo: tipo, area: f.v[4], rural: /rural/i.test(tipo), alcance: /rural/i.test(tipo) ? 'BPM' : /puesto/i.test(tipo) ? 'BPM (si tiene cocina)' : 'BPM + HACCP',
@@ -353,7 +353,7 @@ function cocInforme_(x) {
   const prev = pInformesDiag_(A.ID_DIAG); let codigo, revision = 0;
   if (prev.length) { codigo = prev[0].codigo; if (prev[0].doc) { const m = /Revisión (\d+)/.exec(String(prev[0].obs || '')); revision = m ? Number(m[1]) + 1 : 1; } }
   else { const n = docNumero_({ est: X.cod, bloque: 'GEN', tipo: 'DG', asunto: TIT, origen: 'Sistema', idOrigen: A.ID_DIAG, pedidoPor: Session.getActiveUser().getEmail() }); if (!n.ok) return n; codigo = n.codigo; }
-  const hoy = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/'), nombre = X.E.nombre || D.nombre || X.cod;
+  const hoy = fDMA_(new Date()), fRel = String(A.FECHA).slice(0, 10).split('-').reverse().join('/'), nombre = X.E.nombre || D.nombre || X.cod;
   const porId = X.porId, R = X.R;
   const valorDe = r => pDiagValor_(porId[r.item], { resp: r.resp, valor: r.valor });
   const criticos = [], brechas = [], nose = [];
@@ -369,7 +369,7 @@ function cocInforme_(x) {
   const informantes = v('COC10') ? v('COC10').split('|').map(minus) : [];
   // Personas de cocina (registro nominal del sistema)
   const PL = cocPersonas_(X.cod).filter(p => p.ACTIVO !== 'No'), P = cocResumenPersonas_('', PL);
-  const hace12 = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), TZ, 'yyyy-MM-dd'), capBPM = PL.filter(p => p.CAPACITACION_BPM && p.CAPACITACION_BPM >= hace12).length;
+  const hace12 = fISO_(new Date(Date.now() - 365 * 864e5)), capBPM = PL.filter(p => p.CAPACITACION_BPM && p.CAPACITACION_BPM >= hace12).length;
   const pcp = (n, t) => t ? n + ' de ' + t + ' (' + pc(Math.round(1000 * n / t) / 10) + ' %)' : 's/d';
   const ESTX = { vigente: 'Vigente', porvencer: 'Por vencer', vencido: 'Vencido', no: 'No tiene', sd: 's/d', opcional: 'Opcional (nutricionista)' };
   const aRegularizar = PL.filter(p => p.estado !== 'vigente').sort((a, b) => COC_ORDEN[a.estado] - COC_ORDEN[b.estado] || String(a.APELLIDO_Y_NOMBRE).localeCompare(String(b.APELLIDO_Y_NOMBRE)));
@@ -599,7 +599,7 @@ function cocProbarInforme_(cod) {
       if (r.valor) resp.push(r); });
   });
   const R = resp.filter(r => diagAplica_(porId[r.item], resp, r.sitio, porId));
-  const A = { ID_DIAG: 'PRUEBA-COCINA', CODIGO: cod, FECHA: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
+  const A = { ID_DIAG: 'PRUEBA-COCINA', CODIGO: cod, FECHA: fISO_(new Date()), MODALIDAD: 'Visita', RELEVADO_POR: 'Belén Pellegrini', ENTREVISTADO: 's/d (prueba)', ESTADO: 'Cerrado' };
   const X = { ok: true, D: Object.assign({}, D, { actual: A, respuestas: R }), A: A, items: items, porId: porId, R: R, calc: pDiagCalcular_(items, R), E: est_(cod) || {}, cod: cod };
   const g = this, orig = { cocInfDatos_: g.cocInfDatos_, docNumero_: g.docNumero_, docActualizar_: g.docActualizar_, pInformesDiag_: g.pInformesDiag_, planDesdeInforme_: g.planDesdeInforme_ };
   try {

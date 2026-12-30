@@ -47,7 +47,7 @@ const CAPS_REL = {
 try { if (ACC_MODULOS.indexOf(CAPS_REL.MODULO) < 0) ACC_MODULOS.push(CAPS_REL.MODULO); if (ACC_SOLO_PERSONAL.indexOf(CAPS_REL.MODULO) < 0) ACC_SOLO_PERSONAL.push(CAPS_REL.MODULO); } catch (e) {}
 
 let CAPS_SS_ = null;
-const capsTxt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+const capsTxt_ = v => v instanceof Date ? fISO_(v) : String(v == null ? '' : v).trim();
 
 // ------------------------------------------------------------------ Libro (se crea solo)
 function capsLibro_() {
@@ -229,6 +229,6 @@ function capsRevisar_(x) {
   const id = String(x.id || ''), sh = capsLibro_().getSheetByName('RELEVAMIENTOS'), H = sh.getRange(5, 1, 1, sh.getLastColumn()).getValues()[0].map(capsTxt_), j = H.indexOf('REVISADO_HYS');
   const r = capsLeer_('RELEVAMIENTOS').find(o => o.ID === id); if (!r || j < 0) return { ok: false, mensaje: 'No encontré ese relevamiento.' };
   const nota = String(x.nota || '').trim();
-  sh.getRange(r._fila, j + 1).setValue('Revisado ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy') + (nota ? ' · ' + nota : ''));
+  sh.getRange(r._fila, j + 1).setValue('Revisado ' + fDMA_(new Date()) + (nota ? ' · ' + nota : ''));
   return { ok: true };
 }

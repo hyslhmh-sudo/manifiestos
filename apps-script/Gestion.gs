@@ -56,9 +56,9 @@ function gesLeer_(sh, H) {
   const n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = pFecha_(r[j])); return o; }).filter(o => H.some(h => o[h] !== ''));
 }
-const gesHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+const gesHoy_ = () => fISO_(new Date());
 const gesAhora_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
-const gesSuma_ = (f, d) => { if (!f || !d) return ''; const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + Number(d)); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); };
+const gesSuma_ = (f, d) => { if (!f || !d) return ''; const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); x.setDate(x.getDate() + Number(d)); return fISO_(x); };
 function gesSiguiente_(L, pre) { let m = 0; L.forEach(o => { const k = String(o.ID).match(new RegExp('^' + pre + '-(\\d+)$')); if (k) m = Math.max(m, Number(k[1])); }); return n => pre + '-' + ('0000' + (m + n)).slice(-4); }
 function gesEscribir_(sh, H, fila, o) { sh.getRange(fila, 1, 1, H.length).setValues([H.map(h => o[h] == null ? '' : o[h])]); }
 function gesAgregar_(sh, H, filas) { if (filas.length) sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, filas.length, H.length).setValues(filas.map(o => H.map(h => o[h] == null ? '' : o[h]))); }

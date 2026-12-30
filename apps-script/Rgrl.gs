@@ -231,14 +231,14 @@ function rgrlLibro_() {
 }
 function rgrlLeer_(hoja, H) {
   const sh = rgrlLibro_().getSheetByName(hoja), n = sh.getLastRow() - 5; if (n < 1) return [];
-  return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = r[j] instanceof Date ? Utilities.formatDate(r[j], TZ, 'yyyy-MM-dd') : String(r[j] == null ? '' : r[j]).trim()); return o; }).filter(o => o[H[0]]);
+  return sh.getRange(6, 1, n, H.length).getValues().map((r, i) => { const o = { fila: 6 + i }; H.forEach((h, j) => o[h] = r[j] instanceof Date ? fISO_(r[j]) : String(r[j] == null ? '' : r[j]).trim()); return o; }).filter(o => o[H[0]]);
 }
 function rgrlFilas_(hoja, H, objs) { if (!objs.length) return; const sh = rgrlLibro_().getSheetByName(hoja); sh.getRange(Math.max(sh.getLastRow(), 5) + 1, 1, objs.length, H.length).setValues(objs.map(o => H.map(h => o[h] == null ? '' : o[h]))); }
 function rgrlPoner_(hoja, H, fila, o) { const sh = rgrlLibro_().getSheetByName(hoja); sh.getRange(fila, 1, 1, H.length).setValues([H.map(h => o[h] == null ? '' : o[h])]); }
-const rgrlHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-const rgrlISO_ = v => { if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd'); const s = String(v || '').trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
+const rgrlHoy_ = () => fISO_(new Date());
+const rgrlISO_ = v => { if (v instanceof Date) return isNaN(v) ? '' : fISO_(v); const s = String(v || '').trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; };
 const rgrlFecha_ = v => { const s = rgrlISO_(v); return s ? new Date(s + 'T12:00:00') : ''; };
-const rgrlMeses_ = (f, m) => { const s = rgrlISO_(f); if (!s) return ''; const d = new Date(s + 'T12:00:00'); d.setMonth(d.getMonth() + (Number(m) || 12)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); };
+const rgrlMeses_ = (f, m) => { const s = rgrlISO_(f); if (!s) return ''; const d = new Date(s + 'T12:00:00'); d.setMonth(d.getMonth() + (Number(m) || 12)); return fISO_(d); };
 const rgrlDias_ = f => { const s = rgrlISO_(f); return s ? Math.round((new Date(s + 'T12:00:00') - new Date(rgrlHoy_() + 'T12:00:00')) / 864e5) : null; };
 const rgrlTxt_ = f => { const s = rgrlISO_(f); return s ? s.split('-').reverse().join('/') : 's/d'; };
 const rgrlId_ = (pre, cod) => pre + '-' + String(cod).replace(/\s+/g, '').toUpperCase().slice(0, 6) + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.random().toString(36).slice(2, 4).toUpperCase();

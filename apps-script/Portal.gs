@@ -215,7 +215,7 @@ function portalAccion_(d) {
 let P_BC_ = null, P_BT_ = null;
 const pBC_ = () => P_BC_ || (P_BC_ = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_COMUN_ID')));
 const pBT_ = () => P_BT_ || (P_BT_ = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BASE_TRABAJADORES_ID')));
-const pFecha_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '');
+const pFecha_ = v => v instanceof Date ? fISO_(v) : String(v || '');
 function pTabla_(sh, nCols) {   // filas desde la 6, con su número de fila
   const n = sh.getLastRow() - 5; if (n < 1) return [];
   return sh.getRange(6, 1, n, nCols).getValues().map((r, i) => ({ fila: 6 + i, v: r })).filter(x => x.v.some(c => c !== '' && c !== null));
@@ -252,7 +252,7 @@ function pResumen_(fresco) {
   const cache = CacheService.getScriptCache();
   if (!fresco) { const c = cjGet_('p_resumen'); if (c) return c; }
   // 02/12/2026: si la memoria se vació, la copia de Drive del mismo día (se guarda con cada cálculo); con cada carga se recalcula en segundo plano
-  if (!fresco) { const g = sysLeer_('resumen'); if (g && g.actualizado && Utilities.formatDate(new Date(g.actualizado), TZ, 'yyyy-MM-dd') === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) { cjPut_('p_resumen', g, 21600); return g; } }
+  if (!fresco) { const g = sysLeer_('resumen'); if (g && g.actualizado && fISO_(new Date(g.actualizado)) === fISO_(new Date())) { cjPut_('p_resumen', g, 21600); return g; } }
   const E = pEstablecimientos_(), claves = clavesEstados_();
   const T = pResumenTrab_(fresco === 'todo'), trab = T.trab;
   let diag = {}; try { if (PropertiesService.getScriptProperties().getProperty('DIAG_RES_ID')) diag = pDiagLista_(); } catch (e) {}
@@ -432,7 +432,7 @@ function pTrabGuardar_(x) {
   // 10/11/2026: «Confirmar que trabaja acá» (filtro «A confirmar»): queda la fecha en ULTIMA_CONFIRMACION; si la persona había dicho
   // al inscribirse que trabajaba en otro lado, se limpia ese aviso.
   if (x.accion === 'confirmar') {
-    const v = sh.getRange(x.fila, 1, 1, 21).getDisplayValues()[0], dni = v[1], hoyT = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy');
+    const v = sh.getRange(x.fila, 1, 1, 21).getDisplayValues()[0], dni = v[1], hoyT = fDMA_(hoy);
     if (String(dni).replace(/\D/g, '') !== String(x.dni || dni).replace(/\D/g, '')) return { ok: false, mensaje: 'La fila cambió mientras estaba abierta. Volvé a abrir la ficha.' };
     sh.getRange(x.fila, 17).setValue(hoyT); anotar(dni, cod, 'ULTIMA_CONFIRMACION', v[16], hoyT + ' (confirmado por HyS: trabaja en ' + cod + ')');
     if (TRAB_DICE.test(v[18])) { sh.getRange(x.fila, 18, 1, 2).setValues([['', '']]); anotar(dni, cod, 'MOTIVO_REVISION', v[18], ''); }
@@ -448,7 +448,7 @@ function pTrabGuardar_(x) {
       // «Baja · mal cargado (pasa a …)» (no se borra) y el libro de capacitaciones (PERSONAS) se corrige igual.
       const destino = limpio_(x.destino), dest = bt.getSheetByName(destino);
       if (!dest || destino === cod || BT_SISTEMA.indexOf(destino) >= 0) return { ok: false, mensaje: 'Elegí el establecimiento correcto.' };
-      const dniL = String(dni).replace(/\D/g, ''), hoyT = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy');
+      const dniL = String(dni).replace(/\D/g, ''), hoyT = fDMA_(hoy);
       const ya = pFilasTrab_(dest).find(f => String(f.v[1]).replace(/\D/g, '') === dniL && !/^(Baja|Traslado)/.test(String(f.v[19])));
       if (ya) { dest.getRange(ya.fila, 17).setValue(hoyT); anotar(dni, destino, 'ULTIMA_CONFIRMACION', '', hoyT + ' (ya estaba cargado acá)'); }
       else {
@@ -493,7 +493,7 @@ function pTrabGuardar_(x) {
     // 29/12/2026: si la hoja se movió mientras la ficha estaba abierta, no se escribe sobre otra persona
     if (x.dni && pDni_(viejo[1]) !== pDni_(x.dni)) return { ok: false, mensaje: 'La fila cambió mientras estaba abierta. Volvé a abrir la ficha.' };
     nuevo.forEach((val, i) => { if (String(val) !== String(viejo[i])) anotar(dni, cod, campos[i], viejo[i], val); });
-    if (d.EMAIL && d.EMAIL !== viejo[11]) nuevo[12] = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy');
+    if (d.EMAIL && d.EMAIL !== viejo[11]) nuevo[12] = fDMA_(hoy);
     sh.getRange(x.fila, 1, 1, 19).setValues([nuevo]);
     if (d.ESTADO) { const e0 = sh.getRange(x.fila, 20).getValue(); if (d.ESTADO !== e0) { sh.getRange(x.fila, 20).setValue(d.ESTADO); anotar(dni, cod, 'ESTADO', e0, d.ESTADO); } }
   } else {
@@ -577,7 +577,7 @@ function pFichaGuardar_(x) {
     });
   } else if (x.tipo === 'red' || x.tipo === 'comite' || x.tipo === 'contacto') {
     const hoja = { red: 'RED_HYS', comite: 'COMITES', contacto: 'CONTACTOS' }[x.tipo], cols = { red: P_RED_COLS, comite: P_COM_COLS, contacto: P_CON_COLS }[x.tipo], sh = bc.getSheetByName(hoja);
-    if (x.tipo === 'contacto') { d.ACTUALIZADO = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy'); if (!d.FUENTE) d.FUENTE = 'Portal'; }
+    if (x.tipo === 'contacto') { d.ACTUALIZADO = fDMA_(new Date()); if (!d.FUENTE) d.FUENTE = 'Portal'; }
     const codFila = x.tipo === 'comite' ? pComiteDueno_(cod) : cod;   // comités compartidos (HMH → HZT): se guardan en la fila del dueño
     const fila = cols.map(c => c === 'CODIGO' ? codFila : (d[c] == null ? '' : String(d[c]).trim()));
     if (x.fila) { const hay = sh.getRange(x.fila, 1, 1, cols.length).getValues()[0]; cols.forEach((c, i) => { if (c !== 'CODIGO' && d[c] == null) fila[i] = hay[i]; }); }   // 29/12/2026: lo que la pantalla no mandó queda como estaba
@@ -672,7 +672,7 @@ function pImportar_(x, aplicar) {
   const marca = (h, i) => { cambiadas[h] = cambiadas[h] || {}; cambiadas[h][i] = 1; };
   const fuente = (h, i) => { const v = datos[h].v[i]; if (String(v[15]).indexOf(origen) < 0) { v[15] = (v[15] ? v[15] + ' | ' : '') + origen; marca(h, i); } };
   if (op.cambios !== false) R.cambios.forEach(c => { const v = datos[c.hoja].v[c.i];
-    c.dif.forEach(d => { v[pCol_(d.campo)] = d.despues; if (d.campo === 'EMAIL') v[pCol_('EMAIL_FECHA')] = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy'); hist.push([hoy, c.dni, c.hoja, d.campo, d.antes, d.despues, 'Importación: ' + origen]); });
+    c.dif.forEach(d => { v[pCol_(d.campo)] = d.despues; if (d.campo === 'EMAIL') v[pCol_('EMAIL_FECHA')] = fDMA_(hoy); hist.push([hoy, c.dni, c.hoja, d.campo, d.antes, d.despues, 'Importación: ' + origen]); });
     marca(c.hoja, c.i); });
   aplicarA.forEach(a => fuente(a.hoja, a.i));
   if (op.reaparecen !== false) R.reaparecen.forEach(c => { datos[c.hoja].v[c.i][19] = 'Activo'; marca(c.hoja, c.i); hist.push([hoy, c.dni, c.hoja, 'ESTADO', c.antes, 'Activo', 'Importación: ' + origen]); });
@@ -689,7 +689,7 @@ function pImportar_(x, aplicar) {
     const val = (c, def) => limpio_(r[c]) || def;
     p[0] = pCuilFmt_(r.CUIL) || p[0]; p[1] = pDni_(r.DNI); p[2] = r.APELLIDOS ? pTitulo_(r.APELLIDOS) : p[2]; p[3] = r.NOMBRES ? pTitulo_(r.NOMBRES) : p[3];
     ['SITIO', 'FUNCION', 'SERVICIO', 'VINCULO', 'EMPRESA', 'CARGO_CONDUCCION', 'EMAIL', 'TELEFONO'].forEach(c => p[pCol_(c)] = c === 'EMAIL' ? val(c, p[pCol_(c)]).toLowerCase() : pTexto_(val(c, p[pCol_(c)])));
-    if (r.EMAIL) p[12] = Utilities.formatDate(hoy, TZ, 'dd/MM/yyyy');
+    if (r.EMAIL) p[12] = fDMA_(hoy);
     if (x.ntear) p[14] = 'Sí';
     p[15] = (p[15] ? p[15] + ' | ' : '') + origen; p[19] = 'Activo';
     p[17] = limpio_(r.MOTIVO) ? 'Sí' : ''; p[18] = limpio_(r.MOTIVO);

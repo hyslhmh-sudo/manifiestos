@@ -87,7 +87,7 @@ function armarLibros() {
     const sh = libHoja_(LIB.HOJA, LIB.H, 'Libros y carpetas de cada módulo',
       'Lo lee el portal (Más › Libros y carpetas, y en cada módulo). Se puede corregir a mano: MODULO, NOMBRE, QUE_SE_HACE_ACA y MARCAR («Sí», «Solo color» o «No»). Lo arma instalarLibros (Libros.gs).');
     const L = libLeer_(sh, LIB.H), ya = {}; L.forEach(o => ya[String(o.ID).trim()] = 1);
-    const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), nuevas = [];
+    const hoy = fISO_(new Date()), nuevas = [];
     const add = (mod, tipo, nombre, que, id, url, marcar) => { id = String(id || '').trim(); if (!id || ya[id]) return; ya[id] = 1;
       nuevas.push({ MODULO: mod, TIPO: tipo, NOMBRE: nombre, QUE_SE_HACE_ACA: que, ID: id, URL: url, MARCAR: marcar, ACTUALIZADO: hoy }); };
     const QUE_L = 'Planilla del módulo. Lo amarillo es lo que falta completar; lo que escribe el sistema está protegido.';
